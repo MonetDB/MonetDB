@@ -880,7 +880,7 @@ SQLinsert_val(READERtask *task, int col, int idx)
 		}
 	}
 
-	lng row = task->cnt + idx + 1;
+	lng row = task->startlineno[task->cur][idx];
 	if (adt == NULL) {
 		if (task->rowerror) {
 			err = SQLload_error(task, idx, task->as->nr_attrs);
@@ -1448,6 +1448,7 @@ SQLproducer(void *p)
 				rowno++;
 				if (task->skip > 0) {
 					task->skip--;
+					startlineno = lineno;
 				} else {
 					if (cnt < task->maxrow) {
 						task->startlineno[cur][task->top[cur]] = startlineno;
