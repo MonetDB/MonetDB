@@ -3098,11 +3098,10 @@ BATdirty(const BAT *b)
 {
 	return !b->batCopiedtodisk ||
 		b->theap->dirty ||
-		(b->tvheap != NULL && b->tvheap->dirty) ||
-		(b->tstats != NULL && b->tstats->dirty);
+		(b->tvheap != NULL && b->tvheap->dirty);
 }
 
-#define BATdirtybi(bi)	(!(bi).copiedtodisk || (bi).hdirty || (bi).vhdirty || (bi).shdirty)
+#define BATdirtybi(bi)	(!(bi).copiedtodisk || (bi).hdirty || (bi).vhdirty)
 
 ATTR_PURE
 static inline BUN
@@ -3570,7 +3569,7 @@ gdk_export void STRMPdestroy(BAT *b);
 gdk_export bool BAThasstrimps(BAT *b);
 gdk_export gdk_return BATsetstrimps(BAT *b);
 
-/* Sketches exports */
+/* Sketches exported functions */
 gdk_export gdk_return sketch_update_many(BATiter *bi, void *sketch, const void *values, size_t count);
 gdk_export gdk_return sketch_merge(void *dest, void *src);
 gdk_export double sketch_estimate(void *sketch);
