@@ -358,8 +358,7 @@ COLnew2(oid hseq, int tt, BUN cap, role_t role, uint16_t width)
 		goto bailout;
 	}
 
-	if (bat_needstats(tt, role)) {
-		assert(bn->tstats);
+	if (bn->tstats) {
 		if (HEAPalloc(bn->tstats, TSTATS_SZ, 1) != GDK_SUCCEED) {
 			HEAPfree(bn->theap, true);
 			if (bn->tvheap)
@@ -1031,17 +1030,6 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 		bn->tnil = bi.nil;
 		bn->tminpos = bi.minpos;
 		bn->tmaxpos = bi.maxpos;
-		if (!bi.key) {
-			if (bi.unique_est) {
-				bn->tunique_est = bi.unique_est;
-			} else {
-				if (bn->tstats) {
-					assert(bn->tstats->base);
-					void *sk_bn = tstats_sketch(bn->tstats);
-					bn->tunique_est = sketch_estimate(sk_bn);
-				}
-			}
-		}
 	} else if (ATOMstorage(tt) == ATOMstorage(b->ttype) &&
 		   ATOMcompare(tt) == ATOMcompare(b->ttype)) {
 		BUN h = bi.count;
@@ -1068,32 +1056,22 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 		}
 		bn->tminpos = bi.minpos;
 		bn->tmaxpos = bi.maxpos;
-		if (!bi.key) {
-			if (bi.unique_est) {
-				bn->tunique_est = bi.unique_est;
-			} else {
-				if (bn->tstats) {
-					assert(bn->tstats->base);
-					void *sk_bn = tstats_sketch(bn->tstats);
-					bn->tunique_est = sketch_estimate(sk_bn);
-				}
-			}
-		}
 	} else {
 		bn->tsorted = bn->trevsorted = false; /* set based on count later */
 		bn->tnonil = bn->tnil = false;
 		bn->tkey = false;
 		bn->tnosorted = bn->tnorevsorted = 0;
 		bn->tnokey[0] = bn->tnokey[1] = 0;
-		if (!bi.key) {
-			if (bi.unique_est) {
-				bn->tunique_est = bi.unique_est;
-			} else {
-				if (bn->tstats) {
-					assert(bn->tstats->base);
-					void *sk_bn = tstats_sketch(bn->tstats);
-					bn->tunique_est = sketch_estimate(sk_bn);
-				}
+
+	}
+	if (!bi.key) {
+		if (bi.unique_est) {
+			bn->tunique_est = bi.unique_est;
+		} else {
+			if (bn->tstats) {
+				assert(bn->tstats->base);
+				void *sk_bn = tstats_sketch(bn->tstats);
+				bn->tunique_est = sketch_estimate(sk_bn);
 			}
 		}
 	}
@@ -1368,7 +1346,7 @@ BUNappendmulti(BAT *b, const void *values, BUN count, bool force)
 			if (b->tstats) {
 				MT_lock_set(&b->theaplock);
 				void *sk_b = tstats_sketch(b->tstats);
-				if(sketch_update_many(&bi, sk_b, values, count) != GDK_SUCCEED) {
+				if (sketch_update_many(&bi, sk_b, values, count) != GDK_SUCCEED) {
 					MT_rwlock_wrunlock(&b->thashlock);
 					MT_lock_unset(&b->theaplock);
 					return GDK_FAIL;

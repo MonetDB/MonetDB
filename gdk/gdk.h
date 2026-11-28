@@ -1550,7 +1550,7 @@ typedef struct pipeline_io {
 
 #define ORDERIDXOFF		3
 
-/* tail stats and sketch */
+/* tail stats and sketch */ /* TODO AFTER SK M */
 #define SKETCH_BITS        6 /* choice */
 #define SKETCH_BITS_MASK   ((1ULL << SKETCH_BITS) - 1)
 #define SKETCH_MAX_CLZ     (64 - SKETCH_BITS) /* CLZ = count leading zeros */

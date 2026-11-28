@@ -605,17 +605,19 @@ heapinit(BAT *b, const char *buf,
 		b->tvheap = NULL;
 	}
 	if (atom_sketchable(b->ttype)) {
-		b->tstats->free = TSTATS_SZ;
-		b->tstats->size = TSTATS_SZ;
-		b->tstats->base = NULL;
+		*b->tstats = (Heap) {
+			.free = TSTATS_SZ,
+			.size = TSTATS_SZ,
+			.base = NULL,
+			.farmid = BBPselectfarm(PERSISTENT, b->ttype, sketchheap),
+			.role = PERSISTENT,
+			.dirty = false,
+			.hasfile = b->theap->hasfile,
+			.storage = STORE_INVALID,
+			.parentid = b->batCacheid,
+		};
 		strtconcat(b->tstats->filename, sizeof(b->tstats->filename),
 			   filename, ".tstats", NULL);
-		b->tstats->farmid = BBPselectfarm(PERSISTENT, b->ttype, sketchheap);
-		b->tstats->role = PERSISTENT;
-		b->tstats->dirty = false;
-		b->tstats->hasfile = b->theap->hasfile;
-		b->tstats->storage = STORE_INVALID;
-		b->tstats->parentid = b->batCacheid;
 	} else {
 		b->tstats = NULL;
 	}
@@ -4186,6 +4188,8 @@ BBPcheckBBPdir(void)
 			BBPcheckHeap(b.theap);
 		if (b.tvheap != NULL && b.tvheap->free > 0)
 			BBPcheckHeap(b.tvheap);
+		if (b.tstats != NULL && b.tstats->free > 0)
+			BBPcheckHeap(b.tstats);
 	}
 }
 

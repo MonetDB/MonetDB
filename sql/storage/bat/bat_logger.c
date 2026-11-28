@@ -1479,7 +1479,7 @@ snapshot_bats(stream *plan, BAT *bats_to_omit, const char *db_dir)
 			continue;
 		}
 
-		if (atom_sketchable(b.ttype) && b.tstats) {
+		if (b.tstats) {
 			r = snapshot_heap(plan, db_dir, b.batCacheid, filename, "tstats", b.tstats->free);
 			if (r != GDK_SUCCEED)
 				goto end;

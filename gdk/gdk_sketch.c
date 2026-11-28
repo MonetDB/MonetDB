@@ -15,23 +15,7 @@
 #endif
 #include "xoshiro256starstar.h"
 
-#if !defined(HAVE_GETENTROPY) && defined(HAVE_RAND_S)
-static int
-getentropy(void *buffer, size_t length)
-{
-	uint8_t *b = buffer;
-	for (size_t i = 0; i < length; i += sizeof(unsigned int)) {
-		unsigned int r;
-		if (rand_s(&r) != 0)
-			return -1;
-		for (size_t j = 0; j < sizeof(unsigned int); j++) {
-			if (i + j == length)
-				return 0;
-			b[i + j] = (uint8_t) (r >> (j * 8));
-		}
-	}
-	return 0;
-}
+#ifdef _MSC_VER /* TODO AFTER SK M */
 static int
 leading_zeroes(uint64_t x)
 {
