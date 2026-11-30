@@ -902,7 +902,7 @@ HEAPsave(Heap *h, const char *nme, const char *ext, bool dosync, BUN free, MT_Lo
 size_t
 HEAPvmsize(Heap *h)
 {
-	if (h && h->base && h->free)
+	if (h && h != (Heap *) 1 && h->base && h->free)
 		return h->size;
 	return 0;
 }
@@ -912,7 +912,7 @@ HEAPvmsize(Heap *h)
 size_t
 HEAPmemsize(Heap *h)
 {
-	if (h && h->base && h->free && h->storage != STORE_MMAP)
+	if (h && h != (Heap *) 1 && h->base && h->free && h->storage != STORE_MMAP)
 		return h->size;
 	return 0;
 }
