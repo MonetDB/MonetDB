@@ -1057,7 +1057,7 @@ DICTenlarge(BAT *offsets, BUN cnt, BUN sz, int type, role_t role)
 		n = COLnew(offsets->hseqbase, TYPE_int, sz, role);
 		if (!n)
 			return NULL;
-		if (offsets->ttype == TYPE_sht) {
+		if (offsets->ttype == TYPE_bte) {
 			unsigned char *o = Tloc(offsets, 0);
 			unsigned int *no = Tloc(n, 0);
 			for(BUN i = 0; i<cnt; i++) {
@@ -1074,6 +1074,7 @@ DICTenlarge(BAT *offsets, BUN cnt, BUN sz, int type, role_t role)
 	} else {
 		return NULL;
 	}
+	BATsetcount(n, cnt);
 	BATnegateprops(n);
 	n->tnil = offsets->tnil;
 	n->tnonil = offsets->tnonil;
