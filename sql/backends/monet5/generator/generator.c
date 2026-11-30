@@ -1065,7 +1065,7 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 			} else
 			if ( strcmp(oper,">") == 0){
 				low= *getArgReference_TYPE(stk,pci,3, date);
-				low = date_add_month(low, 1);
+				low = date_add_day(low, 1);
 				if (is_date_nil(low)) {
 					BBPreclaim(cand);
 					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
