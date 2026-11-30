@@ -904,7 +904,6 @@ BATload_intern(bat bid, bool lock)
 				MT_UNREACHABLE();
 			if (file_exists(b->tstats->farmid, BATDIR, nme, "tstats") ||
 			    file_exists(b->tstats->farmid, BAKDIR, nme, "tstats")) {
-				printf("SK FILE EXISTS, LOADING\n");
 				if (HEAPload(sh, nme, "tstats", false) != GDK_SUCCEED) {
 					HEAPfree(b->theap, false);
 					if (b->tvheap)
@@ -913,7 +912,6 @@ BATload_intern(bat bid, bool lock)
 					return NULL;
 				}
 			} else {
-				printf("SK FILE DOES NOT EXIST, CREATING\n");
 				if (HEAPalloc(sh, TSTATS_SZ, 1) != GDK_SUCCEED) {
 					HEAPfree(b->theap, false);
 					if (b->tvheap)
@@ -934,7 +932,6 @@ BATload_intern(bat bid, bool lock)
 			void *sk_b = tstats_sketch(sh);
 			b->tunique_est = sketch_estimate(sk_b);
 		} else {
-			printf("BAT EMPTY, CREATING SK 0\n");
 			if (HEAPalloc(sh, TSTATS_SZ, 1) != GDK_SUCCEED) {
                                 HEAPfree(b->theap, false);
 				if (b->tvheap)
