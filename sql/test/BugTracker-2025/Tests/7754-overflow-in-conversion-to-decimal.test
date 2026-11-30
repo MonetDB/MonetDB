@@ -1,12 +1,12 @@
 -- the literal 86399999.00000000000 has 19 significant digits and is converted to a double when hge is not supported
 query T nosort
-explain select 86399999.00000000000 / 86400000.0
+explain select 86399999.00000000000E0 / 86400000.0
 ----
  [ "sys"."sql_div"(double(51) "86399999", double(53) "86400000") ]
 
 -- 0.999999988425926
 query T nosort
-select cast(86399999.00000000000 / 86400000.0 as string)
+select cast(86399999.00000000000E0 / 86400000.0 as string)
 ----
 0.999999988425926
 

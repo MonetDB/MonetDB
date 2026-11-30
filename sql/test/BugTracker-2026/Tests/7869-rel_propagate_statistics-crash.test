@@ -27,7 +27,7 @@ statement error Math exception: ...
 SELECT log2 ( '-1000' )
 
 query R nosort
-SELECT log2 ( 0.00000000000000000001 )
+SELECT log2 ( 0.00000000000000000001E0 )
 ----
 -66.439
 

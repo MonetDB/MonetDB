@@ -675,7 +675,7 @@ NULL	4D3ABFB0
 
 statement ok
 create view v0(vc0, vc1, vc2) as (values (length('-165227345'), greatest(interval '773370894' second, interval '-320486280' second),
-sql_add(cast(date '1970-01-06' as timestamp), case 0.34182486343556306440660819134791381657123565673828125 when 20419
+sql_add(cast(date '1970-01-06' as timestamp), case 0.34182486343556306440660819134791381657123565673828125E0 when 20419
 then interval '-359816023' second else interval '413001394' second end))) with check option
 
 query T rowsort
@@ -694,7 +694,7 @@ case cast(interval '-165227345' month as string) when "insert"('f3', 057506007, 
 then 'u' when '2033856974' then case when true then '' when false then '-1543387917' when true then '0.4055556886118663'
 when false then 'c' else 'E\n' end end)) as sub0 on nullif(not (false), (t2.c1) not between asymmetric (t2.c1) and (t2.c1))
 where case ((50)*(1836147184)) when least(5110, 1303739364) then (false) = false when 3 then least(true, true) when
-cast(0.92609287116711858089956876938231289386749267578125 as double) then greatest(true, false) end
+cast(0.92609287116711858089956876938231289386749267578125E0 as double) then greatest(true, false) end
 ----
 
 statement ok
