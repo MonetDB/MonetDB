@@ -895,24 +895,57 @@ BATload_intern(bat bid, bool lock)
 
 	/* LOAD tail stats */
 	if (b->tstats) {
-		b->tstats->storage = STORE_INVALID;
+		Heap *sh = b->tstats;
+		sh->storage = STORE_INVALID;
 		if (b->batCount > 0) {
-			if (HEAPload(b->tstats, nme, "tstats", false) != GDK_SUCCEED) {
-				assert(0);
-				HEAPfree(b->theap, false);
-				HEAPfree(b->tstats, false);
-				return NULL;
+			char path[MAXPATH];
+			if (GDKfilepath(path, sizeof(path), sh->farmid,
+					BATDIR, nme, "tstats") != GDK_SUCCEED)
+				MT_UNREACHABLE();
+			if (file_exists(b->tstats->farmid, BATDIR, nme, "tstats") ||
+			    file_exists(b->tstats->farmid, BAKDIR, nme, "tstats")) {
+				printf("SK FILE EXISTS, LOADING\n");
+				if (HEAPload(sh, nme, "tstats", false) != GDK_SUCCEED) {
+					HEAPfree(b->theap, false);
+					if (b->tvheap)
+						HEAPfree(b->tvheap, false);
+					HEAPfree(sh, false);
+					return NULL;
+				}
+			} else {
+				printf("SK FILE DOES NOT EXIST, CREATING\n");
+				if (HEAPalloc(sh, TSTATS_SZ, 1) != GDK_SUCCEED) {
+					HEAPfree(b->theap, false);
+					if (b->tvheap)
+						HEAPfree(b->tvheap, false);
+					HEAPfree(sh, false);
+					return NULL;
+				}
+				tstats_init(sh);
+				BATiter bi = bat_iterator_nolock(b);
+				if (bat_sketch(&bi, NULL, tstats_sketch(sh)) != GDK_SUCCEED) {
+					HEAPfree(b->theap, false);
+					if (b->tvheap)
+						HEAPfree(b->tvheap, false);
+					HEAPfree(sh, false);
+					return NULL;
+				}
 			}
-			void *sk_b = tstats_sketch(b->tstats);
+			void *sk_b = tstats_sketch(sh);
 			b->tunique_est = sketch_estimate(sk_b);
 		} else {
-			if (HEAPalloc(b->tstats, TSTATS_SZ, 1) != GDK_SUCCEED) {
-				HEAPfree(b->theap, false);
-				HEAPfree(b->tstats, false);
-				return NULL;
-			}
-		}
-		b->tstats->free = TSTATS_SZ;
+			printf("BAT EMPTY, CREATING SK 0\n");
+			if (HEAPalloc(sh, TSTATS_SZ, 1) != GDK_SUCCEED) {
+                                HEAPfree(b->theap, false);
+				if (b->tvheap)
+					HEAPfree(b->tvheap, false);
+				HEAPfree(sh, false);
+                                return NULL;
+                        }
+			tstats_init(sh);
+                }
+		sh->dirty = true;
+		sh->free = TSTATS_SZ;
 	}
 
 	/* initialize descriptor */

@@ -1702,7 +1702,6 @@ BBPjson_upgrade(json_storage_conversion fixJSONStorage)
 #endif
 
 #ifdef GDKLIBRARY_USTR
-static bool file_exists(int farmid, const char *dir, const char *name, const char *ext);
 
 static gdk_return
 fixstrnilbat(BAT *b)
@@ -3884,7 +3883,7 @@ file_move(int farmid, const char *srcdir, const char *dstdir, const char *name, 
 }
 
 /* returns true if the file exists */
-static bool
+bool
 file_exists(int farmid, const char *dir, const char *name, const char *ext)
 {
 	char path[MAXPATH];
