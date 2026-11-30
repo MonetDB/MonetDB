@@ -4148,8 +4148,8 @@ BATcalcbetweencstcst(BAT *b, const ValRecord *lo, const ValRecord *hi,
 
 	BATcheck(b, NULL);
 
-	if (ATOMbasetype(b->ttype) != ATOMbasetype(lo->vtype) ||
-	    ATOMbasetype(b->ttype) != ATOMbasetype(hi->vtype)) {
+	if (ATOMbasetype(ATOMtype(b->ttype)) != ATOMbasetype(ATOMtype(lo->vtype)) ||
+	    ATOMbasetype(ATOMtype(b->ttype)) != ATOMbasetype(ATOMtype(hi->vtype))) {
 		GDKerror("incompatible input types.\n");
 		return NULL;
 	}
@@ -4216,7 +4216,7 @@ BATcalcbetweenbatcst(BAT *b, BAT *lo, const ValRecord *hi, BAT *s, BAT *slo,
 	BATcheck(b, NULL);
 	BATcheck(lo, NULL);
 
-	if (ATOMbasetype(b->ttype) != ATOMbasetype(hi->vtype)) {
+	if (ATOMbasetype(ATOMtype(b->ttype)) != ATOMbasetype(ATOMtype(hi->vtype))) {
 		GDKerror("incompatible input types.\n");
 		return NULL;
 	}
@@ -4296,7 +4296,7 @@ BATcalcbetweencstbat(BAT *b, const ValRecord *lo, BAT *hi, BAT *s, BAT *shi,
 	BATcheck(b, NULL);
 	BATcheck(hi, NULL);
 
-	if (ATOMbasetype(b->ttype) != ATOMbasetype(lo->vtype)) {
+	if (ATOMbasetype(ATOMtype(b->ttype)) != ATOMbasetype(ATOMtype(lo->vtype))) {
 		GDKerror("incompatible input types.\n");
 		return NULL;
 	}
