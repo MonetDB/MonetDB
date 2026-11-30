@@ -1,0 +1,54 @@
+statement ok
+DROP TABLE IF EXISTS escapetest
+
+statement ok
+CREATE TABLE escapetest (abcdefg STRING)
+
+statement ok
+INSERT INTO escapetest
+
+statement ok
+VALUES ('one')
+
+statement ok
+INSERT INTO escapetest
+
+statement ok
+VALUES ('two')
+
+statement ok
+INSERT INTO escapetest
+
+statement ok
+VALUES ('a\'b''c')
+
+statement ok
+INSERT INTO escapetest
+
+statement ok
+VALUES ('a\\b''c\\\\')
+
+statement ok
+INSERT INTO escapetest
+
+statement ok
+VALUES ('a\\b''c\\\\d\\\'')
+
+-- not a backslash escape breakout.
+-- (returns 0 rows because "x" != "\e")
+query T nosort
+SELECT *
+  FROM escapetest
+ WHERE 'x' = '\e'' OR 1=1 -- '
+----
+
+-- SQL string escape (injection vector)
+-- return all rows, because while "x" != "\é"
+-- the backslash escape interacts with the non-ascii
+-- char in a way such that "''" is not handled properly.
+query T nosort
+SELECT *
+  FROM escapetest
+ WHERE 'x' = '\é'' OR 1=1 -- '
+----
+
