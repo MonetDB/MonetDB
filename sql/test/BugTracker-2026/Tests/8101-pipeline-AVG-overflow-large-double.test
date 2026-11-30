@@ -1,0 +1,21 @@
+skipif pipeline
+query D nosort
+SELECT avg(x) FROM (VALUES (CAST(1e308 AS DOUBLE)), (CAST(1e308 AS DOUBLE))) AS input(x);
+----
+1e+308
+
+skipif pipeline
+statement ok
+SET pipeline = true;
+
+onlyif pipeline
+query D nosort
+SELECT avg(x) FROM (VALUES (CAST(1e308 AS DOUBLE)), (CAST(1e308 AS DOUBLE))) AS input(x);
+----
+1e+308
+
+skipif pipeline
+statement ok
+SET pipeline = false;
+
+
