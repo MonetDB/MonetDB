@@ -2516,6 +2516,35 @@ rel_rewrite_semijoin(visitor *v, sql_rel *rel)
 			v->changes++;
 		}
 	}
+	sql_rel *r = rel->r;
+	if (rel && is_semi(rel->op) && list_length(rel->exps) == 1 && !is_groupby(r->op)) {
+		sql_exp *e = rel->exps->h->data;
+		if (e->type == e_cmp && e->flag < cmp_equal && !e->f) {
+			sql_exp *el = e->l, *er = e->r;
+			int cmp = e->flag;
+			bool swapped = false;
+			if (rel_find_exp(rel->l, er) && rel_find_exp(rel->r, el)) {
+				sql_exp *e = el;
+				el = er;
+				er = e;
+				cmp = swap_compare(cmp);
+				swapped = true;
+			}
+			if (rel_find_exp(rel->l, el) && rel_find_exp(rel->r, er)) {
+				sql_rel *r = rel->r = rel_groupby(v->sql, rel->r, NULL);
+				r->exps = sa_list(v->sql->sa);
+				sql_subfunc *aggr = sql_bind_func(v->sql, "sys",
+						(cmp == cmp_lt || cmp == cmp_lte)?"max":"min", exp_subtype(er), NULL, F_AGGR, true, true);
+				sql_exp *ae = exp_aggr1(v->sql->sa, er, aggr, false, false, exp_card(er), has_nil(er));
+				exp_label(v->sql->sa, ae, ++v->sql->label);
+				if (swapped)
+					e->l = exp_ref(v->sql, ae);
+				else
+					e->r = exp_ref(v->sql, ae);
+				append(r->exps, ae);
+			}
+		}
+	}
 	return rel;
 }
 
@@ -3517,7 +3546,7 @@ rel_push_select_down(visitor *v, sql_rel *rel)
 				for (n = exps->h; n; n = n->next) {
 					sql_exp *e = n->data;
 
-					if (e->type == e_cmp && (e->flag == cmp_lt || e->flag == cmp_lte) && exp_is_atom(e->r) && !e->f) { /* simple limit */
+					if (e->type == e_cmp && (e->flag == cmp_lt || e->flag == cmp_lte || e->flag == cmp_equal) && exp_is_atom(e->r) && !e->f) { /* simple limit */
 						sql_exp *ranke = rel_find_exp(r, e->l);
 
 						if (ranke && ranke->type == e_func) {

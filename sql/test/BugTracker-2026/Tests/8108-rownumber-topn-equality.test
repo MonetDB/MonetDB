@@ -1,0 +1,70 @@
+statement ok
+CREATE TABLE t (
+    partition_key INTEGER NOT NULL,
+    value_col BIGINT NOT NULL
+)
+
+statement ok rowcount 20000000
+INSERT INTO t
+SELECT CAST(value % 10 AS INTEGER),
+       CAST((value * 1103515245 + 12345) % 2147483647 AS BIGINT)
+FROM sys.generate_series(1, 20000001)
+
+query T
+EXPLAIN
+SELECT COUNT(*) AS selected_rows, SUM(value_col) AS value_sum
+FROM (
+    SELECT partition_key, value_col,
+           ROW_NUMBER() OVER (
+               PARTITION BY partition_key ORDER BY value_col
+           ) AS rn
+    FROM t
+) AS ranked
+WHERE rn = 1
+----
+project (
+| group by (
+| | project (
+| | | select (
+| | | | project (
+| | | | | grouped top N (
+| | | | | | project (
+| | | | | | | table("sys"."t") [ "t"."partition_key", "t"."value_col" ]
+| | | | | | ) [ "t"."partition_key", "t"."value_col" ] [ "t"."partition_key", "t"."value_col" ]
+| | | | | ) [ int(31) "1" ]
+| | | | ) [ "t"."value_col", "sys"."row_number"(varchar["sys"."star"()], "sys"."diff"("t"."partition_key"), "sys"."diff"("t"."value_col")) as "ranked"."rn" ]
+| | | ) [ ("ranked"."rn") = (int(31) "1") ]
+| | ) [ "t"."value_col" as "ranked"."value_col" ]
+| ) [  ] [ "sys"."count"() as "%1"."%1", "sys"."sum" no nil ("ranked"."value_col") as "%2"."%2" ]
+) [ "%1"."%1" as "selected_rows", "%2"."%2" as "value_sum" ]
+
+query T
+EXPLAIN
+SELECT COUNT(*) AS selected_rows, SUM(value_col) AS value_sum
+FROM (
+    SELECT partition_key, value_col,
+           ROW_NUMBER() OVER (
+               PARTITION BY partition_key ORDER BY value_col
+           ) AS rn
+    FROM t
+) AS ranked
+WHERE rn <= 1
+----
+project (
+| group by (
+| | project (
+| | | select (
+| | | | project (
+| | | | | grouped top N (
+| | | | | | project (
+| | | | | | | table("sys"."t") [ "t"."partition_key", "t"."value_col" ]
+| | | | | | ) [ "t"."partition_key", "t"."value_col" ] [ "t"."partition_key", "t"."value_col" ]
+| | | | | ) [ int(31) "1" ]
+| | | | ) [ "t"."value_col", "sys"."row_number"(varchar["sys"."star"()], "sys"."diff"("t"."partition_key"), "sys"."diff"("t"."value_col")) as "ranked"."rn" ]
+| | | ) [ ("ranked"."rn") <= (int(31) "1") ]
+| | ) [ "t"."value_col" as "ranked"."value_col" ]
+| ) [  ] [ "sys"."count"() as "%1"."%1", "sys"."sum" no nil ("ranked"."value_col") as "%2"."%2" ]
+) [ "%1"."%1" as "selected_rows", "%2"."%2" as "value_sum" ]
+
+statement ok
+drop table t
