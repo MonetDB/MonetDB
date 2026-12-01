@@ -274,13 +274,15 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk, Ins
 			f = *getArgReference_TYPE(stk, pci, 1, date);
 			l = *getArgReference_TYPE(stk, pci, 2, date);
 			s = *getArgReference_lng(stk, pci, 3);
-			s /= 24*60*60*1000;
 			if (s == 0 ||
 			    (s > 0 && ret.val.btval > 0) ||
 			    (s < 0 && ret.val.btval < 0) ||
 				is_date_nil(f) || is_date_nil(l))
 				throw(MAL, "generator.table",
 				      SQLSTATE(42000) "Illegal generator range");
+			s /= 24*60*60*1000;
+			if (s > (lng) GDK_int_max)
+				s = (lng) GDK_int_max;
 			/* check if s is really in nr of days or usecs */
 			n = (BUN) (date_diff(l, f) / s) + 1; /* n maybe too large now */
 			bn = COLnew(0, TYPE_date, n + 1, TRANSIENT);
@@ -288,11 +290,11 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk, Ins
 				throw(MAL, "generator.table", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			v = (date *) Tloc(bn, 0);
 			if (s < 0) {
-				for (; !is_date_nil(f) && f > l; f = date_add_day(f, s)) {
+				for (; !is_date_nil(f) && f > l; f = date_add_day(f, (int) s)) {
 					*v++ = f;
 				}
 			} else {
-				for (; !is_date_nil(f) && f < l; f = date_add_day(f, s)) {
+				for (; !is_date_nil(f) && f < l; f = date_add_day(f, (int) s)) {
 					*v++ = f;
 				}
 			}

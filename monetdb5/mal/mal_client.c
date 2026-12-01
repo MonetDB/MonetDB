@@ -620,11 +620,20 @@ MCsetClientInfo(Client c, const char *property, const char *value)
 			}
 			break;
 		case 'P':
-			if (strcasecmp(property, "ClientPid") == 0 && value != NULL) {
-				char *end;
-				long n = strtol(value, &end, 10);
-				if (*value && !*end)
-					c->client_pid = n;
+			if (strcasecmp(property, "ClientPid") == 0) {
+				if (value == NULL) {
+					c->client_pid = 0;
+				} else {
+					char *end;
+					long n = strtol(value, &end, 10);
+					if (*value && !*end)
+						c->client_pid = n;
+					else {
+						// Can't parse the value as an integer. To keep setting
+						// client info infallible we just set it to NULL.
+						c->client_pid = 0;
+					}
+				}
 			}
 			break;
 		default:

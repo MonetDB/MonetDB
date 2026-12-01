@@ -1,0 +1,25 @@
+
+
+# pymonetdb sets the client id
+query I ok
+SELECT clientpid > 0 FROM sessions WHERE sessionid = current_sessionid();
+----
+1
+
+# we can override it
+statement ok
+CALL sys.setclientinfo('ClientPid', 12345)
+
+query I ok
+SELECT clientpid FROM sessions WHERE sessionid = current_sessionid();
+----
+12345
+
+# we can also set it to NULL
+statement ok
+CALL sys.setclientinfo('ClientPid', NULL)
+
+query I ok
+SELECT clientpid FROM sessions WHERE sessionid = current_sessionid();
+----
+NULL
