@@ -210,9 +210,11 @@ KNOWNFAIL?8030-inner-join-group-by-bug
 8036-alter+insert-in-trans
 8037-alter-table-decimal
 8031-simplify-count-too-simple
+8093-best-effort-offset-row-numbers
 8100-error-overflow
 8107-select-generate-date
 8113-dict-compress
+8115-set-clientpid-null
 8118-between-dense
 8127-date-overflow
 8102-broad-range-orderidx
