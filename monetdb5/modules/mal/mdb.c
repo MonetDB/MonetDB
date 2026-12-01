@@ -153,7 +153,6 @@ MDBgetDebugFlags(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 	addFlag("algorithms", GRPalgorithms, dbg);
 	addFlag("performance", GRPperformance, dbg);
 	addFlag("forcemito", GRPforcemito, dbg);
-	addFlag("pipeline", 1<<19, dbg);
 
 	*f = flg->batCacheid;
 	BBPkeepref(flg);
