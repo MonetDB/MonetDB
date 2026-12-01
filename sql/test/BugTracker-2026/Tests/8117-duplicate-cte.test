@@ -1,0 +1,108 @@
+statement ok
+CREATE TABLE refsrc (
+    k INTEGER NOT NULL,
+    v BIGINT NOT NULL
+)
+
+statement ok rowcount 4999999
+INSERT INTO refsrc
+SELECT CAST(value % 1000 AS INTEGER), value
+FROM sys.generate_series(1, 5000000);
+
+query I
+SELECT SUM(v)
+FROM (
+    SELECT v, ROW_NUMBER() OVER (ORDER BY v DESC) AS rn
+    FROM refsrc
+) AS warm_ranked
+WHERE rn <= 500000;
+----
+2374999750000
+
+query T
+explain
+WITH
+g01 AS (SELECT v FROM (SELECT v, ROW_NUMBER() OVER (ORDER BY v DESC) AS rn FROM refsrc) AS ranked WHERE rn <= 500000),
+g02 AS (SELECT v FROM (SELECT v, ROW_NUMBER() OVER (ORDER BY v DESC) AS rn FROM refsrc) AS ranked WHERE rn <= 500000)
+SELECT SUM(total) AS answer
+FROM (
+    SELECT SUM(v) AS total FROM g01
+    UNION ALL SELECT SUM(v) FROM g01
+) AS totals
+----
+REF 1 (2)
+project (
+| select (
+| | project (
+| | | grouped top N (
+| | | | project (
+| | | | | table("sys"."refsrc") [ "refsrc"."v" ]
+| | | | ) [ "refsrc"."v" ] [ "refsrc"."v" ]
+| | | ) [ int(19) "500000" ]
+| | ) [ "refsrc"."v", "sys"."row_number"(varchar["sys"."star"()], boolean(1) "false", "sys"."diff"("refsrc"."v")) as "ranked"."rn" ]
+| ) [ ("ranked"."rn") <= (int(19) "500000") ]
+) [ "refsrc"."v" as "g01"."v" ]
+project (
+| group by (
+| | munion (
+| | | project (
+| | | | group by (
+| | | | | & REF 1 
+| | | | ) [  ] [ "sys"."sum" no nil ("g01"."v") as "%1"."%1" ]
+| | | ) [ "%1"."%1" as "total" ],
+| | | project (
+| | | | group by (
+| | | | | & REF 1 
+| | | | ) [  ] [ "sys"."sum" no nil ("g01"."v") as "%2"."%2" ]
+| | | ) [ "%2"."%2" ]
+| | ) [ "total" as "totals"."total" ]
+| ) [  ] [ "sys"."sum" no nil ("totals"."total") as "%3"."%3" ]
+) [ "%3"."%3" as "answer" ]
+
+query T
+explain
+WITH g AS (
+    SELECT v
+    FROM (
+        SELECT v, ROW_NUMBER() OVER (ORDER BY v DESC) AS rn
+        FROM refsrc
+    ) AS ranked
+    WHERE rn <= 500000
+)
+SELECT SUM(total) AS answer
+FROM (
+    SELECT SUM(v) AS total FROM g
+    UNION ALL SELECT SUM(v) FROM g
+) AS totals;
+----
+REF 1 (2)
+project (
+| select (
+| | project (
+| | | grouped top N (
+| | | | project (
+| | | | | table("sys"."refsrc") [ "refsrc"."v" ]
+| | | | ) [ "refsrc"."v" ] [ "refsrc"."v" ]
+| | | ) [ int(19) "500000" ]
+| | ) [ "refsrc"."v", "sys"."row_number"(varchar["sys"."star"()], boolean(1) "false", "sys"."diff"("refsrc"."v")) as "ranked"."rn" ]
+| ) [ ("ranked"."rn") <= (int(19) "500000") ]
+) [ "refsrc"."v" as "g"."v" ]
+project (
+| group by (
+| | munion (
+| | | project (
+| | | | group by (
+| | | | | & REF 1 
+| | | | ) [  ] [ "sys"."sum" no nil ("g"."v") as "%1"."%1" ]
+| | | ) [ "%1"."%1" as "total" ],
+| | | project (
+| | | | group by (
+| | | | | & REF 1 
+| | | | ) [  ] [ "sys"."sum" no nil ("g"."v") as "%2"."%2" ]
+| | | ) [ "%2"."%2" ]
+| | ) [ "total" as "totals"."total" ]
+| ) [  ] [ "sys"."sum" no nil ("totals"."total") as "%3"."%3" ]
+) [ "%3"."%3" as "answer" ]
+
+statement ok
+drop table refsrc;

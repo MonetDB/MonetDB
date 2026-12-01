@@ -1561,3 +1561,230 @@ bind_push_topn_and_sample_down(visitor *v, global_props *gp)
 	return gp->opt_level == 1 && (gp->cnt[op_topn] || gp->cnt[op_sample]) &&
 		   (flag & push_topn_and_sample_down) ? rel_push_topn_and_sample_down : NULL;
 }
+
+typedef struct {
+	sql_rel *dup;
+	sql_rel *common;
+	int *oldnids;
+	int *newnids;
+	int nnids;
+	bool enable;
+} dedup_map;
+
+static void
+dedup_remap_exp(sql_exp *e, dedup_map *m)
+{
+	if (!e)
+		return;
+	if (e->type == e_column && e->nid) {
+		for (int i = 0; i < m->nnids; i++) {
+			if (e->nid == m->oldnids[i]) {
+				e->nid = m->newnids[i];
+				break;
+			}
+		}
+	}
+	switch (e->type) {
+	case e_column:
+	case e_atom:
+	case e_psm:
+		break;
+	case e_convert:
+		if (e->l)
+			dedup_remap_exp(e->l, m);
+		break;
+	case e_aggr:
+	case e_func:
+		if (e->l)
+			for (node *n = ((list*)e->l)->h; n; n = n->next)
+				dedup_remap_exp(n->data, m);
+		if (e->r)
+			for (node *n = ((list*)e->r)->h; n; n = n->next)
+				dedup_remap_exp(n->data, m);
+		break;
+	case e_cmp:
+		if (e->flag == cmp_in) {
+			dedup_remap_exp(e->l, m);
+			if (e->r)
+				for (node *n = ((list*)e->r)->h; n; n = n->next)
+					dedup_remap_exp(n->data, m);
+		} else if (e->flag == cmp_con || e->flag == cmp_dis) {
+			if (e->l)
+				for (node *n = ((list*)e->l)->h; n; n = n->next)
+					dedup_remap_exp(n->data, m);
+		} else if (e->flag == cmp_filter) {
+			if (e->l)
+				for (node *n = ((list*)e->l)->h; n; n = n->next)
+					dedup_remap_exp(n->data, m);
+			if (e->r)
+				for (node *n = ((list*)e->r)->h; n; n = n->next)
+					dedup_remap_exp(n->data, m);
+		} else {
+			dedup_remap_exp(e->l, m);
+			dedup_remap_exp(e->r, m);
+			if (e->f)
+				dedup_remap_exp(e->f, m);
+		}
+		break;
+	}
+}
+
+static void
+dedup_remap_exps(list *exps, dedup_map *m)
+{
+	if (!exps)
+		return;
+	for (node *n = exps->h; n; n = n->next)
+		dedup_remap_exp(n->data, m);
+}
+
+static sql_rel *
+dedup_rewrite(visitor *v, sql_rel *rel)
+{
+	int changes = v->changes;
+	dedup_map *m = v->data;
+	if (!rel)
+		return rel;
+	if (rel == m->dup) {
+		m->enable = true;
+		return rel_dup(m->common);
+	}
+
+	v->changes = 0;
+	if (rel->l) {
+		if (is_join(rel->op) || is_semi(rel->op) || is_select(rel->op) || is_set(rel->op) ||
+		    is_simple_project(rel->op) || is_groupby(rel->op) || is_topn(rel->op) || is_sample(rel->op) /*|| rel->op == op_table */) {
+			sql_rel *nl = dedup_rewrite(v, rel->l);
+			if (nl != rel->l) {
+				rel_destroy(v->sql, rel->l);
+				rel->l = nl;
+				v->changes++;
+			}
+		} else if (is_munion(rel->op)) {
+			for (node *n = ((list*)rel->l)->h; n; n = n->next) {
+				sql_rel *c = n->data, *nc = dedup_rewrite(v, c);
+				if (nc != c) {
+					rel_destroy(v->sql, n->data);
+					n->data = nc;
+					v->changes++;
+				}
+			}
+		}
+	}
+
+	if (v->changes && m->enable) {
+		dedup_remap_exps(rel->exps, m);
+		if (is_groupby(rel->op) || is_project(rel->op))
+			dedup_remap_exps(rel->r, m);
+		if (rel->attr)
+			dedup_remap_exps(rel->attr, m);
+	}
+
+	if (rel->r && (is_join(rel->op) || is_semi(rel->op) || is_set(rel->op) || is_modify(rel->op))) {
+		bool enabled = m->enable;
+		m->enable = false;
+		sql_rel *nr = dedup_rewrite(v, rel->r);
+		if (nr != rel->r) {
+			rel_destroy(v->sql, rel->r);
+			rel->r = nr;
+			v->changes++;
+		}
+		m->enable |= enabled;
+	}
+
+	if (v->changes && m->enable) {
+		dedup_remap_exps(rel->exps, m);
+		if (is_groupby(rel->op) || is_project(rel->op))
+			dedup_remap_exps(rel->r, m);
+		if (rel->attr)
+			dedup_remap_exps(rel->attr, m);
+	}
+
+	if (is_project(rel->op))
+		m->enable = false;
+	v->changes += changes;
+	return rel;
+}
+
+static void
+dedup_collect_refs(visitor *v, sql_rel *rel, list *refs)
+{
+	if (!rel || v->opt == rel->opt)
+		return ;
+	if (rel_is_ref(rel) && !list_find(refs, rel, NULL))
+		list_append(refs, rel);
+	if (rel->l) {
+		if (is_join(rel->op) || is_semi(rel->op) || is_select(rel->op) || is_set(rel->op) || is_modify(rel->op) ||
+		    is_simple_project(rel->op) || is_groupby(rel->op) || is_topn(rel->op) || is_sample(rel->op) /*|| rel->op == op_table*/)
+			dedup_collect_refs(v, rel->l, refs);
+		else if (is_munion(rel->op) || is_inter(rel->op) || is_except(rel->op)) {
+			for (node *n = ((list*)rel->l)->h; n; n = n->next)
+				dedup_collect_refs(v, n->data, refs);
+		}
+	}
+	if (rel->r && (is_join(rel->op) || is_semi(rel->op) || is_set(rel->op) || is_modify(rel->op)))
+		dedup_collect_refs(v, rel->r, refs);
+	rel->opt = v->opt;
+}
+
+static sql_rel *
+rel_dedup_refs(visitor *v, global_props *gp, sql_rel *rel)
+{
+	(void)gp;
+	if (!rel)
+		return rel;
+	list *refs = sa_list(v->sql->sa);
+	v->opt++;
+	dedup_collect_refs(v, rel, refs);
+	if (list_length(refs) < 2)
+		return rel;
+
+	for (node *n = refs->h; n; n = n->next) {
+		sql_rel *common = n->data;
+		if (!common)
+			continue;
+		BUN ch = rel_hash(v->sql, common);
+		if (!ch)
+			continue;
+		for (node *m = n->next; m; m = m->next) {
+			sql_rel *dup = m->data;
+			if (!dup || dup == common)
+				continue;
+			BUN dh = rel_hash(v->sql, dup);
+			if (dh != ch)
+				continue;
+			if (rel_remap(v->sql, v->sql->sa, common, dup, sa_list(v->sql->sa)) != 0)
+				continue;
+			/* build output nid map */
+			if (!common->exps || !dup->exps || list_length(common->exps) != list_length(dup->exps))
+				continue;
+			int nn = list_length(dup->exps);
+			dedup_map dm;
+			dm.dup = dup;
+			dm.common = common;
+			dm.nnids = nn;
+			dm.oldnids = SA_NEW_ARRAY(v->sql->sa, int, nn);
+			dm.newnids = SA_NEW_ARRAY(v->sql->sa, int, nn);
+			dm.enable = false;
+			int i = 0;
+			for (node *ce = common->exps->h, *de = dup->exps->h; ce && de; ce = ce->next, de = de->next, i++) {
+				sql_exp *cexp = ce->data, *dexp = de->data;
+				dm.oldnids[i] = dexp->alias.label;
+				dm.newnids[i] = cexp->alias.label;
+			}
+			visitor rv = { .sql = v->sql, .data = &dm, .changes = 0 };
+			rel = dedup_rewrite(&rv, rel);
+			v->changes += rv.changes;
+			/* refs list is stale after rewrite; restart */
+			return rel_dedup_refs(v, gp, rel);
+		}
+	}
+	return rel;
+}
+
+run_optimizer
+bind_dedup_refs(visitor *v, global_props *gp)
+{
+	(void)v;
+	return gp->opt_level == 1 && gp->opt_cycle == 0 ? rel_dedup_refs : NULL;
+}

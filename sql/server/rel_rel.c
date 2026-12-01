@@ -2937,3 +2937,280 @@ find_basetable( sql_rel *r)
 		return NULL;
 	}
 }
+
+static BUN
+subfunc_hash(sql_subfunc *sf)
+{
+	return (BUN)hash_key(sf->func->base.name);
+}
+
+BUN
+exp_hash(sql_exp *e)
+{
+	BUN h = e->type + 1;
+	switch(e->type) {
+	case e_convert:
+		return h * exp_hash(e->l);
+	case e_column:
+		return h * hash_key(e->alias.name);
+	case e_cmp:
+		h *= (e->flag+1);
+		h *= is_anti(e)+1;
+		if (e->flag == cmp_con || e->flag == cmp_dis)
+			return h * exps_hash(e->l);
+		else if (e->flag == cmp_in)
+			return h * exp_hash(e->l) * exps_hash(e->r);
+		else if (e->flag == cmp_filter)
+			return h * exps_hash(e->l) * exps_hash(e->r);
+		else
+			return h * exp_hash(e->l) * exp_hash(e->r) * (e->f? exp_hash(e->f) : 1);
+	case e_atom:
+		if (e->l && atom_null(e->l))
+			return -100;
+		return 1;
+	case e_aggr:
+	case e_func:
+		h *= need_distinct(e)+1;
+		return h * subfunc_hash(e->f) * exps_hash(e->l);
+	case e_psm:
+		return 0;
+	}
+	return 1;
+}
+
+BUN
+exps_hash(list *exps)
+{
+	if (!exps)
+		return 1;
+	BUN h = list_length(exps)+1;
+	for(node *n = exps->h; n; n = n->next)
+		h *= exp_hash(n->data);
+	return h;
+}
+
+BUN
+rel_hash(mvc *sql, sql_rel *r)
+{
+	sql_table *t = NULL;
+	list *rels = NULL;
+	if (!r)
+		return 0;
+	prop *hashp = find_prop(r->p, PROP_HASH);
+	if (hashp)
+		return hashp->value.lval;
+	BUN h = (r->op + 1);
+	switch(r->op) {
+	case op_basetable:
+		t = r->l;
+		h *= hash_key(t->base.name);
+		break;
+	case op_select:
+		h *= rel_hash(sql, r->l) * exps_hash(r->exps);
+		break;
+	case op_sample:
+	case op_topn:
+	case op_project:
+		if (r->l)
+			h *= rel_hash(sql, r->l);
+		h *= exps_hash(r->exps) * (r->r ? exps_hash(r->r) : 1);
+		break;
+	case op_groupby:
+		h *= rel_hash(sql, r->l);
+		h *= exps_hash(r->exps) * (r->r ? exps_hash(r->r) : 1);
+		break;
+	case op_probehash:
+	case op_buildhash:
+	case op_partition:
+		h *= rel_hash(sql, r->l);
+		h *= exps_hash(r->exps) * (r->attr ? exps_hash(r->attr) : 1);
+		break;
+	case op_anti:
+	case op_semi:
+	case op_join:
+	case op_left:
+	case op_right:
+	case op_full:
+	case op_inter:
+	case op_except:
+		h *= rel_hash(sql, r->l);
+		h *= rel_hash(sql, r->r);
+		h *= exps_hash(r->exps) * (r->attr ? exps_hash(r->attr) : 1);
+		break;
+	case op_munion:
+		rels = r->l;
+		for (node *n = rels->h; n; n = n->next)
+			h *= rel_hash(sql, n->data);
+		h *= exps_hash(r->exps) * (r->attr ? exps_hash(r->attr) : 1);
+		break;
+	case op_truncate:
+	case op_insert:
+	case op_update:
+	case op_delete:
+	case op_ddl:
+	case op_table:
+		break;
+	}
+	if (rel_is_ref(r)) {
+		prop *hashp = r->p = prop_create(sql->sa, PROP_HASH, r->p);
+		hashp->value.lval = h;
+	}
+	return h;
+}
+
+static bool
+exp_pair_match(list *exps, int nid1, int nid2)
+{
+	if (list_empty(exps))
+		return false;
+	for(node *n = exps->h; n; n = n->next->next) {
+		sql_exp *e = n->data;
+		if (e->alias.label == nid1) {
+			sql_exp *e2 = n->next->data;
+			if (e2->alias.label == nid2)
+				return true;
+		}
+	}
+	return false;
+}
+
+static int exps_remap(list *lexps, list *rexps, list *remapped);
+static int
+exp_remap(sql_exp *le, sql_exp *re, list *remapped)
+{
+	list *ll, *rl;
+	if (!le || !re || le->type != re->type)
+		return -1;
+	switch(le->type) {
+	case e_column:
+		if (exp_pair_match(remapped, le->nid, re->nid))
+			return 0;
+		/* lockstep structural walk: corresponding columns map to each other */
+		if (le->nid && re->nid) {
+			append(remapped, le);
+			append(remapped, re);
+			return 0;
+		}
+		return -1;
+	case e_convert:
+		ll = le->r;
+		rl = re->r;
+		return (subtype_cmp(ll->h->data, rl->h->data) == 0 &&
+			    subtype_cmp(ll->h->next->data, rl->h->next->data) == 0 &&
+				exp_remap(le->l , re->l, remapped) == 0)?0:-1;
+	case e_aggr:
+	case e_func: {
+		sql_subfunc *lf = le->f, *rf = re->f;
+		if (subfunc_cmp(lf, rf) != 0 || lf->func->side_effect || rf->func->side_effect)
+			return -1;
+		if (exps_remap(le->l, re->l, remapped) != 0)
+			return -1;
+		if (le->type == e_func)
+			return exps_remap(le->r, re->r, remapped);
+		return 0;
+	}
+	case e_cmp:
+		if (le->flag != re->flag)
+			return -1;
+		if (le->flag <= cmp_equal) {
+			return (exp_remap(le->l, re->l, remapped) == 0 &&
+				exp_remap(le->r, re->r, remapped) == 0 &&
+			   ((!le->f && !re->f) || exp_remap(le->f, re->f, remapped) == 0))?0:-1;
+		} else if (le->flag == cmp_in) {
+			return (exp_remap(le->l, re->l, remapped) == 0 &&
+				    exps_remap(le->r, re->r, remapped) == 0)?0:-1;
+		} else if (le->flag == cmp_con || le->flag == cmp_dis) {
+			return exps_remap(le->l, re->l, remapped);
+		} else if (le->flag == cmp_filter) {
+			return (exps_remap(le->l, re->l, remapped) == 0 &&
+				exps_remap(le->r, re->r, remapped) == 0 &&
+				subfunc_cmp(le->f, re->f) == 0)?0:-1;
+		}
+		return -1;
+	case e_atom:
+		if (le->l && re->l)
+			return atom_cmp(le->l, re->l);
+		return -1;
+	default:
+		return -1;
+	}
+	(void)remapped;
+	return 0;
+}
+
+static int
+exps_remap(list *lexps, list *rexps, list *remapped)
+{
+	if (list_length(lexps) != list_length(rexps))
+		return -1;
+	if (list_empty(lexps))
+		return 0;
+	for(node *n = lexps->h, *m = rexps->h; n && m; n = n->next, m = m->next) {
+		sql_exp *le = n->data, *re = m->data;
+		if (exp_remap(le, re, remapped) != 0)
+			return -1;
+	}
+	return 0;
+}
+
+int
+rel_remap(mvc *sql, allocator *ta, sql_rel *l, sql_rel *r, list *remapped)
+{
+	if (!l || !r || l->op != r->op)
+		return -1;
+	switch(l->op) {
+	case op_project:
+	case op_select:
+	case op_buildhash:
+	case op_topn:
+	case op_sample:
+		if (rel_remap(sql, ta, l->l, r->l, remapped) == 0) {
+			int a = exps_remap(l->attr, r->attr, remapped);
+			int e = exps_remap(l->exps, r->exps, remapped);
+			int o = (l->op == op_project) ? exps_remap(l->r, r->r, remapped) : 0;
+			if (a==0 && e==0 && o==0) return 0;
+			return -1;
+		}
+		break;
+	case op_basetable:
+		if (l->l == r->l) {
+			if (list_length(l->exps) == list_length(r->exps)) {
+				list *lexps = l->exps, *rexps = r->exps;
+				for(node *n = lexps->h, *m = rexps->h; n && m; n = n->next, m = m->next) {
+					sql_exp *le = n->data, *re = m->data;
+					assert(le->type == e_column && re->type == e_column);
+					if (strcmp(le->r, re->r) == 0) {
+						append(remapped, le);
+						append(remapped, re);
+					} else {
+						return -1;
+					}
+				}
+				return 0;
+			}
+		}
+		break;
+	case op_groupby:
+		if (rel_remap(sql, ta, l->l, r->l, remapped) == 0)
+			return (exps_remap(l->r, r->r, remapped) == 0 &&
+					exps_remap(l->exps, r->exps, remapped) == 0)?0:-1;
+		break;
+	case op_join:
+	case op_left:
+	case op_right:
+	case op_full:
+	case op_semi:
+	case op_anti:
+	case op_inter:
+	case op_except:
+		if (l->flag != r->flag)
+			return -1;
+		if (rel_remap(sql, ta, l->l, r->l, remapped) == 0 &&
+		    rel_remap(sql, ta, l->r, r->r, remapped) == 0)
+			return exps_remap(l->exps, r->exps, remapped);
+		break;
+	default:
+		return 1;
+	}
+	return -1;
+}
