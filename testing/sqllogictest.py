@@ -1054,7 +1054,7 @@ class SQLLogic:
                                 skipping = False
                         elif words[1] == 'pipeline':
                             if pipeline is None:
-                                self.crs.execute("select val from sys.debugflags() where flag = 'pipeline'")
+                                self.crs.execute("select pipeline")
                                 pipeline = self.crs.fetchall()[0][0]
                             if pipeline:
                                 skipping = False
