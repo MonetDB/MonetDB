@@ -6800,7 +6800,7 @@ clients	suspend	unsafe pattern clients.suspend(X_0:int):void	CLTsuspend	Put a cl
 clients	wakeup	unsafe pattern clients.wakeup(X_0:int):void	CLTwakeup	Wakeup a client process
 copy	from_stdin	unsafe pattern copy.from_stdin(X_0:lng, X_1:lng, X_2:bit, X_3:str, X_4:str, X_5:bit):streams	COPYfrom_stdin	read FROM STDIN
 copy	get_blocksize	command copy.get_blocksize():int	COPYget_blocksize	get the COPY block size
-copy	new	unsafe pattern copy.new(X_0:stream, X_1:lng, X_2:lng, X_3:lng, X_4:str, X_5:str, X_6:str, X_7:str, X_8:bit, X_9:str, X_10:bit):bat[:bte]	COPYnew	Create resource for shared reading from stream
+copy	new	unsafe pattern copy.new(X_0:stream, X_1:lng, X_2:lng, X_3:lng, X_4:lng, X_5:str, X_6:str, X_7:str, X_8:str, X_9:bit, X_10:str, X_11:bit):bat[:bte]	COPYnew	Create resource for shared reading from stream
 copy	parse_decimal	pattern copy.parse_decimal(X_0:bat[:bte], X_1:bat[:int], X_2:int, X_3:int, X_4:bte, X_5:bat[:oid], X_6:int, X_7:str, X_8:str, X_9:str):bat[:bte]	COPYparse_decimal_bte	Parse as a decimal
 copy	parse_decimal	pattern copy.parse_decimal(X_0:bat[:bte], X_1:bat[:int], X_2:int, X_3:int, X_4:int, X_5:bat[:oid], X_6:int, X_7:str, X_8:str, X_9:str):bat[:int]	COPYparse_decimal_int	Parse as a decimal
 copy	parse_decimal	pattern copy.parse_decimal(X_0:bat[:bte], X_1:bat[:int], X_2:int, X_3:int, X_4:lng, X_5:bat[:oid], X_6:int, X_7:str, X_8:str, X_9:str):bat[:lng]	COPYparse_decimal_lng	Parse as a decimal

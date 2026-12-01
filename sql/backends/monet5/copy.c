@@ -194,7 +194,7 @@ reader_done(reader *r, int wid, int nr_workers, bool redo)
 }
 
 static reader *
-reader_new(stream *s, BUN offset, BUN maxcount, BUN sz, str col_sep_str, str line_sep_str, str quote_str, str null_repr, bool escape_enabled, bool best_effort)
+reader_new(stream *s, BUN offset, BUN skipped, BUN maxcount, BUN sz, str col_sep_str, str line_sep_str, str quote_str, str null_repr, bool escape_enabled, bool best_effort)
 {
 	reader *r = (reader*)GDKzalloc(sizeof(reader));
 	r->sink.destroy = (pipeline_io_destroy)&reader_destroy;
@@ -202,7 +202,7 @@ reader_new(stream *s, BUN offset, BUN maxcount, BUN sz, str col_sep_str, str lin
 	r->sink.type = PIPELINE_IO_COPY;
 	r->s = s;
 	r->offset = offset;
-	r->skipped = 0;
+	r->skipped = skipped;
 	r->maxcount = maxcount;
 	r->linecount = 0;
 	r->sz = sz<1024?sz+2:sz;
@@ -761,15 +761,16 @@ COPYnew(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	bat *res = getArgReference_bat(stk, pci, 0);
 	stream *s = *(stream**)getArgReference(stk, pci, pci->retc);
 	BUN offset = (BUN)*getArgReference_lng(stk, pci, pci->retc + 1); /* why pass lng, if used as BUN ? */
-	BUN maxcount = (BUN)*getArgReference_lng(stk, pci, pci->retc + 2);
-	BUN sz = (BUN)*getArgReference_lng(stk, pci, pci->retc + 3);
-	str col_sep_str = *getArgReference_str(stk, pci, pci->retc + 4);
-	str line_sep_str = *getArgReference_str(stk, pci, pci->retc + 5);
-	str quote_str = *getArgReference_str(stk, pci, pci->retc + 6);
-	str null_repr = *getArgReference_str(stk, pci, pci->retc + 7);
-	bit escape_enabled = *getArgReference_bit(stk, pci, pci->retc + 8);
-	str fixed_widths = *getArgReference_str(stk, pci, pci->retc + 9);
-	bit best_effort = *getArgReference_bit(stk, pci, pci->retc + 10);
+	BUN skipped = (BUN)*getArgReference_lng(stk, pci, pci->retc + 2);
+	BUN maxcount = (BUN)*getArgReference_lng(stk, pci, pci->retc + 3);
+	BUN sz = (BUN)*getArgReference_lng(stk, pci, pci->retc + 4);
+	str col_sep_str = *getArgReference_str(stk, pci, pci->retc + 5);
+	str line_sep_str = *getArgReference_str(stk, pci, pci->retc + 6);
+	str quote_str = *getArgReference_str(stk, pci, pci->retc + 7);
+	str null_repr = *getArgReference_str(stk, pci, pci->retc + 8);
+	bit escape_enabled = *getArgReference_bit(stk, pci, pci->retc + 9);
+	str fixed_widths = *getArgReference_str(stk, pci, pci->retc + 10);
+	bit best_effort = *getArgReference_bit(stk, pci, pci->retc + 11);
 
 	if (best_effort)
 		COPYrejects_create(cntxt);
@@ -834,7 +835,7 @@ COPYnew(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!b)
 		throw(SQL, "copy.new",  SQLSTATE(HY013) MAL_MALLOC_FAIL);
 
-	b->pl_io = (struct pipeline_io*)reader_new(s, offset, maxcount, sz, col_sep_str, line_sep_str, quote_str, null_repr, escape_enabled, best_effort);
+	b->pl_io = (struct pipeline_io*)reader_new(s, offset, skipped, maxcount, sz, col_sep_str, line_sep_str, quote_str, null_repr, escape_enabled, best_effort);
 	if (!b->pl_io) {
 		BBPreclaim(b);
 		throw(SQL, "copy.new",  SQLSTATE(HY013) MAL_MALLOC_FAIL);
@@ -864,9 +865,9 @@ static mel_func copy_init_funcs[] = {
 		arg("linesep", str), arg("quote", str), arg("escape", bit)
  )),
  pattern("copy", "new", COPYnew, true, "Create resource for shared reading from stream",
-	args(1, 12,
+	args(1, 13,
 		batarg("", bte),
-		arg("s", stream), arg("offset", lng), arg("count", lng), arg("sz", lng),
+		arg("s", stream), arg("offset", lng), arg("skipped", lng), arg("count", lng), arg("sz", lng),
 		arg("col_sep", str), arg("line_sep", str), arg("quote", str), arg("null_repr", str), arg("escape", bit),
 		arg("fixed_widths", str), arg("best_effort", bit)
  )),
