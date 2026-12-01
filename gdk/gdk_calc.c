@@ -4241,8 +4241,8 @@ BATcalcbetweencstcst(BAT *b, const ValRecord *lo, const ValRecord *hi,
 
 	BATcheck(b, NULL);
 
-	if (ATOMbasetype(b->ttype) != ATOMbasetype(lo->vtype) ||
-	    ATOMbasetype(b->ttype) != ATOMbasetype(hi->vtype)) {
+	if (ATOMbasetype(ATOMtype(b->ttype)) != ATOMbasetype(ATOMtype(lo->vtype)) ||
+	    ATOMbasetype(ATOMtype(b->ttype)) != ATOMbasetype(ATOMtype(hi->vtype))) {
 		GDKerror("incompatible input types.\n");
 		return NULL;
 	}

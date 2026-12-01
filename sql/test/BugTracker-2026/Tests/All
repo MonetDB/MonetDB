@@ -248,4 +248,8 @@ KNOWNFAIL?8010-first_value-last_value-partition-range-bug
 8100-error-overflow
 8105-semijoin-compare-exp-optimization
 8106-SQLSpecialColumns-overflow-bug
+8107-select-generate-date
 8108-rownumber-topn-equality
+8113-dict-compress
+8118-between-dense
+8127-date-overflow
