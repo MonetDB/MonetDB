@@ -1,0 +1,35 @@
+statement ok
+CREATE PROCEDURE dict_compress(
+    sname STRING, tname STRING, cname STRING, ordered_values BOOLEAN
+) EXTERNAL NAME dict.compress
+
+statement ok
+CREATE TABLE t (
+    id INTEGER PRIMARY KEY,
+    v VARCHAR(20) NOT NULL
+)
+
+statement ok
+INSERT INTO t VALUES (-1, '-1')
+
+statement ok
+CALL dict_compress('sys', 't', 'v', false)
+
+statement ok
+INSERT INTO t
+SELECT i, CAST(i AS VARCHAR(20))
+FROM generate_series(0, 70001) AS g(i)
+
+query IIII nosort
+SELECT COUNT(*) AS row_count,
+       COUNT(DISTINCT v) AS distinct_count,
+       SUM(CASE WHEN v <> CAST(id AS VARCHAR(20)) THEN 1 ELSE 0 END)
+           AS mismatch_count,
+       COUNT(*) - COUNT(DISTINCT v) AS duplicate_count
+FROM t
+----
+70002	70002	0	0
+
+statement ok
+drop procedure dict_compress
+

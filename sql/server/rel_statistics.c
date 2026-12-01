@@ -593,6 +593,34 @@ rel_propagate_statistics(visitor *v, sql_rel *rel, sql_exp *e, int depth)
 	return e;
 }
 
+static sql_exp *
+rel_propagate_function_uniqueness_exp(visitor *v, sql_rel *rel, sql_exp *e, int depth)
+{
+	(void) rel;
+	(void) depth;
+	sql_propagate_function_uniqueness(v->sql, e);
+	return e;
+}
+
+static sql_rel *
+rel_propagate_function_uniqueness_(visitor *v, sql_rel *rel)
+{
+	if (!list_empty(rel->exps))
+		rel->exps = exps_exp_visitor_bottomup(v, rel, rel->exps, 0,
+			&rel_propagate_function_uniqueness_exp, false);
+	if ((is_simple_project(rel->op) || is_groupby(rel->op)) && !list_empty(rel->r))
+		rel->r = exps_exp_visitor_bottomup(v, rel, rel->r, 0,
+			&rel_propagate_function_uniqueness_exp, false);
+	return rel;
+}
+
+/* Run before the topn optimizer: function properties, later generalize by introduction of static function properties */
+sql_rel *
+rel_propagate_function_uniqueness(visitor *v, sql_rel *rel)
+{
+	return rel_visitor_bottomup(v, rel, &rel_propagate_function_uniqueness_);
+}
+
 static list * /* Remove predicates always false from min/max values */
 rel_prune_predicates(visitor *v, sql_rel *rel)
 {
@@ -759,10 +787,13 @@ rel_calc_nuniques(mvc *sql, sql_rel *l, list *exps)
 				(min = find_prop_and_get(e->p, PROP_MIN)) && (max = find_prop_and_get(e->p, PROP_MAX))) {
 				/* the range includes min and max, so the atom_inc call is needed */
 				/* if 'euniques' has number of distinct values, compute min between both */
-				if ((sub = atom_sub(sql->sa, max, min)) && (sub = atom_inc(sql->sa, sub)) && (sub = atom_cast(sql->sa, sub, sql_fetch_localtype(TYPE_oid))))
+				if ((sub = atom_sub(sql->sa, max, min)) && (sub = atom_inc(sql->sa, sub)) && (sub = atom_cast(sql->sa, sub, sql_fetch_localtype(TYPE_oid)))) {
+					assert(0);
 					euniques = MIN(euniques, (BUN) sub->data.val.oval);
+					//printf("euniques %lu\n", euniques);
+				}
 			}
-			if (euniques != BUN_NONE && (euniques == 0 || nuniques < BUN_MAX/euniques))
+			if (euniques != BUN_NONE && (euniques > 0 && nuniques < BUN_MAX/euniques))
 				nuniques = nuniques * euniques; /* the highest cardinality sets the estimation */
 			else
 				nuniques = BUN_NONE;

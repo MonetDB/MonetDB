@@ -106,6 +106,7 @@ extern run_optimizer bind_optimize_semi_and_anti(visitor *v, global_props *gp) A
 extern run_optimizer bind_optimize_select_and_joins_topdown(visitor *v, global_props *gp) ATTR_VISIBILITY_HIDDEN;
 extern run_optimizer bind_optimize_unions_topdown(visitor *v, global_props *gp) ATTR_VISIBILITY_HIDDEN;
 extern run_optimizer bind_dce(visitor *v, global_props *gp) ATTR_VISIBILITY_HIDDEN;
+extern run_optimizer bind_dedup_refs(visitor *v, global_props *gp) ATTR_VISIBILITY_HIDDEN;
 extern run_optimizer bind_push_func_and_select_down(visitor *v, global_props *gp) ATTR_VISIBILITY_HIDDEN;
 extern run_optimizer bind_push_topn_and_sample_down(visitor *v, global_props *gp) ATTR_VISIBILITY_HIDDEN;
 extern run_optimizer bind_distinct_project2groupby(visitor *v, global_props *gp) ATTR_VISIBILITY_HIDDEN;

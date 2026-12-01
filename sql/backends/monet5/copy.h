@@ -41,6 +41,7 @@ typedef struct reader {
 	stream *s;
 	BUN sz;
 	BUN offset;
+	BUN skipped;
 	BUN maxcount;
 	lng linecount;
 	bool done;

@@ -604,6 +604,23 @@ heapinit(BAT *b, const char *buf,
 	} else {
 		b->tvheap = NULL;
 	}
+	if (atom_sketchable(b->ttype)) {
+		*b->tstats = (Heap) {
+			.free = TSTATS_SZ,
+			.size = TSTATS_SZ,
+			.base = NULL,
+			.farmid = BBPselectfarm(PERSISTENT, b->ttype, sketchheap),
+			.role = PERSISTENT,
+			.dirty = false,
+			.hasfile = b->theap->hasfile,
+			.storage = STORE_INVALID,
+			.parentid = b->batCacheid,
+		};
+		strtconcat(b->tstats->filename, sizeof(b->tstats->filename),
+			   filename, ".tstats", NULL);
+	} else {
+		b->tstats = NULL;
+	}
 	return n;
 }
 
@@ -754,12 +771,14 @@ BBPreadEntries(FILE *fp, unsigned bbpversion, int lineno
 		BAT b;
 		Heap h;
 		Heap vh;
-		vh = h = (Heap) {
+		Heap sh;
+		sh = vh = h = (Heap) {
 			.free = 0,
 		};
 		b = (BAT) {
 			.theap = &h,
 			.tvheap = &vh,
+			.tstats = &sh
 		};
 		char *options;
 		char headname[129];
@@ -835,8 +854,8 @@ BBPreadEntries(FILE *fp, unsigned bbpversion, int lineno
 		*bn = b;
 		*hn = h;
 		bn->theap = hn;
+		Heap *vhn = NULL;
 		if (b.tvheap) {
-			Heap *vhn;
 			assert(b.tvheap == &vh);
 			if ((vhn = GDKmalloc(sizeof(Heap))) == NULL) {
 				GDKfree(hn);
@@ -847,6 +866,20 @@ BBPreadEntries(FILE *fp, unsigned bbpversion, int lineno
 			*vhn = vh;
 			bn->tvheap = vhn;
 			ATOMIC_INIT(&bn->tvheap->refs, 1);
+		}
+		if (b.tstats) {
+			Heap *shn;
+			assert(b.tstats == &sh);
+			if ((shn = GDKmalloc(sizeof(Heap))) == NULL) {
+				GDKfree(hn);
+				GDKfree(vhn);
+				GDKfree(options);
+				TRC_CRITICAL(GDK, "cannot allocate memory for BAT.");
+				goto bailout;
+			}
+			*shn = sh;
+			bn->tstats = shn;
+			ATOMIC_INIT(&bn->tstats->refs, 1);
 		}
 
 		char name[MT_NAME_LEN];
@@ -1669,7 +1702,6 @@ BBPjson_upgrade(json_storage_conversion fixJSONStorage)
 #endif
 
 #ifdef GDKLIBRARY_USTR
-static bool file_exists(int farmid, const char *dir, const char *name, const char *ext);
 
 static gdk_return
 fixstrnilbat(BAT *b)
@@ -3701,6 +3733,10 @@ BBPdestroy(BAT *b)
 	if (b->theap) {
 		HEAPdecref(b->theap, tp == 0);
 		b->theap = NULL;
+		if (b->tstats) {
+			HEAPdecref(b->tstats, tp == 0);
+			b->tstats = NULL;
+		}
 		if (tp != 0)
 			BBPrelease(tp);
 	}
@@ -3847,7 +3883,7 @@ file_move(int farmid, const char *srcdir, const char *dstdir, const char *name, 
 }
 
 /* returns true if the file exists */
-static bool
+bool
 file_exists(int farmid, const char *dir, const char *name, const char *ext)
 {
 	char path[MAXPATH];
@@ -4030,6 +4066,7 @@ BBPbackup(BAT *b, bool subcommit)
 	if (b->oldtail && b->oldtail != (Heap *) 1) {
 		bi.h = b->oldtail;
 		bi.hdirty = b->oldtail->dirty;
+		bi.shdirty = b->oldtail->dirty;
 	}
 	bat_iterator_incref(&bi);
 	MT_lock_unset(&b->theaplock);
@@ -4039,6 +4076,8 @@ BBPbackup(BAT *b, bool subcommit)
 		rc = do_backup(bi.h, bi.hdirty, subcommit);
 		if (rc == GDK_SUCCEED && bi.vh != NULL && !bi.ustr)
 			rc = do_backup(bi.vh, bi.vhdirty, subcommit);
+		if (rc == GDK_SUCCEED && bi.sh != NULL)
+			rc = do_backup(bi.sh, bi.shdirty, subcommit);
 	}
 	bat_iterator_end(&bi);
 	return rc;
@@ -4148,6 +4187,8 @@ BBPcheckBBPdir(void)
 			BBPcheckHeap(b.theap);
 		if (b.tvheap != NULL && b.tvheap->free > 0)
 			BBPcheckHeap(b.tvheap);
+		if (b.tstats != NULL && b.tstats->free > 0)
+			BBPcheckHeap(b.tstats);
 	}
 }
 
@@ -4246,6 +4287,10 @@ BBPsync(int cnt, const bat *restrict subcommit, const BUN *restrict sizes, lng l
 				    !b->ustr &&
 				    GDKmove(0, BAKDIR, fname, "theap", SUBDIR, fname, "theap", false) == GDK_SUCCEED)
 					TRC_DEBUG(IO, "moved %s.theap from %s to %s\n",
+						  fname, BAKDIR, SUBDIR);
+				if (atom_sketchable(b->ttype) &&
+				    GDKmove(0, BAKDIR, fname, "tstats", SUBDIR, fname, "tstats", false) == GDK_SUCCEED)
+					TRC_DEBUG(IO, "moved %s.tstats from %s to %s\n",
 						  fname, BAKDIR, SUBDIR);
 			}
 		}
@@ -4758,6 +4803,9 @@ BBPdiskscan(const char *parent, size_t baseoff)
 			} else if (strncmp(p + 1, "theap", 5) == 0) {
 				BAT *b = getdesc(bid);
 				delete = (b == NULL || !b->tvheap || !b->batCopiedtodisk || b->tvheap->free == 0);
+			} else if (strncmp(p + 1, "tstats", 7) == 0) {
+				BAT *b = getdesc(bid);
+				delete = (b == NULL || b->tstats == NULL || !b->batCopiedtodisk || b->tstats->free == 0);
 			} else if (strncmp(p + 1, "thashl", 6) == 0 ||
 				   strncmp(p + 1, "thashb", 6) == 0) {
 				BAT *b = getdesc(bid);

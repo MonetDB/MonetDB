@@ -2398,6 +2398,7 @@ static int
 append_col_execute(sql_trans *tr, sql_delta **delta, sql_column *c, BUN offset, BAT *offsets, void *incoming_data, BUN cnt, bool isbat, int tt, char *storage_type)
 {
 	int ok = LOG_OK;
+	sql_delta *obat = *delta;
 
 	if ((*delta)->cs.merged)
 		(*delta)->cs.merged = false; /* TODO needs to move */
@@ -2409,6 +2410,10 @@ append_col_execute(sql_trans *tr, sql_delta **delta, sql_column *c, BUN offset, 
 			ok = delta_append_bat(tr, delta, offset, offsets, bat, storage_type);
 	} else {
 		ok = delta_append_val(tr, delta, offset, offsets, incoming_data, cnt, storage_type, tt);
+	}
+	if (obat != *delta) {
+		(*delta)->next = obat;
+		c->data = *delta;
 	}
 	unlock_column(tr->store, c);
 	return ok;
@@ -2442,6 +2447,7 @@ static int
 append_idx_execute(sql_trans *tr, sql_delta **delta, sql_idx *c, BUN offset, BAT *offsets, void *incoming_data, BUN cnt, bool isbat, int tt, char *storage_type)
 {
 	int ok = LOG_OK;
+	sql_delta *obat = *delta;
 
 	if ((*delta)->cs.merged)
 		(*delta)->cs.merged = false; /* TODO needs to move */
@@ -2453,6 +2459,10 @@ append_idx_execute(sql_trans *tr, sql_delta **delta, sql_idx *c, BUN offset, BAT
 			ok = delta_append_bat(tr, delta, offset, offsets, bat, storage_type);
 	} else {
 		ok = delta_append_val(tr, delta, offset, offsets, incoming_data, cnt, storage_type, tt);
+	}
+	if (obat != *delta) {
+		(*delta)->next = obat;
+		c->data = *delta;
 	}
 	unlock_idx(tr->store, c);
 	return ok;
@@ -3042,8 +3052,19 @@ col_stats(sql_trans *tr, sql_column *c, bool *nonil, bool *unique, double *uniqu
 				if (d->cs.st == ST_DEFAULT || d->cs.st == ST_USTR) {
 					*unique = bi.key;
 					*unique_est = bi.unique_est;
-					if (*unique_est == 0)
-						*unique_est = bat_guess_uniques(b, NULL, NULL);
+					if (*unique_est == 0 && bi.count) {
+						if (bi.sh) {
+							void *sk_b = tstats_sketch(bi.sh);
+							*unique_est = sketch_estimate(sk_b);
+						} else {
+							uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
+							if (bat_sketch(&bi, NULL, tmp_sketch) != GDK_SUCCEED)
+								*unique_est = -1;
+							else {
+								*unique_est = sketch_estimate(tmp_sketch);
+							}
+						}
+					}
 				} else if (d->cs.st == ST_DICT && (off = bind_col_no_view(tr, c, QUICK))) {
 					/* for dict, check the offsets bat for uniqueness */
 					MT_lock_set(&off->theaplock);
@@ -3084,8 +3105,18 @@ idx_stats(sql_trans *tr, sql_idx *i, bool *nonil, bool *unique, double *unique_e
 			if (d->cs.ucnt == 0) {
 				*unique = bi.key;
 				*unique_est = bi.unique_est;
-				if (*unique_est == 0)
-					*unique_est = bat_guess_uniques(b, NULL, NULL);
+				if (*unique_est == 0) {
+					if (bi.sh) {
+						void *sk_b = tstats_sketch(bi.sh);
+						*unique_est = sketch_estimate(sk_b);
+					} else if (atom_sketchable(bi.type)) {
+						uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
+						if (bat_sketch(&bi, NULL, tmp_sketch) != GDK_SUCCEED)
+							*unique_est = -1;
+						else
+							*unique_est = sketch_estimate(tmp_sketch);
+					}
+				}
 			}
 			bat_iterator_end(&bi);
 			bat_destroy(b);

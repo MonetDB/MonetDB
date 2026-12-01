@@ -1550,12 +1550,71 @@ typedef struct pipeline_io {
 
 #define ORDERIDXOFF		3
 
-#define HLL_BITS 6
-#define BITS_MASK   ((1ULL << HLL_BITS) - 1)
-#define MAX_CLZ     (64 - HLL_BITS)
-#define BUCKETS     (1U << HLL_BITS)
-#define CLZ_BUCKETS (MAX_CLZ + 1)
-#define HLLSEED     0xadc83b19ULL
+/* tail stats and sketch */ /* TODO AFTER SK M */
+#define SKETCH_BITS        6 /* choice */
+#define SKETCH_BITS_MASK   ((1ULL << SKETCH_BITS) - 1)
+#define SKETCH_MAX_CLZ     (64 - SKETCH_BITS) /* CLZ = count leading zeros */
+#define SKETCH_BUCKETS     (1U << SKETCH_BITS)
+#define SKETCH_CLZ_BUCKETS (SKETCH_MAX_CLZ + 1)
+#define SKETCH_SEED        0xadc83b19ULL
+#define SKETCH_SZ          (SKETCH_BUCKETS * SKETCH_CLZ_BUCKETS)
+
+static inline bool
+atom_sketchable(int type)
+{
+	switch (type) {
+	case TYPE_void:
+	case TYPE_bit:
+	case TYPE_msk:
+	case TYPE_oid: /* needs to be sketchable */
+	case TYPE_ptr:
+		return false;
+	}
+	return true;
+}
+
+#define TSTATS_VERSION   (int32_t)1
+#define TSTATS_HEADER_SZ (2 * sizeof(int32_t))
+#define TSTATS_SZ        (TSTATS_HEADER_SZ + SKETCH_SZ)
+
+static inline bool
+bat_needstats(int bat_type, int bat_role)
+{
+	return atom_sketchable(bat_type) && (bat_role == PERSISTENT);
+}
+
+static inline int32_t *
+tstats_version(void *tstats)
+{
+	assert(((Heap *)tstats)->base);
+	return (int32_t *)((Heap *)tstats)->base;
+}
+
+static inline int32_t *
+tstats_age(void *tstats)
+{
+	assert(((Heap *)tstats)->base);
+	return (int32_t *)((Heap *)tstats)->base + 1;
+}
+
+static inline void *
+tstats_sketch(void *tstats)
+{
+	assert(((Heap *)tstats)->base);
+	return (int32_t *)((Heap *)tstats)->base + 2;
+}
+
+static inline void
+tstats_init(void *tstats)
+{
+	Heap *sh = tstats;
+	assert(sh->base);
+	memset(sh->base, 0, TSTATS_SZ);
+	*tstats_version(sh) = TSTATS_VERSION;
+	*tstats_age(sh) = -1;
+	sh->free = TSTATS_SZ;
+}
+/* tail stats and sketch end */
 
 /* assert that atom width is power of 2, i.e., width == 1<<shift */
 #define assert_shift_width(shift,width)				\
@@ -1632,6 +1691,7 @@ typedef struct BAT {
 	Heap *theap;		/* space for the column. */
 	BUN tbaseoff;		/* offset in heap->base (in whole items) */
 	Heap *tvheap;		/* space for the varsized data. */
+	Heap *tstats;		/* on dsk tail stats, e.g., counting sketch */
 	Hash *thash;		/* hash table */
 #ifdef HAVE_RTREE
 	RTree *trtree;		/* rtree geometric index */
@@ -2330,6 +2390,7 @@ typedef struct BATiter {
 	Heap *h;
 	void *base;
 	Heap *vh;
+	Heap *sh;
 	Hash *hash;		/* if non-NULL, there's a read lock */
 	BUN count;
 	BUN baseoff;
@@ -2351,6 +2412,7 @@ typedef struct BATiter {
 		revsorted:1,
 		hdirty:1,
 		vhdirty:1,
+		shdirty:1,
 		copiedtodisk:1,
 		transient:1,
 		ascii:1;
@@ -2381,6 +2443,7 @@ bat_iterator_nolock(BAT *b)
 				: NULL,
 			.baseoff = b->tbaseoff,
 			.vh = b->tvheap,
+			.sh = b->tstats,
 			.count = b->batCount,
 			.width = b->twidth,
 			.shift = b->tshift,
@@ -2421,6 +2484,10 @@ bat_iterator_nolock(BAT *b)
 			.vhdirty = b->tvheap &&
 				b->tvheap->parentid == b->batCacheid &&
 				b->tvheap->dirty,
+			/* also, if there is no stats heap, it's not dirty */
+			.shdirty = b->tstats &&
+				b->tstats->parentid == b->batCacheid &&
+				b->tstats->dirty,
 			.copiedtodisk = b->batCopiedtodisk,
 			.transient = b->batTransient,
 			.restricted = b->batRestricted,
@@ -2441,6 +2508,8 @@ bat_iterator_incref(BATiter *bi)
 	HEAPincref(bi->h);
 	if (bi->vh)
 		HEAPincref(bi->vh);
+	if (bi->sh)
+		HEAPincref(bi->sh);
 }
 
 static inline BATiter
@@ -2516,6 +2585,8 @@ bat_iterator_copy(const BATiter *bip)
 		HEAPincref(bip->h);
 	if (bip->vh)
 		HEAPincref(bip->vh);
+	if (bip->sh)
+		HEAPincref(bip->sh);
 	if (bip->hash)
 		MT_rwlock_rdlock(&bip->b->thashlock);
 	return *bip;
@@ -2533,6 +2604,8 @@ bat_iterator_end(BATiter *bip)
 		HEAPdecref(bip->h, false);
 	if (bip->vh)
 		HEAPdecref(bip->vh, false);
+	if (bip->sh)
+		HEAPdecref(bip->sh, false);
 	*bip = (BATiter) {0};
 }
 
@@ -3496,11 +3569,11 @@ gdk_export void STRMPdestroy(BAT *b);
 gdk_export bool BAThasstrimps(BAT *b);
 gdk_export gdk_return BATsetstrimps(BAT *b);
 
-gdk_export int sketch_populate(BAT* n, BATiter *ni, struct canditer *nci,
-			       uint8_t cnting_sketch[BUCKETS][CLZ_BUCKETS]);
-/* gdk_export void sketch_merge(BAT* b, BAT* n); */
-gdk_export double sketch_estimate(uint8_t cnt_sketch[BUCKETS][CLZ_BUCKETS]);
-gdk_export double bat_guess_uniques(BAT *b, BATiter *bi, struct canditer *bci);
+/* Sketches exported functions */
+gdk_export gdk_return sketch_update_many(BATiter *bi, void *sketch, const void *values, size_t count);
+gdk_export gdk_return sketch_merge(void *dest, void *src);
+gdk_export double sketch_estimate(void *sketch);
+gdk_export gdk_return bat_sketch(BATiter *bi, struct canditer *bci, void *sketch);
 
 /* Rtree structure functions */
 #ifdef HAVE_RTREE
@@ -3975,7 +4048,8 @@ enum heaptype {
 	hashheap,
 	orderidxheap,
 	strimpheap,
-	dataheap
+	dataheap,
+	sketchheap
 };
 gdk_export int BBPselectfarm(role_t role, int type, enum heaptype hptype);
 

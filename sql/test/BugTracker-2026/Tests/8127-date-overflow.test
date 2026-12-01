@@ -1,0 +1,10 @@
+query ITT nosort
+SELECT count(*), min(value), max(value)
+FROM generate_series(
+    DATE '2000-01-01',
+    DATE '2000-01-02',
+    INTERVAL '1073741824' MONTH
+)
+----
+1	2000-01-01	2000-01-01
+

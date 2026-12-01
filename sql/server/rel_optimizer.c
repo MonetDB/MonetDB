@@ -604,6 +604,7 @@ const sql_optimizer pre_sql_optimizers[] = {
 	{17, "push_func_and_select_down", bind_push_func_and_select_down},
 	{18, "join_order", bind_join_order},
 	{19, "dce", bind_dce},
+	{30, "dedup_refs", bind_dedup_refs},
 	{20, "push_topn_and_sample_down", bind_push_topn_and_sample_down},
 	{21, "distinct_project2groupby", bind_distinct_project2groupby},
 	{22, "merge_table_rewrite", bind_merge_table_rewrite},

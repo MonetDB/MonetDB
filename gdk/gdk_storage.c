@@ -684,7 +684,8 @@ BATsave_iter(BAT *b, BATiter *bi, BUN size)
 	}
 	/* views cannot be saved */
 	if ((bi->h != NULL && bi->h->parentid != b->batCacheid) ||
-	    (bi->vh != NULL && bi->vh->parentid != b->batCacheid && bi->vh->parentid != b->ustr)) {
+	    (bi->vh != NULL && bi->vh->parentid != b->batCacheid && bi->vh->parentid != b->ustr) ||
+	    (bi->sh != NULL && bi->sh->parentid != b->batCacheid)) {
 		if (locked)
 			MT_rwlock_rdunlock(&b->thashlock);
 		GDKerror("%s is a view on %s; cannot be saved\n", BATgetId(b), BBP_logical(VIEWtparent(b)));
@@ -737,9 +738,36 @@ BATsave_iter(BAT *b, BATiter *bi, BUN size)
 					close(fd);
 				}
 			}
+			if (bi->sh) {
+				fd = GDKfdlocate(bi->sh->farmid, bi->sh->filename, "rb+", NULL);
+				if (fd < 0) {
+					GDKsyserror("cannot open file %s for sync\n",
+						    bi->sh->filename);
+					err = GDK_FAIL;
+				} else {
+					if (
+#if defined(NATIVE_WIN32)
+						_commit(fd) < 0
+#elif defined(HAVE_FDATASYNC)
+						fdatasync(fd) < 0
+#elif defined(HAVE_FSYNC)
+						fsync(fd) < 0
+#endif
+						)
+						GDKsyserror("sync failed for %s\n", bi->sh->filename);
+					close(fd);
+				}
+			}
 		}
 	} else {
 		const char *nme = BBP_physical(b->batCacheid);
+		if (bi->sh) {
+		       	if ((bi->hdirty || (bi->vh && bi->vhdirty)) && !bi->shdirty) { /* TODO make sure we set tstats->dirty correctly */
+				//assert(0);
+				bi->shdirty = true;
+			}
+			assert(bi->sh->free == TSTATS_SZ);
+		}
 		if ((!bi->copiedtodisk || bi->hdirty)
 		    && (err == GDK_SUCCEED && bi->type)) {
 			const char *tail = strchr(bi->h->filename, '.') + 1;
@@ -751,6 +779,10 @@ BATsave_iter(BAT *b, BATiter *bi, BUN size)
 		    && ATOMvarsized(bi->type)
 		    && err == GDK_SUCCEED)
 			err = HEAPsave(bi->vh, nme, "theap", dosync, bi->vhfree, bi->type == TYPE_msk ? NULL : &b->theaplock);
+		if (err == GDK_SUCCEED
+		    && bi->sh
+		    && (!bi->copiedtodisk || bi->shdirty))
+			err = HEAPsave(bi->sh, nme, "tstats", dosync, TSTATS_SZ, &b->theaplock);
 	}
 
 	if (err == GDK_SUCCEED) {
@@ -766,11 +798,18 @@ BATsave_iter(BAT *b, BATiter *bi, BUN size)
 			b->tvheap->wasempty = bi->vh->wasempty;
 			b->tvheap->hasfile |= bi->vh->hasfile;
 		}
+		if (b->tstats != bi->sh) {
+			assert(b->tstats->dirty);
+			b->tstats->wasempty = bi->sh->wasempty;
+			b->tstats->hasfile |= bi->sh->hasfile;
+		}
 		if (size != b->batCount) {
 			/* if the size doesn't match, the BAT must be dirty */
 			b->theap->dirty = true;
 			if (!b->ustr && b->tvheap)
 				b->tvheap->dirty = true;
+			if (b->tstats)
+				b->tstats->dirty = true;
 		}
 		/* there is something on disk now */
 		b->batCopiedtodisk = true;
@@ -854,6 +893,58 @@ BATload_intern(bat bid, bool lock)
 		}
 	}
 
+	/* LOAD tail stats */
+	if (b->tstats) {
+		Heap *sh = b->tstats;
+		sh->storage = STORE_INVALID;
+		if (b->batCount > 0) {
+			char path[MAXPATH];
+			if (GDKfilepath(path, sizeof(path), sh->farmid,
+					BATDIR, nme, "tstats") != GDK_SUCCEED)
+				MT_UNREACHABLE();
+			if (file_exists(b->tstats->farmid, BATDIR, nme, "tstats") ||
+			    file_exists(b->tstats->farmid, BAKDIR, nme, "tstats")) {
+				if (HEAPload(sh, nme, "tstats", false) != GDK_SUCCEED) {
+					HEAPfree(b->theap, false);
+					if (b->tvheap)
+						HEAPfree(b->tvheap, false);
+					HEAPfree(sh, false);
+					return NULL;
+				}
+			} else {
+				if (HEAPalloc(sh, TSTATS_SZ, 1) != GDK_SUCCEED) {
+					HEAPfree(b->theap, false);
+					if (b->tvheap)
+						HEAPfree(b->tvheap, false);
+					HEAPfree(sh, false);
+					return NULL;
+				}
+				tstats_init(sh);
+				BATiter bi = bat_iterator_nolock(b);
+				if (bat_sketch(&bi, NULL, tstats_sketch(sh)) != GDK_SUCCEED) {
+					HEAPfree(b->theap, false);
+					if (b->tvheap)
+						HEAPfree(b->tvheap, false);
+					HEAPfree(sh, false);
+					return NULL;
+				}
+			}
+			void *sk_b = tstats_sketch(sh);
+			b->tunique_est = sketch_estimate(sk_b);
+		} else {
+			if (HEAPalloc(sh, TSTATS_SZ, 1) != GDK_SUCCEED) {
+                                HEAPfree(b->theap, false);
+				if (b->tvheap)
+					HEAPfree(b->tvheap, false);
+				HEAPfree(sh, false);
+                                return NULL;
+                        }
+			tstats_init(sh);
+                }
+		sh->dirty = true;
+		sh->free = TSTATS_SZ;
+	}
+
 	/* initialize descriptor */
 	b->theap->parentid = b->batCacheid;
 
@@ -891,6 +982,9 @@ BATdelete(BAT *b)
 	}
 	if (b->tvheap && !b->ustr) {
 		HEAPfree(b->tvheap, true);
+	}
+	if (b->tstats) {
+		HEAPfree(b->tstats, true);
 	}
 	b->batCopiedtodisk = false;
 }
