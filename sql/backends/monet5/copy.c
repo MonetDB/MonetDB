@@ -202,6 +202,7 @@ reader_new(stream *s, BUN offset, BUN maxcount, BUN sz, str col_sep_str, str lin
 	r->sink.type = PIPELINE_IO_COPY;
 	r->s = s;
 	r->offset = offset;
+	r->skipped = 0;
 	r->maxcount = maxcount;
 	r->linecount = 0;
 	r->sz = sz<1024?sz+2:sz;
@@ -225,7 +226,7 @@ reader_new(stream *s, BUN offset, BUN maxcount, BUN sz, str col_sep_str, str lin
 static lng
 COPYskiplines(reader *r, int wid)
 {
-	lng toskip = r->offset, nr = 0;
+	lng toskip = r->offset - r->skipped, nr = 0;
 	unsigned char *start, *pos, *end;
 
 	if (!toskip)
@@ -629,9 +630,9 @@ COPYsplitlines(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	}
 
 	/* TODO: handle skipping with jumping */
-	if (!r->error && !r->done && r->offset) {
+	if (!r->error && !r->done && r->offset > r->skipped) {
 		lng skipped = COPYskiplines(r, p->wid);
-		r->offset -= (BUN)skipped;
+		r->skipped += (BUN)skipped;
 	}
 
 	lng line_count = 0;
