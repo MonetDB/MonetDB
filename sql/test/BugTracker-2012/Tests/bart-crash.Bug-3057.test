@@ -44,7 +44,7 @@ insert into rc values (1, 1, 331.79744325500002, 43.448623302500003,
 0.68770386126299998)
 
 statement ok
-insert into im values (2,1,0.0063888886943499999)
+insert into im values (2,1,0.0063888886943499999E0)
 
 statement ok
 insert into xtr values (1, 2, 43, 331.79750356540063, 43.448645530624432,
