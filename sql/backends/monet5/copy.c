@@ -642,7 +642,7 @@ COPYsplitlines(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		state.end = state.start + (r->bs->jmp[p->wid] ? r->bs->jmp[p->wid] : r->bs->len[p->wid]);
 
 		BUN e = 0;
-		r->line_count[p->wid] = r->linecount;
+		r->line_count[p->wid] = r->linecount + r->skipped;
 		errors.starting_row = r->line_count[p->wid];
 		msg = COPYfixlines(&line_count, &e, r, p->wid, &errors);
 		if (msg) {
