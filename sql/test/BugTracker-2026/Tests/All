@@ -214,3 +214,4 @@ KNOWNFAIL?8030-inner-join-group-by-bug
 8107-select-generate-date
 8113-dict-compress
 8118-between-dense
+8127-date-overflow

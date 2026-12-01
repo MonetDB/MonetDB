@@ -242,32 +242,24 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk, Ins
 				is_date_nil(f) || is_date_nil(l))
 				throw(MAL, "generator.table",
 				      SQLSTATE(42000) "Illegal generator range");
-			n = (BUN) (date_diff(l, f) / (s *28)); /* n maybe too large now */
+			if (s > GDK_int_max / 28)
+				n = 0;
+			else
+				n = (BUN) (date_diff(l, f) / (s * 28)); /* n maybe too large now */
 			bn = COLnew(0, TYPE_date, n + 1, TRANSIENT);
 			if (bn == NULL)
 				throw(MAL, "generator.table", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			v = (date *) Tloc(bn, 0);
-			BUN c;
 			if (s < 0) {
-				for (c = 0; f > l; c++) {
+				for (; !is_date_nil(f) && f > l; f = date_add_month(f, s)) {
 					*v++ = f;
-					f = date_add_month(f, s);
-					if (is_date_nil(f)) {
-						BBPreclaim(bn);
-						throw(MAL, "generator.table", SQLSTATE(22003) "overflow in calculation");
-					}
 				}
 			} else {
-				for (c = 0; f < l; c++) {
+				for (; !is_date_nil(f) && f < l; f = date_add_month(f, s)) {
 					*v++ = f;
-					f = date_add_month(f, s);
-					if (is_date_nil(f)) {
-						BBPreclaim(bn);
-						throw(MAL, "generator.table", SQLSTATE(22003) "overflow in calculation");
-					}
 				}
 			}
-			n = c;
+			n = v - (date *) Tloc(bn, 0);
 			bn->tsorted = s > 0 || n <= 1;
 			bn->trevsorted = s < 0 || n <= 1;
 		} else if (tpe == TYPE_date) { /* days */
@@ -294,27 +286,16 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk, Ins
 			if (bn == NULL)
 				throw(MAL, "generator.table", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			v = (date *) Tloc(bn, 0);
-			BUN c;
 			if (s < 0) {
-				for (c = 0; c < n && f > l; c++) {
+				for (; !is_date_nil(f) && f > l; f = date_add_day(f, s)) {
 					*v++ = f;
-					f = date_add_day(f, (int) s);
-					if (is_date_nil(f)) {
-						BBPreclaim(bn);
-						throw(MAL, "generator.table", SQLSTATE(22003) "overflow in calculation");
-					}
 				}
 			} else {
-				for (c = 0; c < n && f < l; c++) {
+				for (; !is_date_nil(f) && f < l; f = date_add_day(f, s)) {
 					*v++ = f;
-					f = date_add_day(f, (int) s);
-					if (is_date_nil(f)) {
-						BBPreclaim(bn);
-						throw(MAL, "generator.table", SQLSTATE(22003) "overflow in calculation");
-					}
 				}
 			}
-			n = c;
+			n = v - (date *) Tloc(bn, 0);
 			bn->tsorted = s > 0 || n <= 1;
 			bn->trevsorted = s < 0 || n <= 1;
 		} else if (tpe == TYPE_timestamp) {
@@ -345,18 +326,16 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk, Ins
 			if (bn == NULL)
 				throw(MAL, "generator.table", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			v = (timestamp *) Tloc(bn, 0);
-			for (BUN c = 0; c < n; c++) {
-				*v++ = f;
-				f = timestamp_add_usec(f, s);
-				if (is_timestamp_nil(f)) {
-					BBPreclaim(bn);
-					throw(MAL, "generator.table", SQLSTATE(22003) "overflow in calculation");
+			if (s < 0) {
+				for (; !is_timestamp_nil(f) && f > l; f = timestamp_add_usec(f, s)) {
+					*v++ = f;
+				}
+			} else {
+				for (; !is_timestamp_nil(f) && f < l; f = timestamp_add_usec(f, s)) {
+					*v++ = f;
 				}
 			}
-			if (f != l) {
-				*v++ = f;
-				n++;
-			}
+			n = v - (timestamp *) Tloc(bn, 0);
 			bn->tsorted = s > 0 || n <= 1;
 			bn->trevsorted = s < 0 || n <= 1;
 		} else {
