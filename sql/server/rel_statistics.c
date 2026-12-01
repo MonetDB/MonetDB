@@ -593,6 +593,34 @@ rel_propagate_statistics(visitor *v, sql_rel *rel, sql_exp *e, int depth)
 	return e;
 }
 
+static sql_exp *
+rel_propagate_function_uniqueness_exp(visitor *v, sql_rel *rel, sql_exp *e, int depth)
+{
+	(void) rel;
+	(void) depth;
+	sql_propagate_function_uniqueness(v->sql, e);
+	return e;
+}
+
+static sql_rel *
+rel_propagate_function_uniqueness_(visitor *v, sql_rel *rel)
+{
+	if (!list_empty(rel->exps))
+		rel->exps = exps_exp_visitor_bottomup(v, rel, rel->exps, 0,
+			&rel_propagate_function_uniqueness_exp, false);
+	if ((is_simple_project(rel->op) || is_groupby(rel->op)) && !list_empty(rel->r))
+		rel->r = exps_exp_visitor_bottomup(v, rel, rel->r, 0,
+			&rel_propagate_function_uniqueness_exp, false);
+	return rel;
+}
+
+/* Run before the topn optimizer: function properties, later generalize by introduction of static function properties */
+sql_rel *
+rel_propagate_function_uniqueness(visitor *v, sql_rel *rel)
+{
+	return rel_visitor_bottomup(v, rel, &rel_propagate_function_uniqueness_);
+}
+
 static list * /* Remove predicates always false from min/max values */
 rel_prune_predicates(visitor *v, sql_rel *rel)
 {

@@ -2398,6 +2398,7 @@ static int
 append_col_execute(sql_trans *tr, sql_delta **delta, sql_column *c, BUN offset, BAT *offsets, void *incoming_data, BUN cnt, bool isbat, int tt, char *storage_type)
 {
 	int ok = LOG_OK;
+	sql_delta *obat = *delta;
 
 	if ((*delta)->cs.merged)
 		(*delta)->cs.merged = false; /* TODO needs to move */
@@ -2409,6 +2410,10 @@ append_col_execute(sql_trans *tr, sql_delta **delta, sql_column *c, BUN offset, 
 			ok = delta_append_bat(tr, delta, offset, offsets, bat, storage_type);
 	} else {
 		ok = delta_append_val(tr, delta, offset, offsets, incoming_data, cnt, storage_type, tt);
+	}
+	if (obat != *delta) {
+		(*delta)->next = obat;
+		c->data = *delta;
 	}
 	unlock_column(tr->store, c);
 	return ok;
@@ -2442,6 +2447,7 @@ static int
 append_idx_execute(sql_trans *tr, sql_delta **delta, sql_idx *c, BUN offset, BAT *offsets, void *incoming_data, BUN cnt, bool isbat, int tt, char *storage_type)
 {
 	int ok = LOG_OK;
+	sql_delta *obat = *delta;
 
 	if ((*delta)->cs.merged)
 		(*delta)->cs.merged = false; /* TODO needs to move */
@@ -2453,6 +2459,10 @@ append_idx_execute(sql_trans *tr, sql_delta **delta, sql_idx *c, BUN offset, BAT
 			ok = delta_append_bat(tr, delta, offset, offsets, bat, storage_type);
 	} else {
 		ok = delta_append_val(tr, delta, offset, offsets, incoming_data, cnt, storage_type, tt);
+	}
+	if (obat != *delta) {
+		(*delta)->next = obat;
+		c->data = *delta;
 	}
 	unlock_idx(tr->store, c);
 	return ok;

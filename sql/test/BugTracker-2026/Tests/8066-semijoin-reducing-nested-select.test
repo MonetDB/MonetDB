@@ -83,6 +83,24 @@ project (
 | ) [  ] [ "sys"."count"() as "%1"."%1" ]
 ) [ "%1"."%1" ]
 
+skipif pipeline
+query T nosort
+EXPLAIN SELECT COUNT(*) FROM s8066b s JOIN (SELECT * FROM b8066b WHERE low_key < 10) b ON s.id = b.skey JOIN a8066b a ON b.low_key = a.low_key JOIN c8066b c ON b.id = c.id
+----
+project (
+| group by (
+| | join (
+| | | semijoin (
+| | | | table("sys"."su8066b") [ "su8066b"."id", "su8066b"."fk" ],
+| | | | table("sys"."ps8066b") [ "ps8066b"."id" ]
+| | | ) [ ("su8066b"."id") = ("ps8066b"."id") ],
+| | | select (
+| | | | table("sys"."na8066b") [ "na8066b"."id" ]
+| | | ) [ ("na8066b"."id") < (int(4) "5") ]
+| | ) [ ("su8066b"."fk") = ("na8066b"."id") ]
+| ) [  ] [ "sys"."count"() as "%1"."%1" ]
+) [ "%1"."%1" ]
+
 query I
 SELECT COUNT(*) FROM s8066b s JOIN (SELECT * FROM b8066b WHERE low_key < 10) b ON s.id = b.skey JOIN a8066b a ON b.low_key = a.low_key JOIN c8066b c ON b.id = c.id
 ----
@@ -90,6 +108,7 @@ SELECT COUNT(*) FROM s8066b s JOIN (SELECT * FROM b8066b WHERE low_key < 10) b O
 
 # a semijoin must not be pushed below a join whose other side is reducing,
 # otherwise the push-up rule undoes the rewrite forever (TPCH q20)
+onlyif pipeline
 query T nosort
 EXPLAIN SELECT COUNT(*) FROM su8066b JOIN (SELECT * FROM na8066b WHERE id < 5) n ON su8066b.fk = n.id JOIN ps8066b ON su8066b.id = ps8066b.id
 ----

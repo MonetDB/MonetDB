@@ -14,6 +14,7 @@
 #include "rel_optimizer.h"
 #include "rel_exp.h"
 #include "rel_select.h"
+#include "rel_statistics.h"
 
 static void
 rel_no_rename_exps( list *exps )
@@ -1231,6 +1232,48 @@ sum_limit_offset(mvc *sql, sql_rel *rel)
 	return list_append(sa_list(sql->sa), add);
 }
 
+/* A row_number() without PARTITION BY/ORDER BY does not impose an ordering on
+ * the projection.  Early function-statistics propagation marks it unique; a
+ * plain LIMIT can then be moved below the project and the window function is
+ * evaluated on the limited result. */
+static bool
+topn_safe_analytic_exp(sql_exp *e)
+{
+	list *args;
+	sql_subfunc *f;
+
+	if (e->type != e_func || !is_analytic(e) || !is_unique(e) || !(f = e->f) ||
+		!f->func || strcmp(f->func->base.name, "row_number") != 0)
+		return false;
+	args = e->l;
+	return args && list_length(args) >= 3 &&
+		   exp_is_false(list_fetch(args, 1)) &&
+		   exp_is_false(list_fetch(args, 2));
+}
+
+static bool
+topn_safe_project(sql_rel *rel, bool topn)
+{
+	sql_rel *sub = rel->l;
+	node *n;
+
+	if (need_distinct(rel) || !list_empty(rel->r))
+		return false;
+	if (list_empty(rel->exps))
+		return true;
+	if (!sub || sub->op == op_ddl)
+		return false;
+	for (n = rel->exps->h; n; n = n->next) {
+		sql_exp *e = n->data;
+
+		if (exp_unsafe(e, 1, false) && !(topn && topn_safe_analytic_exp(e)))
+			return false;
+		if (is_selfref(e))
+			return false;
+	}
+	return true;
+}
+
 /*
  * Push TopN (only LIMIT, no ORDER BY) down through projections underneath crossproduct, i.e.,
  *
@@ -1327,11 +1370,11 @@ rel_push_topn_and_sample_down_(visitor *v, sql_rel *rel)
 			}
 		}
 
-		if (r && is_simple_project(r->op) && (need_distinct(r) || project_unsafe(r, 1)))
+		if (r && is_simple_project(r->op) && !topn_safe_project(r, is_topn(rel->op)))
 			return rel;
 
 		/* push topn/sample under projections */
-		if (!rel_is_ref(rel) && r && is_simple_project(r->op) && !need_distinct(r) && !rel_is_ref(r) && r->l && list_empty(r->r)) {
+		if (!rel_is_ref(rel) && r && is_simple_project(r->op) && !rel_is_ref(r) && r->l) {
 			sql_rel *x = r, *px = x;
 
 			while (is_simple_project(x->op) && !need_distinct(x) && !rel_is_ref(x) && x->l && list_empty(x->r)) {
@@ -1551,6 +1594,10 @@ static sql_rel *
 rel_push_topn_and_sample_down(visitor *v, global_props *gp, sql_rel *rel)
 {
 	(void) gp;
+	/* Function properties needed by the pushdown (row_number() uniqueness)
+	 * are normally propagated only post-optimization; run that small part
+	 * here so the decision can use it. */
+	rel = rel_propagate_function_uniqueness(v, rel);
 	return rel_visitor_topdown(v, rel, &rel_push_topn_and_sample_down_);
 }
 
