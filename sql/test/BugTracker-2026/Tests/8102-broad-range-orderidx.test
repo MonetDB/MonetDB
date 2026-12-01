@@ -1,0 +1,42 @@
+statement ok
+CREATE TABLE t8102 (v BIGINT)
+
+statement ok
+INSERT INTO t8102 SELECT value + 1000 FROM sys.generate_series(0, 1000)
+
+statement ok
+INSERT INTO t8102 SELECT value FROM sys.generate_series(0, 1000)
+
+statement ok
+CREATE ORDERED INDEX t8102_v_oidx ON t8102(v)
+
+# A broad range over a column that has an ordered index must return the
+# same result as the equivalent scan without the ordered index.
+query I
+SELECT COUNT(*) FROM t8102 WHERE v < 1000
+----
+1000
+
+query I
+SELECT COUNT(*) FROM t8102 WHERE NOT (v >= 1000)
+----
+1000
+
+query I
+SELECT COUNT(*) FROM t8102 WHERE v >= 1000
+----
+1000
+
+# Narrow ranges should still be handled correctly as well.
+query I
+SELECT COUNT(*) FROM t8102 WHERE v < 10
+----
+10
+
+query I
+SELECT COUNT(*) FROM t8102 WHERE v >= 1990
+----
+10
+
+statement ok
+DROP TABLE t8102
