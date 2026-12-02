@@ -277,6 +277,7 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk, Ins
 			if (s == 0 ||
 			    (s > 0 && ret.val.btval > 0) ||
 			    (s < 0 && ret.val.btval < 0) ||
+				s % (24*60*60*1000) != 0 || /* only whole days */
 				is_date_nil(f) || is_date_nil(l))
 				throw(MAL, "generator.table",
 				      SQLSTATE(42000) "Illegal generator range");
@@ -968,7 +969,7 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 			} else
 			if ( strcmp(oper,">") == 0){
 				low= *getArgReference_TYPE(stk,pci,3, date);
-				low = date_add_month(low, 1);
+				low = date_add_day(low, 1);
 				if (is_date_nil(low)) {
 					BBPreclaim(cand);
 					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");

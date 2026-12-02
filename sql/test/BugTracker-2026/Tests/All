@@ -260,3 +260,5 @@ KNOWNFAIL?8010-first_value-last_value-partition-range-bug
 8123-row-number-limit-pushdown
 8126-distinct-over-unique-row-number
 8127-date-overflow
+8102-broad-range-orderidx
+8133-generator-date-thetaselect
