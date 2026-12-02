@@ -47,7 +47,7 @@ statement ok
 COPY OFFSET 3 INTO t FROM '8093-best-effort-offset-row-numbers.csv.gz' ON CLIENT BEST EFFORT;
 
 query II
-SELECT rowid, rowid % 65536 FROM sys.rejects;
+SELECT rowid, rowid % 65536 FROM sys.rejects ORDER BY rowid;
 ----
 6
 6
@@ -68,7 +68,7 @@ statement ok
 COPY OFFSET 3 INTO t FROM r'$TSTSRCDIR/8093-best-effort-offset-row-numbers.csv.gz' ON SERVER BEST EFFORT;
 
 query II
-SELECT rowid, rowid % 65536 FROM sys.rejects;
+SELECT rowid, rowid % 65536 FROM sys.rejects ORDER BY rowid;
 ----
 6
 6
