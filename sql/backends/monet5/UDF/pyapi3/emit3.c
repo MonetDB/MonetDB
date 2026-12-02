@@ -242,17 +242,16 @@ PyObject *PyEmit_Emit(PyEmitObject *self, PyObject *args)
 		if (dictEntry && dictEntry != Py_None) {
 			if (PyType_IsPyScalar(dictEntry)) {
 				if (self->cols[i].b->ttype == TYPE_blob) {
-					blob s;
-					blob* val = &s;
-					val->nitems = ~(size_t) 0;
+					blob* val = NULL;
 					msg = pyobject_to_blob(ma, &dictEntry, 42, &val);
-					if (msg != MAL_SUCCEED ||
-						BUNappend(self->cols[i].b, val, false) != GDK_SUCCEED) {
-						if (msg == MAL_SUCCEED)
-							msg = createException(MAL, "pyapi3.emit", SQLSTATE(HY013) "BUNappend failed.");
+					if (msg != MAL_SUCCEED)
+						goto wrapup;
+					if (BUNappend(self->cols[i].b, val, false) != GDK_SUCCEED) {
+						GDKfree(val);
+						msg = createException(MAL, "pyapi3.emit", SQLSTATE(HY013) "BUNappend failed.");
 						goto wrapup;
 					}
-				GDKfree(val);
+					GDKfree(val);
 				} else {
 					switch (self->cols[i].b->ttype) {
 						case TYPE_bit:
