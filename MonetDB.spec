@@ -6,7 +6,7 @@
 #
 # For copyright information, see the file debian/copyright.
 
-%global version 56.0.0
+%global version 58.0.0
 
 # Use bcond_with to add a --with option; i.e., "without" is default.
 # Use bcond_without to add a --without option; i.e., "with" is default.
