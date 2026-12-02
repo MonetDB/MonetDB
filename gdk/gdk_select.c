@@ -514,7 +514,6 @@ fullscan_any(BATiter *bi, struct canditer *restrict ci, BAT *bn,
 			}
 		}
 	} else if (anti && tl == th) {
-		assert(0);
 		*algo = "select: fullscan anti-equi";
 		if (nil && (*eq)(tl, nil))
 			nil = NULL;
@@ -1193,7 +1192,6 @@ BATrange(BATiter *bi, const void *tl, const void *th, bool li, bool hi)
 	BATiter bi2 = *bi;
 
 	if (!ATOMlinear(bi->type)) {
-		assert(0);
 		return range_inside; /* search whole bat */
 	}
 	if (tl && (*atomeq)(tl, ATOMnilptr(bi->type)))
