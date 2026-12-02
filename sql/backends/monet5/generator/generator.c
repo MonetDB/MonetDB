@@ -545,17 +545,24 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (!is_date_nil(tlow) && tlow == thgh)
 				hi = li;
 			if( hi && !is_date_nil(thgh)) {
-				thgh = date_add_month(thgh, 1);
-				if (is_date_nil(thgh)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
-				}
+				thgh = date_add_day(thgh, 1);
+				/* if overflow, it just means go to the end */
 			}
 			if( !li && !is_date_nil(tlow)) {
-				tlow = date_add_month(tlow, 1);
+				tlow = date_add_day(tlow, 1);
+				/* if overflow, it just means no matches */
 				if (is_date_nil(tlow)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
+					if (!anti) {
+						bn = BATdense(0, 0, 0);
+					} else {
+						bn = canditer_slice(&ci, 0, ci.ncand);
+					}
+					if (bn == NULL)
+						throw(MAL,"generator.select", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+
+					*getArgReference_bat(stk, pci, 0) = bn->batCacheid;
+					BBPkeepref(bn);
+					return MAL_SUCCEED;
 				}
 			}
 
@@ -578,11 +585,8 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					}
 				}
 				tsf = date_add_month(tsf, tss);
-				if (is_date_nil(tsf)) {
-					BBPreclaim(cand);
-					BBPreclaim(bn);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
-				}
+				if (is_date_nil(tsf))
+					break;
 			}
 			BBPreclaim(cand);
 			BATsetcount(bn, n);
@@ -603,10 +607,11 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			tsf = *getArgReference_TYPE(stk, p, 1, date);
 			tsl = *getArgReference_TYPE(stk, p, 2, date);
 			tss = *getArgReference_lng(stk, p, 3);
-			if ( tss == 0 ||
+			if (tss == 0 ||
 				is_date_nil(tsf) || is_date_nil(tsl) ||
-				 (tss > 0 && tsf > tsl ) ||
-				 (tss < 0 && tsf < tsl )
+				(tss > 0 && tsf > tsl ) ||
+				(tss < 0 && tsf < tsl ) ||
+				tss % (24*60*60*1000) != 0 /* only whole days */
 				) {
 				BBPreclaim(cand);
 				throw(MAL, "generator.select",  SQLSTATE(42000) "Illegal generator range");
@@ -619,17 +624,23 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (!is_date_nil(tlow) && tlow == thgh)
 				hi = li;
 			if( hi && !is_date_nil(thgh)) {
-				thgh = date_add_month(thgh, 1);
-				if (is_date_nil(thgh)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
-				}
+				thgh = date_add_day(thgh, 1);
+				/* if overflow, it just means go to the end */
 			}
 			if( !li && !is_date_nil(tlow)) {
-				tlow = date_add_month(tlow, 1);
+				tlow = date_add_day(tlow, 1);
+				/* if overflow, it just means no matches */
 				if (is_date_nil(tlow)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
+					if (!anti) {
+						bn = BATdense(0, 0, 0);
+					} else {
+						bn = canditer_slice(&ci, 0, ci.ncand);
+					}
+					if (bn == NULL)
+						throw(MAL,"generator.select", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					*getArgReference_bat(stk, pci, 0) = bn->batCacheid;
+					BBPkeepref(bn);
+					return MAL_SUCCEED;
 				}
 			}
 
@@ -652,11 +663,8 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					}
 				}
 				tsf = date_add_day(tsf, (int) tss);
-				if (is_date_nil(tsf)) {
-					BBPreclaim(cand);
-					BBPreclaim(bn);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
-				}
+				if (is_date_nil(tsf))
+					break;
 			}
 			BBPreclaim(cand);
 			BATsetcount(bn, n);
@@ -697,16 +705,22 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				hi = li;
 			if( hi && !is_timestamp_nil(thgh)) {
 				thgh = timestamp_add_usec(thgh, 1);
-				if (is_timestamp_nil(thgh)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
-				}
+				/* if overflow, just go to the end */
 			}
 			if( !li && !is_timestamp_nil(tlow)) {
 				tlow = timestamp_add_usec(tlow, 1);
+				/* if overflow, it just means no matches */
 				if (is_timestamp_nil(tlow)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
+					if (!anti) {
+						bn = BATdense(0, 0, 0);
+					} else {
+						bn = canditer_slice(&ci, 0, ci.ncand);
+					}
+					if (bn == NULL)
+						throw(MAL,"generator.select", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					*getArgReference_bat(stk, pci, 0) = bn->batCacheid;
+					BBPkeepref(bn);
+					return MAL_SUCCEED;
 				}
 			}
 
@@ -733,11 +747,8 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					}
 				}
 				tsf = timestamp_add_usec(tsf, tss);
-				if (is_timestamp_nil(tsf)) {
-					BBPreclaim(cand);
-					BBPreclaim(bn);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
-				}
+				if (is_timestamp_nil(tsf))
+					break;
 			}
 			BBPreclaim(cand);
 			BATsetcount(bn, n);
@@ -960,8 +971,12 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 				hgh= *getArgReference_TYPE(stk,pci,3, date);
 				hgh = date_add_day(hgh, -1);
 				if (is_date_nil(hgh)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
+					bn = BATdense(0, 0, 0);
+					if (bn == NULL)
+						throw(MAL,"generator.thetaselect", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					*getArgReference_bat(stk,pci,0) = bn->batCacheid;
+					BBPkeepref(bn);
+					return MAL_SUCCEED;
 				}
 			} else
 			if ( strcmp(oper,"<=") == 0){
@@ -971,8 +986,12 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 				low= *getArgReference_TYPE(stk,pci,3, date);
 				low = date_add_day(low, 1);
 				if (is_date_nil(low)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
+					bn = BATdense(0, 0, 0);
+					if (bn == NULL)
+						throw(MAL,"generator.thetaselect", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					*getArgReference_bat(stk,pci,0) = bn->batCacheid;
+					BBPkeepref(bn);
+					return MAL_SUCCEED;
 				}
 			} else
 			if ( strcmp(oper,">=") == 0){
@@ -1007,11 +1026,8 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 					}
 				}
 				val = date_add_month(val, s);
-				if (is_date_nil(val)) {
-					BBPreclaim(cand);
-					BBPreclaim(bn);
-					throw(MAL, "generator.thetaselect", SQLSTATE(22003) "overflow in calculation");
-				}
+				if (is_date_nil(val))
+					break;
 				if (val == l)
 					break;
 				if (s < 0 ? val < l : val > l)
@@ -1027,7 +1043,8 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 			s = *getArgReference_lng(stk,p, 3);
 			if ( s == 0 ||
 				 (s > 0 && f > l) ||
-				 (s < 0 && f < l)
+				 (s < 0 && f < l) ||
+				 s % (24*60*60*1000) != 0 /* only whole days */
 				) {
 				BBPreclaim(cand);
 				throw(MAL, "generator.select", SQLSTATE(42000) "Illegal generator range");
@@ -1039,8 +1056,12 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 				hgh= *getArgReference_TYPE(stk,pci,3, date);
 				hgh = date_add_day(hgh, -1);
 				if (is_date_nil(hgh)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
+					bn = BATdense(0, 0, 0);
+					if (bn == NULL)
+						throw(MAL,"generator.thetaselect", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					*getArgReference_bat(stk,pci,0) = bn->batCacheid;
+					BBPkeepref(bn);
+					return MAL_SUCCEED;
 				}
 			} else
 			if ( strcmp(oper,"<=") == 0){
@@ -1050,8 +1071,12 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 				low= *getArgReference_TYPE(stk,pci,3, date);
 				low = date_add_day(low, 1);
 				if (is_date_nil(low)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
+					bn = BATdense(0, 0, 0);
+					if (bn == NULL)
+						throw(MAL,"generator.thetaselect", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					*getArgReference_bat(stk,pci,0) = bn->batCacheid;
+					BBPkeepref(bn);
+					return MAL_SUCCEED;
 				}
 			} else
 			if ( strcmp(oper,">=") == 0){
@@ -1086,11 +1111,8 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 					}
 				}
 				val = date_add_day(val, (int) s);
-				if (is_date_nil(val)) {
-					BBPreclaim(cand);
-					BBPreclaim(bn);
-					throw(MAL, "generator.thetaselect", SQLSTATE(22003) "overflow in calculation");
-				}
+				if (is_date_nil(val))
+					break;
 				if (val == l)
 					break;
 			}
@@ -1119,8 +1141,12 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 				hgh= *getArgReference_TYPE(stk,pci,3, timestamp);
 				hgh = timestamp_add_usec(hgh, -1);
 				if (is_timestamp_nil(hgh)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
+					bn = BATdense(0, 0, 0);
+					if (bn == NULL)
+						throw(MAL,"generator.thetaselect", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					*getArgReference_bat(stk,pci,0) = bn->batCacheid;
+					BBPkeepref(bn);
+					return MAL_SUCCEED;
 				}
 			} else
 			if ( strcmp(oper,"<=") == 0){
@@ -1130,8 +1156,12 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 				low= *getArgReference_TYPE(stk,pci,3, timestamp);
 				low = timestamp_add_usec(low, 1);
 				if (is_timestamp_nil(low)) {
-					BBPreclaim(cand);
-					throw(MAL, "generator.select", SQLSTATE(22003) "overflow in calculation");
+					bn = BATdense(0, 0, 0);
+					if (bn == NULL)
+						throw(MAL,"generator.thetaselect", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					*getArgReference_bat(stk,pci,0) = bn->batCacheid;
+					BBPkeepref(bn);
+					return MAL_SUCCEED;
 				}
 			} else
 			if ( strcmp(oper,">=") == 0){
@@ -1167,11 +1197,8 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 					}
 				}
 				val = timestamp_add_usec(val, s);
-				if (is_timestamp_nil(val)) {
-					BBPreclaim(cand);
-					BBPreclaim(bn);
-					throw(MAL, "generator.thetaselect", SQLSTATE(22003) "overflow in calculation");
-				}
+				if (is_timestamp_nil(val))
+					break;
 				if (val == l)
 					break;
 			}
@@ -1860,22 +1887,14 @@ generator_next(generator *g, int wid)
 			if (cur > g->cnt)
 				cur = g->cnt;
 			if (s < 0) {
-				for (j = 0; c < cur && l < f; c++, j++) {
+				for (j = 0; c < cur && l < f && !is_date_nil(f); c++, j++) {
 					*v++ = f;
 					f = date_add_month(f, s);
-					if (is_date_nil(f)) {
-						BBPreclaim(b);
-						return NULL;
-					}
 				}
 			} else {
-				for (j = 0; c < cur && f < l; c++, j++) {
+				for (j = 0; c < cur && f < l && !is_date_nil(f); c++, j++) {
 					*v++ = f;
 					f = date_add_month(f, s);
-					if (is_date_nil(f)) {
-						BBPreclaim(b);
-						return NULL;
-					}
 				}
 			}
 			b->tsorted = s > 0 || j <= 1;
@@ -1892,22 +1911,14 @@ generator_next(generator *g, int wid)
 			if (cur > g->cnt)
 				cur = g->cnt;
 			if (s < 0) {
-				for (j = 0; c < cur && l < f; c++, j++) {
+				for (j = 0; c < cur && l < f && !is_date_nil(f); c++, j++) {
 					*v++ = f;
 					f = date_add_day(f, (int) s);
-					if (is_date_nil(f)) {
-						BBPreclaim(b);
-						return NULL;
-					}
 				}
 			} else {
-				for (j = 0; c < cur && f < l; c++, j++) {
+				for (j = 0; c < cur && f < l && !is_date_nil(f); c++, j++) {
 					*v++ = f;
 					f = date_add_day(f, (int) s);
-					if (is_date_nil(f)) {
-						BBPreclaim(b);
-						return NULL;
-					}
 				}
 			}
 			b->tsorted = s > 0 || j <= 1;
@@ -1923,13 +1934,9 @@ generator_next(generator *g, int wid)
 			cur += g->part_size;
 			if (cur > g->cnt)
 				cur = g->cnt;
-			for (j = 0; c < cur; c++, j++) {
+			for (j = 0; c < cur && !is_timestamp_nil(f); c++, j++) {
 				*v++ = f;
 				f = timestamp_add_usec(f, s);
-				if (is_timestamp_nil(f)) {
-					BBPreclaim(b);
-					return NULL;
-				}
 			}
 			if (cur >= g->cnt && f != l) {
 				*v++ = f;
@@ -2075,7 +2082,10 @@ VLTgenerator_get_limits(generator *g, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					(s < 0 && ret.val.btval < 0) ||
 						is_date_nil(g->first.val.ival) || is_date_nil(g->limit.val.ival))
 					throw(MAL, "generator.new", SQLSTATE(42000) "Illegal generator range");
-				g->cnt = (BUN) (date_diff(g->limit.val.ival, g->first.val.ival) / (s *28)) + 1; /* n maybe too large now */
+				if (s > GDK_int_max / 28)
+					g->cnt = 1;
+				else
+					g->cnt = (BUN) (date_diff(g->limit.val.ival, g->first.val.ival) / (s * 28)) + 1; /* n maybe too large now */
 			} else { /* default interval days */
 				ValRecord ret;
 				if (VARcalccmp(&ret, &stk->stk[pci->argv[1]], &stk->stk[pci->argv[2]]) != GDK_SUCCEED)
