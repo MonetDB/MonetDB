@@ -612,7 +612,7 @@ heapinit(BAT *b, const char *buf,
 			.farmid = BBPselectfarm(PERSISTENT, b->ttype, sketchheap),
 			.role = PERSISTENT,
 			.dirty = false,
-			.hasfile = b->theap->hasfile,
+			.hasfile = free > 0,
 			.storage = STORE_INVALID,
 			.parentid = b->batCacheid,
 		};

@@ -761,13 +761,6 @@ BATsave_iter(BAT *b, BATiter *bi, BUN size)
 		}
 	} else {
 		const char *nme = BBP_physical(b->batCacheid);
-		if (bi->sh) {
-		       	if ((bi->hdirty || (bi->vh && bi->vhdirty)) && !bi->shdirty) { /* TODO make sure we set tstats->dirty correctly */
-				//assert(0);
-				bi->shdirty = true;
-			}
-			assert(bi->sh->free == TSTATS_SZ);
-		}
 		if ((!bi->copiedtodisk || bi->hdirty)
 		    && (err == GDK_SUCCEED && bi->type)) {
 			const char *tail = strchr(bi->h->filename, '.') + 1;
@@ -779,9 +772,9 @@ BATsave_iter(BAT *b, BATiter *bi, BUN size)
 		    && ATOMvarsized(bi->type)
 		    && err == GDK_SUCCEED)
 			err = HEAPsave(bi->vh, nme, "theap", dosync, bi->vhfree, bi->type == TYPE_msk ? NULL : &b->theaplock);
-		if (err == GDK_SUCCEED
-		    && bi->sh
-		    && (!bi->copiedtodisk || bi->shdirty))
+		if (bi->sh
+		    && (!bi->copiedtodisk || bi->shdirty)
+		    && err == GDK_SUCCEED)
 			err = HEAPsave(bi->sh, nme, "tstats", dosync, TSTATS_SZ, &b->theaplock);
 	}
 
