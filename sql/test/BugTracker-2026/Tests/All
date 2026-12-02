@@ -218,3 +218,4 @@ KNOWNFAIL?8030-inner-join-group-by-bug
 8118-between-dense
 8127-date-overflow
 8102-broad-range-orderidx
+8133-generator-date-thetaselect
