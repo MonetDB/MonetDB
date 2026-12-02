@@ -1,0 +1,13 @@
+query ITT nosort
+SELECT COUNT(*) AS actual_count,
+       MIN(value) AS actual_min,
+       MAX(value) AS actual_max
+FROM generate_series(
+       DATE '2026-01-01',
+       DATE '2026-01-10',
+       INTERVAL '1' DAY
+     ) AS date_series
+WHERE value > DATE '2026-01-03'
+----
+6	2026-01-04	2026-01-09
+

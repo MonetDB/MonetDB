@@ -586,6 +586,8 @@ GDKupgradevarheap(BAT *b, var_t v, BUN cap, BUN ncopy)
 		ValPtr p = BATgetprop_nolock(b, (enum prop_t) 20);
 		HEAPdecref(old, p == NULL || strcmp(((Heap*) p->val.pval)->filename, old->filename) != 0);
 	}
+	if (b->tstats)
+		b->tstats->dirty = true;
 	return GDK_SUCCEED;
 }
 
@@ -880,7 +882,7 @@ HEAPsave(Heap *h, const char *nme, const char *ext, bool dosync, BUN free, MT_Lo
 size_t
 HEAPvmsize(const Heap *h)
 {
-	if (h && h->base && h->free)
+	if (h && h != (Heap *) 1 && h->base && h->free)
 		return h->size;
 	return 0;
 }
@@ -890,7 +892,7 @@ HEAPvmsize(const Heap *h)
 size_t
 HEAPmemsize(const Heap *h)
 {
-	if (h && h->base && h->free && h->storage != STORE_MMAP)
+	if (h && h != (Heap *) 1 && h->base && h->free && h->storage != STORE_MMAP)
 		return h->size;
 	return 0;
 }

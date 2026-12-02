@@ -1,0 +1,25 @@
+statement ok
+SET sys.pipeline = false;
+
+query TTTI nosort
+select * from sys.var() where schema='sys' and name = 'pipeline';
+----
+sys	pipeline	boolean	0
+
+statement ok
+SET sys.pipeline = true;
+
+query TTTI nosort
+select * from sys.var() where schema='sys' and name = 'pipeline';
+----
+sys	pipeline	boolean	1
+
+skipif pipeline
+statement ok
+SET sys.pipeline = false;
+
+skipif pipeline
+query TTTI nosort
+select * from sys.var() where schema='sys' and name = 'pipeline';
+----
+sys	pipeline	boolean	0

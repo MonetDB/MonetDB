@@ -1,0 +1,51 @@
+statement ok
+CREATE TABLE t8123 (payload VARCHAR(40) NOT NULL)
+
+statement ok rowcount 9
+INSERT INTO t8123
+SELECT CAST('same-payload-for-every-row-0000000000' AS VARCHAR(40))
+FROM sys.generate_series(1, 10)
+
+# row_number() OVER () does not impose an ordering, so the LIMIT must be
+# applied before the (expensive) projection expressions are evaluated.
+query T
+explain
+SELECT sys.md5(payload) AS digest, row_number() OVER () AS row_num
+FROM t8123 LIMIT 1
+----
+project (
+| top N (
+| | table("sys"."t8123") [ "t8123"."payload" ]
+| ) [ bigint(63) "1" ]
+) [ "sys"."md5"("t8123"."payload") as "digest", "sys"."row_number"(varchar["sys"."star"()], boolean(1) "false", boolean(1) "false") as "row_num" ]
+
+query TT
+SELECT sys.md5(payload) AS digest, row_number() OVER () AS row_num
+FROM t8123 LIMIT 1
+----
+fd94f3d4b63a819e265e2ad7be1586ba	1
+
+query III
+SELECT count(*), min(row_num), max(row_num)
+FROM (SELECT row_number() OVER () AS row_num FROM t8123 LIMIT 3) q
+----
+3	1	3
+
+# An ordered window function still needs all rows before LIMIT is applied.
+query T
+explain
+SELECT sys.md5(payload) AS digest, row_number() OVER (ORDER BY payload) AS row_num
+FROM t8123 LIMIT 1
+----
+project (
+| project (
+| | top N (
+| | | project (
+| | | | table("sys"."t8123") [ "t8123"."payload" ]
+| | | ) [ "t8123"."payload" ] [ "t8123"."payload" ]
+| | ) [ bigint(63) "1" ]
+| ) [ "t8123"."payload", "sys"."row_number"(varchar["sys"."star"()], boolean(1) "false", "sys"."diff"("t8123"."payload")) as "row_num" ]
+) [ "sys"."md5"("t8123"."payload") as "digest", "row_num" ]
+
+statement ok
+DROP TABLE t8123

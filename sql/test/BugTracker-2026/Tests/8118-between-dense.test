@@ -1,0 +1,30 @@
+statement ok
+CREATE FUNCTION densebat(n BIGINT)
+RETURNS TABLE(x oid)
+EXTERNAL NAME bat.densebat
+
+statement ok
+CREATE TABLE oid_values(x oid)
+
+statement ok
+INSERT INTO oid_values
+SELECT * FROM densebat(3)
+
+query I
+SELECT x BETWEEN CAST(0 AS oid) AND CAST(2 AS oid) AS materialized_control
+FROM oid_values
+ORDER BY x
+----
+1
+1
+1
+
+query I
+SELECT x BETWEEN CAST(0 AS oid) AND CAST(2 AS oid) AS dense_test
+FROM densebat(3)
+----
+1
+1
+1
+
+

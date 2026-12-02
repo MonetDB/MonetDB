@@ -6261,19 +6261,9 @@ literal:
 				* The float-like value either doesn't fit in integer decimal storage
 				* or it is not a valid float representation.
 				*/
-				char *p = s;
-				double val;
-
-				errno = 0;
-				val = strtod(s,&p);
-				if (p == s || is_dbl_nil(val) || (errno == ERANGE && (val < -1 || val > 1))) {
-					sqlformaterror(m, SQLSTATE(22003) "Double value too large or not a number (%s)", $1);
-					$$ = NULL;
-					YYABORT;
-				} else {
-					sql_find_subtype(&t, "double", 51, 0 );
-					$$ = _newAtomNode(atom_float(SA, &t, val));
-				}
+				sqlformaterror(m, SQLSTATE(22003) "Number (%s) too large. Cannot be fitted in largest Numerical.", $1);
+				$$ = NULL;
+				YYERROR;
 			}
 		}
 	|	APPROXNUM

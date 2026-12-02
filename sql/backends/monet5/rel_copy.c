@@ -72,6 +72,9 @@ emit_pipelined_loop(
 	// Determine the number of records to read
 	int var_nrecords = getLngConstant(mb, nrecords_or_minusone >= 0 ? nrecords_or_minusone : GDK_lng_max);
 
+	// tell copy.new how many lines copy.from_stdin already skipped
+	lng skipped = 0;
+
 	// Open the input
 	int var_stream = newTmpVariable(mb, streams_type);
 	if (onclient) {
@@ -97,7 +100,7 @@ emit_pipelined_loop(
 		q = pushBit(mb, q, escape);
 
 		// offset has been handled
-		offset = 0;
+		skipped = offset;
 	}
 	pushInstruction(mb, q);
 	if (be->pp)
@@ -106,6 +109,7 @@ emit_pipelined_loop(
 	q = newStmt(mb, "copy", "new");
 	q = pushArgument(mb, q, var_stream);
 	q = pushLng(mb, q, offset);
+	q = pushLng(mb, q, skipped);
 	q = pushArgument(mb, q, var_nrecords);
 	q = pushLng(mb, q, alloc);
 	q = pushArgument(mb, q, var_col_sep);

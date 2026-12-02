@@ -115,8 +115,9 @@ convert_##TYPE1##_##TYPE2(const TYPE1 *src, TYPE2 *restrict dst,	\
 				if (is_##TYPE1##_nil(v)) {		\
 					dst[i] = TYPE2##_nil;		\
 					nils++;				\
-				} else					\
+				} else {				\
 					dst[i] = (TYPE2) v;		\
+				}					\
 			}						\
 		} else {						\
 			TIMEOUT_LOOP_IDX(i, ci->ncand, qry_ctx) {	\
@@ -125,8 +126,25 @@ convert_##TYPE1##_##TYPE2(const TYPE1 *src, TYPE2 *restrict dst,	\
 				if (is_##TYPE1##_nil(v)) {		\
 					dst[i] = TYPE2##_nil;		\
 					nils++;				\
-				} else					\
-					dst[i] = (TYPE2) v / div;	\
+				} else {				\
+					TYPE1 d = div;			\
+					while (d > 1 && v % 10 == 0) {	\
+						d /= 10;		\
+						v /= 10;		\
+					}				\
+					dst[i] = (TYPE2) v / d;		\
+				}					\
+			}						\
+		}							\
+	} else if (div == 1) {						\
+		TIMEOUT_LOOP_IDX(i, ci->ncand, qry_ctx) {		\
+			x = canditer_next(ci) - candoff;		\
+			v = src[x];					\
+			if (is_##TYPE1##_nil(v)) {			\
+				dst[i] = TYPE2##_nil;			\
+				nils++;					\
+			} else {					\
+				dst[i] = (TYPE2) v;			\
 			}						\
 		}							\
 	} else {							\
@@ -136,8 +154,41 @@ convert_##TYPE1##_##TYPE2(const TYPE1 *src, TYPE2 *restrict dst,	\
 			if (is_##TYPE1##_nil(v)) {			\
 				dst[i] = TYPE2##_nil;			\
 				nils++;					\
-			} else						\
-				dst[i] = (TYPE2) v / div;		\
+			} else {					\
+				TYPE1 d = div;				\
+				while (d > 1 && v % 10 == 0) {		\
+					d /= 10;			\
+					v /= 10;			\
+				}					\
+				dst[i] = (TYPE2) v / d;			\
+			}						\
+		}							\
+	}								\
+	TIMEOUT_CHECK(qry_ctx, TIMEOUT_HANDLER(BUN_NONE, qry_ctx));	\
+	return nils;							\
+}
+
+#define convertimpl_float_float(TYPE1, TYPE2, MANT_DIG)			\
+static BUN								\
+convert_##TYPE1##_##TYPE2(const TYPE1 *src, TYPE2 *restrict dst,	\
+			  struct canditer *restrict ci,			\
+			  oid candoff, uint8_t scale1, bool *reduce)	\
+{									\
+	BUN i, nils = 0;						\
+	TYPE1 v;							\
+	oid x;								\
+	const TYPE1 div = (TYPE1) scales[scale1];			\
+	QryCtx *qry_ctx = MT_thread_get_qry_ctx();			\
+									\
+	*reduce = 8 * sizeof(TYPE1) > MANT_DIG;				\
+	TIMEOUT_LOOP_IDX(i, ci->ncand, qry_ctx) {			\
+		x = canditer_next(ci) - candoff;			\
+		v = src[x];						\
+		if (is_##TYPE1##_nil(v)) {				\
+			dst[i] = TYPE2##_nil;				\
+			nils++;						\
+		} else {						\
+			dst[i] = (TYPE2) v / div;			\
 		}							\
 	}								\
 	TIMEOUT_CHECK(qry_ctx, TIMEOUT_HANDLER(BUN_NONE, qry_ctx));	\
@@ -618,8 +669,8 @@ convertimpl_reduce_float(flt, lng)
 #ifdef HAVE_HGE
 convertimpl_reduce_float(flt, hge)
 #endif
-convertimpl_enlarge_float(flt, flt, 128)
-convertimpl_enlarge_float(flt, dbl, DBL_MANT_DIG)
+convertimpl_float_float(flt, flt, 128)
+convertimpl_float_float(flt, dbl, DBL_MANT_DIG)
 
 convertimpl_reduce_float(dbl, bte)
 convertimpl_reduce_float(dbl, sht)
@@ -633,7 +684,7 @@ convertimpl_reduce_float(dbl, hge)
 /* no rounding here */
 #define rounddbl(x)	(x)
 convertimpl_reduce_float(dbl, flt)
-convertimpl_enlarge_float(dbl, dbl, 128)
+convertimpl_float_float(dbl, dbl, 128)
 
 convert2bit_impl(bte)
 convert2bit_impl(sht)

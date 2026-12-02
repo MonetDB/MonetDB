@@ -726,11 +726,6 @@ wmain(int argc, wchar_t **argv)
 	if (!(setlen = mo_system_config(&set, setlen)))
 		usage(prog, -1);
 
-	if (debug & (1U << 19)) {
-		debug &= ~(1U << 19);
-		default_pipeline_mode = true;
-	}
-
 	if (debug)
 		mo_print_options(set, setlen);
 

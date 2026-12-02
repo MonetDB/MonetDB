@@ -123,7 +123,7 @@ create view v0(vc0, vc1, vc2) as (values (uuid '39FcCcEE-5033-0d81-42Eb-Ac6fFaA9
 cast((greatest(time '12:29:42', time '00:13:46')) not between asymmetric (sql_min(time '01:00:00', time '08:31:00')) and (greatest(time '00:12:32', time '11:40:56')) as bigint)))
 
 statement ok rowcount 4
-MERGE INTO t1 USING (SELECT * FROM v0) AS v0 ON (((COALESCE(24656, 0.42848459531531180033425698638893663883209228515625, 1153747454, 0.04253046482486677604128999519161880016326904296875, 417897684))%(((-4.65033856E8)/(98)))))
+MERGE INTO t1 USING (SELECT * FROM v0) AS v0 ON (((COALESCE(24656, 0.42848459531531180033425698638893663883209228515625E0, 1153747454, 0.04253046482486677604128999519161880016326904296875E0, 417897684))%(((-4.65033856E8)/(98)))))
 NOT BETWEEN SYMMETRIC (+ (NULLIF(-1338511329, 12))) AND (CASE WHEN CASE TIME '06:02:29' WHEN TIME '22:17:20' THEN TRUE ELSE TRUE END THEN "second"(INTERVAL '1243665924' DAY) WHEN (FALSE) = TRUE THEN CASE WHEN FALSE THEN -116446524
 WHEN TRUE THEN 1702709680 WHEN 'TRUE' THEN 1255285064 END
 WHEN (UUID 'baF49A5B-1862-19aa-E6F8-b3C5A7F4b1FF') BETWEEN SYMMETRIC (UUID '63A9aBBe-87b1-683a-2c68-eCd5cC7FE7E9')
@@ -229,19 +229,19 @@ select 1 from v21 left outer join (select 2) as sub0 on case when false then (12
 
 statement ok
 create or replace view v21(vc0) as (select all sql_min(case false when false then -1.42090022E9 else 0.7246177 end,
-0.30544159200423870448304342062328942120075225830078125) where ((false)or(true)))
+0.30544159200423870448304342062328942120075225830078125E0) where ((false)or(true)))
 
 statement ok
-create view v59(vc0) as (select all ((092038196)^(20652191739572556)) where (0.7852820956901502835734163454617373645305633544921875)
-not between symmetric (-1878062655) and (0.557693883106285870354668077197857201099395751953125)) with check option
+create view v59(vc0) as (select all ((092038196)^(20652191739572556)) where (0.7852820956901502835734163454617373645305633544921875E0)
+not between symmetric (-1878062655) and (0.557693883106285870354668077197857201099395751953125E0)) with check option
 
 statement ok
 create view v73(vc0) as (values (((case 0 when 0.014728126 then 2078894493 when 0.655345293356149 then 1918067190 when 0.31097686
 then null when 0.6990680751827474 then -1489648984 else 12740 end)+(((-1377193484)+(-831664290))))))
 
 statement ok
-create view v75(vc0, vc1) as (values ((((((((((0.49780716224667365121803186411852948367595672607421875)
-not between asymmetric (-1556197959) and (0.940909957253724282821849556057713925838470458984375))or(true)))or(('1') = false)))
+create view v75(vc0, vc1) as (values ((((((((((0.49780716224667365121803186411852948367595672607421875E0)
+not between asymmetric (-1556197959) and (0.940909957253724282821849556057713925838470458984375E0))or(true)))or(('1') = false)))
 or((('')not ilike('RL8h')))))and((('EB')not ilike('1160721162')))), "isauuid"('0.0')))
 
 query I nosort
@@ -255,7 +255,7 @@ least(true, false) then least(true, true) end
 
 query I nosort
 select cast(sum(count) as bigint) from (select all cast(least((25994) is null, (2032937942) not in
-(0.752756998581524339186898941989056766033172607421875)) as int) as count from v21 left outer join
+(0.752756998581524339186898941989056766033172607421875E0)) as int) as count from v21 left outer join
 (select distinct cast(cast(25062.0 as real) as bigint), 1464375587 from v59, v73, v75 full outer join
 (select all nullif(1052664530, 828978012), greatest(-1.83663834E9, 0.5279449), cast(-1806633613 as bigint),
 ((((true)and(false)))or(false)), ((481046022)-(740726948)) where true) as sub0 on least(false, v75.vc1)
@@ -389,7 +389,7 @@ START TRANSACTION
 
 statement ok
 create or replace view v74(vc0, vc1) as (values (cosh(case 0.82292664 when 0.3286772 then least(-1542994811, 28216) end),
-abs(round(0.014417256786389054, 1390068457)))) with check option
+abs(round(0.014417256786389054E0, 1390068457)))) with check option
 
 statement ok
 create or replace view v84(vc0, vc1) as (values (cast(not (least(false, false)) as int), case when nullif(((-763905586)=(0.8063365267447331)),
@@ -403,7 +403,7 @@ select all count(all least(((null)*(v74.vc1)), cast(0.7407841 as bigint))) from 
 then '0.8101890506861533' when greatest('', 'B+') then sql_max('?''', 'E|!H4p') else cast(0.6526341396196464 as string(381))
 end as string)), (case ((+ (0.07023401))/(- (1190953480))) when ((((-1138638151)>>(31055)))*(least(-1433171609, 0.67441124)))
 then 'n%y]' when cast(case 599601669 when 993501855 then 934684161 when 1426216310 then -46477174
-when 0.326376321343257114193647794309072196483612060546875 then 1762363571 else 1836924027 end as int) then ltrim('<>?')
+when 0.326376321343257114193647794309072196483612060546875E0 then 1762363571 else 1836924027 end as int) then ltrim('<>?')
 else splitpart(cast(126 as string), cast(1768691589 as string), 21) end)) as sub0 on (((((v84.vc0)^(-9223372036854775807)))
 is not null)and(cast(true as boolean)))
 
@@ -553,7 +553,7 @@ statement ok
 ROLLBACK
 
 statement error 22003!overflow in calculation -1.7976931348623157e+308/0.98067827792867723.
-select (-1.7976931348623157E308)/(0.98067827792867723335490381941781379282474517822265625)
+select (-1.7976931348623157E308)/(0.98067827792867723335490381941781379282474517822265625E0)
 
 statement error 22003!Overflow in round
 values (round(-1.4999792343698102e+308, 15)),(1.2)
@@ -636,7 +636,7 @@ COPY 10 RECORDS INTO "sys"."t1" FROM stdin USING DELIMITERS E'\t',E'\n','"'
 
 statement ok
 create or replace view v64(vc0, vc1, vc2, vc3) as (select -34, 'A',
-((0.2457749548974355047192830170388333499431610107421875)*(5)), cast(-43 as int)) with check option
+((0.2457749548974355047192830170388333499431610107421875E0)*(5)), cast(-43 as int)) with check option
 
 statement ok
 create or replace view v110(vc0) as (values ('a'), ('8'), ('g'), (null)) with check option
@@ -666,10 +666,10 @@ START TRANSACTION
 statement ok
 create or replace view v11(vc0, vc1) as (values (cast('<' as string), ((((356910743)||(324718164)))<<(sql_max(962062904, -1226062612)))),
 ('e]+)Nik', ((cast(-1267863719 as tinyint))&(- (340796877)))), (case when (('24060')not like('f')) then 'vyA,R' else '68' end,
-+ (greatest(113, 0.61746233049203114173764106453745625913143157958984375))))
++ (greatest(113, 0.61746233049203114173764106453745625913143157958984375E0))))
 
 statement ok
-create or replace view v13(vc0, vc1) as (values (((0.9896616954779023)<(greatest(-1982788333, 0.76584341990855342441335551484371535480022430419921875)))
+create or replace view v13(vc0, vc1) as (values (((0.9896616954779023)<(greatest(-1982788333, 0.76584341990855342441335551484371535480022430419921875E0)))
 , cast(1938193505 as boolean)), (greatest(false, false), cast(cast('rHIVNz' as int) as boolean))) with check option
 
 statement ok
@@ -714,10 +714,10 @@ statement ok
 create or replace view v1(vc0, vc1) as (select 0.80, 'a')
 
 statement ok
-create or replace view v0(vc0, vc1, vc2) as (values (nullif(cast(220424338 as smallint), case 0.04487378302689426501359548637992702424526214599609375 when 126710153 then 0.6929207132873739 when 26968 then 26968.0 when 1679982115 then 29 else 0.8204445662571608 end), cast(sql_min('', '#Ts9.H') as boolean), 0.45182237213592768565462165497592650353908538818359375))
+create or replace view v0(vc0, vc1, vc2) as (values (nullif(cast(220424338 as smallint), case 0.04487378302689426501359548637992702424526214599609375E0 when 126710153 then 0.6929207132873739 when 26968 then 26968.0 when 1679982115 then 29 else 0.8204445662571608 end), cast(sql_min('', '#Ts9.H') as boolean), 0.45182237213592768565462165497592650353908538818359375E0))
 
 statement ok
-create or replace view v1(vc0, vc1) as (select round(0.80863825841427316998277774473535828292369842529296875, 0.6571010204254646), '䝀i8jPo' where not (false))
+create or replace view v1(vc0, vc1) as (select round(0.80863825841427316998277774473535828292369842529296875E0, 0.6571010204254646), '䝀i8jPo' where not (false))
 
 statement error 42000!SELECT: cannot use non GROUP BY column 'v0.vc0' in query results without an aggregate function
 select all v0.vc2, greatest(min(all least(-266013300, 864326131)), -1183805674), greatest(-544857133, + (v0.vc2)) from v0, v1

@@ -181,6 +181,11 @@ extern int exp_freevar_offset(mvc *sql, sql_exp *e);
 			rel_ptr = NULL;					\
 	} while (0)
 
+extern BUN rel_hash(mvc *sql, sql_rel *r);
+extern BUN exp_hash(sql_exp *e);
+extern BUN exps_hash(list *exps);
+extern int rel_remap(mvc *sql, allocator *ta, sql_rel *l, sql_rel *r, list *remapped);
+
 #endif /* _REL_REL_H_ */
 
 extern sql_rel * find_basetable( sql_rel *r);

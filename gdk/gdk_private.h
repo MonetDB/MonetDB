@@ -517,4 +517,6 @@ GDKmremap_debug(const char *path, int mode, void *old_address, size_t old_size, 
 #endif
 #endif
 
+bool file_exists(int farmid, const char *dir, const char *name, const char *ext);
+
 #endif	/* _GDK_PRIVATE_H_ */

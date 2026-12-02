@@ -125,30 +125,30 @@ tmp_schema(mvc *sql)
 				return reserr; \
 			} \
 			EXTRA_CONDITION(EXTRA); /* for functions without schema, 'sys' is a valid schema to bind them */ \
-			if (!res) { \
-				CALL; \
-			} \
-		} else { \
-			sql_schema *cur = cur_schema(sql); \
-			char *session_schema = cur->base.name; \
- \
-			EXTRA; \
+			if (!res) {													\
+				CALL;													\
+			}															\
+		} else {														\
+			sql_schema *cur = cur_schema(sql);							\
+			char *session_schema = cur->base.name;						\
+																		\
+			EXTRA;														\
 			if (!res && !sql->schema_path_has_tmp && strcmp(session_schema, "tmp") != 0) { /* if 'tmp' is not in the search path, search it before all others */ \
-				next = tmp_schema(sql); \
-				CALL; \
-			} \
-			if (!res) { /* then current session's schema */ \
-				next = cur; \
-				CALL; \
-			} \
-			if (!res) { \
-				/* object not found yet, look inside search path */ \
+				next = tmp_schema(sql);									\
+				CALL;													\
+			}															\
+			if (!res) { /* then current session's schema */				\
+				next = cur;												\
+				CALL;													\
+			}															\
+			if (!res) {													\
+				/* object not found yet, look inside search path */		\
 				for (node *n = sql->schema_path->h ; n && !res ; n = n->next) { \
-					str p = (str) n->data; \
+					str p = (str) n->data;								\
 					if (strcmp(session_schema, p) != 0 && (next = mvc_bind_schema(sql, p))) \
-						CALL; \
-				} \
-			} \
+						CALL;											\
+				}														\
+			}															\
 			if (!res && !sql->schema_path_has_sys && strcmp(session_schema, "sys") != 0) { /* if 'sys' is not in the current path search it next */ \
 				next = mvc_bind_schema(sql, "sys"); \
 				CALL; \

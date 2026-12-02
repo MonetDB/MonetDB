@@ -933,7 +933,36 @@ sql_rank_propagate_statistics(mvc *sql, sql_exp *e)
 	}
 }
 
-static struct function_properties functions_list[40] = {
+static void
+sql_row_number_propagate_statistics(mvc *sql, sql_exp *e)
+{
+	list *args = e->l;
+
+	(void)sql;
+	/* row_number() is only globally unique without PARTITION BY.  The
+	 * second and third arguments are the partition/order "diff" chains;
+	 * both are the false atom for OVER (). */
+	if (args && list_length(args) >= 3 &&
+		exp_is_false(list_fetch(args, 1)) &&
+		exp_is_false(list_fetch(args, 2)))
+		e->unique = true;
+}
+
+void
+sql_propagate_function_uniqueness(mvc *sql, sql_exp *e)
+{
+	sql_subfunc *f;
+
+	if (!e || (e->type != e_func && e->type != e_aggr) || !(f = e->f) ||
+		!f->func || f->func->s)
+		return;
+	/* Only function properties that hold without any column statistics are
+	 * propagated this early.  Add new cases here with care. */
+	if (strcmp(f->func->base.name, "row_number") == 0)
+		sql_row_number_propagate_statistics(sql, e);
+}
+
+static struct function_properties functions_list[] = {
 	/* arithmetic functions */
 	{"sql_add", &sql_add_propagate_statistics},
 	{"sql_sub", &sql_sub_propagate_statistics},
@@ -982,7 +1011,8 @@ static struct function_properties functions_list[40] = {
 
 	/* window functions */
 	{"rank", &sql_rank_propagate_statistics},
-	{"dense_rank", &sql_rank_propagate_statistics}
+	{"dense_rank", &sql_rank_propagate_statistics},
+	{"row_number", &sql_row_number_propagate_statistics},
 };
 
 void

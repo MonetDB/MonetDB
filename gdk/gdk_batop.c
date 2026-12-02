@@ -1164,6 +1164,30 @@ BATappend2(BAT *b, BAT *n, BAT *s, bool force, bool mayshare)
 		hlocked = false;
 	}
 
+	if (b->tstats) {
+		assert(b->batRole == PERSISTENT);
+		MT_lock_set(&b->theaplock);
+		void *sk_b = tstats_sketch(b->tstats);
+		if (n->tstats) {
+			void *sk_n = tstats_sketch(n->tstats);
+			if (BATcount(b) == ci.ncand) /* b was empty */
+				memcpy(sk_b, sk_n, SKETCH_SZ);
+			else if (sketch_merge(sk_b, sk_n) != GDK_SUCCEED)
+				MT_UNREACHABLE(); /* sketch_merge cannot fail */
+		} else {
+			uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
+			if (bat_sketch(&ni, &ci, tmp_sketch) != GDK_SUCCEED)
+				goto bailout;
+			if (BATcount(b) == ci.ncand) /* b was empty */
+				memcpy(sk_b, tmp_sketch, SKETCH_SZ);
+			else if (sketch_merge(sk_b, tmp_sketch) != GDK_SUCCEED)
+				MT_UNREACHABLE(); /* sketch_merge cannot fail */
+		}
+		b->tstats->dirty = true;
+		b->tunique_est = sketch_estimate(sk_b);
+		MT_lock_unset(&b->theaplock);
+	}
+
   doreturn:
 	bat_iterator_end(&ni);
 	if (minbound)

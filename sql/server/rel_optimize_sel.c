@@ -2516,6 +2516,35 @@ rel_rewrite_semijoin(visitor *v, sql_rel *rel)
 			v->changes++;
 		}
 	}
+	sql_rel *r = rel->r;
+	if (rel && is_semi(rel->op) && list_length(rel->exps) == 1 && !is_groupby(r->op)) {
+		sql_exp *e = rel->exps->h->data;
+		if (e->type == e_cmp && e->flag < cmp_equal && !e->f) {
+			sql_exp *el = e->l, *er = e->r;
+			int cmp = e->flag;
+			bool swapped = false;
+			if (rel_find_exp(rel->l, er) && rel_find_exp(rel->r, el)) {
+				sql_exp *e = el;
+				el = er;
+				er = e;
+				cmp = swap_compare(cmp);
+				swapped = true;
+			}
+			if (rel_find_exp(rel->l, el) && rel_find_exp(rel->r, er)) {
+				sql_rel *r = rel->r = rel_groupby(v->sql, rel->r, NULL);
+				r->exps = sa_list(v->sql->sa);
+				sql_subfunc *aggr = sql_bind_func(v->sql, "sys",
+						(cmp == cmp_lt || cmp == cmp_lte)?"max":"min", exp_subtype(er), NULL, F_AGGR, true, true);
+				sql_exp *ae = exp_aggr1(v->sql->sa, er, aggr, false, false, exp_card(er), has_nil(er));
+				exp_label(v->sql->sa, ae, ++v->sql->label);
+				if (swapped)
+					e->l = exp_ref(v->sql, ae);
+				else
+					e->r = exp_ref(v->sql, ae);
+				append(r->exps, ae);
+			}
+		}
+	}
 	return rel;
 }
 
@@ -3518,7 +3547,7 @@ rel_push_select_down(visitor *v, sql_rel *rel)
 				for (n = exps->h; n; n = n->next) {
 					sql_exp *e = n->data;
 
-					if (e->type == e_cmp && (e->flag == cmp_lt || e->flag == cmp_lte) && exp_is_atom(e->r) && !e->f) { /* simple limit */
+					if (e->type == e_cmp && (e->flag == cmp_lt || e->flag == cmp_lte || e->flag == cmp_equal) && exp_is_atom(e->r) && !e->f) { /* simple limit */
 						sql_exp *ranke = rel_find_exp(r, e->l);
 
 						if (ranke && ranke->type == e_func) {
@@ -4165,41 +4194,49 @@ rel_push_func_and_select_down(visitor *v, global_props *gp, sql_rel *rel)
 		if (!list_empty(refs)) {
 			list *urefs = sa_list(v->sql->sa);
 			for(node *n = refs->h; n; n = n->next->next) {
-				//sql_rel *r = n->data;
 				sql_rel *ref = n->next->data;
 				if (!list_find(urefs, ref, NULL))
 					append(urefs, ref);
 			}
 			for (node *m = urefs->h; m; m = m->next) {
+				int select_cnt = 0;
 				sql_rel *cref = m->data;
 				list *users = sa_list(v->sql->sa);
 				for(node *n = refs->h; n; n = n->next->next) {
-					if (n->next->data == cref)
-						append(users, n->data);
+					if (n->next->data == cref) {
+						sql_rel *user = n->data;
+						append(users, user);
+						select_cnt += (is_select(user->op));
+					}
 				}
 				if (cref->ref.refcnt == list_length(users)) {
-					/* if all users are a set of selects and referenced is a union, try to split the union over the
-					 * selects, based on the select expressions
-					 * similar too merge table push down?
-					 *
-					 * or handle like or expression lists, and run the rse
-					 */
-					/* if all users are a set of projects/groupby's, try to reduced the result columns (or improve the
-					 * dce)
-					 */
-					/* if all are groupby ?? */
-					/* all found */
-					sql_rel *b = cref;
-					while (is_simple_project(b->op) && b->l)
-						b = b->l;
-					(void)b;
-					/*
-					printf ("all found %d\n", (int)b->op);
-					for(node *n = users->h; n; n = n->next) {
-						printf ("exps\n");
-						_exps_print(v->sql, ((sql_rel*)n->data)->exps);
+					/* if all users are selects, try to copy/merge the expressions, and push one select */
+					if (select_cnt == list_length(users)) {
+						/* create cmp_dis lists */
+						sql_exp *e = NULL;
+						for(node *n = users->h; n; n = n->next) {
+							sql_rel *u = n->data;
+							list *nexps = exps_copy(v->sql, u->exps);
+							sql_exp *con = exp_conjunctive(v->sql->sa, nexps);
+							if (e) {
+								e = exp_disjunctive2(v->sql->sa, e, con);
+							} else {
+								e = con;
+							}
+						}
+						sql_rel *nrel = rel_select(v->sql->sa, rel_dup(cref), e);
+						for(node *n = users->h; n; n = n->next) {
+							sql_rel *u = n->data;
+							rel_destroy(v->sql, cref);
+							nrel = rel_dup(nrel);
+							if (u->l == cref) {
+								u->l = nrel;
+							} else {
+								u->r = nrel;
+							}
+						}
+						rel_destroy(v->sql, nrel);
 					}
-					*/
 				}
 			}
 		}

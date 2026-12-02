@@ -514,6 +514,7 @@ fullscan_any(BATiter *bi, struct canditer *restrict ci, BAT *bn,
 			}
 		}
 	} else if (anti && tl == th) {
+		assert(0);
 		*algo = "select: fullscan anti-equi";
 		if (nil && (*eq)(tl, nil))
 			nil = NULL;
@@ -1191,8 +1192,10 @@ BATrange(BATiter *bi, const void *tl, const void *th, bool li, bool hi)
 	bool (*atomeq) (const void *, const void *) = ATOMequal(bi->type);
 	BATiter bi2 = *bi;
 
-	if (!ATOMlinear(bi->type))
+	if (!ATOMlinear(bi->type)) {
+		assert(0);
 		return range_inside; /* search whole bat */
+	}
 	if (tl && (*atomeq)(tl, ATOMnilptr(bi->type)))
 		tl = NULL;
 	if (th && (*atomeq)(th, ATOMnilptr(bi->type)))
@@ -1440,6 +1443,7 @@ BATselect(BAT *b, BAT *s, const void *tl, const void *th,
 	oid vwl = 0, vwh = 0;
 	lng vwo = 0;
 	Heap *oidxh = NULL;
+	BAT *view = NULL;
 	const char *algo;
 	enum range_comp_t range;
 	const bool notnull = BATgetprop(b, GDK_NOT_NULL) != NULL;
@@ -1819,15 +1823,10 @@ BATselect(BAT *b, BAT *s, const void *tl, const void *th,
 			MT_lock_unset(&pb->batIdxLock);
 		}
 		if (oidxh) {
-			/* Is query selective enough to use the ordered
-			 * index?  Finding the boundaries is 2*log(n)
-			 * where n is the size of the bat, sorting is
-			 * N*log(N) where N is the number of results.
-			 * If the sum is less than n (cost of scan),
-			 * it's cheaper.  However, to find out how large
-			 * N is, we'd have to do the two boundary
-			 * searches.  If we do that, we might as well do
-			 * it all. */
+			/* Find the boundaries in the ordered index.  Once
+			 * we know how many values are in the range we
+			 * decide whether using the index is actually
+			 * cheaper than a scan (see below). */
 			if (view) {
 				bat_iterator_end(&bi);
 				bi = bat_iterator(b);
@@ -1933,6 +1932,26 @@ BATselect(BAT *b, BAT *s, const void *tl, const void *th,
 					high = ORDERfndfirst(b, oidxh, th);
 			}
 		}
+		/* Now that we know the size of the range in the ordered
+		 * index, check whether using the index is actually
+		 * cheaper than a scan.  Building the result from the
+		 * index requires copying the matching OIDs and sorting
+		 * them, which costs about N*log(N) for N results, whereas
+		 * a scan costs about the number of candidates.  For broad
+		 * ranges the scan is much cheaper (and avoids sorting a
+		 * large result). */
+		if (oidxh != NULL && high > low &&
+		    (double) (high - low) * (log2((double) (high - low)) + 1.0) >= (double) ci.ncand) {
+			HEAPdecref(oidxh, false);
+			oidxh = NULL;
+			if (view) {
+				b = view;
+				bat_iterator_end(&bi);
+				bi = bat_iterator(b);
+				poidx = false;
+			}
+			goto use_scan;
+		}
 		if (anti) {
 			assert(oidxh == NULL);
 			if (bi.sorted) {
@@ -2018,6 +2037,7 @@ BATselect(BAT *b, BAT *s, const void *tl, const void *th,
 		return bn;
 	}
 
+  use_scan:
 	assert(oidxh == NULL);
 	/* upper limit for result size */
 	maximum = ci.ncand;

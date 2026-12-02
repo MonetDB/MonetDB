@@ -14,6 +14,7 @@
 #include "rel_exp.h"
 #include "rel_select.h"
 #include "rel_rewriter.h"
+#include "rel_statistics.h"
 
 static list *
 rel_used_projections(mvc *sql, list *exps, list *users)
@@ -4068,6 +4069,8 @@ rel_distinct_project2groupby_(visitor *v, sql_rel *rel)
 {
 	sql_rel *l = rel->l;
 
+	if (!rel_is_ref(rel))
+		rel = rel_propagate_function_uniqueness(v, rel);
 	if (rel->op == op_munion && need_distinct(rel) && !is_recursive(rel)) {
 		set_nodistinct(rel);
 		rel = rel_project(v->sql->sa, rel, rel_projections(v->sql, rel, NULL, 1, 1));
@@ -4115,6 +4118,22 @@ rel_distinct_project2groupby_(visitor *v, sql_rel *rel)
 		set_nodistinct(rel);
 		v->changes++;
 		return rel;
+	}
+
+	if (rel->op == op_project && rel->l && !rel->r /* no order by */ && need_distinct(rel) &&
+	    (l->op == op_table && list_length(rel->exps))) {
+		bool unique = false;
+		for(node *n = rel->exps->h; n && !unique; n = n->next){
+			sql_exp *e = n->data;
+			if (is_unique(e))
+				unique = true;
+		}
+
+		if (unique) {
+			set_nodistinct(rel);
+			v->changes++;
+			return rel;
+		}
 	}
 
 	/* rewrite distinct project ( join(p,f) [ p.pk = f.fk ] ) [ p.pk ]
