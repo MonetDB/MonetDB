@@ -640,7 +640,7 @@ BBPreadBBPline(FILE *fp, unsigned bbpversion, int *lineno, BAT *bn,
 #endif
 	       char *batname, char *filename, char **options)
 {
-	char buf[4096];
+	char buf[4096] = {0};
 	uint64_t batid;
 	unsigned int properties;
 	int nread, n;
@@ -1022,7 +1022,7 @@ BBPcheckbats(unsigned bbpversion)
 unsigned
 BBPheader(FILE *fp, int *lineno, bat *bbpsize, lng *logno, bool allow_hge_upgrade)
 {
-	char buf[BUFSIZ];
+	char buf[BUFSIZ] = {0};
 	int sz, ptrsize, oidsize, intsize;
 	unsigned bbpversion;
 
