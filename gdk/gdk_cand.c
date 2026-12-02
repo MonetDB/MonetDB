@@ -400,6 +400,7 @@ count_mask_bits(const struct canditer *ci, BUN lo, BUN hi)
 }
 
 /* initialize a candidate iterator */
+ATTR_ACCESS(write_only, 1)
 static void
 canditer_init_counts(struct canditer *ci, oid hseq, BUN batcount, BAT *s)
 {
