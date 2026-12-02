@@ -3958,7 +3958,7 @@ def main():
         CONDITIONALS['KNOWNFAIL'] = True
     if opts.pipeline:
         CONDITIONALS['PIPELINE'] = True
-        mserver5_opts.append(f'--debug={1<<19}')
+        mserver5_opts.append('--pipeline')
     global checkkeys
     checkkeys = opts.checkkeys
     global usetcp

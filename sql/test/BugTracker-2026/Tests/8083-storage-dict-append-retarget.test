@@ -1,0 +1,39 @@
+# An append that enlarges a dictionary replaces the transaction's delta via
+# tr_dup_delta().  The registered update change must be retargeted to the new
+# delta and the new delta must be published below any foreign chain head.
+
+statement ok
+CREATE PROCEDURE sys.dict_compress(sname string, tname string, cname string, ordered_values bool) EXTERNAL NAME dict.compress
+
+statement ok
+CREATE TABLE storage_dict_retarget (a INT)
+
+statement ok
+INSERT INTO storage_dict_retarget SELECT value FROM generate_series(1,256)
+
+statement ok
+CALL sys.dict_compress('sys','storage_dict_retarget','a',true)
+
+statement ok
+START TRANSACTION
+
+statement ok
+UPDATE storage_dict_retarget SET a = 500 WHERE a = 1
+
+statement ok
+INSERT INTO storage_dict_retarget VALUES (999)
+
+statement ok
+COMMIT
+
+query II
+SELECT count(*), max(a) FROM storage_dict_retarget
+----
+256
+999
+
+statement ok
+DROP TABLE storage_dict_retarget
+
+statement ok
+DROP PROCEDURE sys.dict_compress

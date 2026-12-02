@@ -1,0 +1,161 @@
+# ChangeLog file for devel
+# This file is updated with Maddlog
+
+* Mon Nov 30 2026 Lucas Pereira <lucas.pereira@monetdbsolutions.com>
+- Do not use double as a fallback when a number exceeds the range of
+  the largest supported numeric type.  The parser will report an error
+  in such cases.
+
+* Thu Nov 26 2026 Martin van Dinther <martin.van.dinther@monetdbsolutions.com>
+- Announcement: In the next Feature release (mid 2027), 32-bit binaries
+  will no longer be created, tested or supported. If you still use
+  Windows or Debian 32-bit versions of MonetDB, please plan to upgrade
+  to 64-bit asap.
+
+* Thu Nov 26 2026 Martin van Dinther <martin.van.dinther@monetdbsolutions.com>
+- Added support for IF NOT EXISTS syntax in following CREATE statements:
+  CREATE AGGREGATE FUNCTION
+  CREATE FILTER FUNCTION
+  CREATE FUNCTION
+  CREATE PROCEDURE
+  CREATE TEMPORARY VIEW
+  CREATE TRIGGER
+  CREATE VIEW
+  CREATE WINDOW FUNCTION
+  The IF NOT EXISTS clause is optional but when used must be placed before
+  the object name, so:
+  CREATE AGGREGATE FUNCTION IF NOT EXISTS name ...
+  CREATE FILTER FUNCTION IF NOT EXISTS name ...
+  CREATE FUNCTION IF NOT EXISTS name ...
+  CREATE PROCEDURE IF NOT EXISTS name ...
+  CREATE TEMPORARY VIEW IF NOT EXISTS name ...
+  CREATE TRIGGER IF NOT EXISTS name ...
+  CREATE VIEW IF NOT EXISTS name ...
+  CREATE WINDOW FUNCTION IF NOT EXISTS name ...
+  When IF NOT EXIST is used in these CREATE statements, it will no longer
+  report an error when the object with same name or function signature
+  already exists. This can be useful in scripts, where you want to
+  create the object only if is does not yet exists.
+  Note: It is not allowed to combine both CREATE OR REPLACE and IF NOT EXISTS
+  in these CREATE statements.
+
+* Wed Nov 18 2026 Martin van Dinther <martin.van.dinther@monetdbsolutions.com>
+- Queries to a proto_loader('odbc:...') function with a limit-clause
+  will now push the limit value down to the ODBC driver via ODBC call
+   SQLSetStmtAttr(stmt, SQL_ATTR_MAX_ROWS, limit, 0). This reduces
+  the amount of rows retrieved from the connected ODBC Data Source. Example:
+  SELECT * FROM proto_loader('odbc:DRIVER=/usr/lib64/libsqlite3odbc.so;
+  Database=/home/user1/sqlite_dbs/chinook.db;
+  QUERY=SELECT * FROM tracks') LIMIT 10;
+  Note: this limit push down is only possible when there are no other
+  clauses between the FROM-clause and the LIMIT-OFFSET-clause or
+  OFFSET-FETCHFIRST-clause. If you need extra clauses specify
+  them in the QUERY= part of the string literal, example:
+  SELECT * FROM proto_loader('odbc:DRIVER=/usr/lib64/libsqlite3odbc.so;
+  Database=/home/user1/sqlite_dbs/chinook.db;
+  QUERY=SELECT * FROM tracks WHERE Name LIKE ''%Love%'' ORDER BY Name')
+  LIMIT 10;
+
+* Wed Nov 18 2026 Ying Zhang <ying.zhang@monetdbsolutions.com>
+- Added support for tuple matching at projections, so now one can run
+  queries like 'SELECT (1, 2) IN (SELECT 1, 2)' and 'SELECT (1, 2) NOT IN
+  (SELECT 1, 2)'
+
+* Thu Oct 22 2026 Martin van Dinther <martin.van.dinther@monetdbsolutions.com>
+- Added support for reading DNA sequence alignment data from *.sam and *.bam files.
+  Usage examples:
+    SELECT * FROM '/path/to/file1.bam';
+  or
+    SELECT * FROM file_loader('/path/to/file1.bam');
+  Prerequisites:
+  We use the HTSlib for reading these files and the library needs to be
+  pre-installed on your OS (e.g. on Fedora via: sudo dnf install htslib).
+  See also: https://www.htslib.org/download/
+  The HTSlib must be version 1.24 or higher.
+  Also the MonetDB server has to be started with startup argument:
+   --loadmodule htslib
+  to enable it. By default it is not enabled.
+
+* Wed Oct 21 2026 Sjoerd Mullender <sjoerd@acm.org>
+- There is a new type of database farm, like the --dbextra farm, for
+  temporary heaps.  Temporary heaps are heaps which are created and
+  destroyed in the same function, so they never need to be saved to disk.
+  By using the new --dbtemp option in mserver5, it is possible to choose
+  a separate directory in case the heap needs to be memory mapped, or by
+  specifying `in-memory` it is possible to direct the server to never
+  use a file-backed memory map (in this case, there should be enough
+  memory for these heaps).
+
+* Tue Oct  6 2026 Sjoerd Mullender <sjoerd@acm.org>
+- The function sys.local_timezone() has been renamed to
+  sys.system_timezone() since it returns the time zone of the server.
+  To get the client's time zone, use sys.current_timezone.
+
+* Mon Sep 28 2026 Sjoerd Mullender <sjoerd@acm.org>
+- The example udf extension module has been removed.  For example
+  extensions, see https://www.monetdb.org/hg/MonetDB-extend/.  Note that
+  the udf module was not loaded automatically on startup of the server.
+
+* Thu Sep 17 2026 Sjoerd Mullender <sjoerd@acm.org>
+- It is now possible to use --set usr1_outputfile=... to specify a file
+  where the output for the SIGUSR1 signal is to be written.  The file
+  is opened (created if it doesn't exist, appended to if it does) every
+  time output is generated, making it easy to rotate the file.
+
+* Mon Aug  3 2026 Sjoerd Mullender <sjoerd@acm.org>
+- The hash function used for all internal hash tables has been changed
+  to xxhash which is therefore now a build requirement.
+
+* Mon Jun 22 2026 Sjoerd Mullender <sjoerd@acm.org>
+- Removed support for LOADER FUNCTION.  Since Python UDFs are not
+  supported anymore, the loader functions can also not be supported
+  anymore.  It is no longer possible to create LOADER functions, nor is
+  it possible to use them.  Upgrading to this version will succeed if
+  such functions exist.  Use this query to find all affected functions:
+  `SELECT s.name, f.name FROM sys.functions f JOIN sys.schemas s ON s.id
+  = f.schema_id WHERE f.type = 7;`.  These functions can then be dropped
+  manually using `DROP LOADER FUNCTION ...;`.
+
+* Fri Jun 19 2026 Sjoerd Mullender <sjoerd@acm.org>
+- Removed embedded Python support.  It is no longer possible to use
+  user-defined functions which are written in Python (i.e. using `CREATE
+  FUNCTION ... LANGUAGE PYTHON ...`).  Upgrading to this version will
+  succeed if such functions are defined, but the cannot be used anymore.
+  Use this query to find all affected functions: `SELECT s.name, f.name
+  FROM sys.functions f JOIN sys.schemas s ON s.id = f.schema_id WHERE
+  f.language IN (6, 10);`.  These functions can then be dropped manually.
+- Removed embedded R support.  It is no longer possible to use
+  user-defined functions which are written in R (i.e. using `CREATE
+  FUNCTION ... LANGUAGE R ...`).  Upgrading to this version will succeed
+  if such functions are defined, but they cannot be used anymore.
+  Use this query to find all affected functions: `SELECT s.name, f.name
+  FROM sys.functions f JOIN sys.schemas s ON s.id = f.schema_id WHERE
+  f.language = 3;`.  These functions can then be dropped manually.
+- Removed embedded C support.  It is no longer possible to use
+  user-defined functions which are written in C or C++ (i.e. using
+  `CREATE FUNCTION ... LANGUAGE C ...`).  Upgrading to this version will
+  succeed if such functions are defined, but they cannot be used
+  anymore.  Use this query to find all affected functions: `SELECT
+  s.name, f.name FROM sys.functions f JOIN sys.schemas s ON s.id =
+  f.schema_id WHERE f.language IN (4, 12);`.  These functions can then
+  be dropped manually.
+
+* Thu May  7 2026 Niels Nes <niels@cwi.nl>
+- disallow casting /coercing from decimal to integers when the functions
+  work on bits (like xor, and, or, <<, >> etc)
+
+* Thu May  7 2026 Sjoerd Mullender <sjoerd@acm.org>
+- The version number has changed from three levels where the first level
+  has always been 11 to two levels.  The 11. has been dropped.
+
+* Wed May  6 2026 Martin van Dinther <martin.van.dinther@monetdbsolutions.com>
+- Added capability to change the OPTIMIZER setting for a USER via:
+  ALTER USER user_id OPTIMIZER 'minimal_pipe';
+
+* Sat May  2 2026 Lucas Pereira <lucas.pereira@monetdbsolutions.com>
+- Set default to 'no' of monetdbd discovery property.
+
+* Thu Feb 19 2026 Sjoerd Mullender <sjoerd@acm.org>
+- Changed the BATloop macro so that it now has a BATiter pointer as
+  first argument.
+

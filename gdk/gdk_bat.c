@@ -1295,6 +1295,7 @@ BUNappendmulti(BAT *b, const void *values, BUN count, bool force)
 					MT_lock_unset(&b->theaplock);
 					return GDK_FAIL;
 				}
+				b->tstats->dirty = true;
 				MT_lock_unset(&b->theaplock);
 			}
 		} else if (ATOMstorage(b->ttype) == TYPE_msk) {
@@ -1351,6 +1352,7 @@ BUNappendmulti(BAT *b, const void *values, BUN count, bool force)
 					MT_lock_unset(&b->theaplock);
 					return GDK_FAIL;
 				}
+				b->tstats->dirty = true;
 				MT_lock_unset(&b->theaplock);
 			}
 		}
@@ -2189,8 +2191,6 @@ BATsetcount(BAT *b, BUN cnt)
 		b->theap->dirty |= b->ttype != TYPE_void && cnt > 0;
 		b->theap->free = tailsize(b, cnt);
 	}
-	if (b->tstats)
-		b->tstats->dirty |= cnt > 0;
 	if (b->ttype == TYPE_void)
 		b->batCapacity = cnt;
 	if (cnt <= 1) {

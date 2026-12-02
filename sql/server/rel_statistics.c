@@ -605,12 +605,25 @@ rel_propagate_function_uniqueness_exp(visitor *v, sql_rel *rel, sql_exp *e, int 
 static sql_rel *
 rel_propagate_function_uniqueness_(visitor *v, sql_rel *rel)
 {
-	if (!list_empty(rel->exps))
-		rel->exps = exps_exp_visitor_bottomup(v, rel, rel->exps, 0,
-			&rel_propagate_function_uniqueness_exp, false);
-	if ((is_simple_project(rel->op) || is_groupby(rel->op)) && !list_empty(rel->r))
-		rel->r = exps_exp_visitor_bottomup(v, rel, rel->r, 0,
-			&rel_propagate_function_uniqueness_exp, false);
+	if (rel->op == op_table) {
+		if (rel->r) {
+			sql_exp *tf = rel->r;
+			sql_subfunc *sf = tf->f;
+			if (sf->func->s &&
+					strcmp(sf->func->s->base.name, "sys") == 0 &&
+					strcmp(sf->func->base.name, "generate_series") == 0 && list_length(rel->exps) == 1) {
+				sql_exp *e = rel->exps->h->data;
+				e->unique = 1;
+			}
+		}
+	} else {
+		if (!list_empty(rel->exps))
+			rel->exps = exps_exp_visitor_bottomup(v, rel, rel->exps, 0,
+				&rel_propagate_function_uniqueness_exp, false);
+		if ((is_simple_project(rel->op) || is_groupby(rel->op)) && !list_empty(rel->r))
+			rel->r = exps_exp_visitor_bottomup(v, rel, rel->r, 0,
+				&rel_propagate_function_uniqueness_exp, false);
+	}
 	return rel;
 }
 

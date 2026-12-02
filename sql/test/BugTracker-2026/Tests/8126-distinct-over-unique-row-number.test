@@ -1,0 +1,16 @@
+query T
+explain
+SELECT count(*) AS n
+FROM (
+  SELECT DISTINCT row_number() OVER () AS rn
+  FROM sys.generate_series(1, 50000000)
+) AS numbered
+----
+project (
+| group by (
+| | project (
+| | | table ("sys"."generate_series"(int(1) "1", int(26) "50000000"), 
+| | | ) [ "%1"."value" ]
+| | ) [ "sys"."row_number"(varchar["sys"."star"()], boolean(1) "false", boolean(1) "false") as "numbered"."rn" ]
+| ) [  ] [ "sys"."count"() as "%2"."%2" ]
+) [ "%2"."%2" as "n" ]

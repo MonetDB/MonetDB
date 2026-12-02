@@ -612,7 +612,7 @@ heapinit(BAT *b, const char *buf,
 			.farmid = BBPselectfarm(PERSISTENT, b->ttype, sketchheap),
 			.role = PERSISTENT,
 			.dirty = false,
-			.hasfile = b->theap->hasfile,
+			.hasfile = false,
 			.storage = STORE_INVALID,
 			.parentid = b->batCacheid,
 		};
@@ -640,7 +640,7 @@ BBPreadBBPline(FILE *fp, unsigned bbpversion, int *lineno, BAT *bn,
 #endif
 	       char *batname, char *filename, char **options)
 {
-	char buf[4096];
+	char buf[4096] = {0};
 	uint64_t batid;
 	unsigned int properties;
 	int nread, n;
@@ -1022,7 +1022,7 @@ BBPcheckbats(unsigned bbpversion)
 unsigned
 BBPheader(FILE *fp, int *lineno, bat *bbpsize, lng *logno, bool allow_hge_upgrade)
 {
-	char buf[BUFSIZ];
+	char buf[BUFSIZ] = {0};
 	int sz, ptrsize, oidsize, intsize;
 	unsigned bbpversion;
 
@@ -3734,7 +3734,8 @@ BBPdestroy(BAT *b)
 		HEAPdecref(b->theap, tp == 0);
 		b->theap = NULL;
 		if (b->tstats) {
-			HEAPdecref(b->tstats, tp == 0);
+			HEAPdecref(b->tstats,
+				   b->tstats->parentid == b->batCacheid);
 			b->tstats = NULL;
 		}
 		if (tp != 0)
@@ -4806,6 +4807,8 @@ BBPdiskscan(const char *parent, size_t baseoff)
 			} else if (strncmp(p + 1, "tstats", 7) == 0) {
 				BAT *b = getdesc(bid);
 				delete = (b == NULL || b->tstats == NULL || !b->batCopiedtodisk || b->tstats->free == 0);
+				if (!delete)
+					b->tstats->hasfile = true;
 			} else if (strncmp(p + 1, "thashl", 6) == 0 ||
 				   strncmp(p + 1, "thashb", 6) == 0) {
 				BAT *b = getdesc(bid);
