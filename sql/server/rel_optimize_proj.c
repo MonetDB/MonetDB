@@ -14,6 +14,7 @@
 #include "rel_exp.h"
 #include "rel_select.h"
 #include "rel_rewriter.h"
+#include "rel_statistics.h"
 
 static list *
 rel_used_projections(mvc *sql, list *exps, list *users)
@@ -2394,7 +2395,10 @@ rel_reduce_groupby_exps(visitor *v, sql_rel *rel)
 {
 	list *gbe = rel->r;
 
-	/* ukey + no null could also work and a single unique (base) column also reduces the group by exps */
+	/* A single unique (base) column can reduce the group by expressions,
+	 * but only if it is unique including NULLs.  GROUP BY uses set
+	 * semantics, so a nullable UNIQUE column may contain multiple NULLs
+	 * with different values in the other columns. */
 	if (!rel_has_union(rel) && is_groupby(rel->op) && rel->r && !rel_is_ref(rel) && list_length(gbe) > 1) {
 		allocator *ta = MT_thread_getallocator();
 		allocator_state ta_state = ma_open(ta);
@@ -2415,7 +2419,7 @@ rel_reduce_groupby_exps(visitor *v, sql_rel *rel)
 				for(j = 0; j < i; j++)
 					if (c->t == tbls[j] && bts[j] == bt)
 						break;
-				if (c->unique == 2 || mvc_is_unique(v->sql, c)) {
+				if ((c->unique == 2 && !c->null) || mvc_is_unique(v->sql, c)) {
 					if (!unique[j] || exp_subtype(e)->type->localtype < exp_subtype(unique[j])->type->localtype)
 						unique[j] = e;
 				}
@@ -3926,6 +3930,8 @@ rel_distinct_project2groupby_(visitor *v, sql_rel *rel)
 {
 	sql_rel *l = rel->l;
 
+	if (!rel_is_ref(rel))
+		rel = rel_propagate_function_uniqueness(v, rel);
 	if (rel->op == op_munion && need_distinct(rel) && !is_recursive(rel)) {
 		set_nodistinct(rel);
 		rel = rel_project(v->sql->sa, rel, rel_projections(v->sql, rel, NULL, 1, 1));
@@ -3973,6 +3979,22 @@ rel_distinct_project2groupby_(visitor *v, sql_rel *rel)
 		set_nodistinct(rel);
 		v->changes++;
 		return rel;
+	}
+
+	if (rel->op == op_project && rel->l && !rel->r /* no order by */ && need_distinct(rel) &&
+	    (l->op == op_table && list_length(rel->exps))) {
+		bool unique = false;
+		for(node *n = rel->exps->h; n && !unique; n = n->next){
+			sql_exp *e = n->data;
+			if (is_unique(e))
+				unique = true;
+		}
+
+		if (unique) {
+			set_nodistinct(rel);
+			v->changes++;
+			return rel;
+		}
 	}
 
 	/* rewrite distinct project ( join(p,f) [ p.pk = f.fk ] ) [ p.pk ]

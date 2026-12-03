@@ -844,6 +844,10 @@ setVariable(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (is_bit_nil(val))
 				throw(SQL, "sql.setVariable", SQLSTATE(42000) "Variable '%s.%s' cannot be NULL", sname, varname);
 			cntxt->qryctx.pipeline_mode = (bool) val;
+
+			ValPtr ptr = &stk->stk[getArg(pci, 4)];
+			if (!sqlvar_set(m->session->sa, var, ptr))
+				throw(SQL, "sql.setVariable", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		} else {
 			ValPtr ptr = &stk->stk[getArg(pci, 4)];
 

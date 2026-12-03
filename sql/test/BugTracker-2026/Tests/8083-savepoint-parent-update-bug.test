@@ -1,0 +1,136 @@
+statement ok
+CREATE TABLE bug_t1 (id INT, v INT)
+
+statement ok
+INSERT INTO bug_t1 VALUES (1, 0), (2, 0)
+
+statement ok
+START TRANSACTION
+
+statement ok
+UPDATE bug_t1 SET v = 1 WHERE id = 1
+
+statement ok
+SAVEPOINT s1
+
+statement ok
+UPDATE bug_t1 SET v = 2 WHERE id = 2
+
+statement ok
+COMMIT
+
+query II
+SELECT id, v FROM bug_t1 ORDER BY id
+----
+1
+1
+2
+2
+
+statement ok
+CREATE TABLE bug_t2 (id INT, v INT)
+
+statement ok
+INSERT INTO bug_t2 VALUES (1, 0), (2, 0)
+
+statement ok
+START TRANSACTION
+
+statement ok
+UPDATE bug_t2 SET v = 1 WHERE id = 1
+
+statement ok
+SAVEPOINT s1
+
+statement ok
+UPDATE bug_t2 SET v = 2 WHERE id = 2
+
+statement ok
+ROLLBACK TO SAVEPOINT s1
+
+statement ok
+COMMIT
+
+query II
+SELECT id, v FROM bug_t2 ORDER BY id
+----
+1
+1
+2
+0
+
+statement ok
+CREATE TABLE bug_t3 (id INT, v INT)
+
+statement ok
+INSERT INTO bug_t3 VALUES (1, 0), (2, 0), (3, 0)
+
+statement ok
+START TRANSACTION
+
+statement ok
+UPDATE bug_t3 SET v = 1 WHERE id = 1
+
+statement ok
+SAVEPOINT s1
+
+statement ok
+UPDATE bug_t3 SET v = 2 WHERE id = 2
+
+statement ok
+SAVEPOINT s2
+
+statement ok
+UPDATE bug_t3 SET v = 3 WHERE id = 3
+
+statement ok
+COMMIT
+
+query II
+SELECT id, v FROM bug_t3 ORDER BY id
+----
+1
+1
+2
+2
+3
+3
+
+statement ok
+CREATE TABLE bug_t4 (id INT, v INT)
+
+statement ok
+INSERT INTO bug_t4 VALUES (1, 0)
+
+statement ok
+START TRANSACTION
+
+statement ok
+UPDATE bug_t4 SET v = 1 WHERE id = 1
+
+statement ok
+SAVEPOINT s1
+
+statement ok
+UPDATE bug_t4 SET v = 2 WHERE id = 1
+
+statement ok
+COMMIT
+
+query II
+SELECT id, v FROM bug_t4 ORDER BY id
+----
+1
+2
+
+statement ok
+DROP TABLE bug_t1
+
+statement ok
+DROP TABLE bug_t2
+
+statement ok
+DROP TABLE bug_t3
+
+statement ok
+DROP TABLE bug_t4

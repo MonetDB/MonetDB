@@ -1,0 +1,40 @@
+statement ok
+CREATE TABLE t_left (x INTEGER NOT NULL)
+
+statement ok
+CREATE TABLE t_right (x INTEGER NOT NULL)
+
+statement ok rowcount 2000000
+INSERT INTO t_left
+SELECT value FROM sys.generate_series(1, 2000001)
+
+statement ok rowcount 30
+INSERT INTO t_right
+SELECT 2000001 FROM sys.generate_series(1, 31)
+
+query T
+explain 
+SELECT COUNT(*) AS matching_rows
+FROM t_left AS l
+WHERE EXISTS (
+    SELECT 1
+    FROM t_right AS r
+    WHERE l.x < r.x
+)
+----
+project (
+| group by (
+| | semijoin (
+| | | table("sys"."t_left") [ "t_left"."x" as "l"."x" ],
+| | | group by (
+| | | | table("sys"."t_right") [ "t_right"."x" as "r"."x" ]
+| | | ) [  ] [ "sys"."max"("r"."x") as "%4"."%4" ]
+| | ) [ ("%4"."%4") > ("l"."x") ]
+| ) [  ] [ "sys"."count"() as "%2"."%2" ]
+) [ "%2"."%2" as "matching_rows" ]
+
+statement ok
+drop table t_right
+
+statement ok
+drop table t_left

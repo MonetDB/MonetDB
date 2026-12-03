@@ -63,6 +63,7 @@ hash_key(const char *restrict k)
 	unsigned int h = 37; /* prime number */
 	while (*k) {
 		h = (h * 54059) ^ (k[0] * 76963); /* prime numbers */
+		h>>=1;
 		k++;
 	}
 	return h;

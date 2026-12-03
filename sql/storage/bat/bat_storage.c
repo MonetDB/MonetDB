@@ -42,8 +42,6 @@ static lng merge_delta( sql_delta *obat);
  *  deleted && TS > tr->ts && OLDTS < tr->ts		deleted after current transaction
  */
 
-#define JUST_CHANGED(tr, seg) (seg->ts == tr->tid)
-
 #define VALID_4_READ(TS,tr) \
 	((TS == tr->tid) || (tr->parent && tr_version_of_parent(tr, TS)) || TS < tr->ts)
 
@@ -169,6 +167,49 @@ trans_add_table(sql_trans *tr, sql_base *b, sql_table *t, void *data, tc_cleanup
 	assert(cleanup);
 	dup_base(&t->base);
 	trans_add(tr, b, data, cleanup, commit, log, false);
+}
+
+/* Return the change this transaction already registered for data, if any.
+ * Callers use this both to avoid duplicate registrations and to retarget a
+ * change when an append installs a fresh delta. */
+static sql_change *
+trans_find_change(sql_trans *tr, void *data)
+{
+	sql_change *found = NULL;
+
+	if (!tr) /* an uninitialized transaction has no registered changes */
+		return NULL;
+	MT_lock_set(&tr->lock);
+	if (tr->changes) {
+		for (node *n = tr->changes->h; n && !found; n = n->next) {
+			sql_change *c = n->data;
+			if (c->data == data)
+				found = c;
+		}
+	}
+	MT_lock_unset(&tr->lock);
+	return found;
+}
+
+/* An append can make a fresh delta via tr_dup_delta(); make the already
+ * registered change point at it so commit/log/rollback all use the live
+ * object instead of the stale head. */
+static void
+trans_retarget_change(sql_trans *tr, void *data, void *ndata)
+{
+	if (!tr || data == ndata)
+		return;
+	MT_lock_set(&tr->lock);
+	if (tr->changes) {
+		for (node *n = tr->changes->h; n; n = n->next) {
+			sql_change *c = n->data;
+			if (c->data == data) {
+				c->data = ndata;
+				break;
+			}
+		}
+	}
+	MT_lock_unset(&tr->lock);
 }
 
 static int
@@ -1907,14 +1948,192 @@ for_append_val(column_storage *cs, void *i, BUN cnt, char *storage_type, int tt)
 	return i;
 }
 
+/* Catalogue deltas form a chain protected by the column/idx lock.  Every
+ * traversal that can observe or mutate the chain must take that lock, even
+ * though the head itself is an atomic pointer (appends use a CAS). */
+static void
+lock_delta_chain(sql_trans *tr, sql_column *c, sql_idx *i)
+{
+	assert(c || i);
+	if (c)
+		lock_column(tr->store, c);
+	else
+		lock_idx(tr->store, i);
+}
+
+static void
+unlock_delta_chain(sql_trans *tr, sql_column *c, sql_idx *i)
+{
+	assert(c || i);
+	if (c)
+		unlock_column(tr->store, c);
+	else
+		unlock_idx(tr->store, i);
+}
+
+static bool
+bat_contains_oid(BAT *b, oid o)
+{
+	struct canditer ci;
+	oid r;
+
+	if (!b || !BATcount(b))
+		return false;
+	canditer_init(&ci, NULL, b);
+	while (!is_oid_nil(r = canditer_next(&ci))) {
+		if (r == o)
+			return true;
+	}
+	return false;
+}
+
+/* Return true if the delta has an update for any rid in tids. */
+static bool
+delta_has_update_in_tids(sql_delta *d, BAT *tids)
+{
+	BAT *ui;
+	BATiter uii;
+	bool found = false;
+
+	assert(d != NULL);
+	if (!BATcount(tids) || !d->cs.ucnt)
+		return false;
+	if (!d->cs.uibid) {
+		/* ucnt without an id BAT means we cannot prove the rows are
+		 * disjoint; treat it as a conflict. */
+		TRC_ERROR(SQL_STORE, "delta_has_update_in_tids: missing update-id BAT\n");
+		return true;
+	}
+	if (!(ui = temp_descriptor(d->cs.uibid))) {
+		TRC_ERROR(SQL_STORE, "delta_has_update_in_tids: cannot open update-id BAT\n");
+		return true; /* be conservative on allocation failure */
+	}
+	uii = bat_iterator(ui);
+	for (BUN i = 0; i < BATcount(ui) && !found; i++)
+		found = bat_contains_oid(tids, BUNtoid(&uii, i));
+	bat_iterator_end(&uii);
+	bat_destroy(ui);
+	return found;
+}
+
+/* Return true if the delta has an update for any rid in [start, start+cnt). */
+static bool
+delta_has_update_in_range(sql_delta *d, oid start, size_t cnt)
+{
+	BAT *ui;
+	BATiter uii;
+	bool found = false;
+
+	assert(d != NULL);
+	if (!cnt || !d->cs.ucnt)
+		return false;
+	if (!d->cs.uibid) {
+		/* ucnt without an id BAT means we cannot prove the rows are
+		 * disjoint; treat it as a conflict. */
+		TRC_ERROR(SQL_STORE, "delta_has_update_in_range: missing update-id BAT\n");
+		return true;
+	}
+	if (!(ui = temp_descriptor(d->cs.uibid))) {
+		TRC_ERROR(SQL_STORE, "delta_has_update_in_range: cannot open update-id BAT\n");
+		return true; /* be conservative on allocation failure */
+	}
+	uii = bat_iterator(ui);
+	for (BUN i = 0; i < BATcount(ui) && !found; i++) {
+		oid r = BUNtoid(&uii, i);
+		if (r >= start && (r - start) < cnt)
+			found = true;
+	}
+	bat_iterator_end(&uii);
+	bat_destroy(ui);
+	return found;
+}
+
+/* Return true if another transaction's delta in the chain has an update for rid. */
+static bool
+update_conflicts_with_other(sql_trans *tr, ATOMIC_PTR_TYPE *data,
+		sql_column *c, sql_idx *i, oid rid)
+{
+	sql_delta *d;
+	bool conflict = false;
+
+	if (!tr) /* no transaction, so no conflict to report */
+		return false;
+	assert(data != NULL);
+	lock_delta_chain(tr, c, i);
+	for (d = ATOMIC_PTR_GET(data); d; d = d->next) {
+		if (d->cs.ts == tr->tid || (tr->parent && tr_version_of_parent(tr, d->cs.ts)))
+			continue;
+		if (VALID_4_READ(d->cs.ts, tr))
+			break;
+		if (delta_has_update_in_range(d, rid, 1)) {
+			conflict = true;
+			break;
+		}
+	}
+	unlock_delta_chain(tr, c, i);
+	return conflict;
+}
+
+/* BAT variant: one locked chain walk for all target rows. */
+static bool
+update_conflicts_with_tids(sql_trans *tr, ATOMIC_PTR_TYPE *data,
+		sql_column *c, sql_idx *i, BAT *tids)
+{
+	sql_delta *d;
+	bool conflict = false;
+
+	if (!tr || !BATcount(tids))
+		return false;
+	assert(data != NULL);
+	lock_delta_chain(tr, c, i);
+	for (d = ATOMIC_PTR_GET(data); d; d = d->next) {
+		if (d->cs.ts == tr->tid || (tr->parent && tr_version_of_parent(tr, d->cs.ts)))
+			continue;
+		if (VALID_4_READ(d->cs.ts, tr))
+			break;
+		if (delta_has_update_in_tids(d, tids)) {
+			conflict = true;
+			break;
+		}
+	}
+	unlock_delta_chain(tr, c, i);
+	return conflict;
+}
+
+/* Return this transaction's delta in the chain, if any. Our delta may sit
+ * below another transaction's uncommitted delta, so the head is not enough. */
+static sql_delta *
+find_own_delta(sql_delta *d, sql_trans *tr)
+{
+	if (!tr) /* no transaction, so no own delta */
+		return NULL;
+	for (; d; d = d->next) {
+		if (d->cs.ts == tr->tid)
+			return d;
+		if (VALID_4_READ(d->cs.ts, tr))
+			break;
+	}
+	return NULL;
+}
+
 static int
-cs_update_val( sql_trans *tr, sql_delta **batp, sql_table *t, oid rid, void *upd, int is_new)
+cs_update_val( sql_trans *tr, sql_delta **batp, sql_table *t,
+	/* delta chain, for concurrent catalogue conflict checks */
+	ATOMIC_PTR_TYPE *data, sql_column *c, sql_idx *i,
+	oid rid, void *upd, int is_new)
 {
 	void *oupd = upd;
 	sql_delta *bat = *batp;
 	column_storage *cs = &bat->cs;
 	storage *s = ATOMIC_PTR_GET(&t->data);
 	assert(!is_oid_nil(rid));
+	/* validate the delta chain passed in for conflict checks */
+	assert(data != NULL);
+	assert(bat->cs.ts == tr->tid);
+	if (!data) {
+		TRC_ERROR(SQL_STORE, "cs_update_val: null delta chain\n");
+		return LOG_ERR;
+	}
 	int inplace = is_new || cs->cleared || segments_is_append (s->segs->h, tr, rid);
 
 	if (cs->st == ST_DICT) {
@@ -1934,10 +2153,15 @@ cs_update_val( sql_trans *tr, sql_delta **batp, sql_table *t, oid rid, void *upd
 				GDKfree(upd);
 			return LOG_CONFLICT;
 		}
+		/* System tables allow concurrent deltas, so a write-write
+		 * conflict on the same row must be detected explicitly. */
+		if (isSystemTable(t) && update_conflicts_with_other(tr, data, c, i, rid)) {
+			if (oupd != upd)
+				GDKfree(upd);
+			return LOG_CONFLICT;
+		}
 		BAT *ui, *uv;
 
-		/* When we go to smaller grained update structures we should check for concurrent updates on this column ! */
-		/* currently only one update delta is possible */
 		if (cs_real_update_bats(cs, &ui, &uv) != LOG_OK) {
 			if (oupd != upd)
 				GDKfree(upd);
@@ -1980,11 +2204,15 @@ cs_update_val( sql_trans *tr, sql_delta **batp, sql_table *t, oid rid, void *upd
 }
 
 static int
-delta_update_val( sql_trans *tr, sql_delta **bat, sql_table *t, oid rid, void *upd, int is_new)
+delta_update_val( sql_trans *tr, sql_delta **bat, sql_table *t,
+	/* delta chain and its lock, forwarded to cs_update_val */
+	ATOMIC_PTR_TYPE *data, sql_column *c, sql_idx *i,
+	oid rid, void *upd, int is_new)
 {
 	int res = LOG_OK;
 	lock_table(tr->store, t);
-	res = cs_update_val(tr, bat, t, rid, upd, is_new);
+	/* forward the delta chain for conflict checks */
+	res = cs_update_val(tr, bat, t, data, c, i, rid, upd, is_new);
 	unlock_table(tr->store, t);
 	return res;
 }
@@ -2038,6 +2266,62 @@ destroy_delta(sql_delta *b, bool recursive)
 	_DELETE(b);
 }
 
+/* Create a new delta on top of the current head, retrying if another
+ * transaction installs a delta concurrently. Catalogue tables allow
+ * concurrent writers; the same-row check in cs_update_val prevents two
+ * transactions from updating the same row.
+ *
+ * The head may be committed but not visible to this transaction (another
+ * transaction committed after our snapshot). Building on it is still safe:
+ * older_delta() only merges VALID_4_READ deltas, so reads skip the head and
+ * see the pre-head state, preserving snapshot isolation. The same-row check
+ * also inspects committed-but-not-visible deltas, so a write to a row the
+ * head already changed still conflicts.
+ *
+ * If the head is cleared or owned by a parent transaction, *use_normal is
+ * set and the caller must use the regular snapshot path. */
+static sql_delta *
+bind_catalog_delta(sql_trans *tr, ATOMIC_PTR_TYPE *data, int type, bool *use_normal)
+{
+	if (!tr) /* no transaction, so no delta to build */
+		return NULL;
+	assert(data != NULL);
+	assert(use_normal != NULL);
+	*use_normal = false;
+	for (;;) {
+		sql_delta *obat = ATOMIC_PTR_GET(data);
+		assert(obat != NULL);
+		if (!obat) {
+			TRC_ERROR(SQL_STORE, "bind_catalog_delta: null delta head\n");
+			return NULL;
+		}
+		if (obat->cs.ts == tr->tid)
+			return obat;
+		if (obat->cs.cleared || tr_version_of_parent(tr, obat->cs.ts)) {
+			*use_normal = true;
+			return NULL;
+		}
+		sql_delta *bat = ZNEW(sql_delta);
+		if (!bat)
+			return NULL;
+		ATOMIC_INIT(&bat->cs.refcnt, 1);
+		if (dup_cs(tr, &obat->cs, &bat->cs, type, 0) != LOG_OK) {
+			destroy_delta(bat, false);
+			return NULL;
+		}
+		bat->cs.ts = tr->tid;
+		bat->next = obat;
+		bat->nr_updates = obat->nr_updates;
+		if (ATOMIC_PTR_CAS(data, (void**)&bat->next, bat)) {
+			assert(bat->next == obat);
+			assert(bat->cs.ts == tr->tid);
+			return bat;
+		}
+		bat->next = NULL;
+		destroy_delta(bat, false);
+	}
+}
+
 static sql_delta *
 bind_col_data(sql_trans *tr, sql_column *c, bool *update_conflict, bool *new)
 {
@@ -2047,6 +2331,32 @@ bind_col_data(sql_trans *tr, sql_column *c, bool *update_conflict, bool *new)
 	if (obat->cs.ts == tr->tid || ((obat->cs.ts < TRANSACTION_ID_BASE || tr_version_of_parent(tr, obat->cs.ts)) && !update_conflict)) { /* on append there are no conflicts */
 		unlock_column(tr->store, c);
 		return obat;
+	}
+	if (update_conflict && isSystemTable(c->t)) {
+		/* Our delta may sit below another transaction's delta. */
+		sql_delta *own = find_own_delta(ATOMIC_PTR_GET(&c->data), tr);
+		if (own) {
+			assert(own->cs.ts == tr->tid);
+			unlock_column(tr->store, c);
+			return own;
+		}
+		/* System tables build on the current head, committed or not.
+		 * bind_catalog_delta retries the CAS itself. */
+		if (!tr->parent && !obat->cs.cleared) {
+			bool use_normal = false;
+			sql_delta *bat = bind_catalog_delta(tr, &c->data, c->type.type->localtype, &use_normal);
+			if (bat) {
+				if (new)
+					*new = (bat != own);
+				unlock_column(tr->store, c);
+				return bat;
+			}
+			if (!use_normal) {
+				unlock_column(tr->store, c);
+				return NULL;
+			}
+			/* cleared or parent head: fall through to the normal path */
+		}
 	}
 	if ((!tr->parent || !tr_version_of_parent(tr, obat->cs.ts)) && obat->cs.ts >= TRANSACTION_ID_BASE) {
 		/* abort */
@@ -2092,7 +2402,10 @@ bind_col_data(sql_trans *tr, sql_column *c, bool *update_conflict, bool *new)
 }
 
 static int
-update_col_execute(sql_trans *tr, sql_delta **delta, sql_table *table, bool is_new, void *incoming_tids, void *incoming_values, bool is_bat)
+update_col_execute(sql_trans *tr, sql_delta **delta, sql_table *table,
+	/* delta chain and its lock, forwarded for conflict checks */
+	ATOMIC_PTR_TYPE *data, sql_column *c, sql_idx *i,
+	bool is_new, void *incoming_tids, void *incoming_values, bool is_bat)
 {
 	int ok = LOG_OK;
 
@@ -2101,9 +2414,16 @@ update_col_execute(sql_trans *tr, sql_delta **delta, sql_table *table, bool is_n
 		BAT *values = incoming_values;
 		if (BATcount(tids) == 0)
 			return LOG_OK;
+		/* BAT updates need the same row-aware conflict check as scalar
+		 * updates; do it once before touching the update BATs. */
+		if (isSystemTable(table) &&
+		    update_conflicts_with_tids(tr, data, c, i, tids))
+			return LOG_CONFLICT;
 		ok = delta_update_bat(tr, delta, table, tids, values, is_new);
 	} else {
-		ok = delta_update_val(tr, delta, table, *(oid*)incoming_tids, incoming_values, is_new);
+		/* forward the delta chain for conflict checks */
+		ok = delta_update_val(tr, delta, table, data, c, i,
+				*(oid*)incoming_tids, incoming_values, is_new);
 	}
 	return ok;
 }
@@ -2129,10 +2449,13 @@ update_col(sql_trans *tr, sql_column *c, void *tids, void *upd, bool isbat)
 
 	assert(delta && delta->cs.ts == tr->tid);
 	assert(c->t->persistence != SQL_DECLARED_TABLE);
-	if (new)
+	/* avoid registering a duplicate change for the same delta */
+	if (new && !trans_find_change(tr, delta))
 		trans_add_table(tr, &c->base, c->t, delta, &tc_gc_upd_col, &commit_update_col, NOT_TO_BE_LOGGED(c->t) ? NULL : &log_update_col);
 
-	if ((res = update_col_execute(tr, &delta, c->t, isNew(c), tids, upd, isbat)) != LOG_OK)
+	/* pass the delta chain and its lock for conflict checks */
+	if ((res = update_col_execute(tr, &delta, c->t, &c->data, c, NULL,
+			isNew(c), tids, upd, isbat)) != LOG_OK)
 		return res;
 	if (delta->cs.st == ST_DEFAULT && c->storage_type)
 		res = sql_trans_alter_storage(tr, c, NULL);
@@ -2148,6 +2471,32 @@ bind_idx_data(sql_trans *tr, sql_idx *i, bool *update_conflict, bool *new)
 	if (obat->cs.ts == tr->tid || ((obat->cs.ts < TRANSACTION_ID_BASE || tr_version_of_parent(tr, obat->cs.ts)) && !update_conflict)) { /* on append there are no conflicts */
 		unlock_idx(tr->store, i);
 		return obat;
+	}
+	if (update_conflict && isSystemTable(i->t)) {
+		/* Our delta may sit below another transaction's delta. */
+		sql_delta *own = find_own_delta(ATOMIC_PTR_GET(&i->data), tr);
+		if (own) {
+			assert(own->cs.ts == tr->tid);
+			unlock_idx(tr->store, i);
+			return own;
+		}
+		/* System tables build on the current head, committed or not.
+		 * bind_catalog_delta retries the CAS itself. */
+		if (!tr->parent && !obat->cs.cleared) {
+			bool use_normal = false;
+			sql_delta *bat = bind_catalog_delta(tr, &i->data, (oid_index(i->type))?TYPE_oid:TYPE_lng, &use_normal);
+			if (bat) {
+				if (new)
+					*new = (bat != own);
+				unlock_idx(tr->store, i);
+				return bat;
+			}
+			if (!use_normal) {
+				unlock_idx(tr->store, i);
+				return NULL;
+			}
+			/* cleared or parent head: fall through to the normal path */
+		}
 	}
 	if ((!tr->parent || !tr_version_of_parent(tr, obat->cs.ts)) && obat->cs.ts >= TRANSACTION_ID_BASE) {
 		unlock_idx(tr->store, i);
@@ -2208,10 +2557,13 @@ update_idx(sql_trans *tr, sql_idx * i, void *tids, void *upd, bool isbat)
 		return update_conflict ? LOG_CONFLICT : LOG_ERR;
 
 	assert(delta && delta->cs.ts == tr->tid);
-	if (new)
+	/* avoid registering a duplicate change for the same delta */
+	if (new && !trans_find_change(tr, delta))
 		trans_add_table(tr, &i->base, i->t, delta, &tc_gc_upd_idx, &commit_update_idx, NOT_TO_BE_LOGGED(i->t) ? NULL : &log_update_idx);
 
-	res = update_col_execute(tr, &delta, i->t, isNew(i), tids, upd, isbat);
+	/* pass the delta chain and its lock for conflict checks */
+	res = update_col_execute(tr, &delta, i->t, &i->data, NULL, i,
+			isNew(i), tids, upd, isbat);
 	return res;
 }
 
@@ -2414,6 +2766,43 @@ append_col_execute(sql_trans *tr, sql_delta **delta, sql_column *c, BUN offset, 
 	return ok;
 }
 
+/* dict/for append helpers may replace *delta with tr_dup_delta().  Publish
+ * that new object in the chain (it may be below a foreign head) and move any
+ * change registration to it. */
+static int
+link_appended_delta(sql_trans *tr, ATOMIC_PTR_TYPE *data,
+		sql_column *c, sql_idx *i, sql_delta **delta, sql_delta *odelta)
+{
+	sql_delta *head, *pred;
+
+	assert(*delta != odelta);
+	(*delta)->next = odelta;
+	lock_delta_chain(tr, c, i);
+	head = ATOMIC_PTR_GET(data);
+	if (head == odelta) {
+		void *expected = odelta;
+		if (!ATOMIC_PTR_CAS(data, &expected, *delta)) {
+			unlock_delta_chain(tr, c, i);
+			(*delta)->next = NULL;
+			destroy_delta(*delta, false);
+			return LOG_CONFLICT;
+		}
+	} else {
+		for (pred = head; pred && pred->next != odelta; pred = pred->next)
+			;
+		if (!pred) {
+			unlock_delta_chain(tr, c, i);
+			(*delta)->next = NULL;
+			destroy_delta(*delta, false);
+			return LOG_CONFLICT;
+		}
+		pred->next = *delta;
+	}
+	unlock_delta_chain(tr, c, i);
+	trans_retarget_change(tr, odelta, *delta);
+	return LOG_OK;
+}
+
 static int
 append_col(sql_trans *tr, sql_column *c, BUN offset, BAT *offsets, void *data, BUN cnt, bool isbat, int tpe)
 {
@@ -2431,8 +2820,13 @@ append_col(sql_trans *tr, sql_column *c, BUN offset, BAT *offsets, void *data, B
 
 	assert(delta->cs.st == ST_DEFAULT || delta->cs.st == ST_DICT || delta->cs.st == ST_FOR || delta->cs.st == ST_USTR);
 
+	sql_delta *odelta = delta;
 	if ((res = append_col_execute(tr, &delta, c, offset, offsets, data, cnt, isbat, tpe, c->storage_type)) != LOG_OK)
 		return res;
+	if (odelta != delta) {
+		if ((res = link_appended_delta(tr, &c->data, c, NULL, &delta, odelta)) != LOG_OK)
+			return res;
+	}
 	if (delta->cs.st == ST_DEFAULT && c->storage_type)
 		res = sql_trans_alter_storage(tr, c, NULL);
 	return res;
@@ -2475,27 +2869,47 @@ append_idx(sql_trans *tr, sql_idx *i, BUN offset, BAT *offsets, void *data, BUN 
 
 	assert(delta->cs.st == ST_DEFAULT);
 
-	res = append_idx_execute(tr, &delta, i, offset, offsets, data, cnt, isbat, tpe, NULL);
+	sql_delta *odelta = delta;
+	if ((res = append_idx_execute(tr, &delta, i, offset, offsets, data, cnt, isbat, tpe, NULL)) != LOG_OK)
+		return res;
+	if (odelta != delta)
+		res = link_appended_delta(tr, &i->data, NULL, i, &delta, odelta);
 	return res;
 }
 
 static int
 deletes_conflict_updates(sql_trans *tr, sql_table *t, oid rid, size_t cnt)
 {
-	int err = 0;
+	/* row-aware delete/update conflict check for system tables */
+	bool system = isSystemTable(t);
+	int conflict = 0;
 
-	/* TODO check for conflicting updates */
-	(void)rid;
-	(void)cnt;
-	for(node *n = ol_first_node(t->columns); n && !err; n = n->next) {
+	assert(t != NULL);
+	for(node *n = ol_first_node(t->columns); n && !conflict; n = n->next) {
 		sql_column *c = n->data;
-		sql_delta *d = ATOMIC_PTR_GET(&c->data);
+		sql_delta *d;
 
-		/* check for active updates */
-		if (!VALID_4_READ(d->cs.ts, tr) && d->cs.ucnt)
-			return 1;
+		/* The chain is mutated under the column lock (rollback, savepoint
+		 * commit, append); take the same lock while inspecting it. */
+		lock_column(tr->store, c);
+		for (d = ATOMIC_PTR_GET(&c->data); d; d = d->next) {
+			if (d->cs.ts == tr->tid || (tr->parent && tr_version_of_parent(tr, d->cs.ts)))
+				continue;
+			if (VALID_4_READ(d->cs.ts, tr))
+				break;
+			if (system) {
+				if (delta_has_update_in_range(d, rid, cnt)) {
+					conflict = 1;
+					break;
+				}
+			} else if (d->cs.ucnt) {
+				conflict = 1;
+				break;
+			}
+		}
+		unlock_column(tr->store, c);
 	}
-	return 0;
+	return conflict;
 }
 
 static int
@@ -3042,8 +3456,19 @@ col_stats(sql_trans *tr, sql_column *c, bool *nonil, bool *unique, double *uniqu
 				if (d->cs.st == ST_DEFAULT || d->cs.st == ST_USTR) {
 					*unique = bi.key;
 					*unique_est = bi.unique_est;
-					if (*unique_est == 0)
-						*unique_est = bat_guess_uniques(b, NULL, NULL);
+					if (*unique_est == 0 && bi.count) {
+						if (bi.sh) {
+							void *sk_b = tstats_sketch(bi.sh);
+							*unique_est = sketch_estimate(sk_b);
+						} else {
+							uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
+							if (bat_sketch(&bi, NULL, tmp_sketch) != GDK_SUCCEED)
+								*unique_est = -1;
+							else {
+								*unique_est = sketch_estimate(tmp_sketch);
+							}
+						}
+					}
 				} else if (d->cs.st == ST_DICT && (off = bind_col_no_view(tr, c, QUICK))) {
 					/* for dict, check the offsets bat for uniqueness */
 					MT_lock_set(&off->theaplock);
@@ -3084,8 +3509,18 @@ idx_stats(sql_trans *tr, sql_idx *i, bool *nonil, bool *unique, double *unique_e
 			if (d->cs.ucnt == 0) {
 				*unique = bi.key;
 				*unique_est = bi.unique_est;
-				if (*unique_est == 0)
-					*unique_est = bat_guess_uniques(b, NULL, NULL);
+				if (*unique_est == 0) {
+					if (bi.sh) {
+						void *sk_b = tstats_sketch(bi.sh);
+						*unique_est = sketch_estimate(sk_b);
+					} else if (atom_sketchable(bi.type)) {
+						uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
+						if (bat_sketch(&bi, NULL, tmp_sketch) != GDK_SUCCEED)
+							*unique_est = -1;
+						else
+							*unique_est = sketch_estimate(tmp_sketch);
+					}
+				}
 			}
 			bat_iterator_end(&bi);
 			bat_destroy(b);
@@ -4380,23 +4815,105 @@ merge_storage(storage *tdb)
 	}
 }
 
-static sql_delta *
-savepoint_commit_delta( sql_delta *delta, ulng commit_ts)
+/* The child delta is a copy of the parent delta with fresh, empty update
+ * BATs.  When both become the same version on a savepoint commit, the child
+ * object takes over the parent's change record.  Fold the parent's updates
+ * into the child first, otherwise they are lost when the old parent object
+ * is destroyed.  Child updates win when both changed the same row. */
+static void
+merge_parent_updates(sql_delta *delta, sql_delta *od)
 {
-	/* commit ie copy back to the parent transaction */
-	if (delta && delta->cs.ts == commit_ts && delta->next) {
-		sql_delta *od = delta->next;
-		if (od->cs.ts == commit_ts) {
-			sql_delta t = *od, *n = od->next;
-			*od = *delta;
-			od->next = n;
-			*delta = t;
-			delta->next = NULL;
-			destroy_delta(delta, true);
-			return od;
+	column_storage *cs = &delta->cs, *ocs = &od->cs;
+	BAT *ui, *uv, *oui, *ouv, *ni;
+
+	/* A cleared delta no longer contains the parent's rows and a merged
+	 * delta has already applied its updates to the base BAT. */
+	if (!ocs->ucnt || ocs->cleared || ocs->merged || cs->cleared)
+		return;
+	if (!cs->uibid || !cs->uvbid || !ocs->uibid || !ocs->uvbid)
+		GDKfatal(FATAL_MERGE_FAILURE, __func__);
+
+	ui = temp_descriptor(cs->uibid);
+	uv = temp_descriptor(cs->uvbid);
+	oui = temp_descriptor(ocs->uibid);
+	ouv = temp_descriptor(ocs->uvbid);
+	if (!ui || !uv || !oui || !ouv ||
+	    BATcount(ui) != BATcount(uv) || BATcount(oui) != BATcount(ouv) ||
+	    uv->ttype != ouv->ttype) {
+		bat_destroy(ui);
+		bat_destroy(uv);
+		bat_destroy(oui);
+		bat_destroy(ouv);
+		GDKfatal(FATAL_MERGE_FAILURE, __func__);
+		return;
+	}
+
+	/* merge_updates() gives precedence to its first argument, i.e. the
+	 * updates made after the savepoint. */
+	ni = merge_updates(ui, &uv, oui, ouv);
+	if (!ni)
+		GDKfatal(FATAL_MERGE_FAILURE, __func__);
+
+	temp_destroy(cs->uibid);
+	temp_destroy(cs->uvbid);
+	cs->uibid = temp_create(ni);
+	cs->uvbid = temp_create(uv);
+	cs->ucnt = BATcount(ni);
+	bat_destroy(ni);
+	bat_destroy(uv);
+}
+
+/* Savepoint commit: fold the child's changes into the matching parent delta
+ * and let the parent object carry the combined state.  On catalogue tables
+ * another transaction's uncommitted delta can sit between the child and its
+ * parent, so search the chain instead of assuming delta->next is the parent.
+ * The caller holds the column/idx lock. */
+static void
+savepoint_commit_delta(ATOMIC_PTR_TYPE *data, sql_delta *delta, ulng commit_ts)
+{
+	sql_delta *head, *pred = NULL, *parent = NULL, *after_child;
+
+	assert(data != NULL);
+	if (!delta || delta->cs.ts != commit_ts || !delta->next)
+		return;
+
+	head = ATOMIC_PTR_GET(data);
+	if (head != delta) {
+		for (pred = head; pred && pred->next != delta; pred = pred->next)
+			;
+		if (!pred) {
+			TRC_ERROR(SQL_STORE, "savepoint_commit_delta: child delta not found in chain\n");
+			return;
 		}
 	}
-	return delta;
+	for (parent = delta->next; parent; parent = parent->next) {
+		if (parent->cs.ts == commit_ts)
+			break;
+	}
+	if (!parent)
+		return;
+
+	after_child = delta->next;
+	merge_parent_updates(delta, parent);
+
+	/* The parent object takes over the child's content (including the merged
+	 * updates); the child object is retired and must not destroy the live
+	 * chain through its next pointer. */
+	{
+		sql_delta old_parent = *parent;
+		sql_delta *parent_next = parent->next;
+
+		*parent = *delta;
+		parent->next = parent_next;
+		*delta = old_parent;
+		delta->next = NULL;
+	}
+
+	if (pred)
+		pred->next = after_child;
+	else
+		ATOMIC_PTR_SET(data, after_child);
+	destroy_delta(delta, false); /* never recurse: the chain is still live */
 }
 
 static int
@@ -4412,7 +4929,10 @@ log_update_col( sql_trans *tr, sql_change *change)
 
 	if (!isDeleted(c->t) && !tr->parent) {/* don't write save point commits */
 		storage *s = ATOMIC_PTR_GET(&c->t->data);
-		sql_delta *d = ATOMIC_PTR_GET(&c->data);
+		/* log this transaction's delta, not the (possibly foreign) head */
+		sql_delta *d = (sql_delta*)change->data;
+		assert(d != NULL);
+		assert(d->cs.ts == tr->tid);
 		return tr_log_cs(tr, c->t, &d->cs, s->segs->h, c->base.id);
 	}
 	return LOG_OK;
@@ -4458,12 +4978,21 @@ commit_update_delta( sql_trans *tr, sql_change *change, sql_table* t, sql_column
 {
 	(void) type; // TODO transaction_layer_revamp remove if remains unused
 
-	sql_delta *delta = ATOMIC_PTR_GET(data), *idelta = delta;
+	/* The chain head may belong to another transaction because catalogue
+	 * tables allow concurrent deltas. This transaction's delta is
+	 * change->data, so all per-transaction work must use it. */
+	sql_delta *idelta = (sql_delta*)change->data;
+	assert(idelta != NULL);
+	if (!idelta) {
+		TRC_ERROR(SQL_STORE, "commit_update_delta: null transaction delta\n");
+		return LOG_ERR;
+	}
 
 	if (t->commit_action == CA_DELETE || t->commit_action == CA_DROP) {
 		int ok = LOG_OK;
 		assert(isTempTable(t));
-		if (clear_cs(tr, &delta->cs, true, isTempTable(t)) == BUN_NONE)
+		/* clear this transaction's delta, not the head */
+		if (clear_cs(tr, &idelta->cs, true, isTempTable(t)) == BUN_NONE)
 			ok = LOG_ERR; /* CA_DELETE as CA_DROP's are gone already (or for globals are equal to a CA_DELETE) */
 		if (!tr->parent) {
 			if (c)
@@ -4475,40 +5004,45 @@ commit_update_delta( sql_trans *tr, sql_change *change, sql_table* t, sql_column
 		return ok;
 	}
 
+	/* stamp this transaction's delta, not the head */
+	assert(idelta->cs.ts == tr->tid);
 	if (commit_ts)
-		delta->cs.ts = commit_ts;
+		idelta->cs.ts = commit_ts;
 	if (!commit_ts) { /* rollback */
-		sql_delta *d = change->data, *o = ATOMIC_PTR_GET(data);
+		sql_delta *d = idelta, *o;
 
 		if (change->ts && t->base.new) /* handled by create col */
 			return LOG_OK;
-		if (o != d) {
-			while(o && o->next != d)
-				o = o->next;
-		}
-		if (o == ATOMIC_PTR_GET(data))
+		lock_delta_chain(tr, c, i);
+		if ((o = ATOMIC_PTR_GET(data)) == d) {
 			ATOMIC_PTR_SET(data, d->next);
-		else
-			o->next = d->next;
+		} else {
+			for (; o && o->next != d; o = o->next)
+				;
+			if (o)
+				o->next = d->next;
+			else
+				TRC_ERROR(SQL_STORE, "commit_update_delta: rollback delta not found in chain\n");
+		}
 		d->next = NULL;
+		unlock_delta_chain(tr, c, i);
 		change->cleanup = &tc_gc_rollbacked;
 	} else if (!tr->parent) {
-		/* merge deltas */
-		while (delta && delta->cs.ts > oldest)
-			delta = delta->next;
-		if (delta && !delta->cs.merged && delta->cs.ts <= oldest) {
-			if (c)
-				lock_column(tr->store, c); /* lock for concurrent updates (appends) */
-			else
-				lock_idx(tr->store, i); /* lock for concurrent updates (appends) */
+		/* Merge old deltas into this transaction's delta.  Starting at
+		 * idelta avoids touching another transaction's older delta. */
+		sql_delta *delta;
+
+		lock_delta_chain(tr, c, i);
+		for (delta = idelta; delta && delta->cs.ts > oldest; delta = delta->next)
+			;
+		if (delta && !delta->cs.merged && delta->cs.ts <= oldest)
 			idelta->nr_updates += merge_delta(delta);
-			if (c)
-				unlock_column(tr->store, c);
-			else
-				unlock_idx(tr->store, i);
-		}
-	} else if (tr->parent) /* move delta into older and cleanup current save points */
-		ATOMIC_PTR_SET(data, savepoint_commit_delta(delta, commit_ts));
+		unlock_delta_chain(tr, c, i);
+	} else { /* savepoint commit: fold into the parent delta */
+		lock_delta_chain(tr, c, i);
+		savepoint_commit_delta(data, idelta, commit_ts);
+		unlock_delta_chain(tr, c, i);
+	}
 	return LOG_OK;
 }
 
@@ -4540,7 +5074,10 @@ log_update_idx( sql_trans *tr, sql_change *change)
 
 	if (!isDeleted(i->t) && !tr->parent) { /* don't write save point commits */
 		storage *s = ATOMIC_PTR_GET(&i->t->data);
-		sql_delta *d = ATOMIC_PTR_GET(&i->data);
+		/* log this transaction's delta, not the (possibly foreign) head */
+		sql_delta *d = (sql_delta*)change->data;
+		assert(d != NULL);
+		assert(d->cs.ts == tr->tid);
 		return tr_log_cs(tr, i->t, &d->cs, s->segs->h, i->base.id);
 	}
 	return LOG_OK;

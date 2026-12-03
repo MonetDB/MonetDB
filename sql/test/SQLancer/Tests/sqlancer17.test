@@ -136,7 +136,7 @@ COPY 7 RECORDS INTO "t2" FROM stdin USING DELIMITERS E'\t',E'\n','"'
 861414840	NULL
 
 statement ok
-create view v4(vc0) as (values ("insert"('2', ((5)|(1571515754)), nullif(68, 0.681765350302749428834658829146064817905426025390625), ' ') not ilike
+create view v4(vc0) as (values ("insert"('2', ((5)|(1571515754)), nullif(68, 0.681765350302749428834658829146064817905426025390625E0), ' ') not ilike
 nullif(case (select interval '1807439388' month from t1 as tt1l4n0, t2 as tt2l4n1) when sql_sub(interval '16' month, interval '169164132' month) then
 (select '0.9840143051690606' from t1 as tt1l4n0 where false) when sql_sub(interval '2140361559' month, interval '1731030991' month) then least('yh', '')
 when sql_add(interval '323468641' month, interval '484732283' month) then cast(interval '340353783' second as string(241)) when sql_min(null, interval '351381849' month)

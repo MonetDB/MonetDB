@@ -1,6 +1,11 @@
 # ChangeLog file for devel
 # This file is updated with Maddlog
 
+* Mon Nov 30 2026 Lucas Pereira <lucas.pereira@monetdbsolutions.com>
+- Do not use double as a fallback when a number exceeds the range of
+  the largest supported numeric type.  The parser will report an error
+  in such cases.
+
 * Thu Nov 26 2026 Martin van Dinther <martin.van.dinther@monetdbsolutions.com>
 - Announcement: In the next Feature release (mid 2027), 32-bit binaries
   will no longer be created, tested or supported. If you still use

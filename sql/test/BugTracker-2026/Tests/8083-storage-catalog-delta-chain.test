@@ -1,0 +1,179 @@
+# Concurrent catalogue deltas: a savepoint delta may sit below another
+# transaction's uncommitted delta, and a lower delta may commit after the
+# upper one.  Both chains must be rewired per transaction, not per head.
+
+statement ok
+CREATE TABLE storage_chain_t (a INT)
+
+@connection(id=chain2, username=monetdb, password=monetdb)
+statement ok
+START TRANSACTION
+
+@connection(id=1)
+statement ok
+START TRANSACTION
+
+@connection(id=1)
+statement ok
+ALTER TABLE storage_chain_t ADD COLUMN b INT
+
+@connection(id=chain2)
+statement ok
+CREATE TABLE storage_chain_foreign (x INT)
+
+@connection(id=1)
+statement ok
+SAVEPOINT s1
+
+@connection(id=1)
+statement ok
+ALTER TABLE storage_chain_t ADD COLUMN c INT
+
+# Commit the foreign head before the savepoint is released: the child delta
+# is now below a committed delta that is not visible to this transaction.
+@connection(id=chain2)
+statement ok
+COMMIT
+
+# The committed foreign delta is newer than our snapshot: it must stay
+# invisible even though our child delta was built on top of it.
+@connection(id=1)
+query T
+SELECT name FROM sys.tables WHERE name IN ('storage_chain_t','storage_chain_foreign') ORDER BY name
+----
+storage_chain_t
+
+@connection(id=1)
+statement ok
+RELEASE SAVEPOINT s1
+
+@connection(id=1)
+query T
+SELECT name FROM sys.columns WHERE table_id=(SELECT id FROM sys.tables WHERE name='storage_chain_t') ORDER BY number
+----
+a
+b
+c
+
+@connection(id=1)
+statement ok
+COMMIT
+
+query T
+SELECT name FROM sys.tables WHERE name IN ('storage_chain_t','storage_chain_foreign') ORDER BY name
+----
+storage_chain_foreign
+storage_chain_t
+
+statement ok
+DROP TABLE storage_chain_t
+
+statement ok
+DROP TABLE storage_chain_foreign
+
+# Non-overlapping catalogue updates: the upper delta commits first, then the
+# lower delta.  Both DDL changes must survive.
+
+@connection(id=1)
+statement ok
+START TRANSACTION
+
+@connection(id=chain2)
+statement ok
+START TRANSACTION
+
+@connection(id=1)
+statement ok
+CREATE TABLE storage_chain_lower (a INT)
+
+@connection(id=chain2)
+statement ok
+CREATE TABLE storage_chain_upper (a INT)
+
+@connection(id=chain2)
+statement ok
+COMMIT
+
+@connection(id=1)
+statement ok
+COMMIT
+
+query T
+SELECT name FROM sys.tables WHERE name IN ('storage_chain_lower','storage_chain_upper') ORDER BY name
+----
+storage_chain_lower
+storage_chain_upper
+
+statement ok
+DROP TABLE storage_chain_lower
+
+statement ok
+DROP TABLE storage_chain_upper
+
+# Rollback of a savepoint delta below a foreign head must unlink only the
+# child delta and keep both the parent's and the other transaction's work.
+
+statement ok
+CREATE TABLE storage_chain_rb (a INT)
+
+@connection(id=1)
+statement ok
+START TRANSACTION
+
+@connection(id=chain2)
+statement ok
+START TRANSACTION
+
+@connection(id=1)
+statement ok
+ALTER TABLE storage_chain_rb ADD COLUMN b INT
+
+@connection(id=chain2)
+statement ok
+CREATE TABLE storage_chain_foreign_rb (x INT)
+
+@connection(id=1)
+statement ok
+SAVEPOINT s1
+
+@connection(id=1)
+statement ok
+ALTER TABLE storage_chain_rb ADD COLUMN c INT
+
+@connection(id=1)
+query T
+SELECT name FROM sys.columns WHERE table_id=(SELECT id FROM sys.tables WHERE name='storage_chain_rb') ORDER BY number
+----
+a
+b
+c
+
+@connection(id=1)
+statement ok
+ROLLBACK TO SAVEPOINT s1
+
+@connection(id=chain2)
+statement ok
+COMMIT
+
+@connection(id=1)
+statement ok
+COMMIT
+
+query T
+SELECT name FROM sys.columns WHERE table_id=(SELECT id FROM sys.tables WHERE name='storage_chain_rb') ORDER BY number
+----
+a
+b
+
+query T
+SELECT name FROM sys.tables WHERE name IN ('storage_chain_rb','storage_chain_foreign_rb') ORDER BY name
+----
+storage_chain_foreign_rb
+storage_chain_rb
+
+statement ok
+DROP TABLE storage_chain_rb
+
+statement ok
+DROP TABLE storage_chain_foreign_rb

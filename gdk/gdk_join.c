@@ -4782,9 +4782,9 @@ BATsemijoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr,
  * at least one value for each row on the left.  If the second output
  * pointer (r2p) is NULL, this is also a semi-join, so returns exactly
  * one row for each row on the left.  If there is a match, the mark
- * column will be TRUE, if there is no match, the second output is NIL,
+ * column will be TRUE; if there is no match, the second output is NIL,
  * and the mark output is FALSE if there are no NILs in the right input,
- * and the left input is also not NIL, otherwise the mark output is
+ * and the left input is also not NIL; otherwise the mark output is
  * NIL. */
 gdk_return
 BATmarkjoin(BAT **r1p, BAT **r2p, BAT **r3p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches,

@@ -143,16 +143,16 @@
 		     "else " #t ".type_digits "			\
 		"end as \"COLUMN_SIZE\""
 
+/* BUFFER_LENGTH: The length in bytes of data transferred on an SQLGetData or SQLFetch operation if SQL_C_DEFAULT is specified.
+ * For 'varchar','char','clob','json','url' and 'xml' we return type_digits +1 for the null terminator, but limit it to INT_MAX to prevent overflow (#8106)
+ */
 #define BUFFER_LENGTH(t) "cast(case " #t ".type "				\
 		     "when 'bigint' then 20 "						\
-		     "when 'char' then 2 * " #t ".type_digits "		\
-		     "when 'clob' then 2 * " #t ".type_digits "		\
 		     "when 'date' then 10 "							\
 		     "when 'day_interval' then 25 "					\
 		     "when 'double' then 24 "						\
 		     "when 'hugeint' then 40 "						\
 		     "when 'int' then 11 "							\
-		     "when 'json' then 2 * " #t ".type_digits "		\
 		     "when 'month_interval' then "					\
 			  "case " #t ".type_digits "					\
 			       "when 1 then 26 "						\
@@ -179,11 +179,9 @@
 		     "when 'timestamptz' then 23 "					\
 		     "when 'timetz' then 12 "						\
 		     "when 'tinyint' then 4 "						\
-		     "when 'url' then 2 * " #t ".type_digits "		\
-		     "when 'uuid' then 36 "						\
-		     "when 'varchar' then 2 * " #t ".type_digits "	\
-		     "when 'xml' then 2 * " #t ".type_digits "		\
-		     "else " #t ".type_digits "						\
+		     "when 'uuid' then 36 "							\
+		     "else ifthenelse(" #t ".type in ('varchar','char','clob','json','url','xml'), "	\
+				"ifthenelse(" #t ".type_digits in (0, 2147483647), " #t ".type_digits, " #t ".type_digits +1), " #t ".type_digits) "	\
 		"end as integer) as \"BUFFER_LENGTH\""
 
 #define DECIMAL_DIGITS(t) "cast(case " #t ".type "							\

@@ -1,0 +1,26 @@
+query ITT nosort
+SELECT COUNT(*) AS actual_count,
+       MIN(value) AS actual_min,
+       MAX(value) AS actual_max
+FROM generate_series(
+       DATE '2026-01-01',
+       DATE '2026-05-01',
+       INTERVAL '1' MONTH
+     ) AS date_series
+WHERE value > DATE '2026-01-15'
+----
+3	2026-02-01	2026-04-01
+
+query ITT nosort
+SELECT COUNT(*) AS reference_count,
+       MIN(value) AS reference_min,
+       MAX(value) AS reference_max
+FROM generate_series(
+       DATE '2026-01-01',
+       DATE '2026-05-01',
+       INTERVAL '1' MONTH
+     ) AS date_series
+WHERE value + INTERVAL '0' DAY > DATE '2026-01-15'
+----
+3	2026-02-01	2026-04-01
+

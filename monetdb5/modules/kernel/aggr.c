@@ -1545,14 +1545,34 @@ uniques_guess(Client c, lng *guess, const bat *bid)
 	(void) c;
 
 	BAT *b = BATdescriptor(*bid);
+	bat pb = 0;
+
 	if (b == NULL)
-		throw(MAL, "AGGRcde", RUNTIME_OBJECT_MISSING);
+		throw(MAL, "uniques_guess", RUNTIME_OBJECT_MISSING);
+
+	if ((pb = VIEWtparent(b)) != 0) {
+		BBPreclaim(b);
+		b = BATdescriptor(pb);
+		if (b == NULL) {
+			BBPreclaim(b);
+			throw(MAL, "uniques_guess", RUNTIME_OBJECT_MISSING);
+		}
+	}
+
+	/* *guess = llroundl(bat_uniques_guess(b, &bi, NULL)); */
 
 	BATiter bi = bat_iterator(b);
+	/* printf("from the iter field struct %lld\n", llroundl(bi.unique_est)); */
+	/* printf("from the bat field struct %lld\n", llroundl(b->tunique_est)); */
 	struct canditer bci;
 	canditer_init_bi(&bci, &bi, NULL);
+	uint8_t sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
 
-	*guess = llroundl(bat_guess_uniques(b, &bi, &bci));
+	gdk_return rc = bat_sketch(&bi, &bci, sketch);
+	if (rc == GDK_SUCCEED)
+		*guess = llroundl(sketch_estimate(sketch));
+	else
+		*guess = -1;
 
 	bat_iterator_end(&bi);
 	BBPreclaim(b);

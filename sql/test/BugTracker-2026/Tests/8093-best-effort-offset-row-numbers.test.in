@@ -1,0 +1,98 @@
+# Test whether the rowid in the rejects table is affected by
+# the OFFSET clause of the COPY command.
+
+# file 8093-best-effort-offset-row-numbers.csv.gz
+# contains 196608 rows. Almost all rows are '000', but
+# rows 6, 65536+6=65542 and 2*65536+6=131078 are 'foo'.
+# Those will be rejected when loading into an INT column.
+#
+# The sizes have been chosen such that each error occurs on the
+# 6th line of a 256KiB block of the file. This means that
+# each error will be parsed by another pipeline worker so
+# we can verify that the workers coordinate the line numbers
+# correctly.
+
+statement ok
+DROP TABLE IF EXISTS t; CREATE TABLE t(i INT);
+
+statement ok
+CALL sys.clearrejects();
+
+
+
+# First copy the data without an offset, verify the locations of the errors
+
+statement ok
+COPY INTO t FROM '8093-best-effort-offset-row-numbers.csv.gz' ON CLIENT BEST EFFORT;
+
+query II
+SELECT rowid, rowid % 65536 FROM sys.rejects ORDER BY rowid;
+----
+6
+6
+65542
+6
+131078
+6
+
+
+
+# From here on we try it with an OFFSET.
+# First, ON CLIENT
+
+statement ok
+CALL sys.clearrejects();
+
+statement ok
+COPY OFFSET 3 INTO t FROM '8093-best-effort-offset-row-numbers.csv.gz' ON CLIENT BEST EFFORT;
+
+query II
+SELECT rowid, rowid % 65536 FROM sys.rejects ORDER BY rowid;
+----
+6
+6
+65542
+6
+131078
+6
+
+
+
+
+# Then, ON SERVER
+
+statement ok
+CALL sys.clearrejects();
+
+statement ok
+COPY OFFSET 3 INTO t FROM r'$TSTSRCDIR/8093-best-effort-offset-row-numbers.csv.gz' ON SERVER BEST EFFORT;
+
+query II
+SELECT rowid, rowid % 65536 FROM sys.rejects ORDER BY rowid;
+----
+6
+6
+65542
+6
+131078
+6
+
+
+
+# Finally, we test FROM STDIN, with a smaller input size
+
+statement ok
+CALL sys.clearrejects();
+
+statement ok
+COPY 1 OFFSET 3 RECORDS INTO t FROM STDIN BEST EFFORT;
+<COPY_INTO_DATA>
+1
+2
+not_an_integer
+
+query I
+SELECT rowid FROM sys.rejects;
+----
+3
+
