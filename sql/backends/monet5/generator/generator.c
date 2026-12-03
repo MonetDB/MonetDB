@@ -65,16 +65,17 @@ VLTgenerator_noop(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		break;
 	default:
 		if (tpe == TYPE_date) {
-			/* with date, step is of SQL type "interval month or day",
-			 * i.e., MAL / C type "int" or "lng" */
+			/* with date, step is of SQL type "interval
+			 * month or day", i.e., MAL / C type "int" or
+			 * "lng" */
 			int steptpe = pci->argc == 4 ? getArgType(mb, pci, 3) : 0;
 			if (steptpe == TYPE_int)
 				VLTnoop(int);
 			else /* default interval days */
 				VLTnoop(lng);
 		} else if (tpe == TYPE_timestamp) {
-			/* with timestamp, step is of SQL type "interval seconds",
-			 * i.e., MAL / C type "lng" */
+			/* with timestamp, step is of SQL type "interval
+			 * seconds", i.e., MAL / C type "lng" */
 			VLTnoop(lng);
 		} else {
 			throw(MAL, "generator.noop",
@@ -265,8 +266,8 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (VARcalccmp(&ret, &stk->stk[pci->argv[1]],
 				       &stk->stk[pci->argv[2]]) != GDK_SUCCEED)
 				throw(MAL, "generator.table",
-				      SQLSTATE(
-					      42000) "Illegal generator expression range");
+				      SQLSTATE(42000)
+				      "Illegal generator expression range");
 			f = *getArgReference_TYPE(stk, pci, 1, date);
 			l = *getArgReference_TYPE(stk, pci, 2, date);
 			s = *getArgReference_int(stk, pci, 3);
@@ -276,8 +277,8 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			    is_date_nil(f) ||
 			    is_date_nil(l))
 				throw(MAL, "generator.table",
-				      SQLSTATE(
-					      42000) "Illegal generator range");
+				      SQLSTATE(42000)
+				      "Illegal generator range");
 			if (s > GDK_int_max / 28)
 				n = 0;
 			else
@@ -310,8 +311,8 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (VARcalccmp(&ret, &stk->stk[pci->argv[1]],
 				       &stk->stk[pci->argv[2]]) != GDK_SUCCEED)
 				throw(MAL, "generator.table",
-				      SQLSTATE(
-					      42000) "Illegal generator expression range");
+				      SQLSTATE(42000)
+				      "Illegal generator expression range");
 			f = *getArgReference_TYPE(stk, pci, 1, date);
 			l = *getArgReference_TYPE(stk, pci, 2, date);
 			s = *getArgReference_lng(stk, pci, 3);
@@ -322,8 +323,8 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			    is_date_nil(f) ||
 			    is_date_nil(l))
 				throw(MAL, "generator.table",
-				      SQLSTATE(
-					      42000) "Illegal generator range");
+				      SQLSTATE(42000)
+				      "Illegal generator range");
 			s /= 24 * 60 * 60 * 1000;
 			if (s > (lng) GDK_int_max)
 				s = (lng) GDK_int_max;
@@ -356,8 +357,8 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (VARcalccmp(&ret, &stk->stk[pci->argv[1]],
 				       &stk->stk[pci->argv[2]]) != GDK_SUCCEED)
 				throw(MAL, "generator.table",
-				      SQLSTATE(
-					      42000) "Illegal generator expression range");
+				      SQLSTATE(42000)
+				      "Illegal generator expression range");
 			f = *getArgReference_TYPE(stk, pci, 1, timestamp);
 			l = *getArgReference_TYPE(stk, pci, 2, timestamp);
 			if (pci->argc == 3)
@@ -370,8 +371,8 @@ VLTgenerator_table_(BAT **result, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			    is_timestamp_nil(f) ||
 			    is_timestamp_nil(l))
 				throw(MAL, "generator.table",
-				      SQLSTATE(
-					      42000) "Illegal generator range");
+				      SQLSTATE(42000)
+				      "Illegal generator range");
 			/* casting one value to lng causes the whole
 			 * computation to be done as lng, reducing the
 			 * risk of overflow */
@@ -428,10 +429,11 @@ VLTgenerator_table(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 }
 
 /*
- * Selection over the generator table does not require a materialization of the table
- * An optimizer can replace the subselect directly into a generator specific one.
- * The target to look for is generator.series(A1,A2,A3)
- * We need the generator parameters, which are injected to replace the target column
+ * Selection over the generator table does not require a materialization
+ * of the table An optimizer can replace the subselect directly into a
+ * generator specific one.  The target to look for is
+ * generator.series(A1,A2,A3) We need the generator parameters, which
+ * are injected to replace the target column
  */
 static InstrPtr
 findGeneratorDefinition(MalBlkPtr mb, InstrPtr pci, int target)
@@ -467,7 +469,6 @@ findGeneratorDefinition(MalBlkPtr mb, InstrPtr pci, int target)
 		    (s < 0 && f < l) ||					\
 		    is_##TPE##_nil(f) ||				\
 		    is_##TPE##_nil(l)) {				\
-			BBPreclaim(cand);				\
 			throw(MAL, "generator.select",			\
 			      SQLSTATE(42000) "Illegal generator range"); \
 		}							\
@@ -475,8 +476,8 @@ findGeneratorDefinition(MalBlkPtr mb, InstrPtr pci, int target)
 		if ((TPE) (n * s + f) != l)				\
 			n++;						\
 									\
-		low = *getArgReference_##TPE(stk, pci, i);		\
-		hgh = *getArgReference_##TPE(stk, pci, i + 1);		\
+		low = *(const TPE *) lowp;				\
+		hgh = *(const TPE *) hghp;				\
 									\
 		if (!is_##TPE##_nil(low) && low == hgh)			\
 			hi = li;					\
@@ -537,41 +538,18 @@ findGeneratorDefinition(MalBlkPtr mb, InstrPtr pci, int target)
 	} while (0)
 
 static str
-VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+do_generator_select(BAT **bnp, InstrPtr p, MalBlkPtr mb, MalStkPtr stk,
+		    BAT *cand, bool li, bool hi, bool anti,
+		    int tpe, const void *lowp, const void *hghp)
 {
-	bit li, hi, anti;
-	int i;
 	oid o1, o2;
 	BUN n = 0;
-	BAT *bn, *cand = NULL;
-	struct canditer ci = {.tpe = cand_dense};
-	InstrPtr p;
-	int tpe;
+	BAT *bn;
+	struct canditer ci;
 
-	(void) cntxt;
-	p = findGeneratorDefinition(mb, pci, pci->argv[1]);
-	if (p == NULL)
-		throw(MAL, "generator.select",
-		      SQLSTATE(42000) "Could not locate definition for object");
+	canditer_init(&ci, NULL, cand);
 
-	if (pci->argc == 8) { /* candidate list included */
-		bat candid = *getArgReference_bat(stk, pci, 2);
-		if (candid) {
-			cand = BATdescriptor(candid);
-			if (cand == NULL)
-				throw(MAL, "generator.select",
-				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
-			canditer_init(&ci, NULL, cand);
-		}
-		i = 3;
-	} else
-		i = 2;
-
-	li = *getArgReference_bit(stk, pci, i + 2);
-	hi = *getArgReference_bit(stk, pci, i + 3);
-	anti = *getArgReference_bit(stk, pci, i + 4);
-
-	switch (tpe = getArgType(mb, pci, i)) {
+	switch (tpe) {
 	case TYPE_bte:
 		calculate_range(bte, sht);
 		break;
@@ -601,7 +579,6 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		break;
 	default:
 		if (p->argc == 3) {
-			BBPreclaim(cand);
 			throw(MAL, "generator.table",
 			      SQLSTATE(42000) "Date step missing");
 		}
@@ -620,14 +597,13 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			    is_date_nil(tsl) ||
 			    (tss > 0 && tsf > tsl) ||
 			    (tss < 0 && tsf < tsl)) {
-				BBPreclaim(cand);
 				throw(MAL, "generator.select",
 				      SQLSTATE(
 					      42000) "Illegal generator range");
 			}
 
-			tlow = *getArgReference_TYPE(stk, pci, i, date);
-			thgh = *getArgReference_TYPE(stk, pci, i + 1, date);
+			tlow = *(const date *) lowp;
+			thgh = *(const date *) hghp;
 
 			if (!is_date_nil(tlow) && tlow == thgh)
 				hi = li;
@@ -650,28 +626,29 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 						      SQLSTATE(HY013)
 							      MAL_MALLOC_FAIL);
 
-					*getArgReference_bat(stk, pci, 0) =
-						bn->batCacheid;
-					BBPkeepref(bn);
-					return MAL_SUCCEED;
+					*bnp = bn;
 				}
 			}
 
 			o2 = (BUN) (date_diff(tsl, tsf) / (tss * 28));
 			bn = COLnew(0, TYPE_oid, o2 + 1, TRANSIENT);
 			if (bn == NULL) {
-				BBPreclaim(cand);
 				throw(MAL, "generator.select",
 				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 
-			// simply enumerate the sequence and filter it by predicate and candidate list
+			// simply enumerate the sequence and filter it
+			// by predicate and candidate list
 			ol = (oid *) Tloc(bn, 0);
 			for (o1 = 0; o1 <= o2; o1++) {
+				if (tss < 0 ? tsf <= tsl : tsf >= tsl)
+					break;
 				if (((is_date_nil(tlow) || tsf >= tlow) &&
 				     (is_date_nil(thgh) || tsf < thgh)) !=
 				    anti) {
-					/* could be improved when no candidate list is available into a void/void BAT */
+					/* could be improved when no
+					 * candidate list is available
+					 * into a void/void BAT */
 					if (cand == NULL ||
 					    canditer_contains(&ci, o1)) {
 						*ol++ = o1;
@@ -682,15 +659,13 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				if (is_date_nil(tsf))
 					break;
 			}
-			BBPreclaim(cand);
 			BATsetcount(bn, n);
 			bn->tsorted = true;
 			bn->trevsorted = BATcount(bn) <= 1;
 			bn->tkey = true;
 			bn->tnil = false;
 			bn->tnonil = true;
-			*getArgReference_bat(stk, pci, 0) = bn->batCacheid;
-			BBPkeepref(bn);
+			*bnp = bn;
 			return MAL_SUCCEED;
 		} else if (tpe == TYPE_date) { /* days */
 			date tsf, tsl;
@@ -706,17 +681,17 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			    is_date_nil(tsl) ||
 			    (tss > 0 && tsf > tsl) ||
 			    (tss < 0 && tsf < tsl) ||
-			    tss % (24 * 60 * 60 * 1000) != 0 /* only whole days */
+			    /* only whole days: */
+			    tss % (24 * 60 * 60 * 1000) != 0
 			) {
-				BBPreclaim(cand);
 				throw(MAL, "generator.select",
-				      SQLSTATE(
-					      42000) "Illegal generator range");
+				      SQLSTATE(42000)
+				      "Illegal generator range");
 			}
 			tss /= 24 * 60 * 60 * 1000;
 
-			tlow = *getArgReference_TYPE(stk, pci, i, date);
-			thgh = *getArgReference_TYPE(stk, pci, i + 1, date);
+			tlow = *(const date *) lowp;
+			thgh = *(const date *) hghp;
 
 			if (!is_date_nil(tlow) && tlow == thgh)
 				hi = li;
@@ -738,9 +713,7 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 						throw(MAL, "generator.select",
 						      SQLSTATE(HY013)
 							      MAL_MALLOC_FAIL);
-					*getArgReference_bat(stk, pci, 0) =
-						bn->batCacheid;
-					BBPkeepref(bn);
+					*bnp = bn;
 					return MAL_SUCCEED;
 				}
 			}
@@ -748,18 +721,22 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			o2 = (BUN) (date_diff(tsl, tsf) / tss) + 1;
 			bn = COLnew(0, TYPE_oid, o2 + 1, TRANSIENT);
 			if (bn == NULL) {
-				BBPreclaim(cand);
 				throw(MAL, "generator.select",
 				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 
-			// simply enumerate the sequence and filter it by predicate and candidate list
+			// simply enumerate the sequence and filter it
+			// by predicate and candidate list
 			ol = (oid *) Tloc(bn, 0);
 			for (o1 = 0; o1 <= o2; o1++) {
+				if (tss < 0 ? tsf <= tsl : tsf >= tsl)
+					break;
 				if (((is_date_nil(tlow) || tsf >= tlow) &&
 				     (is_date_nil(thgh) || tsf < thgh)) !=
 				    anti) {
-					/* could be improved when no candidate list is available into a void/void BAT */
+					/* could be improved when no
+					 * candidate list is available
+					 * into a void/void BAT */
 					if (cand == NULL ||
 					    canditer_contains(&ci, o1)) {
 						*ol++ = o1;
@@ -770,15 +747,13 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				if (is_date_nil(tsf))
 					break;
 			}
-			BBPreclaim(cand);
 			BATsetcount(bn, n);
 			bn->tsorted = true;
 			bn->trevsorted = BATcount(bn) <= 1;
 			bn->tkey = true;
 			bn->tnil = false;
 			bn->tnonil = true;
-			*getArgReference_bat(stk, pci, 0) = bn->batCacheid;
-			BBPkeepref(bn);
+			*bnp = bn;
 			return MAL_SUCCEED;
 		} else if (tpe == TYPE_timestamp) {
 			timestamp tsf, tsl;
@@ -789,7 +764,6 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			tsf = *getArgReference_TYPE(stk, p, 1, timestamp);
 			tsl = *getArgReference_TYPE(stk, p, 2, timestamp);
 			if (p->argc == 3) {
-				BBPreclaim(cand);
 				throw(MAL, "generator.table",
 				      SQLSTATE(42000) "Timestamp step missing");
 			}
@@ -799,15 +773,13 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			    is_timestamp_nil(tsl) ||
 			    (tss > 0 && tsf > tsl) ||
 			    (tss < 0 && tsf < tsl)) {
-				BBPreclaim(cand);
 				throw(MAL, "generator.select",
-				      SQLSTATE(
-					      42000) "Illegal generator range");
+				      SQLSTATE(42000)
+				      "Illegal generator range");
 			}
 
-			tlow = *getArgReference_TYPE(stk, pci, i, timestamp);
-			thgh = *getArgReference_TYPE(stk, pci, i + 1,
-						     timestamp);
+			tlow = *(const timestamp *) lowp;
+			thgh = *(const timestamp *) hghp;
 
 			if (!is_timestamp_nil(tlow) && tlow == thgh)
 				hi = li;
@@ -829,9 +801,7 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 						throw(MAL, "generator.select",
 						      SQLSTATE(HY013)
 							      MAL_MALLOC_FAIL);
-					*getArgReference_bat(stk, pci, 0) =
-						bn->batCacheid;
-					BBPkeepref(bn);
+					*bnp = bn;
 					return MAL_SUCCEED;
 				}
 			}
@@ -843,18 +813,22 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			o2 = (BUN) (timestamp_diff(tsl, tsf) / tss);
 			bn = COLnew(0, TYPE_oid, o2 + 1, TRANSIENT);
 			if (bn == NULL) {
-				BBPreclaim(cand);
 				throw(MAL, "generator.select",
 				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 
-			// simply enumerate the sequence and filter it by predicate and candidate list
+			// simply enumerate the sequence and filter it
+			// by predicate and candidate list
 			ol = (oid *) Tloc(bn, 0);
 			for (o1 = 0; o1 <= o2; o1++) {
+				if (tss < 0 ? tsf <= tsl : tsf >= tsl)
+					break;
 				if (((is_timestamp_nil(tlow) || tsf >= tlow) &&
 				     (is_timestamp_nil(thgh) || tsf < thgh)) !=
 				    anti) {
-					/* could be improved when no candidate list is available into a void/void BAT */
+					/* could be improved when no
+					 * candidate list is available
+					 * into a void/void BAT */
 					if (cand == NULL ||
 					    canditer_contains(&ci, o1)) {
 						*ol++ = o1;
@@ -865,18 +839,15 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				if (is_timestamp_nil(tsf))
 					break;
 			}
-			BBPreclaim(cand);
 			BATsetcount(bn, n);
 			bn->tsorted = true;
 			bn->trevsorted = BATcount(bn) <= 1;
 			bn->tkey = true;
 			bn->tnil = false;
 			bn->tnonil = true;
-			*getArgReference_bat(stk, pci, 0) = bn->batCacheid;
-			BBPkeepref(bn);
+			*bnp = bn;
 			return MAL_SUCCEED;
 		} else {
-			BBPreclaim(cand);
 			throw(MAL, "generator.select",
 			      SQLSTATE(42000) "Unsupported type in select");
 		}
@@ -898,7 +869,6 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		} else {
 			bn = canditer_sliceval(&ci, o1, o2);
 		}
-		BBPunfix(cand->batCacheid);
 		if (bn == NULL)
 			throw(MAL, "generator.select",
 			      SQLSTATE(HY013) MAL_MALLOC_FAIL);
@@ -929,121 +899,68 @@ VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		}
 	}
+	*bnp = bn;
+	return MAL_SUCCEED;
+}
+
+static str
+VLTgenerator_subselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	bit li, hi, anti;
+	BAT *bn, *cand = NULL;
+	InstrPtr p;
+	int tpe;
+	int i;
+
+	(void) cntxt;
+	p = findGeneratorDefinition(mb, pci, pci->argv[1]);
+	if (p == NULL)
+		throw(MAL, "generator.select",
+		      SQLSTATE(42000) "Could not locate definition for object");
+
+	if (pci->argc == 8) { /* candidate list included */
+		bat candid = *getArgReference_bat(stk, pci, 2);
+		if (candid) {
+			cand = BATdescriptor(candid);
+			if (cand == NULL)
+				throw(MAL, "generator.select",
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		}
+		i = 3;
+	} else {
+		i = 2;
+	}
+
+	li = *getArgReference_bit(stk, pci, i + 2);
+	hi = *getArgReference_bit(stk, pci, i + 3);
+	anti = *getArgReference_bit(stk, pci, i + 4);
+	tpe = getArgType(mb, pci, i);
+
+	char *msg = do_generator_select(&bn, p, mb, stk, cand, li, hi, anti,
+					tpe, getArgReference(stk, pci, i),
+					getArgReference(stk, pci, i + 1));
+	BBPreclaim(cand);
+	if (msg)
+		return msg;
+
 	*getArgReference_bat(stk, pci, 0) = bn->batCacheid;
 	BBPkeepref(bn);
 	return MAL_SUCCEED;
 }
 
-#define PREVVALUEbte(x) ((x) - 1)
-#define PREVVALUEsht(x) ((x) - 1)
-#define PREVVALUEint(x) ((x) - 1)
-#define PREVVALUElng(x) ((x) - 1)
-#ifdef HAVE_HGE
-# define PREVVALUEhge(x) ((x) - 1)
-#endif
-#define PREVVALUEoid(x) ((x) - 1)
-#define PREVVALUEflt(x) nextafterf((x), -GDK_flt_max)
-#define PREVVALUEdbl(x) nextafter((x), -GDK_dbl_max)
-
-#define NEXTVALUEbte(x) ((x) + 1)
-#define NEXTVALUEsht(x) ((x) + 1)
-#define NEXTVALUEint(x) ((x) + 1)
-#define NEXTVALUElng(x) ((x) + 1)
-#ifdef HAVE_HGE
-# define NEXTVALUEhge(x) ((x) + 1)
-#endif
-#define NEXTVALUEoid(x) ((x) + 1)
-#define NEXTVALUEflt(x) nextafterf((x), GDK_flt_max)
-#define NEXTVALUEdbl(x) nextafter((x), GDK_dbl_max)
-
 #define HGE_ABS(a) (((a) < 0) ? -(a) : (a))
-
-#define VLTthetasubselect(TPE, ABS)					\
-	do {								\
-		TPE f, l, s, low, hgh;					\
-		BUN j;							\
-		oid *v;							\
-		bool nil_matches = false;				\
-		f = *getArgReference_##TPE(stk, p, 1);			\
-		l = *getArgReference_##TPE(stk, p, 2);			\
-		if (p->argc == 3)					\
-			s = f < l ? (TPE) 1 : (TPE) - 1;		\
-		else							\
-			s = *getArgReference_##TPE(stk, p, 3);		\
-		if (s == 0 || (f < l && s < 0) || (f > l && s > 0)) {	\
-			BBPreclaim(cand);				\
-			throw(MAL, "generator.thetaselect",		\
-			      SQLSTATE(42000) "Illegal range");		\
-		}							\
-		cap = (BUN) (ABS(l - f) / ABS(s));			\
-		bn = COLnew(0, TYPE_oid, cap, TRANSIENT);		\
-		if (bn == NULL) {					\
-			BBPreclaim(cand);				\
-			throw(MAL, "generator.thetaselect",		\
-			      SQLSTATE(HY013) MAL_MALLOC_FAIL);		\
-		}							\
-		low = hgh = TPE##_nil;					\
-		v = (oid *) Tloc(bn, 0);				\
-		if (strcmp(oper, "<") == 0) {				\
-			hgh = *getArgReference_##TPE(stk, pci, 3);	\
-			hgh = PREVVALUE##TPE(hgh);			\
-		} else if (strcmp(oper, "<=") == 0) {			\
-			hgh = *getArgReference_##TPE(stk, pci, 3);	\
-		} else if (strcmp(oper, ">") == 0) {			\
-			low = *getArgReference_##TPE(stk, pci, 3);	\
-			low = NEXTVALUE##TPE(low);			\
-		} else if (strcmp(oper, ">=") == 0) {			\
-			low = *getArgReference_##TPE(stk, pci, 3);	\
-		} else if (strcmp(oper, "!=") == 0 ||			\
-			   strcmp(oper, "<>") == 0) {			\
-			hgh = low = *getArgReference_##TPE(stk, pci, 3); \
-			anti = true;					\
-		} else if (strcmp(oper, "==") == 0 ||			\
-			   strcmp(oper, "=") == 0) {			\
-			hgh = low = *getArgReference_##TPE(stk, pci, 3); \
-		} else if (strcmp(oper, "ne") == 0) {			\
-			hgh = low = *getArgReference_##TPE(stk, pci, 3); \
-			anti = true;					\
-			nil_matches = true;				\
-		} else if (strcmp(oper, "eq") == 0) {			\
-			hgh = low = *getArgReference_##TPE(stk, pci, 3); \
-			nil_matches = true;				\
-		} else {						\
-			BBPreclaim(cand);				\
-			BBPreclaim(bn);					\
-			throw(MAL, "generator.thetaselect",		\
-			      SQLSTATE(42000) "Unknown operator");	\
-		}							\
-		for (j = 0; j <= cap; j++, f += s, o++) {		\
-			if (nil_matches && is_##TPE##_nil(low)		\
-				    ? anti				\
-				    : ((is_##TPE##_nil(low) || f >= low) && \
-				       (is_##TPE##_nil(hgh) || f <= hgh)) != \
-					      anti) {			\
-				if (cand == NULL ||			\
-				    canditer_contains(&ci, o)) {	\
-					*v++ = o;			\
-					c++;				\
-				}					\
-			}						\
-			if (f == l)					\
-				break;					\
-		}							\
-	} while (0)
 
 static str
 VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			    InstrPtr pci)
 {
-	bool anti = false;
 	int tpe;
 	bat cndid = 0;
-	BAT *cand = 0, *bn = NULL;
-	struct canditer ci = {.tpe = cand_dense};
-	BUN cap, j, c = 0;
-	oid o = 0;
+	BAT *cand = NULL;
+	BAT *bn = NULL;
 	InstrPtr p;
-	str oper;
+	const char *oper;
+	const void *bound;
 
 	(void) cntxt;
 	p = findGeneratorDefinition(mb, pci, pci->argv[1]);
@@ -1058,348 +975,49 @@ VLTgenerator_thetasubselect(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		if (cand == NULL)
 			throw(MAL, "generator.select",
 			      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
-		canditer_init(&ci, NULL, cand);
 	}
 	oper = *getArgReference_str(stk, pci, 4);
+	bound = getArgReference(stk, pci, 3);
+	tpe = getArgType(mb, pci, 3);
+	char *msg;
 
-	// check the step direction
-
-	switch (tpe = getArgType(mb, pci, 3)) {
-	case TYPE_bte:
-		VLTthetasubselect(bte, abs);
-		break;
-	case TYPE_sht:
-		VLTthetasubselect(sht, abs);
-		break;
-	case TYPE_int:
-		VLTthetasubselect(int, abs);
-		break;
-	case TYPE_lng:
-		VLTthetasubselect(lng, llabs);
-		break;
-#ifdef HAVE_HGE
-	case TYPE_hge:
-		VLTthetasubselect(hge, HGE_ABS);
-		break;
-#endif
-	case TYPE_flt:
-		VLTthetasubselect(flt, fabsf);
-		break;
-	case TYPE_dbl:
-		VLTthetasubselect(dbl, fabs);
-		break;
-	default:
-		if (tpe == TYPE_date && p->argc == 3) {
-			BBPreclaim(cand);
-			throw(MAL, "generator.table",
-			      SQLSTATE(42000) "Timestamp step missing");
-		}
-		if (tpe == TYPE_date &&
-		    getArgType(mb, p, 3) == TYPE_int) { /* months */
-			date f, l, val, low, hgh;
-			int s;
-			oid *v;
-
-			f = *getArgReference_TYPE(stk, p, 1, date);
-			l = *getArgReference_TYPE(stk, p, 2, date);
-			s = *getArgReference_int(stk, p, 3);
-			if (s == 0 || (s > 0 && f > l) || (s < 0 && f < l)) {
-				BBPreclaim(cand);
-				throw(MAL, "generator.select",
-				      SQLSTATE(
-					      42000) "Illegal generator range");
-			}
-
-			hgh = low = date_nil;
-			if (strcmp(oper, "<") == 0) {
-				hgh = *getArgReference_TYPE(stk, pci, 3, date);
-				hgh = date_add_day(hgh, -1);
-				if (is_date_nil(hgh)) {
-					bn = BATdense(0, 0, 0);
-					if (bn == NULL)
-						throw(MAL,
-						      "generator.thetaselect",
-						      SQLSTATE(HY013)
-							      MAL_MALLOC_FAIL);
-					*getArgReference_bat(stk, pci, 0) =
-						bn->batCacheid;
-					BBPkeepref(bn);
-					return MAL_SUCCEED;
-				}
-			} else if (strcmp(oper, "<=") == 0) {
-				hgh = *getArgReference_TYPE(stk, pci, 3, date);
-			} else if (strcmp(oper, ">") == 0) {
-				low = *getArgReference_TYPE(stk, pci, 3, date);
-				low = date_add_day(low, 1);
-				if (is_date_nil(low)) {
-					bn = BATdense(0, 0, 0);
-					if (bn == NULL)
-						throw(MAL,
-						      "generator.thetaselect",
-						      SQLSTATE(HY013)
-							      MAL_MALLOC_FAIL);
-					*getArgReference_bat(stk, pci, 0) =
-						bn->batCacheid;
-					BBPkeepref(bn);
-					return MAL_SUCCEED;
-				}
-			} else if (strcmp(oper, ">=") == 0) {
-				low = *getArgReference_TYPE(stk, pci, 3, date);
-			} else if (strcmp(oper, "!=") == 0 ||
-				   strcmp(oper, "<>") == 0) {
-				hgh = low = *getArgReference_TYPE(stk, pci, 3,
-								  date);
-				anti = true;
-			} else if (strcmp(oper, "==") == 0 ||
-				   strcmp(oper, "=") == 0) {
-				hgh = low = *getArgReference_TYPE(stk, pci, 3,
-								  date);
-			} else {
-				BBPreclaim(cand);
-				throw(MAL, "generator.thetaselect",
+	if (strcmp(oper, "<") == 0) {
+		msg = do_generator_select(&bn, p, mb, stk, cand,
+					  false, false, false, tpe,
+					  ATOMnilptr(tpe), bound);
+	} else if (strcmp(oper, "<=") == 0) {
+		msg = do_generator_select(&bn, p, mb, stk, cand,
+					  false, true, false, tpe,
+					  ATOMnilptr(tpe), bound);
+	} else if (strcmp(oper, ">") == 0) {
+		msg = do_generator_select(&bn, p, mb, stk, cand,
+					  false, false, false, tpe,
+					  bound, ATOMnilptr(tpe));
+	} else if (strcmp(oper, ">=") == 0) {
+		msg = do_generator_select(&bn, p, mb, stk, cand,
+					  true, false, false, tpe,
+					  bound, ATOMnilptr(tpe));
+	} else if (strcmp(oper, "==") == 0 ||
+		   strcmp(oper, "=") == 0 ||
+		   strcmp(oper, "eq") == 0) {
+		msg = do_generator_select(&bn, p, mb, stk, cand,
+					  true, true, false, tpe,
+					  bound, bound);
+	} else if (strcmp(oper, "!=") == 0 ||
+		   strcmp(oper, "<>") == 0 ||
+		   strcmp(oper, "ne") == 0) {
+		msg = do_generator_select(&bn, p, mb, stk, cand,
+					  true, true, true, tpe,
+					  bound, bound);
+	} else {
+		msg = createException(MAL, "generator.thetaselect",
 				      SQLSTATE(42000) "Unknown operator");
-			}
-
-			cap = (BUN) (date_diff(l, f) / (s * 28));
-			bn = COLnew(0, TYPE_oid, cap, TRANSIENT);
-			if (bn == NULL) {
-				BBPreclaim(cand);
-				throw(MAL, "generator.thetaselect",
-				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
-			}
-			v = (oid *) Tloc(bn, 0);
-
-			val = f;
-			for (j = 0;; j++, o++) {
-				if (((is_date_nil(low) || val >= low) &&
-				     (is_date_nil(hgh) || val <= hgh)) !=
-				    anti) {
-					if (cand == NULL ||
-					    canditer_contains(&ci, o)) {
-						*v++ = o;
-						c++;
-					}
-				}
-				val = date_add_month(val, s);
-				if (is_date_nil(val))
-					break;
-				if (val == l)
-					break;
-				if (s < 0 ? val < l : val > l)
-					break;
-			}
-		} else if (tpe == TYPE_date) { /* days */
-			date f, l, val, low, hgh;
-			lng s;
-			oid *v;
-
-			f = *getArgReference_TYPE(stk, p, 1, date);
-			l = *getArgReference_TYPE(stk, p, 2, date);
-			s = *getArgReference_lng(stk, p, 3);
-			if (s == 0 ||
-			    (s > 0 && f > l) ||
-			    (s < 0 && f < l) ||
-			    s % (24 * 60 * 60 * 1000) != 0 /* only whole days */
-			) {
-				BBPreclaim(cand);
-				throw(MAL, "generator.select",
-				      SQLSTATE(
-					      42000) "Illegal generator range");
-			}
-			s /= 24 * 60 * 60 * 1000;
-
-			hgh = low = date_nil;
-			if (strcmp(oper, "<") == 0) {
-				hgh = *getArgReference_TYPE(stk, pci, 3, date);
-				hgh = date_add_day(hgh, -1);
-				if (is_date_nil(hgh)) {
-					bn = BATdense(0, 0, 0);
-					if (bn == NULL)
-						throw(MAL,
-						      "generator.thetaselect",
-						      SQLSTATE(HY013)
-							      MAL_MALLOC_FAIL);
-					*getArgReference_bat(stk, pci, 0) =
-						bn->batCacheid;
-					BBPkeepref(bn);
-					return MAL_SUCCEED;
-				}
-			} else if (strcmp(oper, "<=") == 0) {
-				hgh = *getArgReference_TYPE(stk, pci, 3, date);
-			} else if (strcmp(oper, ">") == 0) {
-				low = *getArgReference_TYPE(stk, pci, 3, date);
-				low = date_add_day(low, 1);
-				if (is_date_nil(low)) {
-					bn = BATdense(0, 0, 0);
-					if (bn == NULL)
-						throw(MAL,
-						      "generator.thetaselect",
-						      SQLSTATE(HY013)
-							      MAL_MALLOC_FAIL);
-					*getArgReference_bat(stk, pci, 0) =
-						bn->batCacheid;
-					BBPkeepref(bn);
-					return MAL_SUCCEED;
-				}
-			} else if (strcmp(oper, ">=") == 0) {
-				low = *getArgReference_TYPE(stk, pci, 3, date);
-			} else if (strcmp(oper, "!=") == 0 ||
-				   strcmp(oper, "<>") == 0) {
-				hgh = low = *getArgReference_TYPE(stk, pci, 3,
-								  date);
-				anti = true;
-			} else if (strcmp(oper, "==") == 0 ||
-				   strcmp(oper, "=") == 0) {
-				hgh = low = *getArgReference_TYPE(stk, pci, 3,
-								  date);
-			} else {
-				BBPreclaim(cand);
-				throw(MAL, "generator.thetaselect",
-				      SQLSTATE(42000) "Unknown operator");
-			}
-
-			cap = (BUN) (date_diff(l, f) / s) + 1;
-			bn = COLnew(0, TYPE_oid, cap, TRANSIENT);
-			if (bn == NULL) {
-				BBPreclaim(cand);
-				throw(MAL, "generator.thetaselect",
-				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
-			}
-			v = (oid *) Tloc(bn, 0);
-
-			val = f;
-			for (j = 0; j <= cap; j++, o++) {
-				if (((is_date_nil(low) || val >= low) &&
-				     (is_date_nil(hgh) || val <= hgh)) !=
-				    anti) {
-					if (cand == NULL ||
-					    canditer_contains(&ci, o)) {
-						*v++ = o;
-						c++;
-					}
-				}
-				val = date_add_day(val, (int) s);
-				if (is_date_nil(val))
-					break;
-				if (val == l)
-					break;
-			}
-		} else if (tpe == TYPE_timestamp) {
-			timestamp f, l, val, low, hgh;
-			lng s;
-			oid *v;
-
-			f = *getArgReference_TYPE(stk, p, 1, timestamp);
-			l = *getArgReference_TYPE(stk, p, 2, timestamp);
-			if (p->argc == 3) {
-				BBPreclaim(cand);
-				throw(MAL, "generator.table",
-				      SQLSTATE(42000) "Timestamp step missing");
-			}
-			s = *getArgReference_lng(stk, p, 3);
-			if (s == 0 || (s > 0 && f > l) || (s < 0 && f < l)) {
-				BBPreclaim(cand);
-				throw(MAL, "generator.select",
-				      SQLSTATE(
-					      42000) "Illegal generator range");
-			}
-
-			hgh = low = timestamp_nil;
-			if (strcmp(oper, "<") == 0) {
-				hgh = *getArgReference_TYPE(stk, pci, 3,
-							    timestamp);
-				hgh = timestamp_add_usec(hgh, -1);
-				if (is_timestamp_nil(hgh)) {
-					bn = BATdense(0, 0, 0);
-					if (bn == NULL)
-						throw(MAL,
-						      "generator.thetaselect",
-						      SQLSTATE(HY013)
-							      MAL_MALLOC_FAIL);
-					*getArgReference_bat(stk, pci, 0) =
-						bn->batCacheid;
-					BBPkeepref(bn);
-					return MAL_SUCCEED;
-				}
-			} else if (strcmp(oper, "<=") == 0) {
-				hgh = *getArgReference_TYPE(stk, pci, 3,
-							    timestamp);
-			} else if (strcmp(oper, ">") == 0) {
-				low = *getArgReference_TYPE(stk, pci, 3,
-							    timestamp);
-				low = timestamp_add_usec(low, 1);
-				if (is_timestamp_nil(low)) {
-					bn = BATdense(0, 0, 0);
-					if (bn == NULL)
-						throw(MAL,
-						      "generator.thetaselect",
-						      SQLSTATE(HY013)
-							      MAL_MALLOC_FAIL);
-					*getArgReference_bat(stk, pci, 0) =
-						bn->batCacheid;
-					BBPkeepref(bn);
-					return MAL_SUCCEED;
-				}
-			} else if (strcmp(oper, ">=") == 0) {
-				low = *getArgReference_TYPE(stk, pci, 3,
-							    timestamp);
-			} else if (strcmp(oper, "!=") == 0 ||
-				   strcmp(oper, "<>") == 0) {
-				hgh = low = *getArgReference_TYPE(stk, pci, 3,
-								  timestamp);
-				anti = true;
-			} else if (strcmp(oper, "==") == 0 ||
-				   strcmp(oper, "=") == 0) {
-				hgh = low = *getArgReference_TYPE(stk, pci, 3,
-								  timestamp);
-			} else {
-				BBPreclaim(cand);
-				throw(MAL, "generator.thetaselect",
-				      SQLSTATE(42000) "Unknown operator");
-			}
-
-			s *= 1000; /* msec -> usec */
-			cap = (BUN) (timestamp_diff(l, f) / s);
-			bn = COLnew(0, TYPE_oid, cap, TRANSIENT);
-			if (bn == NULL) {
-				BBPreclaim(cand);
-				throw(MAL, "generator.thetaselect",
-				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
-			}
-			v = (oid *) Tloc(bn, 0);
-
-			val = f;
-			for (j = 0; j <= cap; j++, o++) {
-				if (((is_timestamp_nil(low) || val >= low) &&
-				     (is_timestamp_nil(hgh) || val <= hgh)) !=
-				    anti) {
-					if (cand == NULL ||
-					    canditer_contains(&ci, o)) {
-						*v++ = o;
-						c++;
-					}
-				}
-				val = timestamp_add_usec(val, s);
-				if (is_timestamp_nil(val))
-					break;
-				if (val == l)
-					break;
-			}
-		} else {
-			BBPreclaim(cand);
-			throw(MAL, "generator.thetaselect",
-			      SQLSTATE(42000) "Illegal generator arguments");
-		}
 	}
 
-	if (cndid)
-		BBPunfix(cndid);
-	BATsetcount(bn, c);
-	bn->tsorted = true;
-	bn->trevsorted = false;
-	bn->tkey = true;
-	bn->tnil = false;
-	bn->tnonil = true;
+	BBPreclaim(cand);
+	if (msg)
+		return msg;
+
 	*getArgReference_bat(stk, pci, 0) = bn->batCacheid;
 	BBPkeepref(bn);
 	return MAL_SUCCEED;
@@ -1548,14 +1166,6 @@ VLTgenerator_projection(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			for (; cnt-- > 0; o++) {
 				t = ((int) fetchtoid(b, o)) * s;
 				val = date_add_month(f, t);
-				if (is_date_nil(val)) {
-					BBPunfix(b->batCacheid);
-					BBPreclaim(bn);
-					throw(MAL, "generator.projection",
-					      SQLSTATE(
-						      22003) "overflow in calculation");
-				}
-
 				if (is_date_nil(val))
 					continue;
 				if (s > 0 && (val < f || val >= l))
@@ -1591,14 +1201,6 @@ VLTgenerator_projection(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			for (; cnt-- > 0; o++) {
 				t = ((int) fetchtoid(b, o)) * s;
 				val = date_add_day(f, (int) t);
-				if (is_date_nil(val)) {
-					BBPunfix(b->batCacheid);
-					BBPreclaim(bn);
-					throw(MAL, "generator.projection",
-					      SQLSTATE(
-						      22003) "overflow in calculation");
-				}
-
 				if (is_date_nil(val))
 					continue;
 				if (s > 0 && (val < f || val >= l))
@@ -1639,14 +1241,6 @@ VLTgenerator_projection(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			for (; cnt-- > 0; o++) {
 				t = ((lng) fetchtoid(b, o)) * s;
 				val = timestamp_add_usec(f, t);
-				if (is_timestamp_nil(val)) {
-					BBPunfix(b->batCacheid);
-					BBPreclaim(bn);
-					throw(MAL, "generator.projection",
-					      SQLSTATE(
-						      22003) "overflow in calculation");
-				}
-
 				if (is_timestamp_nil(val))
 					continue;
 				if (s > 0 && (val < f || val >= l))

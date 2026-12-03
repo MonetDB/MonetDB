@@ -36,6 +36,10 @@ select a from t2
 2
 3
 
+query ITII rowsort
+SELECT * FROM sys.objects WHERE id NOT IN (SELECT id FROM sys.ids)
+----
+
 statement ok
 alter table t2 drop table t3
 
