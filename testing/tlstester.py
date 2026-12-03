@@ -54,27 +54,27 @@ log = logging.getLogger("tlstester")
 
 # For some tests we need an alias for localhost, that is, a name other than
 # 'localhost' that still resolves to either 127.0.0.1 or ::1.
-LOCALHOST_ALIAS = None
-candidates = [
-    "localhost.localdomain",
-    "localhost4", "localhost6",
-    "ip4-localhost", "ip6-localhost",
-    "localhost.local",
-    "alias.localhost",
-    "127.0.0.1",
-]
-for candidate in candidates:
-    try:
-        if socket.getaddrinfo(candidate, 0):
-            LOCALHOST_ALIAS = candidate
-            break
-    except:
-        continue
-else:
-    log.error(f"No suitable LOCALHOST_ALIAS among {candidates!r}")
-    exit(1)
-del candidates, candidate
-assert LOCALHOST_ALIAS
+LOCALHOST_ALIAS = os.environ.get('TSTALTLOCALHOST')
+if not LOCALHOST_ALIAS:
+    candidates = [
+        "localhost.localdomain",
+        "localhost4", "localhost6",
+        "ip4-localhost", "ip6-localhost",
+        "localhost.local",
+        "alias.localhost",
+        "127.0.0.1",
+    ]
+    for candidate in candidates:
+        try:
+            if socket.getaddrinfo(candidate, 0):
+                LOCALHOST_ALIAS = candidate
+                break
+        except:
+            continue
+    else:
+        log.error(f"No suitable LOCALHOST_ALIAS among {candidates!r}")
+        exit(1)
+    del candidates, candidate
 
 argparser = ArgumentParser("tlstester", description=DESCRIPTION)
 argparser.add_argument(
