@@ -26,3 +26,17 @@ WHERE EXISTS (
 project (
 | table("sys"."t_local") [ "t_local"."n" as "r"."n", "t_local"."%TID%" as "r"."%TID%" ]
 ) [ "r"."n" ]
+
+query ITII rowsort
+SELECT * FROM sys.objects WHERE id NOT IN (SELECT id FROM sys.ids)
+----
+
+statement ok
+DROP TABLE t_replica CASCADE
+
+statement ok
+DROP TABLE t_remote CASCADE
+
+statement ok
+DROP TABLE t_local
+
