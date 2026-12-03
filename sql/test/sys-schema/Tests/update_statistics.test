@@ -4,3 +4,9 @@ ANALYZE sys
 statement ok
 CALL storagemodelinit()
 
+statement ok
+CALL sys.analyze()
+
+statement ok
+CALL sys.analyze('sys')
+
