@@ -641,6 +641,8 @@ do_generator_select(BAT **bnp, InstrPtr p, MalBlkPtr mb, MalStkPtr stk,
 			// by predicate and candidate list
 			ol = (oid *) Tloc(bn, 0);
 			for (o1 = 0; o1 <= o2; o1++) {
+				if (tss < 0 ? tsf <= tsl : tsf >= tsl)
+					break;
 				if (((is_date_nil(tlow) || tsf >= tlow) &&
 				     (is_date_nil(thgh) || tsf < thgh)) !=
 				    anti) {
@@ -727,6 +729,8 @@ do_generator_select(BAT **bnp, InstrPtr p, MalBlkPtr mb, MalStkPtr stk,
 			// by predicate and candidate list
 			ol = (oid *) Tloc(bn, 0);
 			for (o1 = 0; o1 <= o2; o1++) {
+				if (tss < 0 ? tsf <= tsl : tsf >= tsl)
+					break;
 				if (((is_date_nil(tlow) || tsf >= tlow) &&
 				     (is_date_nil(thgh) || tsf < thgh)) !=
 				    anti) {
@@ -817,6 +821,8 @@ do_generator_select(BAT **bnp, InstrPtr p, MalBlkPtr mb, MalStkPtr stk,
 			// by predicate and candidate list
 			ol = (oid *) Tloc(bn, 0);
 			for (o1 = 0; o1 <= o2; o1++) {
+				if (tss < 0 ? tsf <= tsl : tsf >= tsl)
+					break;
 				if (((is_timestamp_nil(tlow) || tsf >= tlow) &&
 				     (is_timestamp_nil(thgh) || tsf < thgh)) !=
 				    anti) {
@@ -1160,14 +1166,6 @@ VLTgenerator_projection(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			for (; cnt-- > 0; o++) {
 				t = ((int) fetchtoid(b, o)) * s;
 				val = date_add_month(f, t);
-				if (is_date_nil(val)) {
-					BBPunfix(b->batCacheid);
-					BBPreclaim(bn);
-					throw(MAL, "generator.projection",
-					      SQLSTATE(
-						      22003) "overflow in calculation");
-				}
-
 				if (is_date_nil(val))
 					continue;
 				if (s > 0 && (val < f || val >= l))
@@ -1203,14 +1201,6 @@ VLTgenerator_projection(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			for (; cnt-- > 0; o++) {
 				t = ((int) fetchtoid(b, o)) * s;
 				val = date_add_day(f, (int) t);
-				if (is_date_nil(val)) {
-					BBPunfix(b->batCacheid);
-					BBPreclaim(bn);
-					throw(MAL, "generator.projection",
-					      SQLSTATE(
-						      22003) "overflow in calculation");
-				}
-
 				if (is_date_nil(val))
 					continue;
 				if (s > 0 && (val < f || val >= l))
@@ -1251,14 +1241,6 @@ VLTgenerator_projection(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			for (; cnt-- > 0; o++) {
 				t = ((lng) fetchtoid(b, o)) * s;
 				val = timestamp_add_usec(f, t);
-				if (is_timestamp_nil(val)) {
-					BBPunfix(b->batCacheid);
-					BBPreclaim(bn);
-					throw(MAL, "generator.projection",
-					      SQLSTATE(
-						      22003) "overflow in calculation");
-				}
-
 				if (is_timestamp_nil(val))
 					continue;
 				if (s > 0 && (val < f || val >= l))
