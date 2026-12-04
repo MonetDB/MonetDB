@@ -640,7 +640,7 @@ BBPreadBBPline(FILE *fp, unsigned bbpversion, int *lineno, BAT *bn,
 #endif
 	       char *batname, char *filename, char **options)
 {
-	char buf[4096];
+	char buf[4096] = {0};
 	uint64_t batid;
 	unsigned int properties;
 	int nread, n;
@@ -1022,7 +1022,7 @@ BBPcheckbats(unsigned bbpversion)
 unsigned
 BBPheader(FILE *fp, int *lineno, bat *bbpsize, lng *logno, bool allow_hge_upgrade)
 {
-	char buf[BUFSIZ];
+	char buf[BUFSIZ] = {0};
 	int sz, ptrsize, oidsize, intsize;
 	unsigned bbpversion;
 
@@ -4143,12 +4143,14 @@ BBPcheckBBPdir(void)
 		BAT b;
 		Heap h;
 		Heap vh;
-		vh = h = (Heap) {
+		Heap sh;
+		sh = vh = h = (Heap) {
 			.free = 0,
 		};
 		b = (BAT) {
 			.theap = &h,
 			.tvheap = &vh,
+			.tstats = &sh
 		};
 		char filename[sizeof(BBP_physical(0))];
 		char batname[129];
@@ -4188,8 +4190,6 @@ BBPcheckBBPdir(void)
 			BBPcheckHeap(b.theap);
 		if (b.tvheap != NULL && b.tvheap->free > 0)
 			BBPcheckHeap(b.tvheap);
-		if (b.tstats != NULL && b.tstats->free > 0)
-			BBPcheckHeap(b.tstats);
 	}
 }
 

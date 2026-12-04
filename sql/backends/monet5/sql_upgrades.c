@@ -5425,7 +5425,7 @@ sql_update_dec2025_sp2(Client c, mvc *sql, sql_schema *s)
 }
 
 static str
-sql_update_default(Client c, mvc *sql, sql_schema *s)
+sql_update_r57(Client c, mvc *sql, sql_schema *s)
 {
 	char *err;
 	res_table *output;
@@ -5810,8 +5810,8 @@ sql_update_default(Client c, mvc *sql, sql_schema *s)
 				"SELECT f.id, f.name, f.schema_id, cast(null as int) as table_id, cast(null as varchar(124)) as table_name, cast(ifthenelse(f.system, 'system ', '') || lower(ft.function_type_keyword) as varchar(40)), 'sys.functions', f.system FROM sys.functions f left outer join sys.function_types ft on f.type = ft.function_type_id UNION ALL\n"
 				"SELECT a.id, a.name, f.schema_id, a.func_id as table_id, f.name as table_name, cast(ifthenelse(f.system, 'system ', '') || lower(ft.function_type_keyword) || ' arg' as varchar(44)), 'sys.args', f.system FROM sys.args a JOIN sys.functions f ON a.func_id = f.id left outer join sys.function_types ft on f.type = ft.function_type_id UNION ALL\n"
 				"SELECT id, name, schema_id, cast(null as int) as table_id, cast(null as varchar(124)) as table_name, 'sequence', 'sys.sequences', false FROM sys.sequences UNION ALL\n"
-				"SELECT o.id, o.name, pt.schema_id, pt.id, pt.name, 'partition of merge table', 'sys.objects', false FROM sys.objects o JOIN sys._tables pt ON o.sub = pt.id JOIN sys._tables mt ON o.nr = mt.id WHERE mt.type = 3 UNION ALL\n"
-				"SELECT id, sqlname, schema_id, cast(null as int) as table_id, cast(null as varchar(124)) as table_name, 'type', 'sys.types', (sqlname in ('inet','json','url','uuid','inet4','inet6')) FROM sys.types UNION ALL\n"
+				"SELECT o.id, o.name, pt.schema_id, pt.id, pt.name, 'partition of '|| (select lower(table_type_name) from table_types where table_type_id = mt.type), 'sys.objects', false FROM sys.objects o JOIN sys._tables pt ON o.sub = pt.id JOIN sys._tables mt ON o.nr = mt.id UNION ALL\n"
+				"SELECT id, sqlname, schema_id, cast(null as int) as table_id, cast(null as varchar(124)) as table_name, 'type', 'sys.types', (id < 2000 OR sqlname in ('inet','json','url','uuid','inet4','inet6')) FROM sys.types UNION ALL\n"
 				"SELECT o.id, o.name, s.id, cast(null as int), cast(null as varchar(124)), 'distinct string column', 'sys.objects', false FROM sys.objects o, sys.schemas s WHERE o.nr = s.id\n"
 				" ORDER BY id;\n"
 				"GRANT SELECT ON sys.ids TO PUBLIC;\n"
@@ -5951,7 +5951,7 @@ SQLupgrades(Client c, mvc *m)
 		goto handle_error;
 	}
 
-	if ((err = sql_update_default(c, m, s)) != NULL) {
+	if ((err = sql_update_r57(c, m, s)) != NULL) {
 		TRC_CRITICAL(SQL_PARSER, "%s\n", err);
 		goto handle_error;
 	}

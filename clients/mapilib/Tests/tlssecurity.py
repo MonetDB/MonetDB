@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 
-from MonetDBtesting.tlstester import TLSTesterClient
+from MonetDBtesting.tlstester import TLSTesterClient, LOCALHOST_ALIAS
 
 log_level = logging.WARNING
 log_format = '%(levelname)s:t=%(relativeCreated)d:%(name)s:%(message)s'# if sys.platform == 'win32':
@@ -24,6 +24,8 @@ logging.addLevelName(logging.DEBUG, '#DEBUG')
 logging.addLevelName(logging.INFO, '#INFO')
 
 logging.basicConfig(level=log_level,format=log_format)
+
+logging.debug(f"LOCALHOST_ALIAS={LOCALHOST_ALIAS}")
 
 # A tmpdir to write certificates to
 tgtdir = os.environ['TSTTRGDIR']
@@ -114,8 +116,7 @@ attempt('refuse_wrong_cert', 'server1', 'verify failed', cert=certpath('ca2.crt'
 # For example, `localhost.localdomain` instead of `localhost`.
 # The client should refuse to let the connection proceed.
 
-althost = os.environ.get('TSTALTLOCALHOST', 'localhost.localdomain')
-attempt('refuse_wrong_host', 'server1', 'verify failed', host=althost, cert=certpath('ca1.crt'))
+attempt('refuse_wrong_host', 'server1', 'verify failed', host=LOCALHOST_ALIAS, cert=certpath('ca1.crt'))
 
 # refuse_tlsv12
 #

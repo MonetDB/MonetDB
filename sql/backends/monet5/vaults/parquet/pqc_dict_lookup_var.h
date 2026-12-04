@@ -28,6 +28,7 @@ pqc_dict_lookup( pqc_creader_t *cr, void *output, int64_t nrows, int64_t pos, si
 			int sh = idx;
 			int mask = (1<<nr_bits) -1;
 
+			assert(nr_bits);
 			if (mul8) {
 				for(; i < nrows && j < cr->remaining; j++, i++) {
 					uint8_t v = data[pos];
@@ -95,6 +96,7 @@ pqc_dict_lookup( pqc_creader_t *cr, void *output, int64_t nrows, int64_t pos, si
 			cr->idx = sh;
 		}
 		cr->remaining -= j;
+		j = 0;
 	}
 	for(; i<nrows; ) {
 		uint32_t len = 0;

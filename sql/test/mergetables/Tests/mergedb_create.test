@@ -169,6 +169,10 @@ world
 1
 bye
 
+query ITII rowsort
+SELECT * FROM sys.objects WHERE id NOT IN (SELECT id FROM sys.ids)
+----
+
 statement ok
 CREATE TABLE my_vars ("file_id"      INTEGER,"name"         VARCHAR(64),"vartype"      VARCHAR(64))
 
