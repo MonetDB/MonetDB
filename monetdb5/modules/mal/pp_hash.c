@@ -3622,6 +3622,15 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 	BAT *o = NULL, *g = NULL, *m = NULL, *f = NULL, *h = NULL;
 	str err = NULL;
 
+	/* Possible value combinations:
+	 *
+	 * prb_oid, hsh_gid, mrk
+	 *  <oid>    <oid>    T	 => LHS_val  matches RHS_val
+	 *  <oid>     nil    nil => LHS_NULL matches RHS_*
+	 *  <oid>    <oid>   nil => LHS_val  matches RHS_NULL
+	 *  <oid>     nil     F  => LHS_val  no match
+	 */
+
 	o = BATdescriptor(*prb_oid);
 	g = BATdescriptor(*hsh_gid);
 	m = BATdescriptor(*mrk);
@@ -3650,25 +3659,28 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 	QryCtx *qry_ctx = MT_thread_get_qry_ctx();
 	qry_ctx = qry_ctx ? qry_ctx : &(QryCtx) {.endtime = 0};
 	if (selcnt && (ht->empty == 0)) {
-		/* ht->last marks the maximal possible value in ht->gids, but we need
-		 * to go over all of ht->size to find the gids. */
-		allgids = GDKzalloc((size_t)ht->last * sizeof(gid));
-		if (!allgids) {
-			err = createException(SQL, "oahash.expand", SQLSTATE(HY013) MAL_MALLOC_FAIL);
-			goto error;
-		}
-		oid *hgids = (oid*)ht->gids;
-		TIMEOUT_LOOP_IDX_DECL(i, ht->size, qry_ctx) {
-			if(hgids[i]) {
-				assert(hgids[i] < ht->last);
-				allgids[hpcnt++] = hgids[i] -1;
-			}
-		}
-
 		TIMEOUT_LOOP_IDX_DECL(i, selcnt, qry_ctx) {
-			if (is_oid_nil(gids[i]))
+			if (is_oid_nil(gids[i]) && is_bit_nil(mrks[i])) {
+				if (!allgids) {
+					/* ht->last marks the maximal possible value in ht->gids, but we need
+					 * to go over all of ht->size to find the gids.
+					 * ht->size might be large, so we only compute allgids when it's really needed
+					 */
+					allgids = GDKzalloc((size_t)ht->last * sizeof(gid));
+					if (!allgids) {
+						err = createException(SQL, "oahash.expand", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						goto error;
+					}
+					oid *hgids = (oid*)ht->gids;
+					TIMEOUT_LOOP_IDX_DECL(i, ht->size, qry_ctx) {
+						if(hgids[i]) {
+							assert(hgids[i] < ht->last);
+							allgids[hpcnt++] = hgids[i] -1;
+						}
+					}
+				}
 				xpdcnt += hpcnt;
-			else if (freq)
+			} else if (!is_oid_nil(gids[i]) && freq)
 				xpdcnt += (oid)freq[gids[i]];
 			else
 				xpdcnt++;
@@ -3701,7 +3713,7 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 		}
 	} else {
 		TIMEOUT_LOOP_IDX_DECL(i, selcnt, qry_ctx) {
-			if (is_oid_nil(gids[i])) {
+			if (is_oid_nil(gids[i]) && is_bit_nil(mrks[i])) {
 				/* expand a NULL to all of ht->gids */
 				TIMEOUT_LOOP_IDX_DECL(j, hpcnt, qry_ctx) {
 					resp[idx] = oids[i];
@@ -3709,7 +3721,7 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 					resm[idx] = mrks[i];
 					idx++;
 				}
-			} else if (freq) {
+			} else if (!is_oid_nil(gids[i]) && freq) {
 				gid frq = (gid)freq[gids[i]];
 				assert(frq);
 				int prime = hash_prime_nr[ht->bits-5];
