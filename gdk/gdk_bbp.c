@@ -4190,8 +4190,6 @@ BBPcheckBBPdir(void)
 			BBPcheckHeap(b.theap);
 		if (b.tvheap != NULL && b.tvheap->free > 0)
 			BBPcheckHeap(b.tvheap);
-		if (b.tstats != NULL && b.tstats->free > 0)
-			BBPcheckHeap(b.tstats);
 	}
 }
 
