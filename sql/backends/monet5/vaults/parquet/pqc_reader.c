@@ -2099,6 +2099,10 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 										*(uint16_t*)dst = pqc_be_sht(*(uint16_t*)dst);
 									pos += len;
 								}
+							} else {
+								char *dst = output;
+								size_t len = pse_get_width(r->pse) * nrows;
+								memcpy(dst, ((char*)cr->data)+pos, len);
 							}
 							if (width == 2)
 								swapped = 1;
