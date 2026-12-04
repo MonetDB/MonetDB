@@ -1194,6 +1194,7 @@ parse_cpuset(FILE *f)
 {
 	int ncpu = 0;
 	char buf[512];
+	buf[0] = 0; /* alpine needs some help */
 	char *p = fgets(buf, 512, f);
 	if (p != NULL) {
 		/* syntax is: ranges of CPU numbers separated by comma;
