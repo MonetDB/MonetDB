@@ -749,7 +749,7 @@ pqc_page_header( pqc_reader_t *r, pqc_creader_t *pr, int64_t pos)
 				pqc_set_error(r, "lz4 compression support is depricated use lz4_raw instead");
 				return -1;
 			}
-		} else {
+		} else if (uncompressed_size) {
 			pr->dict_allocated = false;
 			pr->dict = pr->buffer+pos;
 			if((((size_t)pr->dict) & 15) != 0) { /* copy for alignment issues */
@@ -762,8 +762,8 @@ pqc_page_header( pqc_reader_t *r, pqc_creader_t *pr, int64_t pos)
 			}
 			pr->dictsize = uncompressed_size;
 			pos += uncompressed_size;
-			if (!uncompressed_size)
-				pos += compressed_size;
+		} else {
+			pos += compressed_size;
 		}
 		if (r->pse->precision && r->pse->size)
 			pr->dict_num_values = pr->dictsize / (r->pse->size/8);
@@ -1089,7 +1089,8 @@ pqc_definition( pqc_reader_t *r, pqc_creader_t *cr, void *output, uint32_t num_v
 			len>>=1;
 			char val = data[pos++];
 			if (i == 0 && (val != max || len < num_values)) {
-				assert(max == 1); /* need to implement levels */
+				if (max != 1) /* need to implement levels */
+					return -1;
 				cr->definitionsize = 0;
 				cr->first_definition = val;
 				prv = !val;
@@ -1215,6 +1216,21 @@ pqc_definition( pqc_reader_t *r, pqc_creader_t *cr, void *output, uint32_t num_v
 #undef T
 #undef pqc_dict_lookup
 
+static int
+decimal_size(int digits)
+{
+	if (digits <= 4)
+		return 2;
+	if (digits <= 9)
+		return 4;
+	if (digits <= 18)
+		return 8;
+#ifdef HAVE_HGE
+	return 16;
+#else
+	return 8;
+#endif
+}
 static int64_t
 pqc_dict_lookup( pqc_reader_t *r, pqc_creader_t *cr, void *output, void *voutput, int64_t nrows, int64_t pos, size_t *ssize, int *dict)
 {
@@ -1421,8 +1437,25 @@ pqc_dict_lookup( pqc_reader_t *r, pqc_creader_t *cr, void *output, void *voutput
 	} else if (r->pse->precision == 128 || r->pse->precision == 38) {
 		return pqc_dict_lookup_uhge_uhge( cr, output, nrows, pos);
 #endif
+	} else if (r->pse->type == decimaltype) {
+		int width = decimal_size(r->pse->precision);
+		if (width == 1)
+			return pqc_dict_lookup_uchr_uchr(cr, output, nrows, pos);
+		if (width == 2)
+			return pqc_dict_lookup_usht_usht(cr, output, nrows, pos);
+		if (width == 4)
+			return pqc_dict_lookup_uint_uint(cr, output, nrows, pos);
+		if (width == 8)
+			return pqc_dict_lookup_ulng_ulng(cr, output, nrows, pos);
+#ifdef HAVE_HGE
+		if (width == 16)
+			return pqc_dict_lookup_uhge_uhge(cr, output, nrows, pos);
+#endif
+		pqc_set_error(r, "dict lookup not supported for decimal precision %d width %d", r->pse->precision, width);
+		return -1;
 	} else {
-		printf("later %d\n", r->pse->precision);
+		pqc_set_error(r, "dict lookup not supported for type %d precision %d size %d", r->pse->type, r->pse->precision, r->pse->size);
+		return -1;
 	}
 	cr->pos = pos;
 	return nrows;
@@ -1559,29 +1592,79 @@ offset_string_read_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output, void
 }
 
 static int64_t
-pqc_read_delta( pqc_creader_t *cr, int *prefixes, int64_t nrows, int64_t pos)
+pqc_read_delta( pqc_creader_t *cr, int *out, int64_t nrows, int64_t pos)
 {
-	uint64_t blocks = 0, miniblocks = 0, count = 0;
-	uint64_t val = 0;
+	uint64_t block_size = 0, miniblocks_per_block = 0, count = 0;
+	uint64_t uval = 0;
+	int64_t val = 0;
 
-	(void)nrows;
-	if ((pos += pqc_get_int64(cr->data+pos, &blocks)) < 0) {
+	if ((pos += pqc_get_int64(cr->data+pos, &block_size)) < 0)
 		return -1;
-	}
-	if ((pos += pqc_get_int64(cr->data+pos, &miniblocks)) < 0) {
+	if ((pos += pqc_get_int64(cr->data+pos, &miniblocks_per_block)) < 0)
 		return -1;
-	}
-	assert((miniblocks * 32) == blocks);
-	if ((pos += pqc_get_int64(cr->data+pos, &count)) < 0) {
+	if ((pos += pqc_get_int64(cr->data+pos, &count)) < 0)
 		return -1;
-	}
-	if ((pos += pqc_get_zint64(cr->data+pos, &val)) < 0) {
+	if ((pos += pqc_get_zint64(cr->data+pos, &uval)) < 0)
 		return -1;
-	}
-	if (count <= 1) {
-		assert(val < INT32_MAX);
-		*prefixes = (int)val;
+	val = (int64_t)uval;
+	if (nrows < 0 || (uint64_t)nrows < count)
+		return -1;
+	if (count == 0)
 		return pos;
+	out[0] = (int)val;
+	if (count == 1)
+		return pos;
+	if (miniblocks_per_block == 0 || block_size % miniblocks_per_block != 0)
+		return -1;
+	uint64_t miniblock_size = block_size / miniblocks_per_block;
+	uint64_t produced = 1;
+	while (produced < count) {
+		uint64_t min_delta_u = 0;
+		int64_t min_delta = 0;
+		if ((pos += pqc_get_zint64(cr->data+pos, &min_delta_u)) < 0)
+			return -1;
+		min_delta = (int64_t)min_delta_u;
+		uint8_t *bitwidths = (uint8_t*)cr->data + pos;
+		pos += (int64_t)miniblocks_per_block;
+		for (uint64_t mb = 0; mb < miniblocks_per_block && produced < count; mb++) {
+			unsigned int bw = bitwidths[mb];
+			uint64_t need = count - produced;
+			uint64_t to_read = miniblock_size < need ? miniblock_size : need;
+			/* read miniblock_size values, but only store up to count */
+			uint64_t total = miniblock_size;
+			for (uint64_t i = 0; i < total; i++) {
+				uint64_t v = 0;
+				if (bw > 0) {
+					uint64_t bitpos = i * bw;
+					uint64_t bytepos = bitpos / 8;
+					unsigned int shift = bitpos % 8;
+					unsigned int bits_left = bw;
+					uint64_t outv = 0;
+					unsigned int outshift = 0;
+					while (bits_left > 0) {
+						uint64_t b = ((unsigned char*)cr->data)[pos + bytepos];
+						uint64_t take = 8 - shift;
+						if (take > bits_left)
+							take = bits_left;
+						uint64_t mask = ((uint64_t)1 << take) - 1;
+						outv |= ((b >> shift) & mask) << outshift;
+						bits_left -= (unsigned int)take;
+						outshift += (unsigned int)take;
+						shift = 0;
+						bytepos++;
+					}
+					v = outv;
+				}
+				if (i < to_read) {
+					val += min_delta + (int64_t)v;
+					out[produced++] = (int)val;
+				}
+			}
+			/* advance pos by packed miniblock bytes */
+			uint64_t bytes = (miniblock_size * bw + 7) / 8;
+			pos += (int64_t)bytes;
+		}
+		/* skip any remaining values in block padding not represented? blocks align to block_size */
 	}
 	return pos;
 }
@@ -1653,31 +1736,118 @@ pqc_size_strings( pqc_creader_t *cr, int *lengths, int64_t nrows, int64_t pos, s
 }
 
 static int64_t
-pqc_read_delta_strings( pqc_creader_t *cr, void *output, void *voutput, int64_t nrows, int64_t pos, size_t *ssize, int *dict)
+pqc_read_delta_strings( pqc_creader_t *cr, void *output, void *voutput, int64_t nrows, int64_t pos, size_t *ssize, int *dict, int is_byte_array)
 {
-	/* how to keep state!
-	 * for prefixes keep pos and counter
-	 * for suffixes keep pos and counter for lengths
-	 * 		and for suffix strings
-	 */
-	/* read prefixes */
-	int prefixes = 0;
-	if ((pos = pqc_read_delta( cr, &prefixes, nrows, pos)) < 0)
+	int *prefixes = NULL;
+	int *lengths = GDKmalloc(sizeof(int) * (size_t)nrows);
+	int64_t res = -1;
+	if (!lengths)
 		return -1;
-	/* read lengths */
-	int lengths = 0;
-	if ((pos = pqc_read_delta( cr, &lengths, nrows, pos)) < 0)
-		return -1;
-	if (!voutput)
-		return pqc_size_strings( cr, &lengths, nrows, pos, ssize);
-	/* read strings */
-	else if (dict) {
-		if ((pos = offset_read_strings( cr, output, voutput, &lengths, nrows, pos, *ssize, *dict)) < 0)
+	if (is_byte_array) {
+		prefixes = GDKzalloc(sizeof(int) * (size_t)nrows);
+		if (!prefixes) {
+			GDKfree(lengths);
 			return -1;
-	} else if ((pos = pqc_read_strings( cr, output, voutput, &lengths, nrows, pos)) < 0)
-		return -1;
+		}
+		if ((pos = pqc_read_delta(cr, prefixes, nrows, pos)) < 0)
+			goto bailout;
+	}
+	if ((pos = pqc_read_delta(cr, lengths, nrows, pos)) < 0)
+		goto bailout;
+
+	if (is_byte_array) {
+		/* DELTA_BYTE_ARRAY: values are prefix(previous) + suffix bytes (lengths gives suffix lengths) */
+		char *prev = NULL;
+		int prevlen = 0;
+		if (!voutput) {
+			size_t hsz = 0;
+			for (int64_t i = 0; i < nrows; i++) {
+				int plen = prefixes[i];
+				int slen = lengths[i];
+				if (plen < 0 || slen < 0 || plen > prevlen) { res = -1; goto bailout; }
+				hsz += (size_t)plen + (size_t)slen + 1;
+				prevlen = plen + slen;
+			}
+			*ssize = hsz;
+			res = 0;
+			goto bailout;
+		}
+		/* materialize into a temp buffer? easier: build strings directly */
+		char *data = cr->data + pos;
+		if (dict) {
+			uint16_t *rc = output;
+			char *dst = voutput;
+			size_t offset = *ssize;
+			for (int64_t i = 0; i < nrows; i++) {
+				int plen = prefixes[i];
+				int slen = lengths[i];
+				if (plen < 0 || slen < 0 || plen > prevlen) { res = -1; goto bailout; }
+				/* reconstruct */
+				char *tmp = GDKmalloc((size_t)plen + (size_t)slen + 1);
+				if (!tmp) { res = -1; goto bailout; }
+				if (plen)
+					memcpy(tmp, prev, (size_t)plen);
+				memcpy(tmp + plen, data, (size_t)slen);
+				tmp[plen + slen] = 0;
+				data += slen;
+				/* store as offset string */
+				size_t *n = (size_t*)dst; /* not used; follow offset_read_strings_sht */
+				(void)n;
+				assert(offset < UINT16_MAX);
+				rc[i] = (uint16_t)offset;
+				memcpy(dst, tmp, (size_t)plen + (size_t)slen + 1);
+				dst += (size_t)plen + (size_t)slen + 1;
+				offset += (size_t)plen + (size_t)slen + 1;
+				GDKfree(prev);
+				prev = tmp;
+				prevlen = plen + slen;
+			}
+			*ssize = offset;
+		} else {
+			char **rc = output;
+			char *dst = voutput;
+			for (int64_t i = 0; i < nrows; i++) {
+				int plen = prefixes[i];
+				int slen = lengths[i];
+				if (plen < 0 || slen < 0 || plen > prevlen) { res = -1; goto bailout; }
+				char *tmp = GDKmalloc((size_t)plen + (size_t)slen + 1);
+				if (!tmp) { res = -1; goto bailout; }
+				if (plen)
+					memcpy(tmp, prev, (size_t)plen);
+				memcpy(tmp + plen, data, (size_t)slen);
+				tmp[plen + slen] = 0;
+				data += slen;
+				memcpy(dst, tmp, (size_t)plen + (size_t)slen + 1);
+				rc[i] = dst;
+				dst += (size_t)plen + (size_t)slen + 1;
+				GDKfree(prev);
+				prev = tmp;
+				prevlen = plen + slen;
+			}
+		}
+		GDKfree(prev);
+		pos = (int64_t)(data - cr->data);
+		cr->pos = pos;
+		res = nrows;
+		goto bailout;
+	}
+
+	/* DELTA_LENGTH_BYTE_ARRAY */
+	if (!voutput) {
+		res = pqc_size_strings(cr, lengths, nrows, pos, ssize);
+		goto bailout;
+	}
+	if (dict) {
+		if ((pos = offset_read_strings(cr, output, voutput, lengths, nrows, pos, *ssize, *dict)) < 0)
+			goto bailout;
+	} else if ((pos = pqc_read_strings(cr, output, voutput, lengths, nrows, pos)) < 0)
+		goto bailout;
 	cr->pos = pos;
-	return nrows;
+	res = nrows;
+bailout:
+	GDKfree(prefixes);
+	GDKfree(lengths);
+	return res;
 }
 
 int64_t
@@ -1733,40 +1903,35 @@ pqc_mark_chunk( pqc_reader_t *r, int nr_workers, int wnr, uint64_t nrows)
 }
 
 static uint64_t
-pqc_nrows( pqc_reader_t *r, pqc_creader_t *cr, uint64_t nrows)
+pqc_nrows( pqc_creader_t *cr, uint64_t nrows, uint64_t *nulls)
 {
 	if (cr->cc->cur_page.num_nulls == nrows)
 		return 0;
 
 	int cur = cr->curdef, sdef = cr->cursubdef;
 	int def = cr->first_definition;
+	uint64_t N = 0;
 
 	if (cr->definition) {
 		/* first find last */
-		for (uint64_t i = 0; i<nrows; ) {
-			int len = cr->definition[cur];
+		uint64_t trows = nrows;
+		while (trows) {
+			uint64_t len = cr->definition[cur];
+			assert(len>=(uint64_t)sdef);
 			len -= sdef;
-			if (i + len > nrows) {
-				sdef = len;
-				if ((nrows-i) > INT32_MAX) {
-					pqc_set_error(r, "To many rows in one definition block (> INT32_MAX)");
-					return -1;
-				}
-				len = (int)(nrows-i);
-				sdef -= len;
-			} else {
-				sdef = 0;
-			}
-			i += len;
-			if (!sdef) {
+			sdef = 0;
+			if (len > trows)
+				len = trows;
+			N += def?0:len;
+			trows -= len;
+			if (trows) {
 				def = !def;
 				cur++;
+				assert(!sdef);
 			}
 		}
-		//cr->curdef = cur;
-		//cr->cursubdef = sdef;
-		//cr->first_definition = def;
 	}
+	*nulls = N;
 	return nrows;
 }
 
@@ -1793,7 +1958,7 @@ pqc_project( char *output, char *data, uint64_t nrows, int w)
 static int64_t
 pqc_add_nil( pqc_reader_t *r, pqc_creader_t *cr, char *output, char *data, uint64_t nrows, uint64_t nils, int w)
 {
-	int cur = cr->curdef, sdef = cr->cursubdef;
+	int cur = cr->curdef, sdef = cr->cursubdef, osdef = sdef;
 	int def = cr->first_definition;
 	int64_t pos = 0;
 	const void *nil = r->nil;
@@ -1846,6 +2011,7 @@ pqc_add_nil( pqc_reader_t *r, pqc_creader_t *cr, char *output, char *data, uint6
 	/* sdef isn't correct here */
 	while (trows) {
 		uint64_t len = cr->definition[cur];
+		assert(len>=(uint64_t)sdef);
 		len -= sdef;
 		sdef = 0;
 		if (len > trows) {
@@ -1862,14 +2028,22 @@ pqc_add_nil( pqc_reader_t *r, pqc_creader_t *cr, char *output, char *data, uint6
 	}
 	/* keep info for next call */
 	cr->curdef = cur;
-	cr->cursubdef = sdef;
+	cr->cursubdef = cr->definition[cur]-sdef;
 	cr->first_definition = def;
-	if (!sdef && nrows)
+	if (!sdef && nrows) {
 		cr->curdef++;
+		cr->first_definition = !cr->first_definition;
+		cr->cursubdef = 0;
+	}
+	if (cr->curdef && cr->curdef < cr->definitionsize) {
+		assert(cr->definition[cr->curdef]>=cr->cursubdef);
+	}
 	for(uint64_t i = nrows; i > 0 && cur >= 0; cur--){
 		int len = cr->definition[cur];
-		len -= sdef;
+		len -= sdef;	/* end possition offset */
 		sdef = 0;
+		len -= osdef; /* old start offset */
+		osdef = 0;
 		assert ((uint64_t)len <= i);
 		i -= len;
 		if (def) {
@@ -1983,21 +2157,6 @@ pqc_max_definition( pqc_schema_element *pse)
 #define DTMONTH_SHIFT   (DTDAY_WIDTH+DTDAY_SHIFT)
 #define mkdate(y, m, d) (((uint32_t) (((y) + YEAR_OFFSET) * 12 + (m) - 1) << DTMONTH_SHIFT) | ((uint32_t) (d) << DTDAY_SHIFT))
 
-static int
-decimal_size(int digits)
-{
-	if (digits <= 4)
-		return 2;
-	if (digits <= 9)
-		return 4;
-	if (digits <= 18)
-		return 8;
-#ifdef HAVE_HGE
-	return 16;
-#else
-	return 8;
-#endif
-}
 
 static int64_t
 pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed sized atom storage */, void *voutput /* var storage */, uint64_t nrows, size_t *ssize, int *dict)
@@ -2005,39 +2164,39 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 	bool swapped = false;
 	(void) swapped;
 	int64_t pos = cr->pos;
-	uint64_t orows = nrows;
+	uint64_t orows = nrows, nulls = 0;
 	if (r->pse->precision == 0 && !output)
 		orows = 0;
 	else
-		nrows = pqc_nrows(r, cr, nrows);
+		nrows = pqc_nrows(cr, nrows, &nulls);
+	uint64_t irows = nrows - nulls;
+	assert(nrows <= cr->cc->cur_page.num_values && nulls <= cr->cc->cur_page.num_nulls);
 	if (cr->dict &&
 		(cr->cc->cur_page.pageencodings[0].page_encoding == PLAIN_DICTIONARY ||
 		 cr->cc->cur_page.pageencodings[0].page_encoding == RLE_DICTIONARY)) {
-		if (cr->cc->cur_page.num_values - cr->cc->cur_page.num_nulls) {
-			uint64_t irows = cr->cc->cur_page.num_values - cr->cc->cur_page.num_nulls;
-			if (irows > nrows)
-				irows = nrows;
+		if (nrows - nulls)
 			nrows = pqc_dict_lookup(r, cr, output, voutput, irows, pos, ssize, dict);
-		}
 		if (cr->definition) {
 			if (r->pse->type == decimaltype && r->pse->precision) {
-				(void)pqc_add_nil(r, cr, output, output, orows, cr->cc->cur_page.num_nulls, decimal_size(r->pse->precision));
+				(void)pqc_add_nil(r, cr, output, output, orows, nulls, decimal_size(r->pse->precision));
 			} else if (r->pse->type == inttype && r->pse->precision != r->pse->size) {
-				(void)pqc_add_nil(r, cr, output, output, orows, cr->cc->cur_page.num_nulls, r->pse->precision/8);
+				(void)pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->precision/8);
 			} else if (r->pse->size) {
-				(void)pqc_add_nil(r, cr, output, output, orows, cr->cc->cur_page.num_nulls, r->pse->size/8);
+				(void)pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->size/8);
 			} else {
-				(void)pqc_add_nil(r, cr, output, output, orows, cr->cc->cur_page.num_nulls, *dict);
+				(void)pqc_add_nil(r, cr, output, output, orows, nulls, *dict);
 			}
 		}
 	} else {
-		if (cr->cc->cur_page.pageencodings[0].page_encoding == DELTA_LENGTH_BYTE_ARRAY ||
-				cr->cc->cur_page.pageencodings[0].page_encoding == DELTA_BYTE_ARRAY) {
+		if (cr->cc->cur_page.pageencodings[0].page_encoding == DELTA_LENGTH_BYTE_ARRAY) {
 			if (r->pse->type != stringtype) {
-				pqc_set_error(r, "DELTA_LENGTH_BYTE_ARRAY|DELTA_BYTE_ARRAY needs stringtype");
+				pqc_set_error(r, "DELTA_LENGTH_BYTE_ARRAY needs stringtype");
 				return -1;
 			}
-			nrows = pqc_read_delta_strings(cr, output, voutput, nrows, pos, ssize, dict);
+			nrows = pqc_read_delta_strings(cr, output, voutput, nrows, pos, ssize, dict, 0);
+		} else if (cr->cc->cur_page.pageencodings[0].page_encoding == DELTA_BYTE_ARRAY) {
+			pqc_set_error(r, "DELTA_BYTE_ARRAY not handled yet");
+			return -1;
 		} else if (cr->cc->cur_page.pageencodings[0].page_encoding == DELTA_BINARY_PACKED) {
 			if (r->pse->type != inttype)
 				pqc_set_error(r, "DELTA_BINARY_PACKED needs inttype");
@@ -2045,8 +2204,10 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 			return -1;
 		} else if (r->pse->type != stringtype) {
 			if (cr->cc->cur_page.pageencodings[0].page_encoding == BYTE_STREAM_SPLIT) {
-				if ((pos = byte_split_stream(r, cr, output, pos, nrows)) < 0)
+				if ((pos = byte_split_stream(r, cr, output, pos, nrows)) < 0) {
+					assert(0);
 					return pos;
+				}
 			} else
 				/* fixed types, plain encoding */
 				if (!cr->definition) {
@@ -2086,15 +2247,21 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 							char *dst = output;
 							int width = pse_get_width(r->pse);
 							/* FIXED ARRAY little endian len followed by big endian data,  what where they smoking */
-							for (uint32_t i = 0; i < nrows; i++, dst += width) {
-								int len = get_uint32(((unsigned char*)cr->data)+pos);
-								pos += 4;
-								*(uint16_t*)dst = 0;
-								int offset = width - len;
-								memcpy(dst+offset, ((char*)cr->data)+pos, len);
-								if (width == 2)
-									*(uint16_t*)dst = pqc_be_sht(*(uint16_t*)dst);
-								pos += len;
+							if (r->pse->physical_type == PT_BYTE_ARRAY) {
+								for (uint32_t i = 0; i < nrows; i++, dst += width) {
+									int len = get_uint32(((unsigned char*)cr->data)+pos);
+									pos += 4;
+									*(uint16_t*)dst = 0;
+									int offset = width - len;
+									memcpy(dst+offset, ((char*)cr->data)+pos, len);
+									if (width == 2)
+										*(uint16_t*)dst = pqc_be_sht(*(uint16_t*)dst);
+									pos += len;
+								}
+							} else {
+								char *dst = output;
+								size_t len = pse_get_width(r->pse) * nrows;
+								memcpy(dst, ((char*)cr->data)+pos, len);
 							}
 							if (width == 2)
 								swapped = 1;
@@ -2151,29 +2318,27 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 					}
 				} else {
 					if (r->pse->type == inttype && r->pse->precision != r->pse->size) {
-						pos += pqc_add_nil(r, cr, output, cr->data+pos, orows, cr->cc->cur_page.num_nulls, r->pse->precision/8);
+						pos += pqc_add_nil(r, cr, output, cr->data+pos, orows, nulls, r->pse->precision/8);
 					} else if (r->pse->size) {
-						pos += pqc_add_nil(r, cr, output, cr->data+pos, orows, cr->cc->cur_page.num_nulls, r->pse->size/8);
+						pos += pqc_add_nil(r, cr, output, cr->data+pos, orows, nulls, r->pse->size/8);
 					} else {
-						pos += pqc_add_nil(r, cr, output, cr->data+pos, orows, cr->cc->cur_page.num_nulls, *dict);
+						int width = dict ? *dict : 1;
+						pos += pqc_add_nil(r, cr, output, cr->data+pos, orows, nulls, width);
 					}
 				}
 			cr->pos = pos;
 		} else if (r->pse->type == stringtype) {
 			/* int32 len, string (no zero) encoding */
-			uint64_t irows = cr->cc->cur_page.num_values - cr->cc->cur_page.num_nulls;
-			if (irows > nrows)
-				irows = nrows;
 			if (!ssize) {
 				string_read_chunk(cr, output, voutput, irows, pos);
 				if (cr->definition)
-					(void)pqc_add_nil(r, cr, output, output, orows, cr->cc->cur_page.num_nulls, *dict);
+					(void)pqc_add_nil(r, cr, output, output, orows, nulls, *dict);
 			} else if (!voutput) {
 				return string_size_chunk(cr, nrows, pos, ssize, dict);
 			} else {
 				offset_string_read_chunk(r, cr, output, voutput, irows, pos, *ssize, *dict);
 				if (cr->definition)
-					(void)pqc_add_nil(r, cr, output, output, orows, cr->cc->cur_page.num_nulls, *dict);
+					(void)pqc_add_nil(r, cr, output, output, orows, nulls, *dict);
 			}
 		}
 	}
@@ -2329,8 +2494,8 @@ pqc_read_chunk( pqc_reader_t *r, int wnr, void *output /*fixed sized atom storag
 		if (pos < 0)
 			return -1;
 		/* read data */
-		if (cr->cc->cur_page.num_values < nrows)
-			nrows = cr->cc->cur_page.num_values;
+		if (cr->cc->cur_page.num_values - cr->cc->cur_page.num_read < nrows)
+			nrows = cr->cc->cur_page.num_values - cr->cc->cur_page.num_read;
 		cr->bufpos = pos;
 		if (cr->data) {
 			pos = 0;
@@ -2343,7 +2508,7 @@ pqc_read_chunk( pqc_reader_t *r, int wnr, void *output /*fixed sized atom storag
 				cr->pos = pos;
 			}
 			if (definition) {
-				assert(cr->cc->cur_page.pageencodings[1].page_encoding);
+				//assert(cr->cc->cur_page.pageencodings[1].page_encoding);
 				/* bit vector for null's */
 				pos = pqc_definition(r, cr, output, cr->cc->cur_page.num_values, (uint32_t)pos, definition);
 				cr->pos = pos;
@@ -2353,7 +2518,6 @@ pqc_read_chunk( pqc_reader_t *r, int wnr, void *output /*fixed sized atom storag
 			return pqc_read_page_chunk(r, cr, output, voutput, nrows, ssize, dict);
 		}
 	} else {
-		assert(cr->cc->cur_page.num_read < cr->cc->cur_page.num_values);
 		if (cr->cc->cur_page.num_values - cr->cc->cur_page.num_read < nrows)
 			nrows = cr->cc->cur_page.num_values - cr->cc->cur_page.num_read;
 		/* next vector */

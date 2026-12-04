@@ -1789,7 +1789,6 @@ generator_next(generator *g, int wid)
 			timestamp *v = (timestamp *) Tloc(b, 0);
 			lng s = g->step.val.lval;
 			timestamp f = g->first.val.lval;
-			timestamp l = g->limit.val.lval;
 			s *= 1000;
 			f += s * cur;
 			BUN c = cur;
@@ -1799,10 +1798,6 @@ generator_next(generator *g, int wid)
 			for (j = 0; c < cur && !is_timestamp_nil(f); c++, j++) {
 				*v++ = f;
 				f = timestamp_add_usec(f, s);
-			}
-			if (cur >= g->cnt && f != l) {
-				*v++ = f;
-				j++;
 			}
 			b->tsorted = s > 0 || j <= 1;
 			b->trevsorted = s < 0 || j <= 1;
@@ -2022,11 +2017,13 @@ VLTgenerator_get_limits(generator *g, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					      42000) "Illegal generator expression range");
 			VLTgetlimits_temporal(timestamp, lng, lng);
 			lng s = g->step.val.lval;
+			lng f = g->first.val.lval;
+			lng l = g->limit.val.lval;
 			if (s == 0 ||
 			    (s > 0 && ret.val.btval > 0) ||
 			    (s < 0 && ret.val.btval < 0) ||
-			    is_timestamp_nil(g->first.val.lval) ||
-			    is_timestamp_nil(g->limit.val.lval))
+			    is_timestamp_nil(f) ||
+			    is_timestamp_nil(l))
 				throw(MAL, "generator.new",
 				      SQLSTATE(
 					      42000) "Illegal generator range");
@@ -2034,9 +2031,13 @@ VLTgenerator_get_limits(generator *g, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			 * computation to be done as lng, reducing the
 			 * risk of overflow */
 			s *= 1000; /* msec -> usec */
-			g->cnt = (BUN) (timestamp_diff(g->limit.val.lval,
-						       g->first.val.lval) /
-					s);
+			lng d = timestamp_diff(l, f);
+			g->cnt = (BUN) (d / s);
+			if ((lng)g->cnt * s != d) {
+				/* generator_next for timestamps follows g->cnt blindly so we
+				 * must make it precise */
+				g->cnt++;
+			}
 		} else {
 			throw(MAL, "generator.new",
 			      SQLSTATE(42000) "unknown data type %d",

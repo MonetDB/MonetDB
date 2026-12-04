@@ -4143,12 +4143,14 @@ BBPcheckBBPdir(void)
 		BAT b;
 		Heap h;
 		Heap vh;
-		vh = h = (Heap) {
+		Heap sh;
+		sh = vh = h = (Heap) {
 			.free = 0,
 		};
 		b = (BAT) {
 			.theap = &h,
 			.tvheap = &vh,
+			.tstats = &sh
 		};
 		char filename[sizeof(BBP_physical(0))];
 		char batname[129];
@@ -4188,8 +4190,6 @@ BBPcheckBBPdir(void)
 			BBPcheckHeap(b.theap);
 		if (b.tvheap != NULL && b.tvheap->free > 0)
 			BBPcheckHeap(b.tvheap);
-		if (b.tstats != NULL && b.tstats->free > 0)
-			BBPcheckHeap(b.tstats);
 	}
 }
 

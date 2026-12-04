@@ -1,0 +1,69 @@
+statement ok
+CREATE TABLE t8130 (id INTEGER NOT NULL, payload VARCHAR(20) NOT NULL)
+
+statement ok rowcount 5
+INSERT INTO t8130 VALUES
+    (0, 'aaa'),
+    (1, 'bbb'),
+    (2, 'aba'),
+    (3, 'bab'),
+    (4, 'abc')
+
+# An unreachable CASE arm must not contribute to the result.
+query I
+SELECT CAST(SUM(LENGTH(CASE WHEN id < 0 THEN sys.replace(payload, 'a', 'x') ELSE '' END)) AS BIGINT) FROM t8130
+----
+0
+
+# A reachable arm still produces the right result.
+query I
+SELECT CAST(SUM(LENGTH(CASE WHEN id < 3 THEN sys.replace(payload, 'a', 'x') ELSE '' END)) AS BIGINT) FROM t8130
+----
+9
+
+# Exercise all bat/scalar combinations of replace through a CASE branch.
+query I
+SELECT CAST(SUM(LENGTH(CASE WHEN id < 5 THEN sys.replace(payload, SUBSTRING(payload, 2, 1), 'x') ELSE '' END)) AS BIGINT) FROM t8130
+----
+15
+
+query I
+SELECT CAST(SUM(LENGTH(CASE WHEN id < 5 THEN sys.replace(payload, 'a', SUBSTRING(payload, 1, 1)) ELSE '' END)) AS BIGINT) FROM t8130
+----
+15
+
+query I
+SELECT CAST(SUM(LENGTH(CASE WHEN id < 5 THEN sys.replace(SUBSTRING(payload, 1, 1), SUBSTRING(payload, 2, 1), SUBSTRING(payload, 3, 1)) ELSE '' END)) AS BIGINT) FROM t8130
+----
+5
+
+# The same combinations outside a CASE.
+query IT rowsort
+SELECT id, sys.replace(payload, SUBSTRING(payload, 2, 1), 'x') FROM t8130
+----
+0	xxx
+1	xxx
+2	axa
+3	bxb
+4	axc
+
+query IT rowsort
+SELECT id, sys.replace(payload, 'a', SUBSTRING(payload, 1, 1)) FROM t8130
+----
+0	aaa
+1	bbb
+2	aba
+3	bbb
+4	abc
+
+query IT rowsort
+SELECT id, sys.replace(SUBSTRING(payload, 1, 1), SUBSTRING(payload, 2, 1), SUBSTRING(payload, 3, 1)) FROM t8130
+----
+0	a
+1	b
+2	a
+3	b
+4	a
+
+statement ok
+DROP TABLE t8130
