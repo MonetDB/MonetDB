@@ -55,23 +55,23 @@ rel2bin_slicer(backend *be, stmt *sub)
 		for (node *n = sub->op4.lval->h; n; n = n->next) {
 			stmt *sc = n->data;
 			const char *cname = column_name(be->mvc->sa, sc);
-			const char *tname = table_name(be->mvc->sa, sc);
+			sql_alias *ta = table_name(be->mvc->sa, sc);
 			int label = sc->label;
 
 			sc = column(be, sc);
 			sc = stmt_nth_slice(be, sc, false);
-			list_append(newl, stmt_alias(be, sc, label, tname, cname));
+			list_append(newl, stmt_alias(be, sc, label, ta, cname));
 		}
 	} else {
 		for (node *n = sub->op4.lval->h; n; n = n->next) {
 			stmt *sc = n->data;
 			const char *cname = column_name(be->mvc->sa, sc);
-			const char *tname = table_name(be->mvc->sa, sc);
+			sql_alias *ta = table_name(be->mvc->sa, sc);
 			int label = sc->label;
 
 			sc = column(be, sc);
 			sc = stmt_nth_slice(be, sc, false);
-			list_append(newl, stmt_alias(be, sc, label, tname, cname));
+			list_append(newl, stmt_alias(be, sc, label, ta, cname));
 		}
 	}
 	sub = stmt_list(be, newl);

@@ -15,5 +15,6 @@ add_subdirectory(csv)
 add_subdirectory(parquet)
 add_subdirectory(sambam)
 add_subdirectory(monetdb)
+add_subdirectory(json)
 add_subdirectory(odbc)
 

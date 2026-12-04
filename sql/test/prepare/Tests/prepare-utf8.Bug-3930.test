@@ -10,7 +10,7 @@ prepare select * from bug3930 where a = ?
 varchar
 4
 0
-(empty)
+sys
 bug3930
 a
 varchar

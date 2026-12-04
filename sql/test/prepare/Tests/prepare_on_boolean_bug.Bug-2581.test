@@ -7,13 +7,13 @@ prepare select * from skycrash where boom = ? and boom = ?
 int
 31
 0
-(empty)
+sys
 skycrash
 id
 boolean
 1
 0
-(empty)
+sys
 skycrash
 boom
 boolean

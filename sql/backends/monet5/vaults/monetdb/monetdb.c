@@ -49,8 +49,9 @@ typedef struct mdb_loader_t {
  * Fill the list res_exps, with one result expressions per resulting column.
  */
 static str
-monetdb_relation(mvc *sql, sql_subfunc *f, char *raw_uri, list *res_exps, char *aname)
+monetdb_relation(mvc *sql, sql_subfunc *f, char *raw_uri, list *in_exps, list *res_exps, char *aname)
 {
+	(void)in_exps;
 	str ret; // intentionally uninitialized to provoke control flow warnings
 
 	const char *uri_error = NULL;
@@ -145,7 +146,7 @@ monetdb_relation(mvc *sql, sql_subfunc *f, char *raw_uri, list *res_exps, char *
 			ret = sa_message(sql->sa, "monetdb_loader" "type %s not found\n", tpe);
 			goto end;
 		}
-		sql_exp *ne = exp_column(sql->sa, f->tname, nme, t, CARD_MULTI, 1, 0, 0);
+		sql_exp *ne = exp_column(sql->sa, a_create(sql->sa, f->tname), nme, t, CARD_MULTI, 1, 0, 0);
 		set_basecol(ne);
 		ne->alias.label = -(sql->nid++);
 		list_append(res_exps, ne);
@@ -212,8 +213,9 @@ sql_template(allocator *sa, const char **parts)
 
 
 static void *
-monetdb_load(void *BE, sql_subfunc *f, char *uri, sql_exp *topn)
+monetdb_load(void *BE, sql_subfunc *f, char *uri, list *in_exps, sql_exp *topn)
 {
+	(void)in_exps;
 	(void)uri; // assumed to be equivalent to mdb_loader_t->uri, though maybe unnormalized.
 	(void)topn;
 
@@ -244,7 +246,7 @@ monetdb_load(void *BE, sql_subfunc *f, char *uri, sql_exp *topn)
 	}
 
 	sql_rel *rel = NULL;
-	rel = rel_basetable(sql, t, f->tname);
+	rel = rel_basetable(sql, t, a_create(sql->sa, f->tname));
 	rel_base_use_all(sql, rel);
 
 	rel = rel_project(sql->sa, rel, rel_projections(sql, rel, NULL, 0, 0));

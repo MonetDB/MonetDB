@@ -1422,7 +1422,7 @@ GDKreset(int status)
 		GDK_mmap_pagesize = MMAP_PAGESIZE;
 		GDK_mem_maxsize = (size_t) ((double) MT_npages() * (double) MT_pagesize() * 0.815);
 		GDK_vm_maxsize = GDK_VM_MAXSIZE;
-		GDKatomcnt = TYPE_blob + 1;
+		GDKatomcnt = TYPE_fblock + 1;
 
 		if (GDK_mem_maxsize / 16 < GDK_mmap_minsize_transient) {
 			GDK_mmap_minsize_transient = GDK_mem_maxsize / 16;
@@ -2063,7 +2063,7 @@ GDKmremap(const char *path, int mode, void *old_address, size_t old_size, size_t
 }
 
 #define MA_NUM_BLOCKS 64
-#define MA_BLOCK_SIZE (128*1024)
+#define MA_BLOCK_SIZE (256*1024)
 #define MA_HEADER_SIZE (2*(sizeof(size_t)))
 #if SIZEOF_SIZE_T == 4
 #define CANARY_VALUE ((size_t) UINT32_C(0xDEADBEEF))

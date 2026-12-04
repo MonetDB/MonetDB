@@ -662,7 +662,7 @@ PPmproject_any( BAT *res, BAT *zzl, BAT *lcol, BAT *rcol)
 #endif
 			break;
 		default:
-			printf("width %d\n", lcol->twidth);
+			printf("width %"PRIu32"\n", lcol->twidth);
 			assert(0);
 		}
 		/* zap props */

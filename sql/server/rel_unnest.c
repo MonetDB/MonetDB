@@ -17,6 +17,7 @@
 #include "rel_exp.h"
 #include "rel_select.h"
 #include "rel_rewriter.h"
+#include "rel_multiset.h"
 #include "rel_optimizer.h"
 
 #define rewrite_no_freevar       (1 << 8)
@@ -1273,7 +1274,7 @@ exp_physical_types(visitor *v, sql_rel *rel, sql_exp *e, int depth)
 					sql_subfunc *c = sql_bind_func(v->sql, "sys", "scale_down", lt, it, F_FUNC, true, true);
 
 					if (!c) {
-						TRC_CRITICAL(SQL_PARSER, "scale_down missing (%s)\n", lt->type->impl);
+						TRC_CRITICAL(SQL_PARSER, "scale_down missing (%s)\n", lt->type->d.impl);
 						return NULL;
 					}
 #ifdef HAVE_HGE
@@ -1306,7 +1307,7 @@ exp_physical_types(visitor *v, sql_rel *rel, sql_exp *e, int depth)
 						sql_subfunc *c = sql_bind_func(v->sql, "sys", "scale_up", lt, it, F_FUNC, true, true);
 
 						if (!c) {
-							TRC_CRITICAL(SQL_PARSER, "scale_up missing (%s)\n", lt->type->impl);
+							TRC_CRITICAL(SQL_PARSER, "scale_up missing (%s)\n", lt->type->d.impl);
 							return NULL;
 						}
 						atom *a = atom_int(v->sql->sa, it, val);
@@ -1316,7 +1317,7 @@ exp_physical_types(visitor *v, sql_rel *rel, sql_exp *e, int depth)
 						sql_subfunc *c = sql_bind_func(v->sql, "sys", "scale_down", rt, it, F_FUNC, true, true);
 
 						if (!c) {
-							TRC_CRITICAL(SQL_PARSER, "scale_down missing (%s)\n", lt->type->impl);
+							TRC_CRITICAL(SQL_PARSER, "scale_down missing (%s)\n", lt->type->d.impl);
 							return NULL;
 						}
 						atom *a = atom_int(v->sql->sa, it, val);
@@ -2990,7 +2991,7 @@ rewrite_fix_count(visitor *v, sql_rel *rel)
 					append(targs, sql_fetch_localtype(TYPE_bit));
 					append(targs, exp_subtype(e));
 					append(targs, exp_subtype(e));
-					ifthen = sql_bind_func_(v->sql, "sys", "ifthenelse", targs, F_FUNC, true, true);
+					ifthen = sql_bind_func_(v->sql, "sys", "ifthenelse", targs, F_FUNC, true, true, true);
 					args = sa_list(v->sql->sa);
 					append(args, ne);
 					append(args, exp_atom(v->sql->sa, atom_zero_value(v->sql->sa, exp_subtype(e))));
@@ -4257,6 +4258,7 @@ rel_unnest(mvc *sql, sql_rel *rel)
 {
 	visitor v = { .sql = sql };
 
+	rel = rel_multiset(sql, rel);
 	rel = run_exp_rewriter(&v, rel, &rel_simplify_exp_and_rank, false, "simplify_exp_and_rank", false);
 	rel = run_rel_rewriter(&v, rel, &rel_unnest_simplify, "unnest_simplify");
 	rel = run_exp_rewriter(&v, rel, &rewrite_complex, true, "rewrite_complex", false);

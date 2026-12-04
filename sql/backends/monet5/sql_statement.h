@@ -27,7 +27,6 @@ typedef union stmtdata {
 	struct sql_idx *idxval;
 	struct sql_table *tval;
 
-	sql_subtype typeval;
 	struct sql_subfunc *funcval;
 	sql_rel *rel;
 } stmtdata;
@@ -117,12 +116,15 @@ typedef struct stmt {
 	stmtdata op4;		/* only op4 will hold other types */
 
 	unsigned int
-	 nrcols:2,		/* stmt cardinality, 0: const, 1: col, >1: table */
+	 nrcols:2,      /* NOT number of columns but (0 single value, 1 single column, 2 multi columns, 3 multi values)*/
 	 key:1,			/* key (aka all values are unique) */ // TODO make this thing a bool
 	 aggr:1,		/* aggregated */
 	 partition:1,	/* selected as mitosis candidate */
 	 reduce:1,		/* used to reduce number of rows (also for joins) */
-	 loop:1;		/* cond statement is looping */
+	 loop:1,		/* cond statement is looping */
+	 multiset:2,	/* id column of multiset */
+	 nested:1,		/* id column of nested */
+	 virt:1;
 
 	struct stmt *cand;	/* optional candidate list */
 
@@ -130,8 +132,9 @@ typedef struct stmt {
 	int nr;			/* variable assignment */
 
 	int label;
-	const char *tname;
+	sql_alias *tname;
 	const char *cname;
+	sql_subtype subtype;
 	InstrPtr q;
 } stmt;
 
@@ -152,15 +155,15 @@ extern stmt *stmt_bat_declare(backend *be, sql_subtype *tpe);
 
 sql_export stmt *stmt_none(backend *be);
 
-extern stmt *stmt_var(backend *be, const char *sname, const char *varname, sql_subtype *t, int declare, int level);
+extern stmt *stmt_var(backend *be, sql_alias *sname, const char *varname, sql_subtype *t, int declare, int level);
 extern stmt *stmt_vars(backend *be, const char *varname, sql_table *t, int declare, int level);
 extern stmt *stmt_varnr(backend *be, int nr, sql_subtype *t);
 
 extern stmt *stmt_table(backend *be, stmt *cols, int temp);
 extern stmt *stmt_rs_column(backend *be, stmt *result_set, int i, sql_subtype *tpe);
 
-extern stmt *stmt_bat(backend *be, sql_column *c, int access, int partition);
-extern stmt *stmt_idxbat(backend *be, sql_idx *i, int access, int partition);
+extern stmt *stmt_bat(backend *be, sql_column *c, sql_alias *tname, int access, int partition);
+extern stmt *stmt_idxbat(backend *be, sql_idx *i, sql_alias *tname, int access, int partition);
 extern stmt *stmt_tid(backend *be, sql_table *t, int partition);
 
 extern stmt *stmt_claim(backend *be, sql_table *t, stmt *cnt, int sync);
@@ -267,7 +270,7 @@ extern stmt * stmt_aggr_nopp(backend *be, stmt *op1, stmt *grp, stmt *ext, sql_s
 
 sql_export stmt *stmt_blackbox_result(backend *be, InstrPtr q, int retnr, sql_subtype *t);
 
-sql_export stmt *stmt_alias(backend *be, stmt *op1, int label, const char *tname, const char *name);
+sql_export stmt *stmt_alias(backend *be, stmt *op1, int label, sql_alias *tname, const char *name);
 extern stmt *stmt_as(backend *be, stmt *s, stmt *org);
 
 extern int stmt_output(backend *be, stmt *l);
@@ -277,14 +280,13 @@ extern int stmt_affected_rows(backend *be, int lastnr);
 extern stmt *stmt_cond(backend *be, stmt *cond, stmt *outer, int loop, int anti);
 extern stmt *stmt_control_end(backend *be, stmt *cond);
 extern stmt *stmt_return(backend *be, stmt *val, int nr_of_declared_tables);
-extern stmt *stmt_assign(backend *be, const char *sname, const char *varname, stmt *val, int level);
+extern stmt *stmt_assign(backend *be, sql_alias *sname, const char *varname, stmt *val, int level);
 
 extern sql_subtype *tail_type(stmt *st);
 extern int stmt_has_null(stmt *s);
 
 extern const char *column_name(allocator *sa, stmt *st);
-extern const char *table_name(allocator *sa, stmt *st);
-extern const char *schema_name(allocator *sa, stmt *st);
+extern sql_alias *table_name(allocator *sa, stmt *st);
 
 extern stmt *const_column(backend *ba, stmt *val);
 extern stmt *stmt_fetch(backend *ba, stmt *val);
@@ -293,4 +295,9 @@ extern stmt *stmt_instruction(backend *ba, InstrPtr p, stmt *s);
 extern stmt *stmt_create(allocator *sa, st_type type);
 
 sql_export InstrPtr pushPtr(MalBlkPtr mb, InstrPtr q, ptr val);
+
+typedef stmt *(*fstmt)(backend *be, stmt *op1, stmt *op2);
+extern stmt *stmt_nest(backend *be, stmt *op1, stmt *op2, fstmt call);
+extern int composite_type_resultsize(sql_subtype *t);
+
 #endif /* _SQL_STATEMENT_H_ */

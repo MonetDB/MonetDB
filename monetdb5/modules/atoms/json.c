@@ -20,36 +20,7 @@
 #include "mal_exception.h"
 #include "mal_interpreter.h"
 
-typedef enum JSONkind {
-	JSON_OBJECT = 1,
-	JSON_ARRAY,
-	JSON_ELEMENT,
-	JSON_VALUE,
-	JSON_STRING,
-	JSON_NUMBER,
-	JSON_BOOL,
-	JSON_NULL
-} JSONkind;
-
-/* The JSON index structure is meant for short lived versions */
-typedef struct JSONterm {
-	JSONkind kind;
-	char *name;					/* exclude the quotes */
-	size_t namelen;
-	const char *value;			/* start of string rep */
-	size_t valuelen;
-	int child, next, tail;		/* next offsets allow you to walk array/object chains
-								   and append quickly */
-	/* An array or object item has a number of components */
-} JSONterm;
-
-typedef struct JSON {
-	allocator *ma;	   /* allocator this (and .elm) is allocated with */
-	JSONterm *elm;
-	str error;
-	int size;
-	int free;
-} JSON;
+#include "json.h"
 
 typedef str json;
 
@@ -76,10 +47,9 @@ typedef str json;
 		}																\
 	} while (0)
 
-int TYPE_json;
+static int TYPE_json;
 
 /* Internal constructors. */
-static JSON *JSONparse(allocator *ma, const char *j);
 
 static JSON *
 JSONnewtree(allocator *ma, int initsize)
@@ -1477,7 +1447,7 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 }
 
 
-static JSON *
+JSON *
 JSONparse(allocator *ma, const char *j)
 {
 	JSON *jt = JSONnewtree(ma, (int) (strlen(j) / 10));

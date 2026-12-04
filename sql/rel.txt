@@ -134,12 +134,14 @@ e_atom 	(card ATOM)
 	-> r	parameter ( ->r = sql_var_name -> { ->name variable name, ->sname schema of the variable }, ->type = subtype, ->flag = level)
 	or
 	-> f	list of atom expressions, represents set of values
+			f is a list of exps (ie expr per column).
 	or
 	-> 	numbered variable ( ->flag = nr, ->type = subtype)
 
 e_convert
 	-> l	sub expression
 	-> r	list of from and to subtypes
+	-> f 	optional list of expressions, ie to represent nested structures
 
 e_cmp
 	-> l	left sub expression
@@ -193,6 +195,7 @@ e_column
 		l,r names of referred expression
 	-> l 	optional relation name
 	-> r	expression name
+	-> f 	optional list of expressions, ie to represent nested structures
 	-> f 	pointer to relation, if expression is part of base table
 	-> nid == label of referenced expression (down the tree)
 	-> type

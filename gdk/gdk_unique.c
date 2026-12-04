@@ -34,7 +34,7 @@ BATunique(BAT *b, BAT *s)
 	const char *vars;
 	var_t off;
 	const void *nil = ATOMnilptr(b->ttype);
-	int width;
+	uint32_t width;
 	oid o, hseq;
 	const char *nme;
 	BUN hb;

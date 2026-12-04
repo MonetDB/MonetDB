@@ -2887,7 +2887,8 @@ rel_push_join_down(visitor *v, sql_rel *rel)
 			for(n = gbes->h; n; n = n->next) {
 				sql_exp *gbe = n->data;
 				int fnd = 0;
-				const char *rname = NULL, *name = NULL;
+				sql_alias *rname = NULL;
+				const char *name = NULL;
 
 				/* TODO use nids! */
 				/* project in between, ie find alias */
@@ -2915,7 +2916,7 @@ rel_push_join_down(visitor *v, sql_rel *rel)
 
 						if (r == 0 || r->type != e_column)
 							continue;
-						if (r->l && rname && strcmp(r->l, rname) == 0 && strcmp(r->r, name)==0) {
+						if (r->l && rname && a_match(r->l, rname) && strcmp(r->r, name)==0) {
 							fnd = 1;
 						} else if (!r->l && !rname  && strcmp(r->r, name)==0) {
 							fnd = 1;
@@ -3756,7 +3757,7 @@ rel_use_index(visitor *v, sql_rel *rel)
 				return rel;
 			if (is_join(rel->op) && ((left && !rel_find_exp(rel->l, nre)) || (!left && rel_find_exp(rel->r, nre))))
 				nre = e->r;
-			single_table = (!re || (exp_relname(nre) && exp_relname(re) && strcmp(exp_relname(nre), exp_relname(re)) == 0));
+			single_table = (!re || (exp_relname(nre) && exp_relname(re) && a_match(exp_relname(nre), exp_relname(re))));
 			re = nre;
 		}
 		if (single_table) { /* add PROP_HASHCOL to all column exps */

@@ -210,6 +210,7 @@ TABLET_error(stream *s)
 /* The output line is first built before being sent. It solves a problem
    with UDP, where you may loose most of the information using short writes
 */
+
 static inline int
 output_line(allocator *ma, char **buf, size_t *len, char **localbuf, size_t *locallen,
 			Column *fmt, stream *fd, BUN nr_attrs, oid id)
@@ -218,7 +219,7 @@ output_line(allocator *ma, char **buf, size_t *len, char **localbuf, size_t *loc
 	ssize_t fill = 0;
 
 	for (i = 0; i < nr_attrs; i++) {
-		if (fmt[i].c == NULL)
+		if (fmt[i].c == NULL || fmt[i].virt)
 			continue;
 		if (id < fmt[i].c->hseqbase
 			|| id >= fmt[i].c->hseqbase + BATcount(fmt[i].c))
@@ -262,6 +263,293 @@ output_line(allocator *ma, char **buf, size_t *len, char **localbuf, size_t *loc
 	return 0;
 }
 
+static ssize_t output_multiset_dense(allocator *ma, char **buf, size_t *len, ssize_t fill, char **localbuf, size_t *locallen, Column *fmt, BUN nr_attrs, int multiset, int composite, bool quoted, int id);
+static ssize_t output_multiset_sorted(allocator *ma, char **buf, size_t *len, ssize_t fill, char **localbuf, size_t *locallen, Column *fmt, BUN nr_attrs, int multiset, int composite, bool quoted, int id);
+
+static inline ssize_t
+output_value(allocator*ma, char **buf, size_t *len, ssize_t fill, char **localbuf, size_t *locallen, Column *f)
+{
+	assert (!f->virt && !f->composite && !f->multiset);
+
+	const char *p = BUNtail(&f->ci, f->p);
+	ssize_t l = 0;
+
+	if (!p || ATOMeq(f->adt, ATOMnilptr(f->adt), p)) {
+		p = f->nullstr;
+		l = (ssize_t) strlen(p);
+	} else {
+		l = f->tostr(ma, f->extra, localbuf, locallen, f->adt, p);
+		if (l < 0)
+			return -1;
+		p = *localbuf;
+	}
+	if (fill + l + f->seplen >= (ssize_t) * len) {
+		/* extend the buffer */
+		char *nbuf;
+		nbuf = GDKrealloc(*buf, fill + l + f->seplen + BUFSIZ);
+		if (nbuf == NULL)
+			return -1;	/* *buf freed by caller */
+		*buf = nbuf;
+		*len = fill + l + f->seplen + BUFSIZ;
+	}
+	if (l) {
+		strncpy(*buf + fill, p, l);
+		fill += l;
+		f->p++;
+	}
+	return fill;
+}
+
+static ssize_t
+output_composite(allocator *ma, char **buf, size_t *len, ssize_t fill, char **localbuf, size_t *locallen, Column *fmt, BUN nr_attrs, int composite, bool quoted)
+{
+	if (!quoted)
+		(*buf)[fill++] = '\'';
+	(*buf)[fill++] = '(';
+	(void)nr_attrs;
+	/*
+	if (fmt->virt) {
+		assert(0);
+		fmt++;
+		nr_attrs--;
+	}
+	*/
+	int first = 1, j = 0;
+	for( ; composite; composite--) {
+		Column *f = fmt + j;
+
+		if (!first) {
+			(*buf)[fill++] = ',';
+			(*buf)[fill++] = ' ';
+			(*buf)[fill] = 0;
+		}
+		if (f->multiset) {
+			int nr_attrs = f->nrfields - 1;
+			Column *rowid = fmt+j+nr_attrs;
+			const char *p = BUNtail(&rowid->ci, rowid->p);
+
+			/* various cases:
+			 *	rowid column dense (but for ints !!
+			 *	rowid column sorted
+			 *	else
+			 */
+			if (rowid->c->tkey)
+				fill = output_multiset_dense(ma, buf, len, fill, localbuf, locallen, fmt + j + 1, nr_attrs-1, f->multiset, f->composite, true, *(int*)p);
+			else
+				fill = output_multiset_sorted(ma, buf, len, fill, localbuf, locallen, fmt + j + 1, nr_attrs-1, f->multiset, f->composite, true, *(int*)p);
+			fmt[j+nr_attrs].p++;
+			f = fmt + j + nr_attrs; /* closing bracket */
+			j += nr_attrs + 1;
+		} else if (f->composite) {
+			int nr_attrs = f->nrfields - 1;
+			fill = output_composite(ma, buf, len, fill, localbuf, locallen, fmt + j + 1, nr_attrs-j-1, f->composite, true);
+			f = fmt + j + nr_attrs; /* closing bracket */
+			j += nr_attrs + 1;
+		} else if (f->c) {
+			fill = output_value(ma, buf, len, fill, localbuf, locallen, f);
+			j++;
+		}
+		first = 0;
+	}
+	(*buf)[fill++] = ')';
+	if (!quoted)
+		(*buf)[fill++] = '\'';
+	(*buf)[fill] = 0;
+	return fill;
+}
+
+#define MS_ARRAY 2
+/* id is prev id + 1 */
+static ssize_t
+output_multiset_dense(allocator *ma, char **buf, size_t *len, ssize_t fill, char **localbuf, size_t *locallen,
+				  Column *fmt, BUN nr_attrs, int multiset, int composite, bool quoted, int id)
+{
+	nr_attrs -= (multiset == MS_ARRAY)?2:1;
+	Column *msid = fmt + nr_attrs;
+	int *idp = (int*)Tloc(msid->c, msid->p), *ep = idp + (BATcount(msid->c) - msid->p);
+	int first = 1;
+
+	if (!quoted)
+		(*buf)[fill++] = '\'';
+	(*buf)[fill++] = '{';
+	(*buf)[fill] = 0;
+	for (; *idp == id && idp < ep && fill > 0; idp++, msid->p++) {
+		if (!first)
+			(*buf)[fill++] = ',';
+		if (composite) {
+			fill = output_composite(ma, buf, len, fill, localbuf, locallen, fmt, nr_attrs, composite, true);
+		} else {
+			fill = output_value(ma, buf, len, fill, localbuf, locallen, fmt);
+		}
+		first = 0;
+	}
+	if (fill < 0)
+		return fill;
+	(*buf)[fill++] = '}';
+	if (!quoted)
+		(*buf)[fill++] = '\'';
+	(*buf)[fill] = 0;
+	return fill;
+}
+
+/* id >= prev id */
+static ssize_t
+output_multiset_sorted(allocator *ma, char **buf, size_t *len, ssize_t fill, char **localbuf, size_t *locallen,
+				  Column *fmt, BUN nr_attrs, int multiset, int composite, bool quoted, int id)
+{
+	nr_attrs -= (multiset == MS_ARRAY)?2:1;
+	Column *msid = fmt + nr_attrs;
+	/* how to also keep prev id */
+	BUN pos = msid->p;
+	int *idp = (int*)Tloc(msid->c, pos), *ep = idp + (BATcount(msid->c) - pos);
+	int first = 1;
+
+	if (id >= 0 && msid->p) {
+		while (pos > 0 && idp[-1] >= id) {
+			idp--;
+			pos--;
+		}
+		msid->p = pos;
+	}
+
+	if (!quoted)
+		(*buf)[fill++] = '\'';
+	(*buf)[fill++] = '{';
+	(*buf)[fill] = 0;
+	if (id >= 0) {
+		for (; *idp == id && idp < ep && fill > 0; idp++, msid->p++, pos++) {
+			if (!first)
+				(*buf)[fill++] = ',';
+			if (composite) {
+				fill = output_composite(ma, buf, len, fill, localbuf, locallen, fmt, nr_attrs, composite, true);
+			} else {
+				fmt->p = pos;
+				fill = output_value(ma, buf, len, fill, localbuf, locallen, fmt);
+			}
+			first = 0;
+		}
+	}
+	if (fill < 0)
+		return fill;
+	(*buf)[fill++] = '}';
+	if (!quoted)
+		(*buf)[fill++] = '\'';
+	(*buf)[fill] = 0;
+	return fill;
+}
+
+static ssize_t
+output_multiset(allocator *ma, char **buf, size_t *len, ssize_t fill, char **localbuf, size_t *locallen,
+				  Column *fmt, BUN nr_attrs, int multiset, int composite, bool quoted, int id)
+{
+	nr_attrs -= (multiset == MS_ARRAY)?2:1;
+	Column *msid = fmt + nr_attrs;
+	/* how to also keep prev id */
+	BUN pos = msid->p;
+	int *idp = (int*)Tloc(msid->c, pos), *ep = idp + (BATcount(msid->c) - pos);
+	int first = 1;
+
+	if (id >= 0 && msid->p) {
+		while (pos > 0 && idp[-1] >= id) {
+			idp--;
+			pos--;
+		}
+		msid->p = pos;
+	}
+
+	if (!quoted)
+		(*buf)[fill++] = '\'';
+	(*buf)[fill++] = '{';
+	(*buf)[fill] = 0;
+	if (id >= 0)
+	for (; *idp == id && idp < ep && fill > 0; idp++, msid->p++, pos++) {
+		if (!first)
+			(*buf)[fill++] = ',';
+		if (composite) {
+			fill = output_composite(ma, buf, len, fill, localbuf, locallen, fmt, nr_attrs, composite, true);
+		} else {
+			fmt->p = pos;
+			fill = output_value(ma, buf, len, fill, localbuf, locallen, fmt);
+		}
+		first = 0;
+	}
+	if (fill < 0)
+		return fill;
+	(*buf)[fill++] = '}';
+	if (!quoted)
+		(*buf)[fill++] = '\'';
+	(*buf)[fill] = 0;
+	return fill;
+}
+
+static inline ssize_t
+output_vector(allocator*ma, char **buf, size_t *len, ssize_t fill, char **localbuf, size_t *locallen,
+	   	Column *fmt, BUN nr_attrs)
+{
+	int first = 1;
+	(*buf)[fill++] = '\'';
+	(*buf)[fill++] = '(';
+	(*buf)[fill] = 0;
+	for (size_t i = 0; fill > 0 && i < nr_attrs; i++) {
+		if (!first)
+			(*buf)[fill++] = ',';
+		fill = output_value(ma, buf, len, fill, localbuf, locallen, fmt + i);
+		first = 0;
+	}
+	if (fill < 0)
+		return fill;
+	(*buf)[fill++] = ')';
+	(*buf)[fill++] = '\'';
+	(*buf)[fill] = 0;
+	return fill;
+}
+
+static ssize_t
+output_line_complex(allocator *ma, char **buf, size_t *len, ssize_t fill, char **localbuf, size_t *locallen,
+				  Column *fmt, BUN nr_attrs)
+{
+	BUN j;
+
+	for (j = 0; j < nr_attrs; ) {
+		Column *f = fmt + j;
+		const char *p;
+
+		if (f->ms_vector) {
+			int nr_attrs = f->nrfields - 1;
+			fill = output_vector(ma, buf, len, fill, localbuf, locallen, fmt + j + 1, nr_attrs);
+			f = fmt + j + nr_attrs; /* closing bracket */
+			j += nr_attrs + 1;
+		} else if (f->multiset) {
+			int nr_attrs = f->nrfields - 1;
+			Column *rowid = fmt+j+nr_attrs;
+			p = BUNtail(&rowid->ci, rowid->p);
+
+			if (rowid->c->tsorted && rowid->c->tkey)
+			    fill = output_multiset_dense(ma, buf, len, fill, localbuf, locallen, fmt + j + 1, nr_attrs-1, f->multiset, f->composite, false, *(int*)p);
+			else if (rowid->c->tsorted)
+			    fill = output_multiset_sorted(ma, buf, len, fill, localbuf, locallen, fmt + j + 1, nr_attrs-1, f->multiset, f->composite, false, *(int*)p);
+			else
+			    fill = output_multiset(ma, buf, len, fill, localbuf, locallen, fmt + j + 1, nr_attrs-1, f->multiset, f->composite, false, *(int*)p);
+			fmt[j+nr_attrs].p++;
+			f = fmt + j + nr_attrs; /* closing bracket */
+			j += nr_attrs + 1;
+		} else if (f->composite) {
+			int nr_attrs = f->nrfields - 1;
+			fill = output_composite(ma, buf, len, fill, localbuf, locallen, fmt + j + 1, nr_attrs-j, f->composite, false);
+			f = fmt + j + nr_attrs; /* closing bracket */
+			j += nr_attrs + 1;
+		} else if (f->c) {
+			fill = output_value(ma, buf, len, fill, localbuf, locallen, f);
+			j++;
+		} else {
+			j++;
+		}
+		strncpy(*buf + fill, f->sep, f->seplen);
+		fill += f->seplen;
+	}
+	return fill;
+}
+
 static inline int
 output_line_dense(allocator *ma, char **buf, size_t *len, char **localbuf, size_t *locallen,
 				  Column *fmt, stream *fd, BUN nr_attrs)
@@ -274,6 +562,8 @@ output_line_dense(allocator *ma, char **buf, size_t *len, char **localbuf, size_
 		const char *p;
 		ssize_t l;
 
+		if (f->virt)
+			continue;
 		if (f->c) {
 			p = BUNtail(&f->ci, f->p);
 
@@ -314,6 +604,8 @@ output_line_lookup(allocator *ma, char **buf, size_t *len, Column *fmt, stream *
 	for (i = 0; i < nr_attrs; i++) {
 		Column *f = fmt + i;
 
+		if (f->virt)
+			continue;
 		if (f->c) {
 			const void *p = BUNtail(&f->ci, id - f->c->hseqbase);
 
@@ -412,6 +704,42 @@ output_file_default(Tablet *as, BAT *order, stream *fd, bstream *in)
 }
 
 static int
+output_complex(Tablet *as, stream *fd, bstream *in)
+{
+	allocator *ta = MT_thread_getallocator();
+	allocator_state ta_state = ma_open(ta);
+	size_t len = BUFSIZ, locallen = BUFSIZ;
+	ssize_t res = 0;
+	char *buf = ma_alloc(ta, len);
+	char *localbuf = ma_alloc(ta, len);
+	BUN i = 0;
+
+	if (buf == NULL || localbuf == NULL) {
+		//GDKfree(buf);
+		//GDKfree(localbuf);
+		ma_close(&ta_state);
+		return -1;
+	}
+	for (i = 0; i < as->nr; i++) {
+		if ((i & 8191) == 8191 && bstream_getoob(in)) {
+			res = -5;			/* "Query aborted" */
+			break;
+		}
+		if ((res = output_line_complex(ta, &buf, &len, 0, &localbuf, &locallen, as->format, as->nr_attrs)) < 0) {
+			break;
+		}
+		if (fd && mnstr_write(fd, buf, 1, res) != res)
+			return TABLET_error(fd);
+	}
+	//GDKfree(localbuf);
+	//GDKfree(buf);
+	ma_close(&ta_state);
+	if (res < 0)
+		return (int)res;
+	return 0;
+}
+
+static int
 output_file_dense(Tablet *as, stream *fd, bstream *in)
 {
 	allocator *ta = MT_thread_getallocator();
@@ -487,7 +815,14 @@ TABLEToutput_file(Tablet *as, BAT *order, stream *s, bstream *in)
 			as->nr = maxnr;
 	}
 	assert(as->nr != BUN_NONE);
+	int complex = 0;
+	for (unsigned int i = 1; i < as->nr_attrs && !complex; i++)
+	   complex |= (as->format[i].multiset || as->format[i].composite);
 
+	if (complex) {
+		assert(!order);
+		return output_complex(as, s, in);
+	}
 	base = check_BATs(as);
 	if (!order || !is_oid_nil(base)) {
 		if (!order || order->hseqbase == base)
@@ -1839,7 +2174,7 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 
 		if (best && BATcount(as->format[firstcol].c)) {
 			BUN limit;
-			int width;
+			uint32_t width;
 
 			for (attr = 0; attr < as->nr_attrs; attr++) {
 				if (as->format[attr].skip)

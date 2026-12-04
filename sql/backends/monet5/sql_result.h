@@ -41,8 +41,8 @@ extern str mvc_import_table(Client cntxt, BAT ***bats, mvc *c, bstream *s, sql_t
 	ATTR_VISIBILITY_HIDDEN;
 sql5_export int mvc_result_table(backend *be, oid query_id, int nr_cols, mapi_query_t type);
 
-sql5_export int mvc_result_column(backend *be, const char *tn, const char *name, const char *typename, int digits, int scale, BAT *b);
-extern int mvc_result_value(backend *be, const char *tn, const char *name, const char *typename, int digits, int scale, ptr *p, int mtype)
+sql5_export int mvc_result_column(backend *be, const char *tn, const char *name, const char *typename, int digits, int scale, int multiset, int dim, BAT *b);
+extern int mvc_result_value(backend *be, const char *tn, const char *name, const char *typename, int digits, int scale, int multiset, int dim, ptr *p, int mtype)
 	ATTR_VISIBILITY_HIDDEN;
 
 /*
@@ -59,6 +59,9 @@ extern const char *mvc_export_error(backend *be, stream *s, int err_code)
 extern ssize_t convert2str(allocator *ma, mvc *m, sql_class eclass, int d, int sc, int has_tz, const void *p, int mtype, char **buf, size_t *len)
 	ATTR_VISIBILITY_HIDDEN;
 extern int mvc_export(mvc *m, stream *s, res_table *t, BUN nr)
+	ATTR_VISIBILITY_HIDDEN;
+
+extern str mvc_from_string(mvc *m, BAT **bats, int nr, char *s, sql_subtype *t)
 	ATTR_VISIBILITY_HIDDEN;
 
 #endif /* sql_result_H */

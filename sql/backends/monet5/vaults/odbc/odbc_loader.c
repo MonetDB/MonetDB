@@ -535,8 +535,9 @@ fraction2msec(SQLUINTEGER fraction, SQLSMALLINT decimaldigits) {
  * the caller argument is ODBC_RELATION when called from odbc_relation and ODBC_LOADER when called from ODBCloader
  */
 static str
-odbc_query(int caller, mvc *sql, sql_subfunc *f, char *url, list *res_exps, lng nrows, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+odbc_query(int caller, mvc *sql, sql_subfunc *f, char *url, list *in_exps, list *res_exps, lng nrows, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
+	(void)in_exps;
 	assert(caller == ODBC_RELATION || caller == ODBC_LOADER);
 
 	if (sql == NULL)
@@ -714,7 +715,7 @@ odbc_query(int caller, mvc *sql, sql_subfunc *f, char *url, list *res_exps, lng 
 	if (caller == ODBC_RELATION) {
 		char tname[MAX_TBL_NAME_LEN +1];
 		char cname[MAX_COL_NAME_LEN +1];
-		char * tblname;
+		sql_alias * tblname = NULL;
 		char * colname;
 		SQLSMALLINT dataType = 0;
 		SQLULEN columnSize = 0;
@@ -751,14 +752,13 @@ odbc_query(int caller, mvc *sql, sql_subfunc *f, char *url, list *res_exps, lng 
 					strcpy(tname, "");
 					ret = SQL_SUCCESS;	// needed to continue processing without reporting this error
 				}
-				tblname = ma_strdup(sql->sa, tname);
+				tblname = a_create(sql->sa, ma_strdup(sql->sa, tname));
 				sql_exp *ne = exp_column(sql->sa, tblname, colname, sql_mtype, CARD_MULTI, 1, 0, 0);
 				set_basecol(ne);
 				ne->alias.label = -(sql->nid++);
 				list_append(res_exps, ne);
 			}
 		}
-
 		f->tname = ma_strdup(sql->sa, tname);
 		f->colnames = nameslist;
 		f->coltypes = typelist;
@@ -1563,15 +1563,16 @@ odbc_query(int caller, mvc *sql, sql_subfunc *f, char *url, list *res_exps, lng 
  * Fill the list res_exps, with one result expressions per resulting column.
  */
 static str
-odbc_relation(mvc *sql, sql_subfunc *f, char *url, list *res_exps, char *aname)
+odbc_relation(mvc *sql, sql_subfunc *f, char *url, list *in_exps, list *res_exps, char *aname)
 {
 	(void) aname;
-	return odbc_query(ODBC_RELATION, sql, f, url, res_exps, -1, NULL, NULL, NULL);
+	return odbc_query(ODBC_RELATION, sql, f, url, in_exps, res_exps, -1, NULL, NULL, NULL);
 }
 
 static void *
-odbc_load(void *BE, sql_subfunc *f, char *url, sql_exp *topn)
+odbc_load(void *BE, sql_subfunc *f, char *url, list *in_exps, sql_exp *topn)
 {
+	(void)in_exps;
 	backend *be = (backend*)BE;
 	lng nrows = -1;
 
@@ -1597,7 +1598,8 @@ odbc_load(void *BE, sql_subfunc *f, char *url, sql_exp *topn)
 			else
 				getArg(q, 0) = newTmpVariable(be->mb, type);
 			stmt *s = stmt_blackbox_result(be, q, col, tp);
-			s = stmt_alias(be, s, col+1, f->tname, name);
+			sql_alias *ta = a_create(be->mvc->sa, f->tname);
+			s = stmt_alias(be, s, col+1, ta, name);
 			list_append(l, s);
 		}
 	}
@@ -1618,7 +1620,7 @@ ODBCloader(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	str uri = *getArgReference_str(stk, pci, pci->retc);
 	sql_subfunc *f = *(sql_subfunc**)getArgReference_ptr(stk, pci, pci->retc+1);
 	lng nrows = *getArgReference_lng(stk, pci, pci->retc +2);
-	return odbc_query(ODBC_LOADER, be->mvc, f, uri, NULL, nrows, mb, stk, pci);
+	return odbc_query(ODBC_LOADER, be->mvc, f, uri, NULL, NULL, nrows, mb, stk, pci);
 }
 
 static str

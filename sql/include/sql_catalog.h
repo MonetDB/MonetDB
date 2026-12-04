@@ -96,6 +96,13 @@ typedef enum sql_dependency {
 
 #define CNT_ACTIVE 10
 
+#define MS_VALUE 0
+#define MS_SETOF 1
+#define MS_ARRAY 2
+#define MS_VECTOR 3
+
+#define MS_OUTPUT_ARG 4
+
 /* the following list of macros are used by rel_rankop function */
 #define UNBOUNDED_PRECEDING_BOUND 0
 #define UNBOUNDED_FOLLOWING_BOUND 1
@@ -384,19 +391,19 @@ typedef enum sql_class {
 typedef struct sql_type {
 	sql_base base;
 
-	char *impl; /* backend correspondent type */
+	union {
+		char *impl;			/* backend correspondent type */
+		struct list *fields;/* list of fields (args) */
+	} d;
 	unsigned int digits;
-	unsigned int scale;	/* indicates how scale is used in functions */
-	int localtype;		/* localtype, need for coersions */
-	unsigned char radix;
-	sql_class eclass; 	/* types are grouped into equivalence classes */
+	unsigned int scale;		/* indicates how scale is used in functions */
+	int8_t localtype;		/* localtype, need for coersions */
+	unsigned char
+		radix:6,
+		composite:1;
+	sql_class eclass;		/* types are grouped into equivalence classes */
 	sql_schema *s;
 } sql_type;
-
-typedef struct sql_alias {
-	char *name;
-	char *alias;
-} sql_alias;
 
 #define ARG_IN 1
 #define ARG_OUT 0
@@ -405,6 +412,8 @@ typedef struct sql_subtype {
 	sql_type *type;
 	unsigned int digits;
 	unsigned int scale;
+	unsigned char multiset;
+	unsigned int dim;
 } sql_subtype;
 
 /* sql_func need type transform rules types are equal if underlying
@@ -638,8 +647,12 @@ typedef struct sql_sequence {
 	MT_Lock lock;		/* lock protecting concurrent writes to the changes list */
 } sql_sequence;
 
+#define column_intern 16
+#define column_plain 0
+
 typedef struct sql_column {
 	sql_base base;
+	char column_type;	/* 0 base column, 16 internal */
 	sql_subtype type;
 	int colnr;
 	bit null;
@@ -731,6 +744,10 @@ typedef struct sql_table {
 	bit bootstrap;		/* system table created during bootstrap */
 	bit globaltemp;		/* globaltemp is set also for instantiated version */
 	bte properties;		/* used for merge_tables */
+	unsigned char
+		composite:1,
+		multiset:1,
+		vector:1;
 	temp_t persistence;	/* persistent, global or local temporary */
 	ca_t commit_action;  	/* on commit action */
 	char *query;		/* views may require some query */
@@ -766,7 +783,11 @@ typedef struct res_col {
 	sql_subtype type;
 	bat b;
 	char mtype;
-	bool cached;
+	unsigned virt:1, /* just needed for headers not part of output */
+			 composite:1,
+			 multiset:2,
+			 cached:1;
+	int nrfields;
 	ptr *p;
 } res_col;
 
@@ -775,7 +796,10 @@ typedef struct res_table {
 	oid query_id;
 	mapi_query_t query_type;
 	int nr_cols;
+	int nr_output_cols;
+	int complex_type;
 	BUN nr_rows;
+	int output_col;		/* col to use for output count */
 	BUN cur_row;
 	int cur_col;
 	const char *tsep;
@@ -820,6 +844,7 @@ extern sql_idx *schema_find_idx(sql_trans *tr, sql_schema *s, const char *name);
 extern sql_idx *schema_find_idx_id(sql_trans *tr, sql_schema *s, sqlid id);
 
 extern sql_column *find_sql_column(sql_table *t, const char *cname);
+extern sql_column *find_sql_column_id(sql_table *t, sqlid col_id);
 
 extern sql_table *find_sys_table(sql_trans *tr, const char *tname);
 extern sql_table *find_sql_table(sql_trans *tr, sql_schema *s, const char *tname);
@@ -943,5 +968,14 @@ typedef struct pl {
 	 anti:1,
 	 semantics:1;
 } pl;
+
+typedef int msid_t;
+typedef int msindex_t;
+#define MSEL_NAME "elements"
+#define MSID_NAME "ms_id"
+#define MSROWID_NAME "ms_row_id"
+#define MSNR_NAME "ms_nr"
+#define MSID_TYPE TYPE_int
+#define MSNR_TYPE TYPE_int
 
 #endif /* SQL_CATALOG_H */

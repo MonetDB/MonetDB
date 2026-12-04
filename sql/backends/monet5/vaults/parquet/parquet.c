@@ -422,8 +422,9 @@ pqc_find_localtype(const pqc_schema_element *pse)
 }
 
 static str
-pqc_relation(mvc *sql, sql_subfunc *f, char *filename, list *res_exps, char *tname, lng *est)
+pqc_relation(mvc *sql, sql_subfunc *f, char *filename, list *in_exps, list *res_exps, char *tname, lng *est)
 {
+	(void)in_exps;
 	pqc_file *pq = NULL;
 
 	if (est)
@@ -502,7 +503,7 @@ pqc_relation(mvc *sql, sql_subfunc *f, char *filename, list *res_exps, char *tna
 				name = ma_strdup(sql->sa, buff);
 			}
 			list_append(names, name);
-			sql_exp *ne = exp_column(sql->sa, tname, name, t, CARD_MULTI, 1, 0, 0);
+			sql_exp *ne = exp_column(sql->sa, a_create(sql->sa, tname), name, t, CARD_MULTI, 1, 0, 0);
 			set_basecol(ne);
 			ne->alias.label = -(sql->nid++);
 			if (e->type == LT_UNKNOWN || e->type == listtype)
@@ -980,8 +981,9 @@ PARQUETopen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 }
 
 static void *
-pqc_load(void *BE, sql_subfunc *f, char *filename, sql_exp *topn)
+pqc_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn)
 {
+	(void)in_list;
 	backend *be = BE;
 	lng nrows = -1;
 
@@ -1013,6 +1015,7 @@ pqc_load(void *BE, sql_subfunc *f, char *filename, sql_exp *topn)
 	int i;
 	list *l = sa_list(be->mvc->sa);
 
+	sql_alias *ta = a_create(be->mvc->sa, "bla");
 	for (i=0, n = f->res->h, m = f->colnames->h; n && m; i++, n = n->next, m = m->next) {
 		sql_subtype *st = n->data;
 		stmt *s = stmt_none(be);
@@ -1027,8 +1030,8 @@ pqc_load(void *BE, sql_subfunc *f, char *filename, sql_exp *topn)
 		s->nr = getDestVar(q);
 		s->nrcols = 1;
 		s->q = q;
-		s->op4.typeval = *st;
-		s = stmt_alias(be, s, i+1, "bla", column_name);
+		s->subtype = *st;
+		s = stmt_alias(be, s, i+1, ta, column_name);
 		list_append(l, s);
 	}
 	return stmt_list(be, l);

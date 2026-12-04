@@ -83,7 +83,7 @@ sam_list_append(list * nameslist, char * name, list * typelist, sql_subtype * mt
 	list_append(nameslist, name);
 	list_append(typelist, mtype);
 	if (res_exps) {
-		sql_exp *ne = exp_column(sql->sa, "", name, mtype, CARD_MULTI, has_nils, 0, 0);
+		sql_exp *ne = exp_column(sql->sa, NULL, name, mtype, CARD_MULTI, has_nils, 0, 0);
 		set_basecol(ne);
 		ne->alias.label = -(sql->nid++);
 		list_append(res_exps, ne);
@@ -161,8 +161,9 @@ size_t printauxdata(char *buf, size_t bufsize, char type, int32_t idx, const uin
  * the caller argument is SAM_RELATION when called from sam_relation() or SAM_LOADER when called from SAMloader().
  */
 static str
-sam_query(int caller, mvc *sql, sql_subfunc *f, char *filename, list *res_exps, lng nrows, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+sam_query(int caller, mvc *sql, sql_subfunc *f, char *filename, list *in_exps, list *res_exps, lng nrows, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
+	(void)in_exps;
 	assert(caller == SAM_RELATION || caller == SAM_LOADER);
 
 	if (sql == NULL)
@@ -440,16 +441,17 @@ sam_query(int caller, mvc *sql, sql_subfunc *f, char *filename, list *res_exps, 
  * Fill the list res_exps, with one result expressions per resulting column.
  */
 static str
-sam_relation(mvc *sql, sql_subfunc *f, char *filename, list *res_exps, char *tname, lng *est)
+sam_relation(mvc *sql, sql_subfunc *f, char *filename, list *in_exps, list *res_exps, char *tname, lng *est)
 {
 	(void) tname;
 	(void) est;
-	return sam_query(SAM_RELATION, sql, f, filename, res_exps, -1, NULL, NULL, NULL);
+	return sam_query(SAM_RELATION, sql, f, filename, in_exps, res_exps, -1, NULL, NULL, NULL);
 }
 
 static void *
-sam_load(void *BE, sql_subfunc *f, char *filename, sql_exp *topn)
+sam_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn)
 {
+	(void)in_list;
 	backend *be = (backend*)BE;
 	lng nrows = -1;
 
@@ -477,7 +479,7 @@ sam_load(void *BE, sql_subfunc *f, char *filename, sql_exp *topn)
 			else
 				getArg(q, 0) = newTmpVariable(be->mb, type);
 			stmt *s = stmt_blackbox_result(be, q, col, tp);
-			s = stmt_alias(be, s, col+1, f->tname, name);
+			s = stmt_alias(be, s, col+1, a_create(be->mvc->sa, f->tname), name);
 			list_append(l, s);
 		}
 	}
@@ -506,7 +508,7 @@ SAMloader(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	str filename = *getArgReference_str(stk, pci, pci->retc);
 	sql_subfunc *f = *(sql_subfunc**)getArgReference_ptr(stk, pci, pci->retc +1);
 	lng nrows = *getArgReference_lng(stk, pci, pci->retc +2);
-	return sam_query(SAM_LOADER, be->mvc, f, filename, NULL, nrows, mb, stk, pci);
+	return sam_query(SAM_LOADER, be->mvc, f, filename, NULL, NULL, nrows, mb, stk, pci);
 }
 
 static str

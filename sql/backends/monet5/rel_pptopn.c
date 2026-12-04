@@ -162,7 +162,7 @@ rel_topn_prepare_pp(backend *be, sql_rel *rel, stmt *all)
 #if SIZEOF_BUN == SIZEOF_LNG
  				||  (ulng) est > (ulng) GDK_lng_max
 #endif
-			) 
+			)
 				estimate = 85000000;
 			else
 				estimate = (BUN) est;
@@ -255,14 +255,14 @@ rel_pp_topn(backend *be, list *projectresults, stmt *sub, stmt *pp, stmt *o, stm
 		stmt *sc = n->data;
 		resid = *(int*)m->data;
 		const char *cname = column_name(be->mvc->sa, sc);
-		const char *tname = table_name(be->mvc->sa, sc);
+		sql_alias *ta = table_name(be->mvc->sa, sc);
 		int label = sc->label;
 
 		sc = column(be, sc);
 		sc = stmt_project(be, limit, sc);
 		sc = stmt_algebra_project(be, NULL, glimit, sc, projectionRef);
 		sc->nr = sc->q->argv[0] = resid; /* use shared result */
-		list_append(newl, stmt_alias(be, sc, label, tname, cname));
+		list_append(newl, stmt_alias(be, sc, label, ta, cname));
 	}
 	sub = stmt_list(be, newl);
 
@@ -335,7 +335,7 @@ rel2bin_ordered_topn(backend *be, sql_rel *rel, list *refs, sql_rel *topn, stmt 
 				sql_exp *gbe = n->data;
 				stmt *ht = stmt_none(be);
 				ht->nr = gbe->shared;
-				ht->op4.typeval = *exp_subtype(gbe);
+				ht->subtype = *exp_subtype(gbe);
 
 				if (!is_partitioning(gbe))
 					break;

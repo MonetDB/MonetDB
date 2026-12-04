@@ -25,7 +25,7 @@
 
 typedef struct rel_base_t {
 	sql_table *mt;
-	char *name;
+	sql_alias *name;
 	int disallowed;	/* ie check per column */
 	int basenr;
 	uint32_t used[];
@@ -38,21 +38,22 @@ rel_base_disallow(sql_rel *r)
 	ba->disallowed = 1;
 }
 
-char *
+sql_alias *
 rel_base_name(sql_rel *r)
 {
-	sql_table *t = r->l;
 	rel_base_t *ba = r->r;
 	if (ba->name)
 		return ba->name;
-	return t->base.name;
+	return NULL;
 }
 
-char *
-rel_base_rename(sql_rel *r, char *name)
+sql_alias *
+rel_base_rename(sql_rel *r, sql_alias *name)
 {
 	rel_base_t *ba = r->r;
-	ba->name = name;
+	assert(ba->name);
+	ba->name->name = name->name;
+	ba->name->parent = name->parent;
 	return name;
 }
 
@@ -148,9 +149,274 @@ rel_base_use_all( mvc *sql, sql_rel *rel)
 	}
 }
 
-sql_rel *
-rel_basetable(mvc *sql, sql_table *t, const char *atname)
+
+static node *
+rel_basetable_add_vector_cols(mvc *sql, sql_alias *pa, sql_column *c, node *cn, list *exps)
 {
+	assert(c);
+	if (!c)
+		return cn;
+	sql_alias *acname = a_create(sql->sa, c->base.name);
+	acname->parent = pa;
+	int i = sql->nid;
+	prop *p = NULL;
+	sql_exp *e = NULL;
+
+	unsigned int ncols = c->type.dim;
+	sql->nid += ncols;
+	for (unsigned int k = 0; k < ncols && cn; k++, i++) {
+		sql_column *c = cn->data;
+		if (!column_privs(sql, c, PRIV_SELECT))
+			continue;
+		e = exp_alias(sql, acname, c->base.name, acname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 1);
+		if (e == NULL)
+			return NULL;
+		e->nid = -(i);
+		e->alias.label = e->nid;
+		if (c->t->pkey && ((sql_kc*)c->t->pkey->k.columns->h->data)->c == c) {
+			p = e->p = prop_create(sql->sa, PROP_HASHCOL, e->p);
+			p->value.pval = c->t->pkey;
+		} else if (c->unique == 2) {
+			p = e->p = prop_create(sql->sa, PROP_HASHCOL, e->p);
+			p->value.pval = NULL;
+		}
+		set_intern(e);
+		set_basecol(e);
+		sql_column_get_statistics(sql, c, e);
+		append(exps, e);
+		cn = cn->next;
+	}
+	return cn;
+
+}
+
+static rel_base_t* rel_nested_basetable_add_cols(mvc *sql, rel_base_t *pba, char *colname, sql_table *t, list *exps);
+
+static node *
+rel_nested_basetable_add_ccols(mvc *sql, rel_base_t *ba, sql_column *c, node *cn, list *exps)
+{
+	sql_alias *atname = a_create(sql->sa, c->base.name);
+	atname->parent = ba->name;
+	int i = sql->nid;
+	prop *p = NULL;
+	sql_exp *e = NULL;
+
+	sql->nid += list_length(c->type.type->d.fields);
+	for (node *n = c->type.type->d.fields->h; n && cn; n = n->next, i++) {
+		sql_column *c = cn->data;
+		if (!column_privs(sql, c, PRIV_SELECT))
+			continue;
+		if (c->type.multiset) {
+			e = exp_alias(sql, atname, c->base.name, atname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 1);
+			prop *p = p = prop_create(sql->sa, PROP_NESTED, e->p);
+			p->value.pval = c;
+			e->p = p;
+			if (e)
+				e->f = sa_list(sql->sa);
+			if (!e || !e->f)
+				return NULL;
+			sql_table *t = mvc_bind_table(sql, c->t->s, c->storage_type);
+			if (rel_nested_basetable_add_cols(sql, ba, c->base.name, t, e->f) == NULL)
+				e = NULL;
+			cn = cn->next;
+		} else if (c->type.type->composite) {
+			e = exp_alias(sql, atname, c->base.name, atname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			if (e)
+				e->f = sa_list(sql->sa);
+			if (!e || !e->f)
+				return NULL;
+			cn = rel_nested_basetable_add_ccols(sql, ba, c, cn->next, e->f);
+		} else {
+			e = exp_alias(sql, atname, c->base.name, atname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 1);
+			cn = cn->next;
+		}
+		if (e == NULL)
+			return NULL;
+		e->nid = -(i);
+		e->alias.label = e->nid;
+		if (c->t->pkey && ((sql_kc*)c->t->pkey->k.columns->h->data)->c == c) {
+			p = e->p = prop_create(sql->sa, PROP_HASHCOL, e->p);
+			p->value.pval = c->t->pkey;
+		} else if (c->unique == 2) {
+			p = e->p = prop_create(sql->sa, PROP_HASHCOL, e->p);
+			p->value.pval = NULL;
+		}
+		set_intern(e);
+		set_basecol(e);
+		sql_column_get_statistics(sql, c, e);
+		append(exps, e);
+	}
+	return cn;
+}
+
+static rel_base_t*
+rel_nested_basetable_add_cols(mvc *sql, rel_base_t *pba, char *colname, sql_table *t, list *exps)
+{
+	allocator *sa = sql->sa;
+	int nrcols = ol_length(t->columns), end = nrcols + 1 + ol_length(t->idxs);
+	rel_base_t *ba = (rel_base_t*)ma_zalloc(sa, sizeof(rel_base_t) + sizeof(int)*USED_LEN(end));
+
+	ba->basenr = sql->nid;
+	sql->nid += end;
+
+	if (!ba)
+		return NULL;
+
+	sql_alias *atname = a_create(sa, colname);
+	atname->parent = ba->name;
+	int i = 0;
+	prop *p = NULL;
+	sql_exp *e = NULL;
+	for (node *cn = ol_first_node(t->columns); cn; i++) {
+		sql_column *c = cn->data;
+		if (!column_privs(sql, c, PRIV_SELECT))
+			continue;
+		if (c->type.multiset) {
+			e = exp_alias(sql, atname, c->base.name, atname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 1);
+			prop *p = p = prop_create(sql->sa, PROP_NESTED, e->p);
+			p->value.pval = c;
+			e->p = p;
+			if (e)
+				e->f = sa_list(sql->sa);
+			if (!e || !e->f)
+				return NULL;
+			sql_table *t = mvc_bind_table(sql, c->t->s, c->storage_type);
+			if (rel_nested_basetable_add_cols(sql, pba, c->base.name, t, e->f) == NULL)
+				e = NULL;
+			cn = cn->next;
+		} else if (c->type.type->composite) {
+			e = exp_alias(sql, atname, c->base.name, atname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			if (e)
+				e->f = sa_list(sql->sa);
+			if (!e || !e->f)
+				return NULL;
+			cn = rel_nested_basetable_add_ccols(sql, ba, c, cn->next, e->f);
+		} else {
+			e = exp_alias(sql, atname, c->base.name, atname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 1);
+			cn = cn->next;
+		}
+		if (e == NULL)
+			return NULL;
+		e->nid = -(ba->basenr + i);
+		e->alias.label = e->nid;
+		if (c->t->pkey && ((sql_kc*)c->t->pkey->k.columns->h->data)->c == c) {
+			p = e->p = prop_create(sa, PROP_HASHCOL, e->p);
+			p->value.pval = c->t->pkey;
+		} else if (c->unique == 2) {
+			p = e->p = prop_create(sa, PROP_HASHCOL, e->p);
+			p->value.pval = NULL;
+		}
+		set_intern(e);
+		set_basecol(e);
+		sql_column_get_statistics(sql, c, e);
+		append(exps, e);
+	}
+	return ba;
+}
+
+static sql_rel *
+rel_nested_basetable(mvc *sql, sql_table *t, sql_alias *atname)
+{
+	allocator *sa = sql->sa;
+	sql_rel *rel = rel_create(sa);
+	/* keep all column exp's as one large list in the result already */
+
+	int nrcols = ol_length(t->columns), end = nrcols + 1 + ol_length(t->idxs);
+	rel_base_t *ba = (rel_base_t*)ma_zalloc(sa, sizeof(rel_base_t) + sizeof(int)*USED_LEN(end));
+	sqlstore *store = sql->session->tr->store;
+
+	if(!rel || !ba)
+		return NULL;
+
+	ba->basenr = sql->nid;
+	sql->nid += end;
+	if (isTable(t) && t->s && !isDeclaredTable(t)) /* count active rows only */
+		set_count_prop(sql->sa, rel, (BUN)store->storage_api.count_col(sql->session->tr, ol_last_node(t->columns)->data, CNT_ACTIVE));
+	assert(atname);
+	if (!a_cmp_obj_name(atname, t->base.name))
+		ba->name = atname;
+	else
+		ba->name = table_alias(sql->sa, t, schema_alias(sql->sa, t->s));
+	int i = 0;
+	prop *p = NULL;
+	rel->exps = new_exp_list(sa);
+	sql_exp *e = NULL;
+	for (node *cn = ol_first_node(t->columns); cn; i++) {
+		sql_column *c = cn->data;
+		if (!column_privs(sql, c, PRIV_SELECT))
+			continue;
+		if (c->type.multiset == MS_VECTOR) {
+			e = exp_alias(sql, atname, c->base.name, atname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			if (e)
+				e->f = sa_list(sql->sa);
+			if (!e || !e->f)
+				return NULL;
+			cn = rel_basetable_add_vector_cols(sql, atname, c, cn->next, e->f);
+		} else if (c->type.multiset) {
+			e = exp_alias(sql, atname, c->base.name, atname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			prop *p = p = prop_create(sql->sa, PROP_NESTED, e->p);
+			p->value.pval = c;
+			e->p = p;
+			if (e)
+				e->f = sa_list(sql->sa);
+			if (!e || !e->f)
+				return NULL;
+			sql_table *t = mvc_bind_table(sql, c->t->s, c->storage_type);
+			if (rel_nested_basetable_add_cols(sql, ba, c->base.name, t, e->f) == NULL)
+				e = NULL;
+			cn = cn->next;
+		} else if (c->type.type->composite) {
+			e = exp_alias(sql, atname, c->base.name, atname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			if (e)
+				e->f = sa_list(sql->sa);
+			if (!e || !e->f)
+				return NULL;
+			cn = rel_nested_basetable_add_ccols(sql, ba, c, cn->next, e->f);
+		} else {
+			e = exp_alias(sql, atname, c->base.name, atname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			cn = cn->next;
+		}
+		if (e == NULL) {
+			rel_destroy(sql, rel);
+			return NULL;
+		}
+		e->nid = -(ba->basenr + i);
+		e->alias.label = e->nid;
+		if (c->t->pkey && ((sql_kc*)c->t->pkey->k.columns->h->data)->c == c) {
+			p = e->p = prop_create(sa, PROP_HASHCOL, e->p);
+			p->value.pval = c->t->pkey;
+		} else if (c->unique == 2) {
+			p = e->p = prop_create(sa, PROP_HASHCOL, e->p);
+			p->value.pval = NULL;
+		}
+		set_basecol(e);
+		sql_column_get_statistics(sql, c, e);
+		append(rel->exps, e);
+	}
+	e = exp_alias(sql, atname, TID, atname, TID, sql_fetch_localtype(TYPE_oid), CARD_MULTI, 0, 1, 1);
+	if (e == NULL) {
+		rel_destroy(sql, rel);
+		return NULL;
+	}
+	e->nid = -(ba->basenr + i);
+	e->alias.label = e->nid;
+	append(rel->exps, e);
+	i++;
+	/* todo add idx's */
+
+	rel->l = t;
+	rel->r = ba;
+	rel->op = op_basetable;
+	rel->card = CARD_MULTI;
+	rel->nrcols = nrcols;
+	return rel;
+}
+
+sql_rel *
+rel_basetable(mvc *sql, sql_table *t, sql_alias *atname)
+{
+	if (t->multiset || t->composite || t->vector)
+		return rel_nested_basetable(sql, t, atname);
 	allocator *sa = sql->sa;
 	sql_rel *rel = rel_create(sa);
 	int nrcols = ol_length(t->columns), end = nrcols + 1 + ol_length(t->idxs);
@@ -163,10 +429,12 @@ rel_basetable(mvc *sql, sql_table *t, const char *atname)
 	ba->basenr = sql->nid;
 	sql->nid += end;
 	if (isTable(t) && t->s && !isDeclaredTable(t)) /* count active rows only */
-		set_count_prop(sql->sa, rel, (BUN)store->storage_api.count_col(sql->session->tr, ol_first_node(t->columns)->data, CNT_ACTIVE));
+		set_count_prop(sql->sa, rel, (BUN)store->storage_api.count_col(sql->session->tr, ol_last_node(t->columns)->data, CNT_ACTIVE));
 	assert(atname);
-	if (strcmp(atname, t->base.name) != 0)
-		ba->name = ma_strdup(sa, atname);
+	if (!a_cmp_obj_name(atname, t->base.name))
+		ba->name = atname;
+	else
+		ba->name = table_alias(sql->sa, t, schema_alias(sql->sa, t->s));
 	for(int i = nrcols; i<end; i++)
 		rel_base_set_used(ba, i);
 	rel->l = t;
@@ -191,7 +459,7 @@ rel_base_copy(mvc *sql, sql_rel *in, sql_rel *out)
 
 	memcpy(nba, ba, bsize);
 	if (ba->name)
-		nba->name = ma_strdup(sa, ba->name);
+		nba->name = a_create(sa, ma_strdup(sa, ba->name->name));
 
 	out->l = t;
 	out->r = nba;
@@ -208,7 +476,7 @@ rel_base_bind_column_( sql_rel *rel, const char *cname)
 }
 
 static sql_exp *
-bind_col_exp(mvc *sql, rel_base_t *ba, char *name, sql_column *c)
+bind_col_exp(mvc *sql, rel_base_t *ba, sql_alias *name, sql_column *c)
 {
 	prop *p = NULL;
 	sql_exp *e = exp_column(sql->sa, name, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
@@ -217,6 +485,8 @@ bind_col_exp(mvc *sql, rel_base_t *ba, char *name, sql_column *c)
 		e->nid = -(ba->basenr + c->colnr);
 		e->alias.label = e->nid;
 	}
+	if (c->type.type->composite && !c->type.multiset)
+		e->virt = 1;
 	if (c->t->pkey && ((sql_kc*)c->t->pkey->k.columns->h->data)->c == c) {
 		p = e->p = prop_create(sql->sa, PROP_HASHCOL, e->p);
 		p->value.pval = c->t->pkey;
@@ -230,7 +500,7 @@ bind_col_exp(mvc *sql, rel_base_t *ba, char *name, sql_column *c)
 }
 
 static sql_exp *
-bind_col(mvc *sql, sql_rel *rel, char *name, sql_column *c )
+bind_col(mvc *sql, sql_rel *rel, sql_alias *name, sql_column *c )
 {
 	if (!c || rel_base_use(sql, rel, c->colnr)) {
 		/* error */
@@ -244,7 +514,7 @@ rel_base_bind_colnr( mvc *sql, sql_rel *rel, int nr)
 {
 	sql_table *t = rel->l;
 	rel_base_t *ba = rel->r;
-	return bind_col(sql, rel, ba->name?ba->name:t->base.name, ol_fetch(t->columns, nr));
+	return bind_col(sql, rel, ba->name, ol_fetch(t->columns, nr));
 }
 
 sql_exp *
@@ -269,7 +539,7 @@ rel_base_bind_column( mvc *sql, sql_rel *rel, const char *cname, int no_tname)
 	node *n = t ? ol_find_name(t->columns, cname) : NULL;
 	if (!n)
 		return NULL;
-	return bind_col(sql, rel, ba->name?ba->name:t->base.name, n->data);
+	return bind_col(sql, rel, ba->name, n->data);
 }
 
 sql_rel *
@@ -279,7 +549,7 @@ rel_base_bind_column2_( sql_rel *rel, const char *tname, const char *cname)
 	rel_base_t *ba = rel->r;
 
 	assert(ba);
-	if ((ba->name && strcmp(ba->name, tname) != 0) || (!ba->name && strcmp(t->base.name, tname) != 0))
+	if (ba->name && !a_cmp_obj_name(ba->name, tname))
 		return NULL;
 	node *n = ol_find_name(t->columns, cname);
 	if (!n)
@@ -288,28 +558,43 @@ rel_base_bind_column2_( sql_rel *rel, const char *tname, const char *cname)
 }
 
 sql_exp *
-rel_base_bind_column2( mvc *sql, sql_rel *rel, const char *tname, const char *cname)
+rel_base_bind_column2( mvc *sql, sql_rel *rel, sql_alias *tname, const char *cname)
 {
 	sql_table *t = rel->l;
 	rel_base_t *ba = rel->r;
 
 	assert(ba);
-	if ((ba->name && strcmp(ba->name, tname) != 0) || (!ba->name && strcmp(t->base.name, tname) != 0))
+	if (ba->name && !a_match_obj(ba->name, tname)) { /* TODO handle more levels */
+		node *n = ol_find_name(t->columns, tname->name);
+		if (n) {
+			sql_column *c = n->data;
+			if (c->type.type->composite) {
+				n = n->next;
+				for(node *m = c->type.type->d.fields->h; m; m = m->next, n = n->next) {
+					sql_arg *a = m->data;
+					if (strcmp(a->name, cname) == 0) {
+						c = n->data;
+						return bind_col(sql, rel, ba->name, c);
+					}
+				}
+			}
+		}
 		return NULL;
+	}
 	node *n = ol_find_name(t->columns, cname);
 	if (!n)
 		return NULL;
 	sql_column *c = n->data;
-	return bind_col(sql, rel, ba->name?ba->name:t->base.name, c);
+	return bind_col(sql, rel, ba->name, c);
 }
 
 sql_exp *
-rel_base_bind_column3( mvc *sql, sql_rel *rel, const char *sname, const char *tname, const char *cname)
+rel_base_bind_column3( mvc *sql, sql_rel *rel, sql_alias *tname, const char *cname)
 {
-	sql_table *t = rel->l;
-	if (!t->s || strcmp(t->s->base.name, sname) != 0)
+	sql_alias *name = rel_base_name(rel);
+	if (!a_match(name, tname))
 		return NULL;
-	return rel_base_bind_column2(sql, rel, tname, cname);
+	return rel_base_bind_column(sql, rel, cname, 0);
 }
 
 list *
@@ -318,14 +603,19 @@ rel_base_projection( mvc *sql, sql_rel *rel, int intern)
 	int i = 0;
 	sql_table *t = rel->l;
 	rel_base_t *ba = rel->r;
-	char *name = ba->name?ba->name:t->base.name;
+	sql_alias *name = ba->name;
 	list *exps = new_exp_list(sql->sa);
 	prop *p;
 
 	for (node *cn = ol_first_node(t->columns); cn; cn = cn->next, i++) {
 		if (rel_base_is_used(ba, i)) {
-			sql_exp *e = bind_col_exp(sql, ba, name, cn->data);
-			append(exps, e);
+			sql_column *c = cn->data;
+			if (intern || c->column_type == column_plain) {
+				sql_exp *e = bind_col_exp(sql, ba, name, c);
+				if (intern && c->column_type != column_plain)
+					set_intern(e);
+				append(exps, e);
+			}
 		}
 	}
 	if ((intern && rel_base_is_used(ba, i)) || list_empty(exps)) { /* Add TID column if no column is used */
@@ -380,14 +670,17 @@ rel_base_project_all( mvc *sql, sql_rel *rel, char *tname)
 {
 	sql_table *t = rel->l;
 	rel_base_t *ba = rel->r;
-	char *name = ba->name?ba->name:t->base.name;
+	sql_alias *name = ba->name;
 	list *exps = new_exp_list(sql->sa);
 
-	if (!exps || strcmp(name, tname) != 0)
+	if (!exps || !a_cmp_obj_name(name, tname))
 		return NULL;
 
-	for (node *cn = ol_first_node(t->columns); cn; cn = cn->next)
-		append(exps, bind_col( sql, rel, name, cn->data));
+	for (node *cn = ol_first_node(t->columns); cn; cn = cn->next) {
+			sql_column *c = cn->data;
+			if (c->column_type == column_plain)
+				append(exps, bind_col( sql, rel, name, c));
+	}
 	return exps;
 }
 
@@ -406,12 +699,12 @@ rel_base_add_columns( mvc *sql, sql_rel *r)
 	int i = 0;
 	prop *p = NULL;
 	node *cn;
-	const char *tname = t->base.name;
-	const char *atname = ba->name?ba->name:tname;
+	sql_alias *ta = table_alias(sql->sa, t, NULL);
+	sql_alias *atname = ba->name;
 
 	for (cn = ol_first_node(t->columns); cn; cn = cn->next, i++) {
 		sql_column *c = cn->data;
-		sql_exp *e = exp_alias(sql, atname, c->base.name, tname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+		sql_exp *e = exp_alias(sql, atname, c->base.name, ta, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
 
 		if (e == NULL) {
 			rel_destroy(sql, r);
@@ -451,16 +744,17 @@ rewrite_basetable(mvc *sql, sql_rel *rel, bool stats)
 		prop *p = NULL;
 		node *cn;
 		const char *tname = t->base.name;
-		const char *atname = ba->name?ba->name:tname;
+		sql_alias *atname = ba->name;
 
 		if (isRemote(t))
 			tname = mapiuri_table(t->query, sql->sa, tname);
+		sql_alias *ta = a_create(sql->sa, tname);
 		for (cn = ol_first_node(t->columns); cn; cn = cn->next, i++) {
 			if (!rel_base_is_used(ba, i))
 				continue;
 
 			sql_column *c = cn->data;
-			sql_exp *e = exp_alias(sql, atname, c->base.name, tname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			sql_exp *e = exp_alias(sql, atname, c->base.name, ta, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), c->column_type == 16);
 
 			if (e == NULL) {
 				rel_destroy(sql, rel);
@@ -481,7 +775,7 @@ rewrite_basetable(mvc *sql, sql_rel *rel, bool stats)
 			append(rel->exps, e);
 		}
 		if (rel_base_is_used(ba, i) || list_empty(rel->exps)) { /* Add TID column if no column is used */
-			sql_exp *e = exp_alias(sql, atname, TID, tname, TID, sql_fetch_localtype(TYPE_oid), CARD_MULTI, 0, 1, 1);
+			sql_exp *e = exp_alias(sql, atname, TID, ta, TID, sql_fetch_localtype(TYPE_oid), CARD_MULTI, 0, 1, 1);
 			if (e == NULL) {
 				rel_destroy(sql, rel);
 				return NULL;
@@ -515,7 +809,7 @@ rewrite_basetable(mvc *sql, sql_rel *rel, bool stats)
 					has_nils = 1;
 			}
 			unique = list_length(i->columns) == 1 && is_column_unique(((sql_kc*)i->columns->h->data)->c);
-			e = exp_alias(sql, atname, iname, tname, iname, t, CARD_MULTI, has_nils, unique, 1);
+			e = exp_alias(sql, atname, iname, ta, iname, t, CARD_MULTI, has_nils, unique, 1);
 			if (e == NULL) {
 				rel_destroy(sql, rel);
 				return NULL;
@@ -563,20 +857,21 @@ basetable_get_tid_or_add_it(mvc *sql, sql_rel *rel)
 		sql_table *t = rel->l;
 		rel_base_t *ba = rel->r;
 		const char *tname = t->base.name;
-		const char *atname = ba->name?ba->name:tname;
+		sql_alias *atname = ba->name;
 
 		if (isRemote(t))
 			tname = mapiuri_table(t->query, sql->sa, tname);
+		sql_alias *ta = a_create(sql->sa, tname);
 		if (!rel->exps) { /* no exps yet, just set TID */
 			rel_base_use_tid(sql, rel);
-			res = exp_alias(sql, atname, TID, tname, TID, sql_fetch_localtype(TYPE_oid), CARD_MULTI, 0, 1, 1);
+			res = exp_alias(sql, atname, TID, ta, TID, sql_fetch_localtype(TYPE_oid), CARD_MULTI, 0, 1, 1);
 			res->nid = -(ba->basenr + ol_length(t->columns));
 			res->alias.label = res->nid;
 		} else if (!rel_base_is_used(ba, ol_length(t->columns)) ||  /* exps set, but no TID, add it */
 				   !(res = exps_bind_column2(rel->exps, atname, TID, NULL))) { /* exps set with TID, but maybe rel_dce removed it */
 			node *n = NULL;
 			rel_base_use_tid(sql, rel);
-			res = exp_alias(sql, atname, TID, tname, TID, sql_fetch_localtype(TYPE_oid), CARD_MULTI, 0, 1, 1);
+			res = exp_alias(sql, atname, TID, ta, TID, sql_fetch_localtype(TYPE_oid), CARD_MULTI, 0, 1, 1);
 			res->nid = -(ba->basenr + ol_length(t->columns));
 			res->alias.label = res->nid;
 
@@ -598,7 +893,7 @@ basetable_get_tid_or_add_it(mvc *sql, sql_rel *rel)
 }
 
 sql_rel *
-rel_rename_part(mvc *sql, sql_rel *p, sql_rel *mt_rel, const char *mtalias)
+rel_rename_part(mvc *sql, sql_rel *p, sql_rel *mt_rel, sql_alias *mtalias)
 {
 	sql_exp *ne = NULL;
 	sql_table *mt = rel_base_table(mt_rel), *t = rel_base_table(p);
@@ -610,13 +905,14 @@ rel_rename_part(mvc *sql, sql_rel *p, sql_rel *mt_rel, const char *mtalias)
 	const char *pname = t->base.name;
 	if (isRemote(t))
 		pname = mapiuri_table(t->query, sql->sa, pname);
+	sql_alias *pa = a_create(sql->sa, pname);
 	for (node *n = mt_rel->exps->h; n; n = n->next) {
 		sql_exp *e = n->data;
 		node *cn = NULL, *ci = NULL;
 		const char *nname = e->r;
 
 		if (nname[0] == '%' && strcmp(nname, TID) == 0) {
-			list_append(p->exps, ne=exp_alias(sql, mtalias, TID, pname, TID, sql_fetch_localtype(TYPE_oid), CARD_MULTI, 0, 1, 1));
+			list_append(p->exps, ne=exp_alias(sql, mtalias, TID, pa, TID, sql_fetch_localtype(TYPE_oid), CARD_MULTI, 0, 1, 1));
 			ne->nid = e->nid;
 			ne->alias.label = e->alias.label;
 			rel_base_use_tid(sql, p);
@@ -624,7 +920,7 @@ rel_rename_part(mvc *sql, sql_rel *p, sql_rel *mt_rel, const char *mtalias)
 			sql_column *c = cn->data, *rc = ol_fetch(t->columns, c->colnr);
 
 			/* with name find column in merge table, with colnr find column in member */
-			ne = exp_alias(sql, mtalias, exp_name(e), pname, rc->base.name, &rc->type, CARD_MULTI, rc->null, is_column_unique(rc), 0);
+			ne = exp_alias(sql, mtalias, exp_name(e), pa, rc->base.name, &rc->type, CARD_MULTI, rc->null, is_column_unique(rc), 0);
 			if (rc->t->pkey && ((sql_kc*)rc->t->pkey->k.columns->h->data)->c == rc) {
 				prop *p = ne->p = prop_create(sql->sa, PROP_HASHCOL, ne->p);
 				p->value.pval = rc->t->pkey;
@@ -655,7 +951,7 @@ rel_rename_part(mvc *sql, sql_rel *p, sql_rel *mt_rel, const char *mtalias)
 			sql_subtype *t = (ri->type == join_idx) ? sql_fetch_localtype(TYPE_oid) : sql_fetch_localtype(TYPE_lng);
 			char *iname1 = ma_strconcat(sql->sa, "%", i->base.name), *iname2 = ma_strconcat(sql->sa, "%", ri->base.name);
 
-			ne = exp_alias(sql, mtalias, iname1, pname, iname2, t, CARD_MULTI, has_nil(e), is_unique(e), 1);
+			ne = exp_alias(sql, mtalias, iname1, pa, iname2, t, CARD_MULTI, has_nil(e), is_unique(e), 1);
 			/* index names are prefixed, to make them independent */
 			if (hash_index(ri->type)) {
 				prop *p = ne->p = prop_create(sql->sa, PROP_HASHIDX, ne->p);
@@ -687,14 +983,14 @@ rel_base_dump_exps( stream *fout, sql_rel *rel)
 			sql_column *c = cn->data;
 			mnstr_printf(fout, "%s\"%s\".\"%s\"", comma?", ":"", t->base.name, c->base.name);
 			if (ba->name)
-				mnstr_printf(fout, " as \"%s\".\"%s\"", ba->name, c->base.name);
+				mnstr_printf(fout, " as \"%s\".\"%s\"", ba->name->name, c->base.name);
 			comma = 1;
 		}
 	}
 	if (rel_base_is_used(ba, i)) {
 		mnstr_printf(fout, "%s\"%s\".\"%%TID%%\"", comma?", ":"", t->base.name);
 		if (ba->name)
-			mnstr_printf(fout, " as \"%s\".\"%%TID%%\"", ba->name);
+			mnstr_printf(fout, " as \"%s\".\"%%TID%%\"", ba->name->name);
 		comma = 1;
 	}
 	i++;
@@ -703,7 +999,7 @@ rel_base_dump_exps( stream *fout, sql_rel *rel)
 			sql_idx *i = in->data;
 			mnstr_printf(fout, "%s\"%s\".\"%s\"", comma?", ":"", t->base.name, i->base.name);
 			if (ba->name)
-				mnstr_printf(fout, " as \"%s\".\"%s\"", ba->name, i->base.name);
+				mnstr_printf(fout, " as \"%s\".\"%s\"", ba->name->name, i->base.name);
 			comma = 1;
 		}
 	}

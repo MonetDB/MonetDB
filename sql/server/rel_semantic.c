@@ -171,6 +171,7 @@ rel_semantic(sql_query *query, symbol *s)
 	case SQL_DECLARE:
 	case SQL_CALL:
 	case SQL_SET:
+	case SQL_VECTOR:
 
 	case SQL_CREATE_TRIGGER:
 	case SQL_DROP_TRIGGER:

@@ -430,6 +430,7 @@ wmain(int argc, wchar_t **argv)
 	modules[mods++] = "csv";
 	modules[mods++] = "parquet";
 	modules[mods++] = "monetdb_loader";
+	modules[mods++] = "json_loader";
 #ifdef HAVE_SHP
 	modules[mods++] = "shp";
 #endif

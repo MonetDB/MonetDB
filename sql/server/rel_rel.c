@@ -55,7 +55,7 @@ project_unsafe(sql_rel *rel, bool allow_identity)
 
    we should clean up (remove) this function.
  */
-const char *
+sql_alias *
 rel_name( sql_rel *r )
 {
 	if (is_basetable(r->op))
@@ -413,7 +413,7 @@ rel_bind_column( mvc *sql, sql_rel *rel, const char *cname, int f, int no_tname)
 }
 
 sql_exp *
-rel_bind_column2( mvc *sql, sql_rel *rel, const char *tname, const char *cname, int f)
+rel_bind_column2( mvc *sql, sql_rel *rel, sql_alias *tname, const char *cname, int f)
 {
 	int ambiguous = 0, multi = 0;
 
@@ -444,7 +444,7 @@ rel_bind_column2( mvc *sql, sql_rel *rel, const char *tname, const char *cname, 
 			e = exps_bind_column2(exps, tname, cname, &multi);
 			if (multi)
 				return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "SELECT: identifier '%s.%s' ambiguous",
-								 tname, cname);
+								 tname->name, cname);
 			if (!e && is_groupby(rel->op) && rel->r) {
 				sql_rel *l = rel->l;
 				if (l)
@@ -453,7 +453,7 @@ rel_bind_column2( mvc *sql, sql_rel *rel, const char *tname, const char *cname, 
 					e = exps_refers(e, rel->r);
 					if (ambiguous || multi)
 						return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "SELECT: identifier '%s%s%s' ambiguous",
-										 tname ? tname : "", tname ? "." : "", cname);
+										 tname ? tname->name : "", tname ? "." : "", cname);
 					if (e) {
 						sql_exp *ne = exp_ref(sql, e);
 						if (find_prop(rel->p, PROP_GROUPINGS))
@@ -467,7 +467,7 @@ rel_bind_column2( mvc *sql, sql_rel *rel, const char *tname, const char *cname, 
 			e = exps_bind_column2(rel->r, tname, cname, &multi);
 			if (multi)
 				return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "SELECT: identifier '%s.%s' ambiguous",
-								 tname, cname);
+								 tname->name, cname);
 			if (e) {
 				e = exp_ref(sql, e);
 				if (find_prop(rel->p, PROP_GROUPINGS))
@@ -499,7 +499,7 @@ rel_bind_column2( mvc *sql, sql_rel *rel, const char *tname, const char *cname, 
 			e = exps_bind_column2(rel->attr, tname, cname, &multi);
 			if (multi)
 				return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "SELECT: identifier '%s.%s' ambiguous",
-								 tname, cname);
+								 tname->name, cname);
 			if (e) {
 				e = exp_ref(sql, e);
 				e->card = rel->card;
@@ -516,44 +516,22 @@ rel_bind_column2( mvc *sql, sql_rel *rel, const char *tname, const char *cname, 
 		if (rel->l)
 			return rel_bind_column2(sql, rel->l, tname, cname, f);
 	}
-	return NULL;
-}
-
-sql_exp *
-rel_bind_column3( mvc *sql, sql_rel *rel, const char *sname, const char *tname, const char *cname, int f)
-{
-	if (!sname)
-		return rel_bind_column2(sql, rel, tname, cname, f);
-	if (is_basetable(rel->op) && !rel->exps) {
-		return rel_base_bind_column3(sql, rel, sname, tname, cname);
-	} else if (is_set(rel->op)) {
-		return NULL;
-	} else if (is_project(rel->op) && rel->l) {
-		if (!is_processed(rel))
-			return rel_bind_column3(sql, rel->l, sname, tname, cname, f);
-		else
-			return rel_bind_column2(sql, rel->l, tname, cname, f);
-	} else if (is_join(rel->op)) {
-		sql_exp *e = rel_bind_column3(sql, rel->l, sname, tname, cname, f);
-
-		if (e && (is_right(rel->op) || is_full(rel->op)))
-			set_has_nil(e);
-		if (!e) {
-			e = rel_bind_column3(sql, rel->r, sname, tname, cname, f);
-			if (e && (is_left(rel->op) || is_full(rel->op)))
-				set_has_nil(e);
+	while (tname) { /* lookup direct (one step down) nested (composite) type field */
+		sql_exp *exp = NULL;
+		if (tname->parent) {
+			exp = rel_bind_column2(sql, rel, tname->parent, tname->name, f);
+		} else {
+			exp = rel_bind_column(sql, rel, tname->name, f, 0);
 		}
-		if (!e)
-			return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "SELECT: identifier '%s.%s.%s' ambiguous", sname, tname, cname);
-		if (e)
-			set_not_unique(e);
-		return e;
-	} else if (is_semi(rel->op) ||
-		   is_select(rel->op) ||
-		   is_topn(rel->op) ||
-		   is_sample(rel->op)) {
-		if (rel->l)
-			return rel_bind_column3(sql, rel->l, sname, tname, cname, f);
+		if (exp && !exp->tpe.multiset) {
+			sql_exp *e = exps_bind_column(exp->f, cname, NULL, NULL, 0);
+			if (e) {
+				e = exp_ref(sql, e);
+				reset_intern(e);
+				return e;
+			}
+		}
+		tname = tname->parent;
 	}
 	return NULL;
 }
@@ -999,6 +977,7 @@ rel_label( mvc *sql, sql_rel *r, int all)
 	char cname[16], *cnme = NULL;
 
 	tnme = ma_strdup(sql->sa, number2name(tname, sizeof(tname), nr));
+	sql_alias *ta = a_create(sql->sa, tnme);
 	if (!is_simple_project(r->op))
 		r = rel_project(sql->sa, r, rel_projections(sql, r, NULL, 1, 1));
 	if (!list_empty(r->exps)) {
@@ -1011,7 +990,7 @@ rel_label( mvc *sql, sql_rel *r, int all)
 					nr = ++sql->label;
 					cnme = ma_strdup(sql->sa, number2name(cname, sizeof(cname), nr));
 				}
-				exp_setname(sql, e, tnme, cnme );
+				exp_setname(sql, e, ta, cnme );
 			}
 		}
 	}
@@ -1022,7 +1001,7 @@ rel_label( mvc *sql, sql_rel *r, int all)
 				nr = ++sql->label;
 				cnme = ma_strdup(sql->sa, number2name(cname, sizeof(cname), nr));
 			}
-			exp_setname(sql, ne->data, tnme, cnme );
+			exp_setname(sql, ne->data, ta, cnme );
 		}
 	}
 	return r;
@@ -1163,9 +1142,10 @@ rel_groupby(mvc *sql, sql_rel *l, list *groupbyexps )
 			if (!ne) {
 				list_append(gexps, e);
 			} else {
-				const char *ername = exp_relname(e), *nername = exp_relname(ne), *ename = exp_name(e), *nename = exp_name(ne);
+				sql_alias *ername = exp_relname(e), *nername = exp_relname(ne);
+				const char *ename = exp_name(e), *nename = exp_name(ne);
 				if ((ername && !nername) || (!ername && nername) ||
-					(ername && nername && strcmp(ername,nername) != 0) || strcmp(ename,nename) != 0)
+					(ername && nername && !a_match(ername,nername)) || strcmp(ename,nename) != 0)
 					list_append(gexps, e);
 			}
 		}
@@ -1177,7 +1157,7 @@ rel_groupby(mvc *sql, sql_rel *l, list *groupbyexps )
 		for (en = groupbyexps->h; en; en = en->next) {
 			sql_exp *e = en->data, *ne;
 
-			if (exp_is_atom(e) && !e->alias.name) { /* numeric lookup done later */
+			if (exp_is_atom(e) && a_no_name(&e->alias)) { /* numeric lookup done later */
 				rel->flag = 1;
 				continue;
 			}
@@ -1358,7 +1338,7 @@ is_fk_join(sql_rel *rel)
  * refer to the tname relation, anywhere in the relational tree
  */
 list *
-_rel_projections(mvc *sql, sql_rel *rel, const char *tname, int settname, int intern, int basecol /* basecol only */,
+_rel_projections(mvc *sql, sql_rel *rel, sql_alias *tname, int settname, int intern, int basecol /* basecol only */,
 		bool bound )
 {
 	int fkjoin = 0;
@@ -1445,7 +1425,7 @@ _rel_projections(mvc *sql, sql_rel *rel, const char *tname, int settname, int in
 				if (basecol && !is_basecol(e))
 					continue;
 				if (intern || !is_intern(e)) {
-					if (exp_is_rel(e) && e->alias.name == NULL && e->alias.rname && exp_name(e))
+					if (exp_is_rel(e) && e->alias.name == NULL && e->alias.parent && exp_name(e))
 						e->alias.name = exp_name(e);
 					sql_exp *ne = exp_ref(sql, e);
 					if (settname && tname)
@@ -1521,7 +1501,7 @@ _rel_projections(mvc *sql, sql_rel *rel, const char *tname, int settname, int in
 }
 
 list *
-rel_projections(mvc *sql, sql_rel *rel, const char *tname, int settname, int intern)
+rel_projections(mvc *sql, sql_rel *rel, sql_alias *tname, int settname, int intern)
 {
 	assert(tname == NULL);
 	return _rel_projections(sql, rel, tname, settname, intern, 0, false);
@@ -1537,10 +1517,10 @@ rel_boundvar(mvc *sql, sql_rel *rel)
 	(e_column), in most cases this means go down the join tree and
 	find the base column.
  */
-static int
+static sql_rel *
 rel_bind_path_(mvc *sql, sql_rel *rel, sql_exp *e, list *path )
 {
-	int found = 0;
+	sql_rel *found = NULL;
 
 	if (mvc_highwater(sql)) {
 		sql_error(sql, 10, SQLSTATE(42000) "Query too complex: running out of stack space");
@@ -1559,7 +1539,7 @@ rel_bind_path_(mvc *sql, sql_rel *rel, sql_exp *e, list *path )
 		if (!found && !list_empty(rel->attr)) {
 			assert(e->nid);
 			if (exps_bind_nid(rel->attr, e->nid))
-				found = 1;
+				found = rel;
 		}
 		break;
 	case op_semi:
@@ -1585,18 +1565,18 @@ rel_bind_path_(mvc *sql, sql_rel *rel, sql_exp *e, list *path )
 		if (is_basetable(rel->op) && !rel->exps) {
 			assert(e->nid);
 			if (rel_base_has_nid(rel, e->nid))
-				found = 1;
+				found = rel;
 		} else if (rel->exps) {
 			assert(e->nid);
 			if (exps_bind_nid(rel->exps, e->nid))
-				found = 1;
+				found = rel;
 		}
 		break;
 	case op_truncate:
 	case op_ddl:
 		break;
 	}
-	if (found)
+	if (path && found)
 		list_prepend(path, rel);
 	return found;
 }
@@ -1622,6 +1602,12 @@ rel_bind_path(mvc *sql, sql_rel *rel, sql_exp *e, list *path)
 	/* default the top relation */
 	append(path, rel);
 	return path;
+}
+
+sql_rel *
+rel_bind_nid(mvc *sql, sql_rel *rel, sql_exp *e)
+{
+	return rel_bind_path_(sql, rel, e, NULL);
 }
 
 static sql_rel *
@@ -1913,7 +1899,7 @@ rel_add_identity2(mvc *sql, sql_rel *rel, sql_exp **exp)
 }
 
 static sql_exp *
-rel_find_column_(mvc *sql, list *exps, const char *tname, const char *cname)
+rel_find_column_(mvc *sql, list *exps, sql_alias *tname, const char *cname)
 {
 	int ambiguous = 0, multi = 0;
 	sql_exp *e = exps_bind_column2(exps, tname, cname, &multi);
@@ -1926,7 +1912,7 @@ rel_find_column_(mvc *sql, list *exps, const char *tname, const char *cname)
 }
 
 sql_exp *
-rel_find_column(mvc *sql, sql_rel *rel, const char *tname, const char *cname )
+rel_find_column(mvc *sql, sql_rel *rel, sql_alias *tname, const char *cname )
 {
 	sql_exp *e = NULL;
 

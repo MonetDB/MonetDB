@@ -566,7 +566,7 @@ rel_groupby_combine_pp(backend *be, sql_rel *rel, list *gbstmts, stmt *grp, stmt
 			pushInstruction(be->mb, q);
 			getArg(q, 0) = *v;
 			stmt *s = stmt_none(be);
-			s->op4.typeval = *tpe;
+			s->subtype = *tpe;
 			s->nr = *v;
 			s->q = q;
 			s = stmt_alias(be, s, e->alias.label, exp_find_rel_name(e), exp_name(e));
@@ -700,7 +700,7 @@ rel_groupby_finish_pp(backend *be, sql_rel *rel, stmt *cursub, bool _2phases)
 					pushInstruction(be->mb, q);
 
 					s = stmt_none(be);
-					s->op4.typeval = *tpe;
+					s->subtype = *tpe;
 					s->nr = getArg(q, 0);
 					s->q = q;
 					s->key = s->nrcols = exp_card(e);
@@ -719,7 +719,7 @@ rel_groupby_finish_pp(backend *be, sql_rel *rel, stmt *cursub, bool _2phases)
 					pushInstruction(be->mb, q);
 
 					s = stmt_none(be);
-					s->op4.typeval = *tpe;
+					s->subtype = *tpe;
 					s->nr = getArg(q, 0);
 					s->q = q;
 					s->key = s->nrcols = exp_card(e);
@@ -1249,7 +1249,7 @@ rel2bin_groupby_pp(backend *be, sql_rel *rel, list *refs)
 				ns->key = 1;
 				ns->aggr = 1;
 				ns->nr = *(int*)m->data;
-				ns->op4.typeval = *tail_type(aggrstmt);
+				ns->subtype = *tail_type(aggrstmt);
 				ns = stmt_alias(be, ns, e->alias.label, exp_relname(e), exp_name(e));
 				list_append(nl, ns);
 			}
@@ -1455,7 +1455,7 @@ rel2bin_groupby_pp(backend *be, sql_rel *rel, list *refs)
 				pushInstruction(be->mb, q);
 
 				stmt *s = stmt_none(be);
-				s->op4.typeval = *exp_subtype(aggrexp);
+				s->subtype = *exp_subtype(aggrexp);
 				s->nr = q->argv[0];
 				s->q = q;
 				s->nrcols = grp?grp->nrcols:2;

@@ -425,8 +425,9 @@ typedef struct csv_t {
  * Fill the list res_exps, with one result expressions per resulting column.
  */
 static str
-csv_relation(mvc *sql, sql_subfunc *f, char *filename, list *res_exps, char *tname, lng *est)
+csv_relation(mvc *sql, sql_subfunc *f, char *filename, list *in_exps, list *res_exps, char *tname, lng *est)
 {
+	(void)in_exps;
 	stream *file = csv_open_file(filename);
 	if (file == NULL)
 		return RUNTIME_FILE_NOT_FOUND;
@@ -473,7 +474,7 @@ csv_relation(mvc *sql, sql_subfunc *f, char *filename, list *res_exps, char *tna
 				extra_tsep = true;
 			} else if (t) {
 				list_append(typelist, t);
-				sql_exp *ne = exp_column(sql->sa, tname, name, t, CARD_MULTI, 1, 0, 0);
+				sql_exp *ne = exp_column(sql->sa, a_create(sql->sa, tname), name, t, CARD_MULTI, 1, 0, 0);
 				set_basecol(ne);
 				ne->alias.label = -(sql->nid++);
 				list_append(res_exps, ne);
@@ -505,8 +506,9 @@ csv_relation(mvc *sql, sql_subfunc *f, char *filename, list *res_exps, char *tna
 }
 
 static void *
-csv_load(void *BE, sql_subfunc *f, char *filename, sql_exp *topn)
+csv_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn)
 {
+	(void)in_list;
 	backend *be = (backend*)BE;
 	mvc *sql = be->mvc;
 	csv_t *r = (csv_t *)f->sname;

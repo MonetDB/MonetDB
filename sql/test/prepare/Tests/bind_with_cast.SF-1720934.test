@@ -11,7 +11,7 @@ PREPARE select id from data_1mto10m where id > CAST(? AS INTEGER) limit 10
 int
 31
 0
-(empty)
+sys
 data_1mto10m
 id
 int

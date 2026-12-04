@@ -1161,13 +1161,14 @@ monetdbe_set_remote_results(backend *be, char* tblname, columnar_result* results
 		char* tpename	= results[i].tpename;
 		int digits		= results[i].digits;
 		int scale		= results[i].scale;
+		/* TODO handle fetching multisets */
 
 		if (b == NULL) {
 			error = createException(MAL,"monetdbe.monetdbe_result_cb",SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			break;
 		}
 
-		int res = mvc_result_column(be, tblname, colname, tpename, digits, scale, b);
+		int res = mvc_result_column(be, tblname, colname, tpename, digits, scale, MS_VALUE, 0, b);
 		BBPunfix(b->batCacheid);
 		if (res) {
 			error = createException(MAL,"monetdbe.monetdbe_result_cb", SQLSTATE(42000) "Cannot access column descriptor %s.%s",tblname,colname);
@@ -1334,8 +1335,8 @@ monetdbe_prepare_cb(void* context, char* tblname, columnar_result* results, size
 		const char *name = BUNtvar(&btype_iter, i);
 		t->base.name = SA_STRDUP(sa, name);
 		const char *impl = BUNtvar(&bimpl_iter, i);
-		t->impl	= SA_STRDUP(sa, impl);
-		t->localtype = ATOMindex(t->impl);
+		t->d.impl	= impl?SA_STRDUP(sa, impl):NULL;
+		t->localtype = impl?ATOMindex(t->d.impl):0;
 
 		sql_subtype *st = SA_ZNEW(sa, sql_subtype);
 		sql_init_subtype(st, t, (unsigned) *(int*) Tloc(bdigits, i), (unsigned) *(int*) Tloc(bscale, i));
@@ -1366,7 +1367,7 @@ monetdbe_prepare_cb(void* context, char* tblname, columnar_result* results, size
 			// output argument
 
 			const char *column = BUNtvar(&bcolumn_iter, i);
-			sql_exp * c = exp_column(sa, table, column, st, CARD_MULTI, true, false, false);
+			sql_exp * c = exp_column(sa, a_create(sa, table), column, st, CARD_MULTI, true, false, false);
 			append(rets, c);
 		}
 	}

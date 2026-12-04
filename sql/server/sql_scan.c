@@ -655,6 +655,10 @@ scanner_init_keywords(void)
 
 	failed += keywords_insert("LEAST", MARGFUNC);
 	failed += keywords_insert("GREATEST", MARGFUNC);
+
+	failed += keywords_insert("SETOF", SETOF);
+	failed += keywords_insert("ARRAY", ARRAY);
+	failed += keywords_insert("VECTOR", VECTOR);
 	return failed;
 }
 
@@ -694,6 +698,7 @@ scanner_query_processed(struct scanner *s)
 	s->started = 0;
 	s->as = 0;
 	s->schema = NULL;
+	s->brackets = 0;
 }
 
 static int
@@ -1231,7 +1236,6 @@ int scanner_symbol(mvc * c, int cur)
 		return scanner_token(lc, cur);
 	case '^': /* binary xor */
 	case '*':
-	case '?':
 	case ':':
 	case '%':
 	case '+':
@@ -1243,6 +1247,9 @@ int scanner_symbol(mvc * c, int cur)
 	case ']':
 		lc->started = 1;
 		return scanner_token(lc, cur);
+	case '?':
+		lc->started = 1;
+		return scanner_token(lc, PARAM);
 	case '&':
 		lc->started = 1;
 		cur = scanner_getc(c);
@@ -1469,11 +1476,11 @@ tokenize(mvc * c, int cur)
  * 	3 the identifier 'TID%' is not allowed
  */
 static bool
-valid_ident(const char *restrict s, char *restrict dst)
+valid_ident(bool admin, const char *restrict s, char *restrict dst)
 {
 	int p = 0;
 
-	if (*s == '%')
+	if (!admin && *s == '%')
 		return false;
 
 	while (*s) {
@@ -1521,9 +1528,11 @@ sql_get_next_token(YYSTYPE *yylval, void *parm)
 
 	if (token == KW_TYPE)
 		token = aTYPE;
+	if (token == KW_OPERATORS)
+		token = OPERATORS;
 
 	if (token == IDENT || token == COMPARISON ||
-	    token == RANK || token == aTYPE || token == MARGFUNC) {
+	    token == RANK || token == aTYPE || token == MARGFUNC || token == OPERATORS) {
 		yylval->sval = ma_strndup(c->sa, yylval->sval, lc->yycur-lc->yysval);
 		lc->next_string_is_raw = false;
 	} else if (token == STRING) {
@@ -1536,7 +1545,7 @@ sql_get_next_token(YYSTYPE *yylval, void *parm)
 		lc->rs->buf[lc->rs->pos + lc->yycur - 1] = 0;
 		switch (quote) {
 		case '"':
-			if (valid_ident(yylval->sval+1,str)) {
+			if (valid_ident(c->user_id == USER_MONETDB || c->user_id == ROLE_SYSADMIN, yylval->sval+1,str)) {
 				token = IDENT;
 			} else {
 				sql_error(c, 1, SQLSTATE(42000) "Invalid identifier '%s'", yylval->sval+1);
@@ -1635,8 +1644,12 @@ scanner(YYSTYPE * yylval, void *parm, bool log)
 	pos = lc->rs->pos + lc->yycur;
 
 	token = sql_get_next_token(yylval, parm);
-	/* TODO make hash out of the possible complex tokens and add with current tokens hash */
+	if (token == '[')
+		lc->brackets++;
+	if (token == ']')
+		lc->brackets--;
 
+	/* TODO make hash out of the possible complex tokens and add with current tokens hash */
 	if (token == -IDENT || token == -STRING) {
 		char *sval = yylval->sval;
 		int next = sql_get_next_token(yylval, parm);
@@ -1731,6 +1744,12 @@ scanner(YYSTYPE * yylval, void *parm, bool log)
 		} else {
 			lc->yynext = next;
 		}
+	} else if (token == ':' && !lc->brackets) {
+		int next = sql_get_next_token(yylval, parm);
+		if (next == IDENT)
+			token = PARAM;
+		else
+			lc->yynext = next;
 	} else if (token == SCOLON) {
 		/* ignore semi-colon(s) following a semi-colon */
 		if (lc->yylast == SCOLON) {

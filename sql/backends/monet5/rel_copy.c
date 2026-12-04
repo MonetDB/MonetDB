@@ -11,6 +11,7 @@
 #include "monetdb_config.h"
 
 #include "rel_bin.h"
+#include "rel_exp.h"
 #include "rel_copy.h"
 #include "mal_builder.h"
 #include "sql_pp_statement.h"
@@ -151,7 +152,7 @@ exp2bin_copyparpipe(backend *be, sql_exp *copyfrom)
 	node *n = copyfrom_args->h;
 
 	sql_table *table = take_parameter(&n, TYPE_ptr)->val.pval;
-	const char *table_name = table->base.name;
+	sql_alias *ta = table_alias(be->mvc->sa, table, schema_alias(be->mvc->sa, table->s));
 	int column_count = ol_length(table->columns);
 
 	str col_sep = take_parameter(&n, TYPE_str)->val.sval;
@@ -298,8 +299,8 @@ exp2bin_copyparpipe(backend *be, sql_exp *copyfrom)
 		s->nr = getArg(q, 0);
 		s->nrcols = 1;
 		s->q = q;
-		s->op4.typeval = col->type;
-		s = stmt_alias(be, s, i+1, table_name, column_name);
+		s->subtype = col->type;
+		s = stmt_alias(be, s, i+1, ta, column_name);
 		list_append(intermediate_stmts, s);
 	}
 	if (best_effort) {

@@ -3,7 +3,7 @@
  *
  * This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0.  If a copy of the MPL was not distributed with this
- * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  *
  * For copyright information, see the file debian/copyright.
  */
@@ -33,6 +33,7 @@
 #include "sql_pp_statement.h"
 #include "rel_file_loader.h"
 #include "rel_proto_loader.h"
+#include "rel_tvtree.h"
 #include "sql_env.h"
 #include "sql_optimizer.h"
 #include "sql_gencode.h"
@@ -157,16 +158,16 @@ print_stmtlist(allocator *sa, stmt *l)
 	node *n;
 	if (l) {
 		for (n = l->op4.lval->h; n; n = n->next) {
-			const char *rnme = table_name(sa, n->data);
+			sql_alias *rnme = table_name(sa, n->data);
 			const char *nme = column_name(sa, n->data);
 
-			TRC_INFO(SQL_EXECUTION, "%s.%s\n", rnme ? rnme : "(null!)", nme ? nme : "(null!)");
+			TRC_INFO(SQL_EXECUTION, "%s.%s\n", rnme ? rnme->name : "(null!)", nme ? nme : "(null!)");
 		}
 	}
 }
 
 stmt *
-list_find_column(backend *be, list *l, const char *rname, const char *name)
+list_find_column(backend *be, list *l, sql_alias *rname, const char *name)
 {
 	stmt *res = NULL;
 	node *n;
@@ -197,10 +198,10 @@ list_find_column(backend *be, list *l, const char *rname, const char *name)
 		if (rname) {
 			for (; e; e = e->chain) {
 				stmt *s = e->value;
-				const char *rnme = table_name(be->mvc->sa, s);
+				sql_alias *rnme = table_name(be->mvc->sa, s);
 				const char *nme = column_name(be->mvc->sa, s);
 
-				if (rnme && strcmp(rnme, rname) == 0 &&
+				if (rnme && a_match(rnme, rname) &&
 						strcmp(nme, name) == 0) {
 					res = s;
 					break;
@@ -209,7 +210,7 @@ list_find_column(backend *be, list *l, const char *rname, const char *name)
 		} else {
 			for (; e; e = e->chain) {
 				stmt *s = e->value;
-				const char *rnme = table_name(be->mvc->sa, s);
+				sql_alias *rnme = table_name(be->mvc->sa, s);
 				const char *nme = column_name(be->mvc->sa, s);
 
 				if (!rnme && nme && strcmp(nme, name) == 0) {
@@ -224,10 +225,10 @@ list_find_column(backend *be, list *l, const char *rname, const char *name)
 	}
 	if (rname) {
 		for (n = l->h; n; n = n->next) {
-			const char *rnme = table_name(be->mvc->sa, n->data);
+			sql_alias *rnme = table_name(be->mvc->sa, n->data);
 			const char *nme = column_name(be->mvc->sa, n->data);
 
-			if (rnme && strcmp(rnme, rname) == 0 &&
+			if (rnme && a_match(rnme, rname) &&
 					strcmp(nme, name) == 0) {
 				res = n->data;
 				break;
@@ -235,7 +236,7 @@ list_find_column(backend *be, list *l, const char *rname, const char *name)
 		}
 	} else {
 		for (n = l->h; n; n = n->next) {
-			const char *rnme = table_name(be->mvc->sa, n->data);
+			sql_alias *rnme = table_name(be->mvc->sa, n->data);
 			const char *nme = column_name(be->mvc->sa, n->data);
 
 			if (!rnme && nme && strcmp(nme, name) == 0) {
@@ -250,7 +251,7 @@ list_find_column(backend *be, list *l, const char *rname, const char *name)
 }
 
 static stmt *
-bin_find_column(backend *be, stmt *sub, const char *rname, const char *name)
+bin_find_column(backend *be, stmt *sub, sql_alias *rname, const char *name)
 {
 	return list_find_column(be, sub->op4.lval, rname, name);
 }
@@ -266,6 +267,15 @@ list_find_column_nid(backend *be, list *l, int label)
 
 		if (s->label == label)
 			return s;
+		if (s->nested) {
+			while(s->type == st_alias)
+				s = s->op1;
+			if (s->type == st_list) {
+				s = list_find_column_nid(be, s->op4.lval, label);
+				if (s)
+					return s;
+			}
+		}
 	}
 	return NULL;
 }
@@ -303,10 +313,13 @@ column(backend *be, stmt *val)
 }
 
 static stmt *
-create_const_column(backend *be, stmt *val)
+create_const_column(backend *be, stmt *val, stmt *d1)
 {
+	(void)d1;
 	if (val->nrcols == 0)
 		val = const_column(be, val);
+	if (val->nested)
+		return stmt_nest(be, val, NULL, &create_const_column);
 	return stmt_append(be, stmt_temp(be, tail_type(val)), val);
 }
 
@@ -319,7 +332,7 @@ statment_score(stmt *c)
 	if (c->nrcols != 0) /* no need to create an extra intermediate */
 		score += 200;
 
-	if (!t)
+	if (!t || c->nested)
 		return score;
 	switch (ATOMstorage(t->type->localtype)) { /* give preference to smaller types */
 		case TYPE_bte:
@@ -387,7 +400,7 @@ row2cols(backend *be, stmt *sub)
 			stmt *sc = n->data;
 			assert(sc->label);
 			const char *cname = column_name(be->mvc->sa, sc);
-			const char *tname = table_name(be->mvc->sa, sc);
+			sql_alias *tname = table_name(be->mvc->sa, sc);
 			int label = sc->label;
 
 			sc = column(be, sc);
@@ -455,9 +468,12 @@ subrel_project(backend *be, stmt *s, list *refs, sql_rel *rel)
 	if (!l)
 		return NULL;
 	for (node *n = s->op4.lval->h; n; n = n->next) {
+		bool outer_zero = false;
 		stmt *c = n->data;
 
 		assert(c->type == st_alias || (c->type == st_join && c->flag == cmp_project) || c->type == st_bat || c->type == st_idxbat || c->type == st_single);
+		if (c->flag & OUTER_ZERO)
+			outer_zero = true;
 		if (c->type != st_alias || c->q != c->op1->q) {
 			stmt *s = stmt_project(be, cand, c);
 			c = stmt_as(be, s, c);
@@ -471,6 +487,8 @@ subrel_project(backend *be, stmt *s, list *refs, sql_rel *rel)
 				s = stmt_project(be, cand, s);
 			c = stmt_as(be, s, c);
 		}
+		if (outer_zero)
+			c->flag |= OUTER_ZERO;
 		append(l, c);
 	}
 	s = stmt_list(be, l);
@@ -638,27 +656,35 @@ handle_in_exps(backend *be, sql_exp *ce, list *nl, stmt *left, stmt *right, stmt
 }
 
 static stmt *
-value_list(backend *be, list *vals, stmt *left, stmt *sel)
+value_tvtree(backend *be, sql_exp *vals_exp, stmt *left, stmt *sel)
 {
-	sql_subtype *type = exp_subtype(vals->h->data);
-	list *l;
+	if (!be) return NULL;
 
-	if (!type)
-		return sql_error(be->mvc, 02, SQLSTATE(42000) "Could not infer the type of a value list column");
-	/* create bat append values */
-	l = sa_list(be->mvc->sa);
-	for (node *n = vals->h; n; n = n->next) {
-		sql_exp *e = n->data;
-		stmt *i = exp_bin(be, e, left, NULL, NULL, NULL, NULL, sel, 0, 0, 0);
+	assert(is_values(vals_exp));
 
-		if (!i)
-			return NULL;
+	sql_subtype *st = exp_subtype(vals_exp);
+	tv_tree *t = tv_create(be, st);
 
-		if (list_length(vals) == 1)
-			return i;
-		list_append(l, i);
+	/* EXCEPTION: we might get cases were we have a single basic type
+	 * value wrapped in e_atom->f (probably coming from unnest) in this
+	 * case we just generate the stmt and we bail out. hopefully this
+	 * will be cleaned up in the future */
+	if (t->tvt == TV_BASIC) {
+		list *vals = exp_get_values(vals_exp);
+		if (list_length(vals) == 1) {
+			sql_exp *v = vals->h->data;
+			if (v->type == e_atom && v->l)
+				return stmt_atom(be, v->l);
+			return exp_bin(be, v, left, NULL, NULL, NULL, NULL, sel, 0, 0, 0);
+		}
 	}
-	return stmt_append_bulk(be, stmt_temp(be, type), l);
+
+	if (false == tv_parse_values(be, t, vals_exp, left, sel))
+		return NULL;
+
+	stmt *ret = tv_generate_stmts(be, t);
+
+	return ret;
 }
 
 static stmt *
@@ -687,6 +713,7 @@ exp_list(backend *be, list *exps, stmt *l, stmt *r, stmt *grp, stmt *ext, stmt *
 static stmt *
 exp_count_no_nil_arg(sql_exp *e, stmt *ext, sql_exp *ae, stmt *as)
 {
+	stmt * old_as = as;
 	/* small optimization, ie use candidates directly on count(*) */
 	if (!need_distinct(e) && !ext && as && (!need_no_nil(e) || !ae || !has_nil(ae))) {
 		/* skip alias statements */
@@ -698,6 +725,8 @@ exp_count_no_nil_arg(sql_exp *e, stmt *ext, sql_exp *ae, stmt *as)
 				as = as->op1;
 		}
 	}
+	if (as->type == st_list)
+		return old_as;
 	return as;
 }
 
@@ -1499,6 +1528,99 @@ is_const_func(sql_subfunc *f, list *attr)
 	return false;
 }
 
+typedef struct vec_dim {
+	int index;
+	sql_subtype *t;
+	list *vals;
+} vec_dim;
+
+static vec_dim*
+vec_values(backend *be, sql_exp *exp, stmt *left, stmt *sel, vec_dim *acc, unsigned int dim)
+{
+	sql_subtype *t = exp_subtype(exp);
+	assert(t->multiset == MS_VECTOR);
+	list *vals = exp_get_values(exp);
+	if (!vals || t->multiset != MS_VECTOR)
+		return acc;
+	unsigned int i = 0;
+	for (node *n = vals->h; n; n = n->next, i++) {
+		sql_exp *e = n->data;
+		sql_subtype *t = exp_subtype(e);
+		if (t->multiset == MS_VECTOR)
+			acc = vec_values(be, e, left, sel, acc, dim);
+		else {
+			stmt *s = exp_bin(be, e, e->card <= CARD_ATOM ? NULL : left, NULL, NULL, NULL, NULL, sel, 0, 0, 0);
+			vec_dim d = acc[i];
+			if (!d.t)
+				d.t = t;
+			if (d.index < 0)
+				d.index = i;
+			if (i < dim && d.vals)
+				list_append(d.vals, s);
+			acc[i] = d;
+		}
+	}
+	return acc;
+}
+
+static stmt*
+exp2stmt_vector(backend *be, sql_exp *e, stmt *left, stmt *sel)
+{
+	sql_subtype *t = exp_subtype(e);
+	assert(t->multiset == MS_VECTOR);
+	unsigned int ndim = t->dim;
+	vec_dim *vals = ma_alloc(be->mvc->sa, sizeof(vec_dim) * ndim);
+	if (!vals)
+		return NULL;
+	for (size_t i=0; i < ndim; i++) {
+		list *l = sa_list(be->mvc->sa);
+		vals[i] = (vec_dim) {
+			.index = -1,
+			.vals = l
+		};
+	}
+	vals = vec_values(be, e, left, sel, vals, ndim);
+	list *l = sa_list(be->mvc->sa);
+	for (size_t i = 0; i < ndim; i++) {
+		vec_dim d = vals[i];
+		stmt *s = NULL;
+		assert(list_length(d.vals));
+		if (list_length(d.vals) != 1)
+			s = stmt_append_bulk(be, stmt_temp(be, d.t), d.vals);
+		else
+			s = d.vals->h->data;
+		assert(s);
+		list_append(l, s);
+	}
+	stmt *s = stmt_list(be, l);
+	s->nested = true;
+	s->subtype = *t;
+	return s;
+}
+
+static stmt*
+exp2bin_multiset(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *sel)
+{
+	assert(0);
+	return left;
+	(void)fe;
+	(void)right;
+	(void)sel;
+	list *l = sa_list(be->mvc->sa);
+	for(node *n = left->op4.lval->h; n; n = n->next) {
+		stmt *s = n->data, *ns = s;
+		while(ns->type == st_alias)
+			ns = ns->op1;
+		if (ns->type == st_list) {
+			for(node *m = ns->op4.lval->h; m; m = m->next)
+				append(l, m->data);
+		} else {
+			append(l, s);
+		}
+	}
+	return stmt_list(be, l);
+}
+
 static stmt*
 exp2bin_generator(backend *be, sql_exp *fe, list *args)
 {
@@ -1542,7 +1664,7 @@ exp2bin_file_loader(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *sel
 
 	list *arg_list = fe->l;
 
-	sql_exp *eexp = arg_list->h->next->data;
+	sql_exp *eexp = exps_bind_column(arg_list, "ext", NULL, NULL, 0);
 	assert(is_atom(eexp->type));
 	atom *ea = eexp->l;
 	assert(ea->data.vtype == TYPE_str);
@@ -1553,7 +1675,7 @@ exp2bin_file_loader(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *sel
 		fl = fl_find("csv");
 	if (!fl)
 		return NULL;
-	sql_exp *fexp = arg_list->h->data;
+	sql_exp *fexp = exps_bind_column(arg_list, "filename", NULL, NULL, 0);
 	assert(is_atom(fexp->type));
 	atom *fa = fexp->l;
 	assert(fa->data.vtype == TYPE_str);
@@ -1561,7 +1683,7 @@ exp2bin_file_loader(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *sel
 	sql_exp *topn = NULL;
 	if (list_length(arg_list) == 3)
 		topn = list_fetch(arg_list, 2);
-	return (stmt*)fl->load(be, f, filename, topn);
+	return (stmt*)fl->load(be, f, filename, arg_list, topn);
 }
 
 static stmt*
@@ -1574,7 +1696,7 @@ exp2bin_proto_loader(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *se
 
 	list *arg_list = fe->l;
 
-	sql_exp *eexp = arg_list->h->next->data;
+	sql_exp *eexp = exps_bind_column(arg_list, "proto", NULL, NULL, 0);
 	assert(is_atom(eexp->type));
 	atom *ea = eexp->l;
 	assert(ea->data.vtype == TYPE_str);
@@ -1585,7 +1707,7 @@ exp2bin_proto_loader(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *se
 		pl = pl_find("mapi");
 	if (!pl)
 		return NULL;
-	sql_exp *fexp = arg_list->h->data;
+	sql_exp *fexp = exps_bind_column(arg_list, "uri", NULL, NULL, 0);
 	assert(is_atom(fexp->type));
 	atom *fa = fexp->l;
 	assert(fa->data.vtype == TYPE_str);
@@ -1593,7 +1715,41 @@ exp2bin_proto_loader(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *se
 	sql_exp *topn = NULL;
 	if (list_length(arg_list) == 3)
 		topn = list_fetch(arg_list, 2);
-	return (stmt*)pl->load(be, f, uri, topn);
+	return (stmt*)pl->load(be, f, uri, arg_list, topn);
+}
+
+static stmt *
+nested_stmts(backend *be, sql_exp *e, node **M)
+{
+	assert(is_nested(e));
+	node *m = *M;
+	list *r = sa_list(be->mvc->sa);
+	list *exps = e->f;
+
+	if (!list_empty(exps)) {
+		for (node *n = exps->h; n && m; n = n->next) {
+			sql_exp *e = n->data;
+			if (e->type == e_column && e->f) {
+				stmt *s = nested_stmts(be, e, &m);
+				s = stmt_alias(be, s, e->alias.label, exp_relname(e), exp_name(e));
+				s->subtype = *exp_subtype(e);
+				s->nested = true;
+				append(r, s);
+			} else {
+				stmt *s = m->data;
+				s = stmt_alias(be, s, e->alias.label, exp_relname(e), exp_name(e));
+				m = m->next;
+				append(r, s);
+			}
+		}
+	}
+	*M = m;
+	stmt *s = stmt_list(be, r);
+	s->nrcols = 3;
+	s->nested = true;
+	s->subtype = *exp_subtype(e);
+	s->multiset = s->subtype.multiset;
+	return s;
 }
 
 stmt *
@@ -1717,9 +1873,16 @@ exp_bin(backend *be, sql_exp *e, stmt *left, stmt *right, stmt *grp, stmt *ext, 
 		} else if (e->r) {		/* parameters and declared variables */
 			sql_var_name *vname = (sql_var_name*) e->r;
 			assert(vname->name);
-			s = stmt_var(be, vname->sname ? ma_strdup(sql->sa, vname->sname) : NULL, ma_strdup(sql->sa, vname->name), e->tpe.type?&e->tpe:NULL, 0, e->flag);
+			s = stmt_var(be, vname->sname ? a_create(sql->sa, ma_strdup(sql->sa, vname->sname)) : NULL, ma_strdup(sql->sa, vname->name), e->tpe.type?&e->tpe:NULL, 0, e->flag);
 		} else if (e->f) {		/* values */
-			s = value_list(be, e->f, left, sel);
+			sql_subtype *t = exp_subtype(e);
+			if (t->multiset == MS_VECTOR) {
+				s = exp2stmt_vector(be, e, left, sel);
+			} else {
+				s = value_tvtree(be, e, left, sel);
+				if (!s && right)
+					s = value_tvtree(be, e, right, sel);
+			}
 		} else {			/* arguments */
 			sql_subtype *t = e->tpe.type?&e->tpe:NULL;
 			if (!t && 0) {
@@ -1759,6 +1922,9 @@ exp_bin(backend *be, sql_exp *e, stmt *left, stmt *right, stmt *grp, stmt *ext, 
 			s = stmt_convert(be, l, sel, from, to);
 		} else {
 			s = stmt_convert(be, l, (!push&&l->nrcols==0)?NULL:sel, from, to);
+		}
+		if (s && s->type == st_list && e->f) {
+			s = nested_stmts(be, e, &s->op4.lval->h);
 		}
 	} 	break;
 	case e_func: {
@@ -1800,6 +1966,8 @@ exp_bin(backend *be, sql_exp *e, stmt *left, stmt *right, stmt *grp, stmt *ext, 
 				return exp2bin_file_loader(be, e, left, right, sel);
 			if (strcmp(fname, "proto_loader") == 0)
 				return exp2bin_proto_loader(be, e, left, right, sel);
+			if (strcmp(fname, "multiset") == 0)
+				return exp2bin_multiset(be, e, left, right, sel);
 			if (strcmp(fname, "-1") == 0) /* map arguments to A0 .. An */
 				return exp2bin_named_placeholders(be, e);
 		}
@@ -2216,16 +2384,16 @@ exp_bin(backend *be, sql_exp *e, stmt *left, stmt *right, stmt *grp, stmt *ext, 
 static stmt *
 stmt_col(backend *be, sql_column *c, stmt *del, int part)
 {
-	stmt *sc = stmt_bat(be, c, RDONLY, part);
+	stmt *sc = stmt_bat(be, c, del?del->tname:NULL, RDONLY, part);
 
 	if (isTable(c->t) && c->t->access != TABLE_READONLY &&
 	   (!isNew(c) || !isNew(c->t) /* alter */) &&
 	   (c->t->persistence == SQL_PERSIST || c->t->s) /*&& !c->t->commit_action*/) {
-		stmt *u = stmt_bat(be, c, RD_UPD_ID, part);
+		stmt *u = stmt_bat(be, c, del?del->tname:NULL, RD_UPD_ID, part);
 		assert(u);
 		sc = stmt_project_delta(be, sc, u);
 		if (c->storage_type && c->storage_type[0] == 'D') {
-			stmt *v = stmt_bat(be, c, RD_EXT, part);
+			stmt *v = stmt_bat(be, c, del?del->tname:NULL, RD_EXT, part);
 			sc = stmt_dict(be, sc, v);
 		} else if (c->storage_type && c->storage_type[0] == 'F') {
 			sc = stmt_for(be, sc, stmt_atom(be, atom_general(be->mvc->sa, &c->type, c->storage_type+4/*skip FOR-*/, be->client->qryctx.timezone)));
@@ -2241,12 +2409,12 @@ stmt_col(backend *be, sql_column *c, stmt *del, int part)
 static stmt *
 stmt_idx(backend *be, sql_idx *i, stmt *del, int part)
 {
-	stmt *sc = stmt_idxbat(be, i, RDONLY, part);
+	stmt *sc = stmt_idxbat(be, i, del?del->tname:NULL, RDONLY, part);
 
 	if (isTable(i->t) && i->t->access != TABLE_READONLY &&
 	   (!isNew(i) || !isNew(i->t) /* alter */) &&
 	   (i->t->persistence == SQL_PERSIST || i->t->s) /*&& !i->t->commit_action*/) {
-		stmt *u = stmt_idxbat(be, i, RD_UPD_ID, part);
+		stmt *u = stmt_idxbat(be, i, del?del->tname:NULL, RD_UPD_ID, part);
 		sc = stmt_project_delta(be, sc, u);
 		if (del)
 			sc = stmt_project(be, del, sc);
@@ -2263,7 +2431,7 @@ stmt_set_type_param(mvc *sql, sql_subtype *type, stmt *param)
 		return -1;
 
 	if (set_type_param(sql, type, param->flag) == 0) {
-		param->op4.typeval = *type;
+		param->subtype = *type;
 		return 0;
 	}
 	return -1;
@@ -2275,6 +2443,7 @@ stmt_set_type_param(mvc *sql, sql_subtype *type, stmt *param)
 static stmt *
 check_types(backend *be, sql_subtype *t, stmt *s, check_type tpe)
 {
+	/* TODO add checking of composite types */
 	mvc *sql = be->mvc;
 	int c, err = 0;
 	sql_subtype *fromtype = tail_type(s);
@@ -2297,15 +2466,16 @@ check_types(backend *be, sql_subtype *t, stmt *s, check_type tpe)
 		}
 	}
 	if (err) {
+		assert(!fromtype->type->composite && !t->type->composite);
 		stmt *res = sql_error(sql, 10, SQLSTATE(42000) "types %s(%u,%u) (%s) and %s(%u,%u) (%s) are not equal",
 			fromtype->type->base.name,
 			fromtype->digits,
 			fromtype->scale,
-			fromtype->type->impl,
+			fromtype->type->d.impl,
 			t->type->base.name,
 			t->digits,
 			t->scale,
-			t->type->impl
+			t->type->d.impl
 		);
 		return res;
 	}
@@ -2333,7 +2503,7 @@ sql_Nop_(backend *be, const char *fname, stmt *a1, stmt *a2, stmt *a3, stmt *a4)
 		list_append(tl, tail_type(a4));
 	}
 
-	if ((f = sql_bind_func_(sql, "sys", fname, tl, F_FUNC, true, true)))
+	if ((f = sql_bind_func_(sql, "sys", fname, tl, F_FUNC, true, true, false)))
 		return stmt_Nop(be, stmt_list(be, sl), NULL, f, NULL);
 	return sql_error(sql, ERR_NOTFOUND, SQLSTATE(42000) "SELECT: no such operator '%s'", fname);
 }
@@ -2368,10 +2538,9 @@ rel2bin_sql_table(backend *be, sql_table *t, list *aliases)
 			if (name[0] == '%') {
 				if (strcmp(name, TID)==0) {
 					/* tid function  sql.tid(t) */
-					const char *rnme = t->base.name;
 
 					stmt *sc = dels?dels:stmt_tid(be, t, 0);
-					sc = stmt_alias(be, sc, e->alias.label, rnme, TID);
+					sc = stmt_alias(be, sc, e->alias.label, sc->tname, TID);
 					list_append(l, sc);
 				} else {
 					node *m = ol_find_name(t->idxs, name+1);
@@ -2379,10 +2548,9 @@ rel2bin_sql_table(backend *be, sql_table *t, list *aliases)
 						assert(0);
 					sql_idx *i = m->data;
 					stmt *sc = stmt_idx(be, i, dels, dels->partition);
-					const char *rnme = t->base.name;
 
 					/* index names are prefixed, to make them independent */
-					sc = stmt_alias(be, sc, e->alias.label, rnme, ma_strconcat(sql->sa, "%", i->base.name));
+					sc = stmt_alias(be, sc, e->alias.label, sc->tname, ma_strconcat(sql->sa, "%", i->base.name));
 					list_append(l, sc);
 				}
 			} else {
@@ -2407,23 +2575,104 @@ rel2bin_sql_table(backend *be, sql_table *t, list *aliases)
 		/* TID column */
 		if (ol_first_node(t->columns)) {
 			/* tid function  sql.tid(t) */
-			const char *rnme = t->base.name;
 
 			stmt *sc = dels?dels:stmt_tid(be, t, 0);
-			sc = stmt_alias(be, sc, e->alias.label, rnme, TID);
+			sc = stmt_alias(be, sc, e->alias.label, sc->tname, TID);
 			list_append(l, sc);
 		}
 		if (t->idxs) {
 			for (n = ol_first_node(t->idxs); n; n = n->next) {
 				sql_idx *i = n->data;
 				stmt *sc = stmt_idx(be, i, dels, dels->partition);
-				const char *rnme = t->base.name;
 
 				/* index names are prefixed, to make them independent */
-				sc = stmt_alias(be, sc, e->alias.label, rnme, ma_strconcat(sql->sa, "%", i->base.name));
+				sc = stmt_alias(be, sc, e->alias.label, sc->tname, ma_strconcat(sql->sa, "%", i->base.name));
 				list_append(l, sc);
 			}
 		}
+	}
+	return stmt_list(be, l);
+}
+
+static node *
+find_next_sql_column(sql_table *t, node *n, const char *name)
+{
+	if (!n)
+		n = t->columns->l->h;
+	for(; n; n = n->next) {
+		sql_column *c = n->data;
+		if (strcmp(c->base.name, name) == 0)
+			break;
+	}
+	return n;
+}
+
+static stmt *
+rel2bin_subtable(backend *be, sql_table *t, stmt *dels, sql_column *c, node *cn, list *exps)
+{
+	mvc *sql = be->mvc;
+	list *l = sa_list(sql->sa);
+	stmt *col = NULL;
+
+	if (c->type.multiset && (c->type.multiset != MS_VECTOR)) {
+		t = mvc_bind_table(sql, c->t->s, c->storage_type);
+		if (!t)
+			return NULL;
+		dels = stmt_tid(be, t, false);
+		cn = NULL;
+	}
+	for (node *en = exps->h; en; en = en->next) {
+		sql_exp *exp = en->data;
+		sql_alias *rname = exp_relname(exp)?exp_relname(exp):exp->l;
+		const char *oname = exp->r;
+		stmt *s = NULL;
+
+		assert(!is_func(exp->type));
+		if (oname[0] == '%' && strcmp(oname, TID) == 0) {
+			/* tid function  sql.tid(t) */
+
+			if (col)
+				s = stmt_mirror(be, col);
+			else {
+				s = dels?dels:stmt_tid(be, t, 0);
+				dels = NULL;
+			}
+		} else if (oname[0] == '%') {
+			sql_idx *i = find_sql_idx(t, oname+1);
+
+			/* do not include empty indices in the plan */
+			if ((hash_index(i->type) && list_length(i->columns) <= 1) || !idx_has_column(i->type))
+				continue;
+			s = stmt_idx(be, i, dels, dels->partition);
+		} else {
+			cn = find_next_sql_column(t, cn, oname);
+			assert(cn);
+			sql_column *c = cn->data;
+			if (exp->f && (c->type.multiset || c->type.type->composite)) {
+				s = rel2bin_subtable(be, t, dels, c, cn, exp->f);
+				if (!s)
+					return s;
+				s->nested = true;
+				if (s && s->type == st_list
+					   	&& c->type.multiset
+					   	&& (c->type.multiset != MS_VECTOR)) { /* keep rowid at the end */
+					stmt *ls = s->op4.lval->t->data;
+					stmt *ns = stmt_col(be, c, dels, dels->partition);
+					ns->subtype = ls->subtype; // TODO find correct type of rowid/msid (don't use msnr type
+					list_append(s->op4.lval, ns);
+					s->nr = ns->nr;
+					s->subtype = *exp_subtype(exp);
+					s->multiset = s->subtype.multiset;
+				} else if (s && s->type == st_list
+					   	&& (c->type.type->composite || c->type.multiset != MS_VECTOR)) {
+					s->subtype = *exp_subtype(exp);
+				}
+			} else {
+				s = stmt_col(be, c, dels, dels->partition);
+			}
+		}
+		s = stmt_alias(be, s, exp->alias.label, rname, exp_name(exp));
+		list_append(l, s);
 	}
 	return stmt_list(be, l);
 }
@@ -2449,8 +2698,9 @@ rel2bin_basetable(backend *be, sql_rel *rel)
 	sql_column *fcol = NULL;
 	sql_idx *fi = NULL;
 	list *l = sa_list(sql->sa);
-	stmt *dels = stmt_tid(be, t, rel->partition), *col = NULL;
-	node *en;
+	bool complex = ((t->multiset && t->multiset != MS_VECTOR) || t->composite);
+	stmt *dels = stmt_tid(be, t, !complex?rel->partition:false), *col = NULL;
+	node *en, *cn = NULL;
 
 	if (l == NULL || dels == NULL)
 		return NULL;
@@ -2469,17 +2719,19 @@ rel2bin_basetable(backend *be, sql_rel *rel)
 			if ((hash_index(i->type) && list_length(i->columns) <= 1) || !idx_has_column(i->type))
 				continue;
 			fi = i;
-			col = stmt_idx(be, i, NULL/*dels*/, dels->partition);
+			col = stmt_idx(be, i, complex?dels:NULL, dels->partition);
 		} else {
 			sql_column *c = find_sql_column(t, oname);
 
+			if (!c || c->type.multiset || c->type.type->composite)
+				continue;
 			fcol = c;
-			col = stmt_col(be, c, NULL/*dels*/, dels->partition);
+			col = stmt_col(be, c, complex?dels:NULL, dels->partition);
 		}
 	}
 	for (en = rel->exps->h; en; en = en->next) {
 		sql_exp *exp = en->data;
-		const char *rname = exp_relname(exp)?exp_relname(exp):exp->l;
+		sql_alias *rname = exp_relname(exp)?exp_relname(exp):exp->l;
 		const char *oname = exp->r;
 		stmt *s = NULL;
 
@@ -2499,17 +2751,41 @@ rel2bin_basetable(backend *be, sql_rel *rel)
 			/* do not include empty indices in the plan */
 			if ((hash_index(i->type) && list_length(i->columns) <= 1) || !idx_has_column(i->type))
 				continue;
-			s = (i == fi) ? col : stmt_idx(be, i, NULL/*dels*/, dels->partition);
+			s = (i == fi) ? col : stmt_idx(be, i, complex?dels:NULL, dels->partition);
 		} else {
-			sql_column *c = find_sql_column(t, oname);
-
-			s = (c == fcol) ? col : stmt_col(be, c, NULL/*dels*/, dels->partition);
+			cn = find_next_sql_column(t, cn, oname);
+			if (!cn)
+				cn = find_next_sql_column(t, ol_first_node(t->columns), oname);
+			assert(cn);
+			sql_column *c = cn->data;
+			if (exp->f && (c->type.multiset || c->type.type->composite)) {
+				s = rel2bin_subtable(be, t, dels, c, cn, exp->f);
+				if (!s)
+					return s;
+				s->nested = true;
+				if (s && s->type == st_list
+					   	&& c->type.multiset
+					   	&& c->type.multiset != MS_VECTOR) { /* keep rowid at the end */
+					stmt *ls = s->op4.lval->t->data;
+					stmt *ns = (c == fcol) ? col : stmt_col(be, c, complex?dels:NULL, dels->partition);
+					ns->subtype = ls->subtype; // TODO find correct type of rowid/msid (don't use msnr type
+					list_append(s->op4.lval, ns);
+					s->nr = ns->nr;
+					s->subtype = *exp_subtype(exp);
+					s->multiset = s->subtype.multiset;
+				} else if (s && s->type == st_list
+					   	&& (c->type.type->composite || c->type.multiset == MS_VECTOR)) {
+					s->subtype = *exp_subtype(exp);
+				}
+			} else {
+				s = (c == fcol) ? col : stmt_col(be, c, complex?dels:NULL, dels->partition);
+			}
 		}
 		s = stmt_alias(be, s, exp->alias.label, rname, exp_name(exp));
 		list_append(l, s);
 	}
 	stmt *res = stmt_list(be, l);
-	if (res && dels)
+	if (res && !complex && dels)
 		res->cand = dels;
 	return res;
 }
@@ -2582,7 +2858,7 @@ exp2bin_args(backend *be, sql_exp *e, list *args)
 				stpcpy(stpcpy(stpcpy(stpcpy(buf, levelstr), "\""), nme), "\""); /* escape variable name */
 			}
 			if (!list_find(args, buf, (fcmp)&alias_cmp)) {
-				stmt *s = stmt_var(be, vname->sname, vname->name, &e->tpe, 0, e->flag);
+				stmt *s = stmt_var(be, vname->sname?a_create(be->mvc->sa, vname->sname):NULL, vname->name, &e->tpe, 0, e->flag);
 
 				if (!e->alias.label)
 					exp_label(be->mvc->sa, e, ++be->mvc->label);
@@ -2693,21 +2969,23 @@ rel2bin_table(backend *be, sql_rel *rel, list *refs)
 			return NULL;
 
 		assert(list_length(rel->exps) == ((ti->type == 2)?2:1) * ol_length(ti->t->columns));
+		sql_alias *oname = a_create(be->mvc->sa, ti->on);
+		sql_alias *nname = a_create(be->mvc->sa, ti->nn);
 		for (n = ol_first_node(ti->t->columns), en = rel->exps->h; n && en; n = n->next, en = en->next) {
 			sql_column *c = n->data;
 			sql_exp *e = en->data;
 
 			if (ti->type == 2) { /* updates */
 				stmt *s = stmt_col(be, c, ti->tids, ti->tids->partition);
-				append(l, stmt_alias(be, s, e->alias.label, ti->on, c->base.name));
+				append(l, stmt_alias(be, s, e->alias.label, oname, c->base.name));
 				en = en->next;
 				e = en->data;
 			}
 			if (ti->updates && ti->updates[c->colnr]) {
-				append(l, stmt_alias(be, ti->updates[c->colnr], e->alias.label, ti->nn, c->base.name));
+				append(l, stmt_alias(be, ti->updates[c->colnr], e->alias.label, nname, c->base.name));
 			} else {
 				stmt *s = stmt_col(be, c, ti->tids, ti->tids->partition);
-				append(l, stmt_alias(be, s, e->alias.label, ti->nn, c->base.name));
+				append(l, stmt_alias(be, s, e->alias.label, nname, c->base.name));
 				assert(ti->type != 1);
 			}
 		}
@@ -2775,7 +3053,7 @@ rel2bin_table(backend *be, sql_rel *rel, list *refs)
 				for (i=0, en = rel->exps->h, n = f->res->h; en; en = en->next, n = n->next, i++) {
 					sql_exp *exp = en->data;
 					sql_subtype *st = n->data;
-					const char *rnme = exp_relname(exp)?exp_relname(exp):exp->l;
+					sql_alias *rnme = exp_relname(exp)?exp_relname(exp):exp->l;
 					stmt *s = stmt_rs_column(be, psub, i, st);
 
 					s = stmt_alias(be, s, exp->alias.label, rnme, exp_name(exp));
@@ -2865,14 +3143,14 @@ rel2bin_table(backend *be, sql_rel *rel, list *refs)
 					sql_arg *a = n->data;
 					sql_exp *exp = m->data;
 					stmt *s = stmt_rs_column(be, psub, i, &a->type);
-					const char *rnme = exp_relname(exp)?exp_relname(exp):exp_find_rel_name(op);
+					sql_alias *rnme = exp_relname(exp)?exp_relname(exp):exp_find_rel_name(op);
 
 					s = stmt_alias(be, s, exp->alias.label, rnme, a->name);
 					list_append(l, s);
 				}
 			}
 		}
-		assert(rel->flag != TABLE_PROD_FUNC || !sub || !(sub->nrcols));
+		//assert(rel->flag != TABLE_PROD_FUNC || !sub || !(sub->nrcols));
 		sub = stmt_list(be, l);
 		return sub;
 	} else if (rel->l) { /* handle sub query via function */
@@ -2893,7 +3171,7 @@ rel2bin_table(backend *be, sql_rel *rel, list *refs)
 			sql_exp *c = n->data;
 			stmt *s = stmt_rs_column(be, sub, i, exp_subtype(c));
 			const char *nme = exp_name(c);
-			const char *rnme = exp_relname(c);
+			sql_alias *rnme = exp_relname(c);
 
 			s = stmt_alias(be, s, c->alias.label, rnme, nme);
 			list_append(l, s);
@@ -2909,7 +3187,7 @@ rel2bin_table(backend *be, sql_rel *rel, list *refs)
 		return NULL;
 	for (en = rel->exps->h; en; en = en->next) {
 		sql_exp *exp = en->data;
-		const char *rnme = exp_relname(exp)?exp_relname(exp):exp->l;
+		sql_alias *rnme = exp_relname(exp)?exp_relname(exp):exp->l;
 		stmt *s = bin_find_column_nid(be, sub, exp->nid);
 
 		if (!s) {
@@ -3197,7 +3475,7 @@ rel2bin_groupjoin(backend *be, sql_rel *rel, list *refs)
 		for (n = left->op4.lval->h; n; n = n->next) {
 			stmt *c = n->data;
 			assert(c->label);
-			const char *rnme = table_name(sql->sa, c);
+			sql_alias *rnme = table_name(sql->sa, c);
 			const char *nme = column_name(sql->sa, c);
 			stmt *s = stmt_project(be, jl, column(be, c));
 
@@ -3209,7 +3487,7 @@ rel2bin_groupjoin(backend *be, sql_rel *rel, list *refs)
 		for (n = right->op4.lval->h; n; n = n->next) {
 			stmt *c = n->data;
 			assert(c->label);
-			const char *rnme = table_name(sql->sa, c);
+			sql_alias *rnme = table_name(sql->sa, c);
 			const char *nme = column_name(sql->sa, c);
 			stmt *s = stmt_project(be, jr, column(be, c));
 
@@ -3266,7 +3544,7 @@ rel2bin_groupjoin(backend *be, sql_rel *rel, list *refs)
 	for (n = left->op4.lval->h; n; n = n->next) {
 		stmt *c = n->data;
 		assert(c->label);
-		const char *rnme = table_name(sql->sa, c);
+		sql_alias *rnme = table_name(sql->sa, c);
 		const char *nme = column_name(sql->sa, c);
 		stmt *s = stmt_project(be, jl, column(be, c));
 
@@ -3277,7 +3555,7 @@ rel2bin_groupjoin(backend *be, sql_rel *rel, list *refs)
 		for (n = right->op4.lval->h; n; n = n->next) {
 			stmt *c = n->data;
 			assert(c->label);
-			const char *rnme = table_name(sql->sa, c);
+			sql_alias *rnme = table_name(sql->sa, c);
 			const char *nme = column_name(sql->sa, c);
 			stmt *s = stmt_project(be, jr, column(be, c));
 
@@ -3289,7 +3567,7 @@ rel2bin_groupjoin(backend *be, sql_rel *rel, list *refs)
 	}
 	if (rel->attr) {
 		sql_exp *e = rel->attr->h->data;
-		const char *rnme = exp_relname(e);
+		sql_alias *rnme = exp_relname(e);
 		const char *nme = exp_name(e);
 
 		if (mark) {
@@ -3317,7 +3595,7 @@ rel2bin_groupjoin(backend *be, sql_rel *rel, list *refs)
 			stmt *cnt = stmt_result(be, groupby, 2);
 			for(node *n = rel->attr->h; n; n = n->next) {
 				sql_exp *e = n->data;
-				const char *rnme = exp_relname(e);
+				sql_alias *rnme = exp_relname(e);
 				const char *nme = exp_name(e);
 				stmt *s = exp_bin(be, e, left, NULL, grp, ext, cnt, NULL, 0, 0, 0);
 				s = stmt_alias(be, s, e->alias.label, rnme, nme);
@@ -3353,6 +3631,14 @@ get_equi_joins_first(mvc *sql, list *exps, int *equality_only)
 			list_append(new_exps, e);
 	}
 	return new_exps;
+}
+
+static stmt *
+stmt_append_nil(backend *be, stmt *s, stmt *rows)
+{
+	if (s->nested)
+		return stmt_nest(be, s, rows, &stmt_append_nil);
+	return stmt_append(be, s, stmt_const(be, rows, (s->flag&OUTER_ZERO)?stmt_atom_lng(be, 0):stmt_atom(be, atom_general(be->mvc->sa, tail_type(s), NULL, 0))));
 }
 
 static stmt *
@@ -3493,7 +3779,7 @@ rel2bin_join(backend *be, sql_rel *rel, list *refs)
 		for (n = left->op4.lval->h; n; n = n->next) {
 			stmt *c = n->data;
 			assert(c->label);
-			const char *rnme = table_name(sql->sa, c);
+			sql_alias *rnme = table_name(sql->sa, c);
 			const char *nme = column_name(sql->sa, c);
 			stmt *s = stmt_project(be, jl, column(be, c));
 
@@ -3503,7 +3789,7 @@ rel2bin_join(backend *be, sql_rel *rel, list *refs)
 		for (n = right->op4.lval->h; n; n = n->next) {
 			stmt *c = n->data;
 			assert(c->label);
-			const char *rnme = table_name(sql->sa, c);
+			sql_alias *rnme = table_name(sql->sa, c);
 			const char *nme = column_name(sql->sa, c);
 			stmt *s = stmt_project(be, jr, column(be, c));
 
@@ -3557,35 +3843,39 @@ rel2bin_join(backend *be, sql_rel *rel, list *refs)
 		rd = stmt_tdiff(be, rd, jr, NULL);
 	}
 
+	int op = rel->op;
 	for (n = left->op4.lval->h; n; n = n->next) {
 		stmt *c = n->data;
-		const char *rnme = table_name(sql->sa, c);
+		sql_alias *rnme = table_name(sql->sa, c);
 		const char *nme = column_name(sql->sa, c);
 		stmt *s = stmt_project(be, jl, column(be, c));
 
 		/* as append isn't save, we append to a new copy */
-		if (rel->op == op_left || rel->op == op_full || rel->op == op_right)
-			s = create_const_column(be, s);
-		if (rel->op == op_left || rel->op == op_full)
+		if (op == op_left || op == op_full || op == op_right)
+			s = create_const_column(be, s, NULL);
+		if (op == op_left || op == op_full)
 			s = stmt_append(be, s, stmt_project(be, ld, c));
-		if (rel->op == op_right || rel->op == op_full)
-			s = stmt_append(be, s, stmt_const(be, rd, (c->flag&OUTER_ZERO)?stmt_atom_lng(be, 0):stmt_atom(be, atom_general(sql->sa, tail_type(c), NULL, 0))));
-
+		if (op == op_right || op == op_full) {
+			s->flag = c->flag; /* push OUTER_ZERO */
+			s = stmt_append_nil(be, s, rd);
+		}
 		s = stmt_alias(be, s, c->label, rnme, nme);
 		list_append(l, s);
 	}
 	for (n = right->op4.lval->h; n; n = n->next) {
 		stmt *c = n->data;
-		const char *rnme = table_name(sql->sa, c);
+		sql_alias *rnme = table_name(sql->sa, c);
 		const char *nme = column_name(sql->sa, c);
 		stmt *s = stmt_project(be, jr, column(be, c));
 
 		/* as append isn't save, we append to a new copy */
-		if (rel->op == op_left || rel->op == op_full || rel->op == op_right)
-			s = create_const_column(be, s);
-		if (rel->op == op_left || rel->op == op_full)
-			s = stmt_append(be, s, stmt_const(be, ld, (c->flag&OUTER_ZERO)?stmt_atom_lng(be, 0):stmt_atom(be, atom_general(sql->sa, tail_type(c), NULL, 0))));
-		if (rel->op == op_right || rel->op == op_full)
+		if (op == op_left || op == op_full || op == op_right)
+			s = create_const_column(be, s, NULL);
+		if (op == op_left || op == op_full) {
+			s->flag = c->flag; /* push OUTER_ZERO */
+			s = stmt_append_nil(be, s, ld);
+		}
+		if (op == op_right || op == op_full)
 			s = stmt_append(be, s, stmt_project(be, rd, c));
 
 		s = stmt_alias(be, s, c->label, rnme, nme);
@@ -3593,7 +3883,7 @@ rel2bin_join(backend *be, sql_rel *rel, list *refs)
 	}
 	if (rel->attr) {
 		sql_exp *e = rel->attr->h->data;
-		const char *rnme = exp_relname(e);
+		sql_alias *rnme = exp_relname(e);
 		const char *nme = exp_name(e);
 		stmt *last = l->t->data;
 		sql_subtype *tp = tail_type(last);
@@ -3762,7 +4052,7 @@ rel2bin_antijoin(backend *be, sql_rel *rel, list *refs)
 		for (n = left->op4.lval->h; n; n = n->next) {
 			stmt *c = n->data;
 			assert(c->label);
-			const char *rnme = table_name(sql->sa, c);
+			sql_alias *rnme = table_name(sql->sa, c);
 			const char *nme = column_name(sql->sa, c);
 			stmt *s = stmt_project(be, jl, column(be, c));
 
@@ -3772,7 +4062,7 @@ rel2bin_antijoin(backend *be, sql_rel *rel, list *refs)
 		for (n = right->op4.lval->h; n; n = n->next) {
 			stmt *c = n->data;
 			assert(c->label);
-			const char *rnme = table_name(sql->sa, c);
+			sql_alias *rnme = table_name(sql->sa, c);
 			const char *nme = column_name(sql->sa, c);
 			stmt *s = stmt_project(be, jr, column(be, c));
 
@@ -3836,7 +4126,7 @@ rel2bin_antijoin(backend *be, sql_rel *rel, list *refs)
 	for (n = left->op4.lval->h; n; n = n->next) {
 		stmt *c = n->data;
 		assert(c->label);
-		const char *rnme = table_name(sql->sa, c);
+		sql_alias *rnme = table_name(sql->sa, c);
 		const char *nme = column_name(sql->sa, c);
 		stmt *s = stmt_project(be, join, column(be, c));
 
@@ -4044,7 +4334,7 @@ rel2bin_semijoin(backend *be, sql_rel *rel, list *refs)
 		for (n = left->op4.lval->h; n; n = n->next) {
 			stmt *c = n->data;
 			assert(c->label);
-			const char *rnme = table_name(sql->sa, c);
+			sql_alias *rnme = table_name(sql->sa, c);
 			const char *nme = column_name(sql->sa, c);
 			stmt *s = stmt_project(be, jl, column(be, c));
 
@@ -4054,7 +4344,7 @@ rel2bin_semijoin(backend *be, sql_rel *rel, list *refs)
 		for (n = right->op4.lval->h; n; n = n->next) {
 			stmt *c = n->data;
 			assert(c->label);
-			const char *rnme = table_name(sql->sa, c);
+			sql_alias *rnme = table_name(sql->sa, c);
 			const char *nme = column_name(sql->sa, c);
 			stmt *s = stmt_project(be, jr, column(be, c));
 
@@ -4108,7 +4398,7 @@ rel2bin_semijoin(backend *be, sql_rel *rel, list *refs)
 	/* project all the left columns */
 	for (n = left->op4.lval->h; n; n = n->next) {
 		stmt *c = n->data, *s;
-		const char *rnme = table_name(sql->sa, c);
+		sql_alias *rnme = table_name(sql->sa, c);
 		const char *nme = column_name(sql->sa, c);
 
 		if (semijoin_only && l_is_base && nme[0] == '%' && strcmp(nme, TID) == 0)
@@ -4183,7 +4473,7 @@ rel2bin_single(backend *be, stmt *s)
 	for (node *n = s->op4.lval->h; n; n = n->next) {
 		stmt *t = n->data;
 		assert(t->label);
-		const char *rnme = table_name(sql->sa, t);
+		sql_alias *rnme = table_name(sql->sa, t);
 		const char *nme = column_name(sql->sa, t);
 		int label = t->label;
 		sql_subfunc *zero_or_one = sql_bind_func(sql, "sys", "zero_or_one", tail_type(t), NULL, F_AGGR, true, true);
@@ -4228,7 +4518,7 @@ subres_assign_newresultvars(backend *be, stmt *rel_stmt)
 		stmt *r = n->data;
 		InstrPtr a = newAssignment(be->mb);
 		stmt *ns = NULL;
-		const char *rnme = table_name(be->mvc->sa, r);
+		sql_alias *rnme = table_name(be->mvc->sa, r);
 		const char *nme = column_name(be->mvc->sa, r);
 		int label = r->label;
 
@@ -4257,7 +4547,7 @@ subres_assign_resultvars(backend *be, stmt *rel_stmt, list *vars)
 		stmt *v = m->data;
 		InstrPtr a = newAssignment(be->mb);
 		stmt *ns = NULL;
-		const char *rnme = table_name(be->mvc->sa, r);
+		sql_alias *rnme = table_name(be->mvc->sa, r);
 		const char *nme = column_name(be->mvc->sa, r);
 		int label = r->label;
 
@@ -4457,7 +4747,7 @@ rel2bin_recursive_munion(backend *be, sql_rel *rel, list *refs, sql_rel *topn)
 			stmt *r = n->data;
 			sql_exp *e = m->data;
 			const char *cname = exp_name(e);
-			const char *tname = exp_relname(e);
+			sql_alias *tname = exp_relname(e);
 
 			n->data = stmt_alias(be, r, e->alias.label, tname, cname);
 		}
@@ -4545,7 +4835,7 @@ rel2bin_munion(backend *be, sql_rel *rel, list *refs)
 		stmt *s = list_fetch(((stmt*)rstmts->h->data)->op4.lval, i);
 		if (s == NULL)
 			return NULL;
-		const char *rnme = table_name(sql->sa, s);
+		sql_alias *rnme = table_name(sql->sa, s);
 		const char *nme = column_name(sql->sa, s);
 		int label = s->label;
 		/* create a const column also from the first stmt */
@@ -4673,7 +4963,7 @@ rel2bin_except(backend *be, sql_rel *rel, list *refs)
 	for (n = left->op4.lval->h; n; n = n->next) {
 		stmt *c1 = column(be, n->data);
 		assert(c1->label);
-		const char *rnme = NULL;
+		sql_alias *rnme = NULL;
 		const char *nme = column_name(sql->sa, c1);
 		int label = c1->label;
 
@@ -4773,7 +5063,7 @@ rel2bin_inter(backend *be, sql_rel *rel, list *refs)
 	for (n = left->op4.lval->h; n; n = n->next) {
 		stmt *c1 = column(be, n->data);
 		assert(c1->label);
-		const char *rnme = NULL;
+		sql_alias *rnme = NULL;
 		const char *nme = column_name(sql->sa, c1);
 		int label = c1->label;
 
@@ -4893,6 +5183,97 @@ sub_topn(backend *be, stmt *sub, stmt **Psub, sql_rel *topn, list *oexps, stmt *
 	return sub;
 }
 
+/* vss k-NN */
+static stmt*
+vss_topn(backend *be, /*sql_rel *rel,*/ stmt *sub, stmt *l, sql_exp *dist_exp)
+{
+	mvc *sql = be->mvc;
+	int oldvtop = be->mb->vtop, oldstop = be->mb->stop;
+	if (dist_exp) {
+		list *fexps = dist_exp->l;
+		sql_exp *le = fexps->h->data;
+		sql_exp *re = fexps->h->next->data;
+		/* Unwrap converts */
+		//while (le->type == e_convert) le = le->l;
+		//while (re->type == e_convert) re = re->l;
+		sql_subtype *lt = exp_subtype(le);
+		sql_subtype *rt = exp_subtype(re);
+		if (lt && rt && (lt->multiset == MS_VECTOR || rt->multiset == MS_VECTOR)) {
+			/* Compile both vector expressions */
+			stmt *ls = exp_bin(be, le, sub, NULL/*psub*/, NULL, NULL, NULL, NULL, 0, 0, 0);
+			stmt *rs = exp_bin(be, re, sub, NULL/*psub*/, NULL, NULL, NULL, NULL, 0, 0, 0);
+
+			while (ls && ls->type == st_alias) ls = ls->op1;
+			while (rs && rs->type == st_alias) rs = rs->op1;
+
+			if (ls && rs && ls->type == st_list && ls->nested && rs->type == st_list && rs->nested) {
+				list *col_dims = (le->type == e_column) ? ls->op4.lval : rs->op4.lval;
+				list *lit_dims = (le->type == e_column) ? rs->op4.lval : ls->op4.lval;
+				//sql_exp *lit_exp = (le->type == e_column) ? re : le;
+				int ndims = list_length(col_dims);
+				if (ndims == list_length(lit_dims)) {
+					/* Build vss.knn(k, dim0..dimN, q0..qN) → (oid_bat, dist_bat) */
+					MalBlkPtr mb = be->mb;
+					int nargs = 2 + 1 + ndims + ndims; /* 2 returns + k + dims + queries */
+					InstrPtr q = newStmtArgs(mb, "vss", "bond", nargs);
+					if (q) {
+						/* Two return values */
+						int oid_var = newTmpVariable(mb, newBatType(TYPE_oid));
+						int dist_var = newTmpVariable(mb, newBatType(TYPE_dbl));
+						getArg(q, 0) = oid_var;
+						q = pushReturn(mb, q, dist_var);
+						/* k parameter */
+						q = pushArgument(mb, q, l->nr);
+						/* dimension BATs */
+						for (node *dn = col_dims->h; dn; dn = dn->next) {
+							stmt *ds = dn->data;
+							q = pushArgument(mb, q, ds->nr);
+						}
+						/* query values (fetch scalars from literal dims) */
+						for (node *dn = lit_dims->h; dn; dn = dn->next) {
+							stmt *ds = dn->data;
+							if (ds->nrcols) {
+								printf("fetch %d\n", ds->nrcols);
+								ds = stmt_fetch(be, ds);
+							}
+							if (!ds) goto bond_fallback;
+							q = pushArgument(mb, q, ds->nr);
+						}
+						pushInstruction(mb, q);
+
+						/* Use oid_bat as limit for projection */
+						sql_subtype *oid_t = sql_fetch_localtype(TYPE_oid);
+						stmt *oid_s = stmt_blackbox_result(be, q, 0, oid_t);
+						if (!oid_s) goto bond_fallback;
+						oid_s->nrcols = 1;
+						/* Project all output columns through oid_bat */
+						stmt *s;
+						//list *npl = sa_list(sql->sa);
+						//for (node *pn = psub->op4.lval->h; pn; pn = pn->next) {
+						//	stmt *os = pn->data;
+						//	list_append(npl, s = stmt_project(be, oid_s, column(be, os)));
+						//	s->label = os->label;
+						//}
+						//psub = stmt_list(be, npl);
+						/* Also rebuild sub */
+						list *npl2 = sa_list(sql->sa);
+						for (node *pn = sub->op4.lval->h; pn; pn = pn->next) {
+							stmt *os = pn->data;
+							list_append(npl2, s = stmt_project(be, oid_s, column(be, os)));
+							s->label = os->label;
+						}
+						sub = stmt_list(be, npl2);
+					}
+				}
+			}
+		}
+	}
+	return sub;
+bond_fallback:
+	clean_mal_statements(be, oldstop, oldvtop);
+	return sub;
+}
+
 static stmt *
 rel2bin_project(backend *be, sql_rel *rel, list *refs, sql_rel *topn)
 {
@@ -4938,6 +5319,10 @@ rel2bin_project(backend *be, sql_rel *rel, list *refs, sql_rel *topn)
 			return NULL;
 	}
 
+	/* vss k-NN */
+	if (topn && topn->r)
+		sub = vss_topn(be, sub, l, topn->r);
+
 	if (rel->spb && rel->card <= CARD_ATOM && !rel->l && be->pp) { /* adding constants to a stream (union) */
 		int source = pp_counter(be, 1, -1, false);
 		stmt_concat_add_source(be);
@@ -4955,6 +5340,11 @@ rel2bin_project(backend *be, sql_rel *rel, list *refs, sql_rel *topn)
 	int nrcols = 0;
 	for (en = rel->exps->h; en; en = en->next) {
 		sql_exp *exp = en->data;
+
+		if (exp->virt) {
+			/* we need to ouput composite properly, for insert statements */
+			continue;
+		}
 		int oldvtop = be->mb->vtop, oldstop = be->mb->stop;
 		stmt *s = exp_bin(be, exp, sub, NULL /*psub*/, NULL, NULL, NULL, NULL, 0, 0, 0);
 
@@ -5174,7 +5564,7 @@ rel2bin_groupby(backend *be, sql_rel *rel, list *refs)
 			stmt *s = n->data;
 			assert(s->label);
 			const char *cname = column_name(sql->sa, s);
-			const char *tname = table_name(sql->sa, s);
+			sql_alias *tname = table_name(sql->sa, s);
 			int label = s->label;
 
 			s = column(be, s);
@@ -5377,7 +5767,7 @@ rel2bin_topn(backend *be, sql_rel *rel, list *refs)
 		for ( ; n; n = n->next) {
 			stmt *sc = n->data;
 			const char *cname = column_name(sql->sa, sc);
-			const char *tname = table_name(sql->sa, sc);
+			sql_alias *tname = table_name(sql->sa, sc);
 			int label = sc->label;
 
 			sc = column(be, sc);
@@ -5432,7 +5822,7 @@ rel2bin_sample(backend *be, sql_rel *rel, list *refs)
 			stmt *sc = n->data;
 			assert(sc->label);
 			const char *cname = column_name(sql->sa, sc);
-			const char *tname = table_name(sql->sa, sc);
+			sql_alias *tname = table_name(sql->sa, sc);
 			int label = sc->label;
 
 			sc = column(be, sc);
@@ -5719,10 +6109,11 @@ sql_stack_add_inserted(mvc *sql, const char *name, sql_table *t, stmt **updates)
 	ti->updates = updates;
 	ti->type = 1;
 	ti->nn = name;
+	sql_alias *aname = a_create(sql->sa, name);
 
 	for (n = ol_first_node(t->columns); n; n = n->next) {
 		sql_column *c = n->data;
-		sql_exp *ne = exp_column(sql->sa, name, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+		sql_exp *ne = exp_column(sql->sa, aname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
 		ne->alias.label = -(sql->nid++);
 
 		append(exps, ne);
@@ -5779,7 +6170,8 @@ sql_insert_check(backend *be, sql_key *key, list *inserts)
 {
 	mvc *sql = be->mvc;
 	int pos = 0;
-	sql_rel *rel = rel_basetable(sql, key->t, key->t->base.name);
+	sql_alias *rname = table_alias(be->mvc->sa, key->t, NULL);
+	sql_rel *rel = rel_basetable(sql, key->t, rname);
 	sql_exp *exp = exp_read(sql, rel, NULL, NULL, ma_strdup(sql->sa, key->check), &pos, 0);
 	if (!exp)
 		return -2;
@@ -5792,8 +6184,8 @@ sql_insert_check(backend *be, sql_key *key, list *inserts)
 		sql_kc *kc = n->data;
 		stmt *in = list_fetch(inserts, kc->c->colnr);
 
-		sql_exp *e = rel_base_bind_column2(sql, rel, kc->c->t->base.name, kc->c->base.name);
-		in = stmt_alias(be, in, e->alias.label, kc->c->t->base.name, kc->c->base.name);
+		sql_exp *e = rel_base_bind_column2(sql, rel, rname, kc->c->base.name);
+		in = stmt_alias(be, in, e->alias.label, rname, kc->c->base.name);
 		append(ins, in);
 	}
 	stmt *sub = stmt_list(be, ins);
@@ -5846,10 +6238,146 @@ table_update_stmts(mvc *sql, sql_table *t, int *Len)
 	return SA_ZNEW_ARRAY(sql->sa, stmt *, *Len);
 }
 
-static stmt *
-rel2bin_insert(backend *be, sql_rel *rel, list *refs)
+static stmt *insert_ms(backend *be, sql_table *st, sql_subtype *ct, stmt *ms);
+
+static node *
+insert_composite(backend *be, stmt **updates, sql_table *st, sql_column *c, node *n, node *m)
 {
-	be->updates = true;
+	mvc *sql = be->mvc;
+	node *f;
+	stmt *input_tuple = m->data;
+
+	while(input_tuple->type == st_alias)
+		input_tuple = input_tuple->op1;
+	if (input_tuple->type != st_list)
+		return NULL;
+	for(n = n->next, f = c->type.type->d.fields->h, m = input_tuple->op4.lval->h; n && m && f; f = f->next) {
+		sql_column *c = n->data;
+
+		if (c->type.multiset) {
+			sql_table *nst = mvc_bind_table(sql, st->s, c->storage_type);
+			if (!nst)
+				return sql_error(sql, 10, SQLSTATE(27000) "INSERT INTO: sub table '%s' missing", c->storage_type);
+			updates[c->colnr] = insert_ms(be, nst, &c->type, m->data);
+			n = n->next;
+			m = m->next;
+		} else if (c->type.type->composite && !c->type.multiset) {
+			n = insert_composite(be, updates, st, c, n, m);
+			m = m->next;
+		} else {
+			updates[c->colnr] = m->data;
+			n = n->next;
+			m = m->next;
+		}
+	}
+	return n;
+}
+
+static inline node *
+insert_vector(stmt **updates, node *n, node *m)
+{
+	stmt *input_tuple = m->data;
+
+	while(input_tuple->type == st_alias)
+		input_tuple = input_tuple->op1;
+	assert(input_tuple->type == st_list);
+	if (input_tuple->type != st_list)
+		return NULL;
+	for(m = input_tuple->op4.lval->h; n && m; n = n->next, m = m->next) {
+		sql_column *c = n->data;
+		updates[c->colnr] = m->data;
+	}
+	return n;
+}
+
+static stmt *
+insert_ms(backend *be, sql_table *st, sql_subtype *ct, stmt *ms)
+{
+	mvc *sql = be->mvc;
+
+	while(ms && ms->type == st_alias)
+		ms = ms->op1;
+	if (ms->type != st_list)
+		return NULL;
+
+	int len;
+	stmt **updates = table_update_stmts(sql, st, &len);
+	stmt *insert = NULL, *cnt, *pos = NULL;
+
+	node *n, *m;
+	for (n = ol_first_node(st->columns), m = ms->op4.lval->h; n && m; ) {
+		sql_column *c = n->data;
+
+		if (c->type.multiset) {
+			sql_table *nst = mvc_bind_table(sql, st->s, c->storage_type);
+			if (!nst)
+				return sql_error(sql, 10, SQLSTATE(27000) "INSERT INTO: sub table '%s' missing", c->storage_type);
+			updates[c->colnr] = insert_ms(be, nst, &c->type, m->data);
+			n = n->next;
+			m = m->next;
+		} else if (c->type.type->composite && !c->type.multiset) {
+			n = insert_composite(be, updates, st, c, n, m);
+			m = m->next;
+		} else {
+			insert = updates[c->colnr] = m->data;
+			n = n->next;
+			m = m->next;
+		}
+	}
+
+	if (!insert || insert->nrcols == 0) {
+		cnt = stmt_atom_lng(be, 1);
+	} else {
+		cnt = stmt_aggr(be, insert, NULL, NULL, sql_bind_func(sql, "sys", "count", sql_fetch_localtype(TYPE_void), NULL, F_AGGR, true, true), 1, 0, 1);
+	}
+
+	list *l = sa_list(sql->sa);
+
+	if (st->s) /* only not declared tables, need this */
+		pos = stmt_claim(be, st, cnt, 0 /* no sync */);
+
+	int mvc_var = be->mvc_var;
+	stmt *msid = updates[len-1 -((ct->multiset == MS_ARRAY)?1:0)];
+	stmt *rowids = m ? m->data : msid;
+
+	/* nrowids = next_value_for(rowids, "schema?", st->base.name) */
+	InstrPtr r = newStmt(be->mb, batsqlRef, "next_value_ms");
+	r = pushArgument(be->mb, r, rowids->nr);
+	r = pushStr(be->mb, r, st->s->base.name); /* sequence schema name */
+	r = pushStr(be->mb, r, st->base.name);	  /* sequence number name */
+	pushInstruction(be->mb, r);
+
+	/* msid = renumber(msid, rowids, nrowids); */
+	InstrPtr q = newStmt(be->mb, batsqlRef, "renumber");
+	q = pushArgument(be->mb, q, msid->nr);
+	q = pushArgument(be->mb, q, rowids->nr);
+	q = pushArgument(be->mb, q, getArg(r, 0));
+	pushInstruction(be->mb, q);
+
+	/* now update msid and rowids */
+	rowids->nr = getArg(r, 0);
+	msid->nr = getArg(q, 0);
+
+	for (n = ol_first_node(st->columns); n; n = n->next) {
+
+		sql_column *c = n->data;
+		stmt *ins = updates[c->colnr];
+
+		if (ins) {
+			insert = stmt_append_col(be, c, pos, ins, &mvc_var, false, false);
+			if (!insert)
+				return NULL;
+			append(l,insert);
+		}
+	}
+	be->mvc_var = mvc_var;
+
+	return rowids;
+}
+
+static stmt *
+rel2bin_insert_ms(backend *be, sql_rel *rel, list *refs)
+{
 	mvc *sql = be->mvc;
 	list *l;
 	stmt *inserts = NULL, *insert = NULL, *ddl = NULL, *pin = NULL, **updates, *ret = NULL, *cnt = NULL, *pos = NULL, *returning = NULL;
@@ -5891,18 +6419,37 @@ rel2bin_insert(backend *be, sql_rel *rel, list *refs)
 		return NULL;
 
 	updates = table_update_stmts(sql, t, &len);
-	for (n = ol_first_node(t->columns), m = inserts->op4.lval->h; n && m; n = n->next, m = m->next) {
+
+	/* now recursively insert into the sub tables (for each multiset fetch sequence number and renumber the msids) */
+	for (n = ol_first_node(t->columns), m = inserts->op4.lval->h; n && m; ) {
 		sql_column *c = n->data;
 
-		updates[c->colnr] = m->data;
+		if (c->type.multiset == MS_VECTOR) {
+			n = insert_vector(updates, n->next, m);
+			m = m->next;
+		} else if (c->type.multiset) {
+			sql_table *st = mvc_bind_table(sql, t->s, c->storage_type);
+			if (!st)
+				return sql_error(sql, 10, SQLSTATE(27000) "INSERT INTO: sub table '%s' missing", c->storage_type);
+			updates[c->colnr] = insert_ms(be, st, &c->type, m->data);
+			n = n->next;
+			m = m->next;
+		} else if (c->type.type->composite && !c->type.multiset) {
+			n = insert_composite(be, updates, t, c, n, m);
+			m = m->next;
+		} else {
+			updates[c->colnr] = m->data;
+			n = n->next;
+			m = m->next;
+		}
 	}
 
 /* before */
 	if (!sql_insert_triggers(be, t, updates, 0))
 		return sql_error(sql, 10, SQLSTATE(27000) "INSERT INTO: triggers failed for table '%s'", t->base.name);
 
-	insert = inserts->op4.lval->h->data;
-	if (insert->nrcols == 0) {
+	insert = inserts->op4.lval->h?inserts->op4.lval->h->data:NULL;
+	if (!insert || insert->nrcols == 0) {
 		cnt = stmt_atom_lng(be, 1);
 	} else {
 		int pp = be->pipeline;
@@ -5954,14 +6501,191 @@ rel2bin_insert(backend *be, sql_rel *rel, list *refs)
 
 	int mvc_var = be->mvc_var;
 	bool first = true;
-	for (n = ol_first_node(t->columns), m = inserts->op4.lval->h; n && m; n = n->next, m = m->next) {
+	for (n = ol_first_node(t->columns)/*, m = inserts->op4.lval->h*/; n /*&& m*/; n = n->next/*, m = m->next*/) {
 
-		stmt *ins = m->data;
+		//stmt *ins = m->data;
+		sql_column *c = n->data;
+		stmt *ins = updates[c->colnr];
+
+		if (ins) {
+			insert = stmt_append_col(be, c, pos, ins, &mvc_var, rel->flag, first);
+			append(l,insert);
+			first = false;
+		}
+	}
+	be->mvc_var = mvc_var;
+	if (!insert)
+		return NULL;
+
+	if (!sql_insert_triggers(be, t, updates, 1))
+		return sql_error(sql, 10, SQLSTATE(27000) "INSERT INTO: triggers failed for table '%s'", t->base.name);
+	/* update predicate list */
+	if (rel->r && !rel_predicates(be, rel->r))
+		return NULL;
+
+	if (rel->exps) {
+		list *pl = sa_list(be->mvc->sa);
+		for (node *en = rel->exps->h; en; en = en->next) {
+			sql_exp *exp = en->data;
+			stmt *s = exp_bin(be, exp, inserts, NULL /*psub*/, NULL, NULL, NULL, NULL, 0, 0, 0);
+
+			if (!s) /* error */
+				return NULL;
+			/* single value with limit */
+			if (inserts && inserts->nrcols >= 1 && s->nrcols == 0)
+				s = stmt_const(be, bin_find_smallest_column(be, inserts), s);
+
+			if (!exp_name(exp))
+				exp_label(sql->sa, exp, ++sql->label);
+			if (exp_name(exp)) {
+				s = stmt_rename(be, exp, s);
+				s->label = exp->alias.label;
+			}
+			list_append(pl, s);
+		}
+		returning = stmt_list(be, pl);
+		sql->type = Q_TABLE;
+	}
+
+	if (ddl) {
+		ret = ddl;
+		list_prepend(l, ddl);
+		return stmt_list(be, l);
+	} else {
+		ret = cnt;
+		if (t->s && isGlobal(t) && !isGlobalTemp(t))
+			stmt_add_dependency_change(be, t, ret?ret:returning);
+		return returning?returning:ret;
+	}
+}
+
+static stmt *
+rel2bin_insert(backend *be, sql_rel *rel, list *refs)
+{
+	be->updates = true;
+	mvc *sql = be->mvc;
+	list *l;
+	stmt *inserts = NULL, *insert = NULL, *ddl = NULL, *pin = NULL, **updates, *ret = NULL, *cnt = NULL, *pos = NULL, *returning = NULL;
+	int len = 0;
+	node *n, *m, *idx_m = NULL;
+	sql_rel *tr = rel->l;
+	sql_table *t = NULL;
+	int sync = 0;
+
+	if (be->need_pipeline)
+		sync = pp_counter(be, -1, -1, false);
+
+	if (is_physical(tr->op))
+		tr = tr->l;
+	if (tr->op == op_basetable) {
+		t = tr->l;
+	} else {
+		ddl = subrel_bin(be, tr, refs);
+		ddl = subrel_project(be, ddl, refs, NULL);
+		if (!ddl)
+			return NULL;
+		t = rel_ddl_table_get(tr);
+	}
+	if (t->multiset || t->composite || t->vector)
+		return rel2bin_insert_ms(be, rel, refs);
+
+	if (rel->r) /* first construct the inserts relation */
+		inserts = subrel_bin(be, rel->r, refs);
+	inserts = subrel_project(be, inserts, refs, rel->r);
+
+	if (!inserts)
+		return NULL;
+
+	for (n = ol_first_node(t->keys); n; n = n->next) {
+		sql_key * key = n->data;
+		if (key->type == ckey && sql_insert_check(be, key, inserts->op4.lval) < 0)
+			return NULL;
+	}
+
+	if (!sql_insert_check_null(be, t, inserts->op4.lval))
+		return NULL;
+
+	updates = table_update_stmts(sql, t, &len);
+	for (n = ol_first_node(t->columns), m = inserts->op4.lval->h; n && m; ) {
 		sql_column *c = n->data;
 
-		insert = stmt_append_col(be, c, pos, ins, &mvc_var, rel->flag, first);
-		first = false;
-		append(l,insert);
+		if (c->type.type->composite && !c->type.multiset) {
+			n = insert_composite(be, updates, t, c, n, m);
+			m = m->next;
+		} else {
+			updates[c->colnr] = m->data;
+			n = n->next;
+			m = m->next;
+		}
+	}
+
+/* before */
+	if (!sql_insert_triggers(be, t, updates, 0))
+		return sql_error(sql, 10, SQLSTATE(27000) "INSERT INTO: triggers failed for table '%s'", t->base.name);
+
+	insert = inserts->op4.lval->h?inserts->op4.lval->h->data:NULL;
+	if (!insert || insert->nrcols == 0) {
+		cnt = stmt_atom_lng(be, 1);
+	} else {
+		int pp = be->pipeline;
+		be->pipeline = 0;
+		cnt = stmt_aggr(be, insert, NULL, NULL, sql_bind_func(sql, "sys", "count", sql_fetch_localtype(TYPE_void), NULL, F_AGGR, true, true), 1, 0, 1);
+		be->pipeline = pp;
+	}
+	insert = NULL;
+
+	l = sa_list(sql->sa);
+	if (t->idxs) {
+		idx_m = m;
+		for (n = ol_first_node(t->idxs); n && m; n = n->next, m = m->next) {
+			stmt *is = m->data;
+			sql_idx *i = n->data;
+
+			if (non_updatable_index(i->type)) /* Some indexes don't hold delta structures */
+				continue;
+			if (hash_index(i->type) && list_length(i->columns) <= 1)
+				is = NULL;
+			if (i->key) {
+				stmt *ckeys = sql_insert_key(be, inserts->op4.lval, i->key, is, pin);
+
+				list_append(l, ckeys);
+			}
+			if (!insert)
+				insert = is;
+		}
+		assert(!n && !m);
+	}
+
+	if (t->s) /* only not declared tables, need this */
+		pos = stmt_claim(be, t, cnt, sync);
+
+	if (t->idxs) {
+		for (n = ol_first_node(t->idxs), m = idx_m; n && m; n = n->next, m = m->next) {
+			stmt *is = m->data;
+			sql_idx *i = n->data;
+
+			if (non_updatable_index(i->type)) /* Some indexes don't hold delta structures */
+				continue;
+			if (hash_index(i->type) && list_length(i->columns) <= 1)
+				is = NULL;
+			if (is)
+				is = stmt_append_idx(be, i, pos, is);
+		}
+		assert(!n && !m);
+	}
+
+	int mvc_var = be->mvc_var;
+	bool first = true;
+	for (n = ol_first_node(t->columns); n; n = n->next) {
+
+		sql_column *c = n->data;
+		stmt *ins = updates[c->colnr];
+
+		if (ins) {
+			insert = stmt_append_col(be, c, pos, ins, &mvc_var, rel->flag, first);
+			append(l,insert);
+			first = false;
+		}
 	}
 	be->mvc_var = mvc_var;
 	if (!insert)
@@ -6754,20 +7478,22 @@ sql_stack_add_updated(mvc *sql, const char *on, const char *nn, sql_table *t, st
 	ti->type = 2;
 	ti->on = on;
 	ti->nn = nn;
+	sql_alias *oname = a_create(sql->sa, ti->on);
+	sql_alias *nname = a_create(sql->sa, ti->nn);
 	for (n = ol_first_node(t->columns); n; n = n->next) {
 		sql_column *c = n->data;
 
 		if (updates[c->colnr]) {
-			sql_exp *oe = exp_column(sql->sa, on, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
-			sql_exp *ne = exp_column(sql->sa, nn, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			sql_exp *oe = exp_column(sql->sa, oname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			sql_exp *ne = exp_column(sql->sa, nname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
 			oe->alias.label = -(sql->nid++);
 			ne->alias.label = -(sql->nid++);
 
 			append(exps, oe);
 			append(exps, ne);
 		} else {
-			sql_exp *oe = exp_column(sql->sa, on, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
-			sql_exp *ne = exp_column(sql->sa, nn, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			sql_exp *oe = exp_column(sql->sa, oname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+			sql_exp *ne = exp_column(sql->sa, nname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
 			oe->alias.label = -(sql->nid++);
 			ne->alias.label = -(sql->nid++);
 
@@ -6827,7 +7553,7 @@ sql_update_check(backend *be, stmt **updates, sql_key *key, stmt *u_tids)
 {
 	mvc *sql = be->mvc;
 	int pos = 0;
-	sql_rel *rel = rel_basetable(sql, key->t, key->t->base.name);
+	sql_rel *rel = rel_basetable(sql, key->t, a_create(be->mvc->sa, key->t->base.name));
 	sql_exp *exp = exp_read(sql, rel, NULL, NULL, ma_strdup(sql->sa, key->check), &pos, 0);
 	/* the CHECK expression may no longer be parseable, eg when a function
 	 * referenced by it was dropped; exp_read() already set an error */
@@ -6846,8 +7572,8 @@ sql_update_check(backend *be, stmt **updates, sql_key *key, stmt *u_tids)
 		} else {
 			upd = stmt_col(be, kc->c, u_tids, u_tids->partition);
 		}
-		sql_exp *e = rel_base_bind_column2(sql, rel, kc->c->t->base.name, kc->c->base.name);
-		upd = stmt_alias(be, upd, e->alias.label, kc->c->t->base.name, kc->c->base.name);
+		sql_exp *e = rel_base_bind_column2(sql, rel, a_create(be->mvc->sa, kc->c->t->base.name), kc->c->base.name);
+		upd = stmt_alias(be, upd, e->alias.label, a_create(be->mvc->sa, kc->c->t->base.name), kc->c->base.name);
 		append(ups, upd);
 	}
 
@@ -7096,9 +7822,10 @@ sql_stack_add_deleted(mvc *sql, const char *name, sql_table *t, stmt *tids, stmt
 	ti->updates = deleted_cols;
 	ti->type = type;
 	ti->nn = name;
+	sql_alias *aname = a_create(sql->sa, name);
 	for (n = ol_first_node(t->columns); n; n = n->next) {
 		sql_column *c = n->data;
-		sql_exp *ne = exp_column(sql->sa, name, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
+		sql_exp *ne = exp_column(sql->sa, aname, c->base.name, &c->type, CARD_MULTI, c->null, is_column_unique(c), 0);
 		ne->alias.label = -(sql->nid++);
 
 		append(exps, ne);
@@ -7438,6 +8165,21 @@ sql_truncate(backend *be, sql_table *t, int restart_sequences, int cascade)
 	allocator_state ta_state = ma_open(ta);
 	mvc *sql = be->mvc;
 	list *l = sa_list(sql->sa);
+	if (t->multiset) {
+		for (node *n = t->columns->l->h; n; n = n->next) {
+			sql_column *c = n->data;
+
+			if (c->type.multiset) {
+				sql_table *st = mvc_bind_table(sql, c->t->s, c->storage_type);
+				if (st) {
+					stmt *trunc = sql_truncate(be, st, restart_sequences, cascade);
+					if (!trunc)
+						return trunc;
+					append(l, trunc);
+				}
+			}
+		}
+	}
 	stmt *ret = NULL, *other = NULL;
 	struct tablelist *new_list = SA_NEW(ta, struct tablelist);
 	stmt **deleted_cols = NULL;
@@ -8087,7 +8829,7 @@ rel2bin_materialize(backend *be, sql_rel *rel, list *refs, bool top)
 			pushInstruction(be->mb, q);
 
 			stmt *s = stmt_none(be);
-			s->op4.typeval = *tpe;
+			s->subtype = *tpe;
 			s->nr = r->nr;
 			s->q = q;
 			s->nrcols = i->nrcols;

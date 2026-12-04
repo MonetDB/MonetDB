@@ -1735,6 +1735,93 @@ _exps_print(mvc *sql, list *l) {
 			_exp_print(sql, n->data);
 }
 
+enum tree_glyphs {
+    TG_DOT = 0,
+    TG_BIF,
+    TG_COL,
+    TG_END,
+    TG_SPC,
+    TG_MAX
+} tglyphs;
+
+char *tg[TG_MAX] = {"> ",
+                    "+-",
+                    "| ",
+                    "+-",
+                    "  "};
+
+static void _stmt_print_list_(stmt *s, size_t depth, size_t *lvls, bool last);
+
+static void
+_stmt_print_list_(stmt *s, size_t depth, size_t *lvls, bool last)
+{
+    if (depth < 8*sizeof(size_t) && !last)
+        (*lvls) |= (((size_t)1)<<depth);
+
+    for (size_t msk = 1, i = 0; msk && i < depth; msk <<= 1, i++)
+        mnstr_printf(GDKstdout, "%s", ((*lvls)&msk)?tg[TG_COL]:tg[TG_SPC]);
+
+    char *node_prefix = last?tg[TG_END]:tg[TG_BIF];
+    switch (s->type) {
+        case st_list:
+            mnstr_printf(GDKstdout, "%s%s%sst_list (X_%d)\n",
+                         node_prefix, tg[TG_DOT], s->nested?"* ":"", s->nr);
+            for (node *n = s->op4.lval->h; n; n = n->next)
+                _stmt_print_list_(n->data, depth+1, lvls, (n == s->op4.lval->t));
+            break;
+        case st_append_bulk:
+            mnstr_printf(GDKstdout, "%s%sst_append_bulk (X_%d)\n",
+                         node_prefix, tg[TG_DOT], s->nr);
+            break;
+        case st_alias:
+            mnstr_printf(GDKstdout, "%s%s%sst_alias (X_%d) (%d, %s, %s)\n",
+                         node_prefix, tg[TG_DOT], s->nested?"* ":"", s->nr, s->label, s->tname?s->tname->name:"", s->cname);
+            _stmt_print_list_(s->op1, depth+1, lvls, true);
+            break;
+        case st_append:
+            mnstr_printf(GDKstdout, "%s%sst_append (X_%d) label: %d\n",
+                         node_prefix, tg[TG_DOT], s->nr, s->label);
+            _stmt_print_list_(s->op1, depth+1, lvls, true);
+            _stmt_print_list_(s->op2, depth+1, lvls, true);
+            break;
+        case st_join:
+            mnstr_printf(GDKstdout, "%s%sst_%s (X_%d) label: %d\n",
+                         node_prefix, tg[TG_DOT], s->flag == cmp_project?"project":"join", s->nr, s->label);
+            _stmt_print_list_(s->op1, depth+1, lvls, true);
+            _stmt_print_list_(s->op2, depth+1, lvls, true);
+            break;
+        default:
+            mnstr_printf(GDKstdout, "%s%sUNKNOWN stmt type=%u (X_%d)\n",
+                         node_prefix, tg[TG_DOT], s->type, s->nr);
+            break;
+    }
+    if (depth < 8*sizeof(size_t) && !last)
+        (*lvls) ^= (((size_t)1)<<depth);
+}
+
+void
+_stmt_print_list(stmt *sl)
+{
+    if (sl->type != st_list) {
+        mnstr_printf(GDKstdout, "WARNING: not st_list statement\n");
+        return;
+    }
+    mnstr_printf(GDKstdout, "%sst_list (X_%d)\n", tg[TG_DOT], sl->nr);
+    size_t lvls = 1;
+    for (node *n = sl->op4.lval->h; n; n = n->next)
+        _stmt_print_list_(n->data, 0, &lvls, (n == sl->op4.lval->t));
+}
+
+void
+_stmt_print(stmt *sl)
+{
+	size_t lvls = 1;
+	if (sl->type == st_list)
+		_stmt_print_list(sl);
+	else
+		_stmt_print_list_(sl, 0, &lvls, true);
+}
+
 void
 rel_print(mvc *sql, sql_rel *rel, int depth)
 {

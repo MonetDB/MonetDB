@@ -88,9 +88,9 @@ rel_table_projections( mvc *sql, sql_rel *rel, char *tname, int level )
 				for (en = rel->exps->h; en && !rename; en = en->next) {
 					sql_exp *e = en->data;;
 
-					if ((is_basecol(e) && exp_relname(e) && strcmp(exp_relname(e), tname) == 0) ||
-					    (is_basecol(e) && !exp_relname(e) && e->l && strcmp(e->l, tname) == 0)) {
-						if (exp_name(e) && exps_bind_column2(exps, tname, exp_name(e), NULL))
+					if ((is_basecol(e) && exp_relname(e) && a_cmp_obj_name(exp_relname(e), tname)) ||
+					    (is_basecol(e) && !exp_relname(e) && e->l && a_cmp_obj_name(e->l, tname))) {
+						if (exp_name(e) && exps_bind_column2(exps, exp_relname(e)?exp_relname(e):e->l, exp_name(e), NULL))
 							rename = 1;
 						else
 							append(exps, e);
@@ -101,12 +101,12 @@ rel_table_projections( mvc *sql, sql_rel *rel, char *tname, int level )
 			exps = new_exp_list(sql->sa);
 			for (en = rel->exps->h; en; en = en->next) {
 				sql_exp *e = en->data;
-				if (is_basecol(e) && exp_relname(e) && strcmp(exp_relname(e), tname) == 0) {
+				if (is_basecol(e) && exp_relname(e) && a_cmp_obj_name(exp_relname(e), tname)) {
 					if (rename)
 						append(exps, exp_alias_ref(sql, e));
 					else {
 						sql_exp *ne = exp_ref(sql, e);
-						exp_setname(sql, ne, tname, exp_name(e));
+						//exp_setname(sql, ne, exp_relname(e), exp_name(e));
 						append(exps, ne);
 					}
 				}
@@ -115,7 +115,7 @@ rel_table_projections( mvc *sql, sql_rel *rel, char *tname, int level )
 						append(exps, exp_alias_ref(sql, e));
 					else {
 						sql_exp *ne = exp_ref(sql, e);
-						exp_setname(sql, ne, tname, exp_name(e));
+						//exp_setname(sql, ne, exp_relname(e), exp_name(e));
 						append(exps, ne);
 					}
 				}
@@ -177,6 +177,7 @@ rel_table_optname(mvc *sql, sql_rel *sq, symbol *optname, list *refs)
 	if (optname && optname->token == SQL_NAME) {
 		dlist *columnrefs = NULL;
 		char *tname = optname->data.lval->h->data.sval;
+		sql_alias *ta = a_create(sql->sa, tname);
 		list *l = sa_list(sql->sa);
 
 		columnrefs = optname->data.lval->h->next->data.lval;
@@ -194,9 +195,9 @@ rel_table_optname(mvc *sql, sql_rel *sq, symbol *optname, list *refs)
 			for (; d && ne; d = d->next, ne = ne->next) {
 				sql_exp *e = ne->data;
 
-				if (exps_bind_column2(l, tname, d->data.sval, NULL))
+				if (exps_bind_column2(l, ta, d->data.sval, NULL))
 					return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "SELECT: Duplicate column name '%s.%s'", tname, d->data.sval);
-				exp_setname(sql, e, tname, d->data.sval );
+				exp_setname(sql, e, ta, d->data.sval );
 				if (!is_intern(e))
 					set_basecol(e);
 				append(l, e);
@@ -212,16 +213,16 @@ rel_table_optname(mvc *sql, sql_rel *sq, symbol *optname, list *refs)
 				if (!is_intern(e)) {
 					if (!exp_name(e))
 						name = make_label(sql->sa, ++sql->label);
-					noninternexp_setname(sql, e, tname, name);
+					noninternexp_setname(sql, e, ta, name);
 					set_basecol(e);
 				}
 			}
 		}
 		if (refs) { /* if this relation is under a FROM clause, check for duplicate names */
-			if (list_find(refs, tname, (fcmp) &strcmp))
+			if (list_find(refs, ta, (fcmp) &a_cmp))
 				return sql_error(sql, 02, SQLSTATE(42000) "SELECT: relation name \"%s\" specified more than once", tname);
 			assert(tname);
-			list_append(refs, tname);
+			list_append(refs, ta);
 		}
 	} else {
 		if (!is_project(sq->op) || is_topn(sq->op) || is_sample(sq->op) || ((is_simple_project(sq->op) || is_groupby(sq->op)) && sq->r)) {
@@ -254,7 +255,7 @@ rel_subquery_optname(sql_query *query, symbol *ast, list *refs)
 }
 
 static void
-rel_rename(mvc *sql, sql_rel *nrel, char *rname, sql_rel *brel)
+rel_rename(mvc *sql, sql_rel *nrel, sql_alias *rname, sql_rel *brel)
 {
 	assert(is_project(nrel->op));
 	if (brel) {
@@ -307,15 +308,15 @@ rel_with_query(sql_query *query, symbol *q )
 	for (d = d->data.lval->h; d; d = d->next) {
 		symbol *sym = d->data.sym;
 		dnode *dn = sym->data.lval->h->next;
-		char *rname = qname_schema_object(dn->data.lval);
+		sql_alias *rname = qname2alias(sql->sa, dn->data.lval);
 		sql_rel *nrel, *base_rel = NULL;
 		symbol *recursive_part = NULL;
 		sql_rel_view *recursive_union = NULL;
 		int recursive_distinct = 0;
 
-		if (frame_find_rel_view(sql, rname)) {
+		if (frame_find_rel_view(sql, rname->name)) {
 			stack_pop_frame(sql);
-			return sql_error(sql, 01, SQLSTATE(42000) "View '%s' already declared", rname);
+			return sql_error(sql, 01, SQLSTATE(42000) "View '%s' already declared", rname->name);
 		}
 		if (recursive) {
 			symbol *union_stmt = dn->next->next->data.sym;
@@ -335,7 +336,7 @@ rel_with_query(sql_query *query, symbol *q )
 			stack_pop_frame(sql);
 			return NULL;
 		}
-		if (!(recursive_union = stack_push_rel_view(sql, rname, nrel))) {
+		if (!(recursive_union = stack_push_rel_view(sql, rname->name, nrel))) {
 			stack_pop_frame(sql);
 			return sql_error(sql, 02, SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		}
@@ -443,7 +444,7 @@ bind_func_(mvc *sql, char *sname, char *fname, list *ops, sql_ftype type, bool p
 	    list_cmp(sql->forward->ops, ops, (fcmp)&arg_subtype_cmp) == 0 &&
 	    execute_priv(sql, sql->forward) && type == sql->forward->type)
 		return sql_dup_subfunc(sql->sa, sql->forward, NULL, NULL);
-	sf = sql_bind_func_(sql, sname, fname, ops, type, private, exact);
+	sf = sql_bind_func_(sql, sname, fname, ops, type, private, exact, true);
 	if (found)
 		*found |= sf != NULL;
 	if (sf && execute_priv(sql, sf->func))
@@ -472,7 +473,7 @@ bind_func(mvc *sql, char *sname, char *fname, sql_subtype *t1, sql_subtype *t2, 
 			return sql_dup_subfunc(sql->sa, sql->forward, NULL, NULL);
 		}
 	}
-	sf = sql_bind_func_(sql, sname, fname, tl, type, private, exact);
+	sf = sql_bind_func_(sql, sname, fname, tl, type, private, exact, true);
 	if (found)
 		*found |= sf != NULL;
 	if (sf && execute_priv(sql, sf->func))
@@ -670,8 +671,12 @@ nary_function_arg_types_2str(allocator *ta, list* types, int N)
 static char *
 file_loader_add_table_column_types(mvc *sql, sql_subfunc *f, list *exps, list *res_exps, char *tname, lng *est)
 {
-	sql_exp *file = exps->h->data;
-	if (!exp_is_atom(file))
+	sql_exp *file = exps_bind_column(exps, "filename", NULL, NULL, 0);
+	if (!file && list_length(exps) == 1) {
+		file = exps->h->data;
+		exp_setname(sql, file, NULL, "filename");
+	}
+	if (!file || !exp_is_atom(file))
 		return "Filename missing";
 
 	atom *a = file->l;
@@ -711,14 +716,141 @@ file_loader_add_table_column_types(mvc *sql, sql_subfunc *f, list *exps, list *r
 			return sa_message(MT_thread_getallocator(),
 							  "Filename extension '%s' missing", ext?ext:"");
 	}
-	str err = fl->add_types(sql, f, filename, res_exps, tname, est);
+	str err = fl->add_types(sql, f, filename, exps, res_exps, tname, est);
 	if (err)
 		return err;
 	sql_subtype *st = sql_fetch_localtype(TYPE_str);
 	sql_exp *ext_exp = exp_atom(sql->sa, atom_string(sql->sa, st, ext));
 	if (!ext_exp)
 		return MAL_MALLOC_FAIL;
+	exp_setname(sql, ext_exp, NULL, "ext");
 	append(exps, ext_exp);
+	return NULL;
+}
+
+static sql_alias *
+find_parent(sql_alias *a, sql_alias *p)
+{
+	while (a && a->parent != p)
+		a = a->parent;
+	return a;
+}
+
+static sql_column*
+unnest_find_column(sql_table *t, sql_alias *ta, sql_exp *e)
+{
+	sql_alias *a = find_parent(e->alias.parent, ta);;
+	node *n = t->columns->l->h;
+	if (a) {
+		for (; n; n = n->next) {
+			sql_column *c = n->data;
+
+			if (strcmp(a->name, c->base.name) == 0) {
+				if (e->alias.parent == a)
+					break;
+				a = find_parent(e->alias.parent, a);
+			}
+		}
+	}
+	const char *nme = exp_name(e);
+	if (n && nme) {
+		for (; n; n = n->next) {
+			sql_column *c = n->data;
+
+			if (strcmp(nme, c->base.name) == 0)
+				return c;
+		}
+	}
+	return NULL;
+}
+
+static sql_rel *
+rel_unnest_func(sql_query *query, list *exps, char *tname)
+{
+	if (list_empty(exps))
+		return sql_error(query->sql, ERR_NOTFOUND, SQLSTATE(42000) "SELECT: unnest multiset missing");
+	for( node *n = exps->h; n; n = n->next) {
+		sql_exp *e = n->data;
+		if (!e->freevar || e->type != e_column) {
+			if ((e = exp_check_multiset(query->sql, e)) == NULL)
+				return sql_error(query->sql, ERR_NOTFOUND, SQLSTATE(42000) "SELECT: unnest multiset not found");
+			sql_rel *rp = rel_project(query->sql->sa, NULL, append(sa_list(query->sql->sa), e));
+			rp->card = CARD_MULTI;
+			sql_exp *el = exps_bind_column(e->f, MSEL_NAME, NULL, NULL, 1);
+			return rel_project(query->sql->sa, rp, append(sa_list(query->sql->sa), exp_ref(query->sql, el)));
+		}
+		prop *p = find_prop(e->p, PROP_NESTED);
+		if (p) {
+			sql_column *c = p->value.pval;
+			sql_table *st = mvc_bind_table(query->sql, c->t->s, c->storage_type);
+			if (!st)
+				return sql_error(query->sql, ERR_NOTFOUND, SQLSTATE(42000) "SELECT: unnest multiset table '%s' missing", (char*)c->storage_type);
+			sql_rel *bt = rel_basetable(query->sql, st, a_create(query->sql->sa, tname?tname:NULL));
+			if (!bt)
+				return bt;
+			prop *p = prop_create(query->sql->sa, PROP_UNNEST, bt->p);
+			p->value.pval = e;
+			bt->p = p;
+			return bt;
+		}
+		sql_rel *r = query_fetch_outer(query, e->freevar-1);
+		if (r && !is_basetable(r->op)) {
+			sql_rel *rr = NULL;
+			if (rel_find_exp_and_corresponding_rel(r, e, false, &rr, NULL))
+				r = rr;
+		}
+		if (r && is_basetable(r->op)) {
+			sql_table *t = r->l;
+			sql_column *c = t?unnest_find_column(t, rel_base_name(r), e):NULL;
+			//sql_column *c = t?mvc_bind_column(query->sql, t, exp_name(e)):NULL;
+			if (!c || !c->storage_type)
+				return sql_error(query->sql, ERR_NOTFOUND, SQLSTATE(42000) "SELECT: unnest multiset column '%s' missing", exp_name(e));
+
+			sql_table *st = mvc_bind_table(query->sql, t->s, c->storage_type);
+			if (!st)
+				return sql_error(query->sql, ERR_NOTFOUND, SQLSTATE(42000) "SELECT: unnest multiset table '%s' missing", c->storage_type);
+			sql_rel *bt = rel_basetable(query->sql, st, a_create(query->sql->sa, tname?tname:NULL));
+			if (!bt)
+				return bt;
+			prop *p = prop_create(query->sql->sa, PROP_UNNEST, bt->p);
+			p->value.pval = e;
+			bt->p = p;
+			return bt;
+		} else if (r) {
+			sql_subtype *t = exp_subtype(e);
+			reset_freevar(e);
+			if (t->multiset) {
+				assert(e->f);
+				list *exps = e->f, *nexps = sa_list(query->sql->sa);
+				sql_alias *ta = a_create(query->sql->sa, tname?tname:exp_name(e));
+				bool first = true;
+				for(node *n = exps->h; n; n = n->next) {
+					sql_exp *e = n->data;
+					sql_exp *ne = exp_ref(query->sql, e);
+					sql_subtype *tt = exp_subtype(ne);
+					if (first) {
+						reset_intern(ne);
+						set_basecol(ne);
+						tt->multiset = MS_VALUE;
+					}
+					exp_setname(query->sql, ne, ta, exp_name(e));
+					append(nexps, ne);
+					first = false;
+				}
+				sql_rel *rp = rel_project(query->sql->sa, rel_dup(r), nexps);
+				if (!rp)
+					return rp;
+				prop *p = prop_create(query->sql->sa, PROP_UNNEST, rp->p);
+				p->value.pval = e;
+				rp->p = p;
+				return rp;
+			} else {
+				return sql_error(query->sql, ERR_NOTFOUND, SQLSTATE(42000) "SELECT: unnest multiset table missing");
+			}
+		} else {
+			return sql_error(query->sql, ERR_NOTFOUND, SQLSTATE(42000) "SELECT: unnest multiset table missing");
+		}
+	}
 	return NULL;
 }
 
@@ -733,7 +865,7 @@ rel_file_loader(mvc *sql, list *exps, list *tl, char *tname)
 		if (list_empty(tl) || (nexps = check_arguments_and_find_largest_any_type(sql, NULL, exps, f, 1, false))) {
 			list *res_exps = sa_list(sql->sa);
 			lng est = 0;
-			if (list_length(exps) == 1 && f && f->func->varres && strlen(f->func->mod) == 0 && strlen(f->func->imp) == 0) {
+			if (f && f->func->varres && strlen(f->func->mod) == 0 && strlen(f->func->imp) == 0) {
 				allocator *ta = MT_thread_getallocator();
 				allocator_state ta_state = ma_open(ta);
 				char *err = file_loader_add_table_column_types(sql, f, nexps, res_exps, tname, &est);
@@ -759,8 +891,12 @@ rel_file_loader(mvc *sql, list *exps, list *tl, char *tname)
 static char *
 proto_loader_add_table_column_types(mvc *sql, sql_subfunc *f, list *exps, list *res_exps, char *tname)
 {
-	sql_exp *uri = exps->h->data;
-	if (!exp_is_atom(uri))
+	sql_exp *uri = exps_bind_column(exps, "uri", NULL, NULL, 0);
+	if (!uri && list_length(exps) == 1) {
+		uri = exps->h->data;
+		exp_setname(sql, uri, NULL, "uri");
+	}
+	if (!uri || !exp_is_atom(uri))
 		return "URI missing";
 
 	atom *a = uri->l;
@@ -790,7 +926,7 @@ proto_loader_add_table_column_types(mvc *sql, sql_subfunc *f, list *exps, list *
 		return sa_message(MT_thread_getallocator(),
 						  "URI protocol '%s' not supported", proto?proto:"");
 
-	str err = pl->add_types(sql, f, uristr, res_exps, tname);
+	str err = pl->add_types(sql, f, uristr, exps, res_exps, tname);
 	if (err)
 		return err;
 
@@ -799,6 +935,7 @@ proto_loader_add_table_column_types(mvc *sql, sql_subfunc *f, list *exps, list *
 	if (!proto_exp)
 		return MAL_MALLOC_FAIL;
 
+	exp_setname(sql, proto_exp, NULL, "proto");
 	append(exps, proto_exp);
 	return NULL;
 }
@@ -871,7 +1008,10 @@ rel_named_table_function(sql_query *query, sql_rel *rel, symbol *ast, int latera
 	dnode *l = sym->data.lval->h, *n;
 	char *fname = qname_schema_object(l->data.lval);
 	char *sname = qname_schema(l->data.lval);
+	bool unnest = (!sname && strcmp(fname, "unnest") == 0);
 
+	if (unnest)
+		lateral = 1;
 	tl = sa_list(sql->sa);
 	exps = sa_list(sql->sa);
 	if (l->next)
@@ -879,7 +1019,7 @@ rel_named_table_function(sql_query *query, sql_rel *rel, symbol *ast, int latera
 	if (l->next) { /* table call with subquery */
 		int is_value = 1;
 		if (l->next->type == type_symbol || l->next->type == type_list) {
-			int count = 0;
+			int count = 0, assign = 0;
 
 			if (l->next->type == type_symbol)
 				n = l->next;
@@ -887,8 +1027,11 @@ rel_named_table_function(sql_query *query, sql_rel *rel, symbol *ast, int latera
 				n = l->next->data.lval?l->next->data.lval->h:NULL;
 
 			for (dnode *m = n; m; m = m->next) {
-				if (m->type == type_symbol && m->data.sym->token == SQL_SELECT)
+				if (m->type == type_symbol && m->data.sym->token == SQL_SELECT) {
 					subquery = m->data.sym;
+				} else if (m->type == type_symbol && m->data.sym->token == SQL_ASSIGN) {
+					assign++;
+				}
 				count++;
 			}
 			if (subquery && count > 1)
@@ -899,8 +1042,25 @@ rel_named_table_function(sql_query *query, sql_rel *rel, symbol *ast, int latera
 				if (!(sq = rel_subquery(query, subquery, ek)))
 					return NULL;
 				is_value = 0;
+			} else if (assign) {
+				exp_kind iek = {type_value, unnest?card_row:card_set, TRUE};
+				for ( ; n && n->data.sym->token == SQL_ASSIGN; n = n->next) { /* value, name */
+					dlist *d = n->data.sym->data.lval;
+					symbol *val = d->h->data.sym;
+					char *name = d->h->next->data.sval;
+					sql_exp *e = rel_value_exp(query, &outer, val, sql_sel | sql_from, iek);
+
+					if (!e)
+						return NULL;
+					if (!exp_is_atom(e)) {
+						return sql_error(sql, 02, SQLSTATE(42000) "SELECT: The named arguments for the table returning function %s%s%s'%s' must be literals",
+								 sname ? "'":"", sname ? sname : "", sname ? "'.":"", fname);
+					}
+					exp_setname(query->sql, e, NULL, name);
+					append(exps, e);
+				}
 			} else {
-				exp_kind iek = {type_value, card_set, TRUE};
+				exp_kind iek = {type_value, unnest?card_row:card_set, TRUE};
 				for ( ; n; n = n->next) {
 					sql_exp *e = rel_value_exp(query, &outer, n->data.sym, sql_sel | sql_from, iek);
 
@@ -909,12 +1069,16 @@ rel_named_table_function(sql_query *query, sql_rel *rel, symbol *ast, int latera
 					append(exps, e);
 					is_value &= exp_is_atom(e);
 				}
-				if (!is_value || (lateral && outer))
-					sq = rel_project(sql->sa, NULL, exps);
-				if (lateral && outer) {
-					sq = rel_crossproduct(sql->sa, sq, outer, op_join);
-					set_dependent(sq);
-					set_processed(sq);
+				if (unnest) {
+					is_value = 1;
+				} else {
+					if (!is_value || (lateral && outer))
+						sq = rel_project(sql->sa, NULL, exps);
+					if (lateral && outer) {
+						sq = rel_crossproduct(sql->sa, sq, outer, op_join);
+						set_dependent(sq);
+						set_processed(sq);
+					}
 				}
 			}
 		}
@@ -946,6 +1110,7 @@ rel_named_table_function(sql_query *query, sql_rel *rel, symbol *ast, int latera
 		tname = ast->data.lval->t->data.sym->data.lval->h->data.sval;
 	else
 		tname = make_label(sql->sa, ++sql->label);
+	sql_alias *ta = a_create(sql->sa, tname);
 
 	if (!sname && strcmp(fname, "proto_loader") == 0) {
 		rel = rel_proto_loader(sql, exps, tl, tname);
@@ -953,6 +1118,15 @@ rel_named_table_function(sql_query *query, sql_rel *rel, symbol *ast, int latera
 			return NULL;
 	} else if (!sname && strcmp(fname, "file_loader") == 0) {
 		rel = rel_file_loader(sql, exps, tl, tname);
+		if (!rel)
+			return NULL;
+	} else if (unnest) {
+		tname = NULL;
+		if (ast->data.lval->t->type == type_symbol && ast->data.lval->t->data.sym)
+			tname = ast->data.lval->t->data.sym->data.lval->h->data.sval;
+		else
+			tname = make_label(sql->sa, ++sql->label);
+		rel = rel_unnest_func(query, exps, tname);
 		if (!rel)
 			return NULL;
 	} else if (!(e = find_table_function(sql, sname, fname, list_empty(exps) ? NULL : exps, tl, F_UNION)))
@@ -979,7 +1153,7 @@ rel_named_table_function(sql_query *query, sql_rel *rel, symbol *ast, int latera
 		exps = new_exp_list(sql->sa);
 		for (m = sf->func->res->h; m; m = m->next) {
 			sql_arg *a = m->data;
-			sql_exp *e = exp_column(sql->sa, tname, a->name, &a->type, CARD_MULTI, 1, 0, 0);
+			sql_exp *e = exp_column(sql->sa, ta, a->name, &a->type, CARD_MULTI, 1, 0, 0);
 			e->alias.label = -(sql->nid++);
 
 			set_basecol(e);
@@ -990,9 +1164,9 @@ rel_named_table_function(sql_query *query, sql_rel *rel, symbol *ast, int latera
 	if (ast->data.lval->t->type == type_symbol && ast->data.lval->t->data.sym && ast->data.lval->t->data.sym->data.lval->h->next->data.lval) {
 		rel = rel_table_optname(sql, rel, ast->data.lval->t->data.sym, refs);
 	} else if (refs) { /* if this relation is under a FROM clause, check for duplicate names */
-		if (list_find(refs, tname, (fcmp) &strcmp))
+		if (list_find(refs, ta, (fcmp) &a_cmp))
 			return sql_error(sql, 02, SQLSTATE(42000) "SELECT: relation name \"%s\" specified more than once", tname);
-		list_append(refs, tname);
+		list_append(refs, ta);
 	}
 	return rel;
 }
@@ -1157,21 +1331,98 @@ tuples_check_types(mvc *sql, list *tuple_values, sql_exp *tuples)
 	return tuple_values;
 }
 
-static sql_rel *
-rel_values(sql_query *query, symbol *tableref, list *refs)
+static list *
+row(sql_query *query, symbol *tuple)
 {
-	mvc *sql = query->sql;
-	sql_rel *r = NULL;
-	symbol *values = tableref;
-	symbol *optname = NULL;
-	if (tableref->token == SQL_TABLE) {
-		values = tableref->data.lval->h->data.sym;
-		optname = tableref->data.lval->t->type == type_symbol ? tableref->data.lval->t->data.sym : NULL;
+	exp_kind ek = {type_value, card_value, TRUE};
+
+	list *attrs = sa_list(query->sql->sa);
+	for (dnode *n = tuple->data.lval->h; n; n = n->next) {
+		sql_rel *r = NULL;
+		sql_exp *e = rel_value_exp(query, &r, n->data.sym, sql_sel | sql_values, ek);
+		if (!e)
+			return NULL;
+		if (r)
+			printf("found relation\n");
+		list_append(attrs, e);
 	}
+	return attrs;
+}
+
+static list *
+set_values_list(sql_query *query, symbol *values)
+{
+	dlist *rows = values->data.lval;
+	list *exps = sa_list(query->sql->sa);
+	exp_kind ek = {type_value, card_value, TRUE};
+
+	if (!rows)
+		return exps;
+	for (dnode *o = rows->h; o; o = o->next) {
+		assert(o->type == type_symbol);
+		sql_rel *r = NULL;
+		sql_exp *e = rel_value_exp(query, &r, o->data.sym, sql_sel | sql_values, ek);
+		if (!e)
+			return NULL;
+		if (r)
+			printf("found relation\n");
+		list_append(exps, e);
+	}
+	return exps;
+}
+
+#if 0
+static list *
+simple_values_list(sql_query *query, symbol *values)
+{
+	dlist *rowlist = values->data.lval;
+	list *exps = sa_list(query->sql->sa);
+	exp_kind ek = {type_value, card_value, TRUE};
+	int len = 0;
+
+	for (dnode *o = rowlist->h; o; o = o->next) {
+		dlist *rowvals = o->data.lval;
+		list *rowexps = sa_list(query->sql->sa);
+		if (!len)
+			len = dlist_length(rowvals);
+
+		if (len != dlist_length(rowvals))
+			return sql_error(query->sql, 02, SQLSTATE(42000) "VALUES: number of columns doesn't match between rows");
+
+		for (dnode *n = rowvals->h; n; n = n->next) {
+			sql_rel *r = NULL;
+			sql_exp *e = rel_value_exp(query, &r, n->data.sym, sql_sel | sql_values, ek);
+			if (!e)
+				return NULL;
+			if (r) {
+				printf("found relation\n");
+				return NULL;
+			}
+			list_append(rowexps, e);
+		}
+	}
+	return exps;
+}
+#endif
+
+static list *
+values_list(sql_query *query, symbol *tableref)
+{
+	symbol *values = tableref;
+	if (tableref->token == SQL_TABLE)
+		values = tableref->data.lval->h->data.sym;
+	if (values->token == SQL_ROW)
+		return row(query, values);
+	if (values->token == SQL_SET || values->token == SQL_VECTOR)
+		return set_values_list(query, values);
+	//return simple_values_list(query, values);
+	mvc *sql = query->sql;
 	dlist *rowlist = values->data.lval;
 	node *m;
 	list *exps = sa_list(sql->sa);
 	exp_kind ek = {type_value, card_value, TRUE};
+
+	bool check_multiset = false;
 
 	for (dnode *o = rowlist->h; o; o = o->next) {
 		dlist *values = o->data.lval;
@@ -1192,9 +1443,16 @@ rel_values(sql_query *query, symbol *tableref, list *refs)
 			for (n = values->h, m = exps->h; n && m; n = n->next, m = m->next) {
 				sql_exp *vals = m->data;
 				list *vals_list = vals->f;
-				sql_exp *e = rel_value_exp(query, NULL, n->data.sym, sql_sel | sql_values, ek);
+				sql_rel *r = NULL;
+				symbol *s = n->data.sym;
+				sql_exp *e = rel_value_exp(query, &r, s, sql_sel | sql_values, ek);
+				if (s->token == SQL_SET && e && e->f)
+					check_multiset = true;
 				if (!e)
 					return NULL;
+				if (r) {
+					printf("found relation\n");
+				}
 				list_append(vals_list, e);
 			}
 		}
@@ -1208,22 +1466,75 @@ rel_values(sql_query *query, symbol *tableref, list *refs)
 		if (!(e = exp_values_set_supertype(sql, e, NULL)))
 			return NULL;
 		e->card = card;
+		if (check_multiset)
+			if ((e = exp_check_multiset(query->sql, e)) == NULL)
+				return NULL;
 		m->data = e;
 	}
+	return exps;
+}
 
-	r = rel_project(sql->sa, NULL, exps);
+static sql_exp *
+sql_exp_values(sql_query *query, symbol *values)
+{
+	list *exps = values_list(query, values);
+	if (!exps)
+		return NULL;
+	sql_exp *e = exp_values(query->sql->sa, exps);
+	if (e && values->token == SQL_VECTOR && (e = exp_check_vector(query->sql, e)) == NULL)
+			return NULL;
+	if (e && values->token == SQL_ROW)
+		e->row = 1;
+	return e;
+}
+
+static sql_rel *
+rel_values(sql_query *query, symbol *tableref, list *refs)
+{
+	list *exps = values_list(query, tableref);
+	if (!exps)
+		return NULL;
+	if (tableref->token == SQL_SET) {
+		list *nexps = sa_list(query->sql->sa);
+		sql_exp *e = exp_values(query->sql->sa, exps);
+		if ((e = exp_check_multiset(query->sql, e)) == NULL)
+			return NULL;
+		exps = append(nexps, e);
+	} else if (tableref->token == SQL_VECTOR) {
+		list *nexps = sa_list(query->sql->sa);
+		sql_exp *e = exp_values(query->sql->sa, exps);
+		if ((e = exp_check_vector(query->sql, e)) == NULL)
+			return NULL;
+		exps = append(nexps, e);
+	}
+	sql_rel *r = rel_project(query->sql->sa, NULL, exps);
 	r->nrcols = list_length(exps);
-	r->card = card;
-	return rel_table_optname(sql, r, optname, refs);
+	r->card = exps_card(exps);
+
+	symbol *optname = NULL;
+	if (tableref->token == SQL_TABLE)
+		optname = tableref->data.lval->t->type == type_symbol ? tableref->data.lval->t->data.sym : NULL;
+	return rel_table_optname(query->sql, r, optname, refs);
 }
 
 static int
-check_is_lateral(symbol *tableref)
+check_is_lateral(symbol *tableref, bool *unnest)
 {
 	if (tableref->token == SQL_NAME || tableref->token == SQL_TABLE ||
 		tableref->token == SQL_VALUES) {
-		if (dlist_length(tableref->data.lval) == 3)
-			return tableref->data.lval->h->next->data.i_val;
+		if (dlist_length(tableref->data.lval) == 3) {
+			if (tableref->data.lval->h->next->data.i_val)
+				return 1;
+		}
+		if (tableref->data.lval->h->type == type_symbol && tableref->data.lval->h->data.sym->token == SQL_NOP) {
+			symbol *sym = tableref->data.lval->h->data.sym;
+			dlist *qname = sym->data.lval->h->data.lval;
+			/* first is the qname */
+			if (dlist_length(qname) == 1 && strcmp(qname->h->data.sval, "unnest")==0) {
+				*unnest = true;
+				return 1;
+			}
+		}
 		return 0;
 	} else if (tableref->token == SQL_WITH) {
 		if (dlist_length(tableref->data.lval) == 5)
@@ -1265,7 +1576,7 @@ sql_rel *
 table_ref(sql_query *query, symbol *tableref, int lateral, list *refs)
 {
 	mvc *sql = query->sql;
-	char *tname = NULL;
+	sql_alias *tname = NULL;
 	sql_table *t = NULL;
 	sql_rel *res = NULL;
 
@@ -1275,34 +1586,34 @@ table_ref(sql_query *query, symbol *tableref, int lateral, list *refs)
 		char *sname = qname_schema(name);
 		int allowed = 1;
 
-		tname = qname_schema_object(name);
+		tname = qname2alias(sql->sa, name);
 
 		if (dlist_length(name) > 2)
 			return sql_error(sql, 02, SQLSTATE(3F000) "SELECT: only a schema and table name expected");
 
 		if (!sname)
-			temp_table = stack_find_rel_view(sql, tname);
+			temp_table = stack_find_rel_view(sql, tname->name);
 		if (!temp_table)
-			t = find_table_or_view_on_scope(sql, NULL, sname, tname, "SELECT", false);
+			t = find_table_or_view_on_scope(sql, NULL, sname, tname->name, "SELECT", false);
 		if (!t && !temp_table)
 			return NULL;
 		if (!temp_table && !table_privs(sql, t, PRIV_SELECT))
 			allowed = 0;
 
 		if (tableref->data.lval->t->type == type_symbol && tableref->data.lval->t->data.sym) /* AS */
-			tname = tableref->data.lval->t->data.sym->data.lval->h->data.sval;
+			tname = a_create(sql->sa, tableref->data.lval->t->data.sym->data.lval->h->data.sval);
 		if (temp_table && !t) {
 			node *n;
 			int needed = !is_simple_project(temp_table->op);
 
 			if (is_basetable(temp_table->op) && !temp_table->exps) {
-				if (strcmp(rel_base_name(temp_table), tname) != 0)
+				if (!a_match(rel_base_name(temp_table), tname))
 					rel_base_rename(temp_table, tname);
 			} else {
 				for (n = temp_table->exps->h; n && !needed; n = n->next) {
 					sql_exp *e = n->data;
 
-					if (!exp_relname(e) || strcmp(exp_relname(e), tname) != 0)
+					if (!exp_relname(e) || !a_match(exp_relname(e), tname))
 						needed = 1;
 				}
 
@@ -1323,7 +1634,7 @@ table_ref(sql_query *query, symbol *tableref, int lateral, list *refs)
 				temp_table = rel_table_optname(sql, temp_table, tableref->data.lval->t->data.sym, refs);
 			if (allowed)
 				return temp_table;
-			return sql_error(sql, 02, SQLSTATE(42000) "SELECT: access denied for %s to table '%s'", get_string_global_var(sql, "current_user"), tname);
+			return sql_error(sql, 02, SQLSTATE(42000) "SELECT: access denied for %s to table '%s'", get_string_global_var(sql, "current_user"), tname->name);
 		} else if (isView(t)) {
 			/* instantiate base view */
 			node *n,*m;
@@ -1336,7 +1647,7 @@ table_ref(sql_query *query, symbol *tableref, int lateral, list *refs)
 			} else {
 				/* when recreating a view, the view itself can't be found */
 				if (sql->objid && sql->objid == t->base.id)
-					return sql_error(sql, 02, SQLSTATE(42000) "SELECT: attempting to recursively bind view '%s'.'%s'", t->s->base.name, tname);
+					return sql_error(sql, 02, SQLSTATE(42000) "SELECT: attempting to recursively bind view '%s'.'%s'", t->s->base.name, tname->name);
 				rel = rel_parse(sql, t->s, t->query, m_instantiate);
 				if (rel && sql->emode == m_deps)
 					rel = rel_unnest(sql, rel);
@@ -1363,23 +1674,23 @@ table_ref(sql_query *query, symbol *tableref, int lateral, list *refs)
 				list_hash_clear(rel->exps);
 			}
 			if (rel && !allowed && t->query && (rel = rel_reduce_on_column_privileges(sql, rel, t)) == NULL)
-				return sql_error(sql, 02, SQLSTATE(42000) "SELECT: access denied for %s to view '%s.%s'", get_string_global_var(sql, "current_user"), t->s->base.name, tname);
+				return sql_error(sql, 02, SQLSTATE(42000) "SELECT: access denied for %s to view '%s.%s'", get_string_global_var(sql, "current_user"), t->s->base.name, tname->name);
 			return rel;
 		}
 		if ((isMergeTable(t) || isReplicaTable(t)) && list_length(t->members)==0)
 			return sql_error(sql, 02, SQLSTATE(42000) "%s '%s'.'%s' should have at least one table associated",
-							TABLE_TYPE_DESCRIPTION(t->type, t->properties), t->s->base.name, tname);
+							TABLE_TYPE_DESCRIPTION(t->type, t->properties), t->s->base.name, tname->name);
 		res = rel_basetable(sql, t, tname);
 		if (!allowed) {
 			rel_base_disallow(res);
 			if (rel_base_has_column_privileges(sql, res) == 0)
-				return sql_error(sql, 02, SQLSTATE(42000) "SELECT: access denied for %s to %s '%s.%s'", get_string_global_var(sql, "current_user"), isView(t) ? "view" : "table", t->s->base.name, tname);
+				return sql_error(sql, 02, SQLSTATE(42000) "SELECT: access denied for %s to %s '%s.%s'", get_string_global_var(sql, "current_user"), isView(t) ? "view" : "table", t->s->base.name, tname->name);
 		}
 		if (tableref->data.lval->t->type == type_symbol && tableref->data.lval->t->data.sym && tableref->data.lval->t->data.sym->data.lval->h->next->data.lval) { /* AS with column aliases */
 			res = rel_table_optname(sql, res, tableref->data.lval->t->data.sym, refs);
 		} else if (refs) { /* if this relation is under a FROM clause, check for duplicate names */
-			if (list_find(refs, tname, (fcmp) &strcmp))
-				return sql_error(sql, 02, SQLSTATE(42000) "SELECT: relation name \"%s\" specified more than once", tname);
+			if (list_find(refs, tname, (fcmp) &a_cmp))
+				return sql_error(sql, 02, SQLSTATE(42000) "SELECT: relation name \"%s\" specified more than once", tname->name);
 			assert(tname);
 			list_append(refs, tname);
 		}
@@ -1486,9 +1797,9 @@ find_union(visitor *v, sql_rel *rel)
 }
 
 static inline bool
-group_by_pk_project_uk_cond(mvc* sql, sql_rel* inner, sql_exp* exp, const char* sname, const char* tname)
+group_by_pk_project_uk_cond(mvc* sql, sql_rel* inner, sql_exp* exp, sql_alias *sa, const char* tname)
 {
-	sql_table* t = find_table_or_view_on_scope(sql, NULL, sname, tname, "SELECT", false);
+	sql_table* t = find_table_or_view_on_scope(sql, NULL, sa?sa->name:NULL, tname, "SELECT", false);
 	bool allow = false;
 	if (t) {
 		sql_idx* pki = NULL;
@@ -1514,14 +1825,14 @@ group_by_pk_project_uk_cond(mvc* sql, sql_rel* inner, sql_exp* exp, const char* 
 			/* for now only check simple case where primary key and group by expression is a single column*/
 			sql_exp* gbe = ((list*) inner->r)->h->data;
 			sql_column* pkc = ((sql_kc *)pki->columns->h->data)->c;
-			if (gbe->type == e_column && strcmp(gbe->alias.name, pkc->base.name) == 0) {
+			if (gbe->type == e_column && a_cmp_obj_name(&gbe->alias, pkc->base.name)) {
 				node *n;
 				for (n = ukil->h; n; n = n->next){
 					sql_idx* uki = n->data;
 					if (uki->columns->cnt == 1) {
 						/* for now only check simple case where unique key is a single column*/
 						sql_column* ukc = ((sql_kc *)uki->columns->h->data)->c;
-						if (strcmp(exp->alias.name, ukc->base.name) == 0) {
+						if (a_cmp_obj_name(&exp->alias, ukc->base.name)) {
 							allow = true;
 							break;
 						}
@@ -1608,10 +1919,11 @@ rel_column_ref(sql_query *query, sql_rel **rel, symbol *column_r, int f)
 			if (exp && outer && !is_sql_aggr(outer_state) && !is_sql_aggr(f) && !is_sql_aggr(query_fetch_outer_state(query, i))) {
 				if (used_lower_after_processed || query_outer_used_exp( query, i, exp, f)) {
 					sql_exp *lu = used_lower_after_processed?exp:query_outer_last_used(query, i);
-					if (exp_name(lu) && exp_relname(lu) && !has_label(lu))
+					sql_alias *ta = exp_relname(lu);
+					if (exp_name(lu) && ta && !has_label(lu))
 						return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000)
 										 "SELECT: subquery uses ungrouped column \"%s.%s\""
-										 " from outer query", exp_relname(lu), exp_name(lu));
+										 " from outer query", ta->name, exp_name(lu));
 					return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000)
 									 "SELECT: subquery uses ungrouped column from outer query");
 				}
@@ -1667,25 +1979,24 @@ rel_column_ref(sql_query *query, sql_rel **rel, symbol *column_r, int f)
 							 " results without an aggregate function", name);
 		if (exp && inner && is_groupby(inner->op) && !is_sql_aggr(f) && !is_freevar(exp) && !inner->flag)
 			exp = rel_groupby_add_aggr(sql, inner, exp);
-
-	} else if (dlist_length(l) == 2 || dlist_length(l) == 3) {
-		const char *sname = NULL;
-		const char *tname = l->h->data.sval;
-		const char *cname = l->h->next->data.sval;
-		if (dlist_length(l) == 3) {
-			sname = l->h->data.sval;
-			tname = l->h->next->data.sval;
-			cname = l->h->next->next->data.sval;
+	} else if (dlist_length(l) >= 2) {
+		dnode *dn = l->h;
+		sql_alias *ta = NULL;
+		for(; dn->next; dn = dn->next) {
+			sql_alias *nta = a_create(sql->sa, dn->data.sval);
+			nta->parent = ta;
+			ta = nta;
 		}
-		if (!cname)
+		const char *cname = dn->data.sval;
+		if (!cname || !ta)
 			return NULL;
 
 		if (!exp && rel && inner)
-			if (!(exp = rel_bind_column3(sql, inner, sname, tname, cname, f)) &&
+			if (!(exp = rel_bind_column2(sql, inner, ta, cname, f)) &&
 				sql->session->status == -ERR_AMBIGUOUS)
 				return NULL;
 		if (!exp && inner && is_groupby(inner->op) && inner->flag)
-			if (!(exp = rel_bind_column3(sql, inner->l, sname, tname, cname, f)) &&
+			if (!(exp = rel_bind_column2(sql, inner->l, ta, cname, f)) &&
 				sql->session->status == -ERR_AMBIGUOUS)
 				return NULL;
 		if (!exp && inner && is_sql_aggr(f) && (is_groupby(inner->op) || is_select(inner->op))) {
@@ -1693,7 +2004,7 @@ rel_column_ref(sql_query *query, sql_rel **rel, symbol *column_r, int f)
 			while (gp && is_select(gp->op))
 				gp = gp->l;
 			if (gp && !is_basetable(gp->op) && gp->l &&
-				!(exp = rel_bind_column3(sql, gp->l, sname, tname, cname, f)) &&
+				!(exp = rel_bind_column2(sql, gp->l, ta, cname, f)) &&
 				sql->session->status == -ERR_AMBIGUOUS)
 				return NULL;
 		}
@@ -1701,11 +2012,11 @@ rel_column_ref(sql_query *query, sql_rel **rel, symbol *column_r, int f)
 			int i;
 
 			for (i=query_has_outer(query)-1; i>= 0 && !exp && (outer = query_fetch_outer(query,i)); i--) {
-				if (!(exp = rel_bind_column3(sql, outer, sname, tname, cname, f | sql_outer)) &&
+				if (!(exp = rel_bind_column2(sql, outer, ta, cname, f | sql_outer)) &&
 					sql->session->status == -ERR_AMBIGUOUS)
 					return NULL;
 				if (!exp && is_groupby(outer->op)) {
-					if (!(exp = rel_bind_column3(sql, outer->l, sname, tname, cname, f)) &&
+					if (!(exp = rel_bind_column2(sql, outer->l, ta, cname, f)) &&
 						sql->session->status == -ERR_AMBIGUOUS)
 						return NULL;
 					else if(exp)
@@ -1722,18 +2033,19 @@ rel_column_ref(sql_query *query, sql_rel **rel, symbol *column_r, int f)
 				!is_sql_aggr(outer_state) && !is_sql_aggr(f) && rel_find_exp(outer->l, exp))
 				return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000)
 								 "SELECT: cannot use non GROUP BY column '%s.%s' in"
-								 " query results without an aggregate function", tname, cname);
+								 " query results without an aggregate function", ta->name, cname);
 			if (exp && outer && outer->card <= CARD_AGGR && exp->card > CARD_AGGR && !is_sql_aggr(outer_state) && !is_sql_aggr(f))
 				return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000)
 								 "SELECT: cannot use non GROUP BY column '%s.%s'"
-								 " in query results without an aggregate function", tname, cname);
+								 " in query results without an aggregate function", ta->name, cname);
 			if (exp && outer && !is_sql_aggr(outer_state) && !is_sql_aggr(f)) {
 				if (used_lower_after_processed || query_outer_used_exp( query, i, exp, f)) {
 					sql_exp *lu = used_lower_after_processed?exp:query_outer_last_used(query, i);
-					if (exp_name(lu) && exp_relname(lu) && !has_label(lu))
+					sql_alias *ta = exp_relname(lu);
+					if (exp_name(lu) && ta && !has_label(lu))
 						return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000)
 										 "SELECT: subquery uses ungrouped column"
-										 " \"%s.%s\" from outer query", exp_relname(lu), exp_name(lu));
+										 " \"%s.%s\" from outer query", ta->name, exp_name(lu));
 					return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000)
 									 "SELECT: subquery uses ungrouped column from outer query");
 				}
@@ -1758,29 +2070,29 @@ rel_column_ref(sql_query *query, sql_rel **rel, symbol *column_r, int f)
 
 		/* some views are just in the stack, like before and after updates views */
 		if (rel && sql->use_views) {
-			sql_rel *v = stack_find_rel_view(sql, tname);
+			sql_rel *v = stack_find_rel_view(sql, ta->name);
 			/* trigger views are basetables relations, so those may conflict */
 			if (v && exp && *rel && is_base(v->op) && v != *rel)
 				return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000)
-								 "SELECT: identifier '%s.%s' ambiguous", tname, cname);
+								 "SELECT: identifier '%s.%s' ambiguous", ta->name, cname);
 			if (v && !exp) {
 				if (*rel)
 					*rel = rel_crossproduct(sql->sa, *rel, rel_dup(v), op_join);
 				else
 					*rel = rel_dup(v);
-				if (!(exp = rel_bind_column3(sql, *rel, sname, tname, cname, f)) &&
+				if (!(exp = rel_bind_column2(sql, *rel, ta, cname, f)) &&
 					sql->session->status == -ERR_AMBIGUOUS)
 					return NULL;
 			}
 		}
 
-		if (!exp) { /* If no column was found, try a global variable */
+		if (!exp && ta) { /* If no column was found, try a global variable */
 			sql_var *var = NULL;
 			sql_subtype *tpe = NULL;
 			int level = 0;
 			sql_arg *a = NULL;
 			/* search schema with table name, ugh */
-			if (find_variable_on_scope(sql, tname, cname, &var, &a, &tpe, &level, "SELECT")) {
+			if (find_variable_on_scope(sql, ta->name, cname, &var, &a, &tpe, &level, "SELECT")) { /* search schema with table name, ugh */
 				assert(level == 0);
 				exp = exp_param_or_declared(sql->sa, ma_strdup(sql->sa, var->sname),
 											ma_strdup(sql->sa, var->name), &(var->var.tpe), 0);
@@ -1789,8 +2101,8 @@ rel_column_ref(sql_query *query, sql_rel **rel, symbol *column_r, int f)
 
 		if (!exp) {
 			if (inner && !is_sql_aggr(f) && is_groupby(inner->op) && inner->l &&
-				(exp = rel_bind_column3(sql, inner->l, sname, tname, cname, f))) {
-				if (group_by_pk_project_uk_cond(sql, inner, exp, sname, tname)) {
+				(exp = rel_bind_column2(sql, inner->l, ta, cname, f)) && ta) {
+				if (group_by_pk_project_uk_cond(sql, inner, exp, ta?ta->parent:NULL, ta->name)) {
 					/* SQL23 feature: very special case where primary key is used in GROUP BY expression and
 					 * unique key is in the project list or ORDER BY clause */
 					sql->session->status = 0;
@@ -1800,18 +2112,18 @@ rel_column_ref(sql_query *query, sql_rel **rel, symbol *column_r, int f)
 				} else {
 					return sql_error(sql, ERR_NOTFOUND, SQLSTATE(42000)
 									 "SELECT: cannot use non GROUP BY column '%s.%s'"
-									 " in query results without an aggregate function", tname, cname);
+									 " in query results without an aggregate function", ta?ta->name:"", cname);
 				}
 			}
 		}
 		if (!exp)
-			return sql_error(sql, ERR_NOTFOUND, SQLSTATE(42S22) "SELECT: no such column '%s.%s'", tname, cname);
+			return sql_error(sql, ERR_NOTFOUND, SQLSTATE(42S22) "SELECT: no such column '%s.%s'", ta?ta->name:"", cname);
 		if (exp && inner && inner->card <= CARD_AGGR && exp->card > CARD_AGGR &&
 			(is_sql_sel(f) || is_sql_having(f)) &&
 			 (!is_sql_aggr(f) && !(inner->flag)))
 			return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000)
 							 "SELECT: cannot use non GROUP BY column '%s.%s' in query"
-							 " results without an aggregate function", tname, cname);
+							 " results without an aggregate function", ta?ta->name:"", cname);
 		if (exp && inner && is_groupby(inner->op) && !is_sql_aggr(f) && !is_freevar(exp))
 			exp = rel_groupby_add_aggr(sql, inner, exp);
 
@@ -1824,11 +2136,12 @@ rel_column_ref(sql_query *query, sql_rel **rel, symbol *column_r, int f)
 			if (!is_groupby(query->last_rel->op) ||
 				list_empty(query->last_rel->r) ||
 				!exps_find_exp(query->last_rel->r, query->last_exp)) {
+				sql_alias *ta = exp_relname(query->last_exp);
 				if (exp_relname(query->last_exp) && exp_name(query->last_exp) && !has_label(query->last_exp))
 					return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000)
 									 "SELECT: cannot use non GROUP BY column '%s.%s'"
 									 " in query results without an aggregate function",
-									 exp_relname(query->last_exp), exp_name(query->last_exp));
+									 ta->name, exp_name(query->last_exp));
 				return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000)
 								 "SELECT: cannot use non GROUP BY column in query"
 								 " results without an aggregate function");
@@ -2199,12 +2512,12 @@ rel_compare(sql_query *query, sql_rel *rel, symbol *sc, symbol *lo, symbol *ro, 
 		return NULL;
 	if (ls->card > rs->card && rs->card == CARD_AGGR && is_sql_having(f)) {
 		if (exp_name(ls) && exp_relname(ls) && !has_label(ls))
-			return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column '%s.%s' in query results without an aggregate function", exp_relname(ls), exp_name(ls));
+			return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column '%s.%s' in query results without an aggregate function", exp_relname(ls)->name, exp_name(ls));
 		return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column in query results without an aggregate function");
 	}
 	if (rs->card > ls->card && ls->card == CARD_AGGR && is_sql_having(f)) {
 		if (exp_name(rs) && exp_relname(rs) && !has_label(rs))
-			return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column '%s.%s' in query results without an aggregate function", exp_relname(rs), exp_name(rs));
+			return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column '%s.%s' in query results without an aggregate function", exp_relname(rs)->name, exp_name(rs));
 		return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column in query results without an aggregate function");
 	}
 	return rel_compare_exp(query, rel, ls, rs, compare_op, k.reduce, quantifier, need_not, f, is_semantics);
@@ -2331,9 +2644,9 @@ rel_in_value_exp(sql_query *query, sql_rel **rel, symbol *sc, int f)
 	int is_tuple = 0, add_select = 0;
 
 	/* complex case */
-	if (dl->h->type == type_symbol && dl->h->data.sym->token == SQL_VALUES) { /* (a,b..) in (.. ) */
+	if (dl->h->type == type_symbol && dl->h->data.sym->token == SQL_ROW) { /* (a,b..) in (.. ) */
 		lo = dl->h->data.sym;
-		dn = lo->data.lval->h->data.lval->h;
+		dn = lo->data.lval->h;
 		lo = dn->data.sym;
 		dn = dn->next;
 	} else {
@@ -3524,7 +3837,7 @@ exp_valid(visitor *v, sql_rel *rel, sql_exp *e, int depth)
 
 		/* problem freevar have cardinality CARD_ATOM */
 		if (sq->card <= CARD_AGGR && exp_card(e) != CARD_AGGR && is_alias(e->type)) {
-			if (!exps_bind_column(sq->exps, e->l, e->r, NULL, 0)) {
+			if (!exps_bind_column2(sq->exps, e->l, e->r, NULL)) {
 				v->changes = 1;
 				ai->err = SQLSTATE(42000) "SELECT: subquery uses ungrouped column from outer query";
 			}
@@ -3534,7 +3847,7 @@ exp_valid(visitor *v, sql_rel *rel, sql_exp *e, int depth)
 		sql_exp *a = NULL;
 
 		if (sq->card <= CARD_AGGR && is_alias(e->type)) {
-			if ((a = exps_bind_column(sq->exps, e->l, e->r, NULL, 0)) && is_aggr(a->type)) { /* aggregate */
+			if ((a = exps_bind_column2(sq->exps, e->l, e->r, NULL)) && is_aggr(a->type)) { /* aggregate */
 				v->changes = 1;
 				ai->err = SQLSTATE(42000) "SELECT: aggregate function calls cannot be nested";
 			}
@@ -3710,7 +4023,7 @@ _rel_aggr(sql_query *query, sql_rel **rel, int distinct, char *sname, char *anam
 							set_processed(outer);
 						if (err) {
 							if (exp_name(e) && exp_relname(e) && !has_label(e))
-								return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: subquery uses ungrouped column \"%s.%s\" from outer query", exp_relname(e), exp_name(e));
+								return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: subquery uses ungrouped column \"%s.%s\" from outer query", exp_relname(e)->name, exp_name(e));
 							return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: subquery uses ungrouped column from outer query");
 						}
 					} else if (!used_rel && is_sql_where(of)) {
@@ -3751,9 +4064,9 @@ _rel_aggr(sql_query *query, sql_rel **rel, int distinct, char *sname, char *anam
 				sql_exp *p = query_outer_last_used(query, all_freevar-1);
 				if (p && !is_aggr(p->type) && !is_groupby_col(groupby, p)) {
 					if (p->type == e_column)
-						return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column '%s.%s' in query results without an aggregate function", (char*)p->l, (char*)p->r);
+						return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column '%s.%s' in query results without an aggregate function", ((sql_alias*)p->l)->name, (char*)p->r);
 					if (exp_name(p) && exp_relname(p) && !has_label(p))
-						return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column '%s.%s' in query results without an aggregate function", exp_relname(p), exp_name(p));
+						return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column '%s.%s' in query results without an aggregate function", exp_relname(p)->name, exp_name(p));
 					return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column in query results without an aggregate function");
 				}
 			}
@@ -3786,9 +4099,9 @@ _rel_aggr(sql_query *query, sql_rel **rel, int distinct, char *sname, char *anam
 				if (card > CARD_AGGR) { /* used an expression before on the non grouped relation */
 					sql_exp *lu = query_outer_last_used(query, all_freevar-1);
 					if (lu->type == e_column)
-						return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: subquery uses ungrouped column \"%s.%s\" from outer query", (char*)lu->l, (char*)lu->r);
+						return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: subquery uses ungrouped column \"%s.%s\" from outer query", ((sql_alias*)lu->l)->name, (char*)lu->r);
 					if (exp_name(lu) && exp_relname(lu) && !has_label(lu))
-						return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: subquery uses ungrouped column \"%s.%s\" from outer query", exp_relname(lu), exp_name(lu));
+						return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: subquery uses ungrouped column \"%s.%s\" from outer query", exp_relname(lu)->name, exp_name(lu));
 					return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: subquery uses ungrouped column from outer query");
 				}
 				if (is_outer(groupby))
@@ -3841,7 +4154,7 @@ _rel_aggr(sql_query *query, sql_rel **rel, int distinct, char *sname, char *anam
 	if (!subquery && groupby && groupby->op != op_groupby) {		/* implicit groupby */
 		if (!all_freevar && query->last_exp && !is_sql_aggr(query->last_state)) {
 			if (exp_relname(query->last_exp) && exp_name(query->last_exp) && !has_label(query->last_exp))
-				return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column '%s.%s' in query results without an aggregate function", exp_relname(query->last_exp), exp_name(query->last_exp));
+				return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column '%s.%s' in query results without an aggregate function", exp_relname(query->last_exp)->name, exp_name(query->last_exp));
 			return sql_error(sql, ERR_GROUPBY, SQLSTATE(42000) "SELECT: cannot use non GROUP BY column in query results without an aggregate function");
 		}
 		res = groupby = rel_groupby(sql, groupby, NULL);
@@ -3946,10 +4259,10 @@ _rel_aggr(sql_query *query, sql_rel **rel, int distinct, char *sname, char *anam
 							);
 		a = sql_bind_func_result(sql, sname, aname, F_AGGR, true, tpe, 1, exp_subtype(exps->h->data));
 	} else {
-		a = sql_bind_func_(sql, sname, aname, exp_types(sql->sa, exps), F_AGGR, false, false);
+		a = sql_bind_func_(sql, sname, aname, exp_types(sql->sa, exps), F_AGGR, false, false, true);
 		if (!a && obe && list_length(obe) == 1) { /* try to find aggregation function with requires order by column */
 			list_prepend(exps, obe->h->data);
-			a = sql_bind_func_(sql, sname, aname, exp_types(sql->sa, exps), F_AGGR, false, false);
+			a = sql_bind_func_(sql, sname, aname, exp_types(sql->sa, exps), F_AGGR, false, false, true);
 			if (a && a->func->order_required) {
 				/* reset error */
 				handled_order = true;
@@ -4849,8 +5162,8 @@ generate_window_bound_call(mvc *sql, sql_exp **estart, sql_exp **eend, sql_exp *
 	append(targs1, exp_subtype(start));
 	append(targs2, exp_subtype(fend));
 
-	dc1 = sql_bind_func_(sql, "sys", "window_bound", targs1, F_ANALYTIC, true, false);
-	dc2 = sql_bind_func_(sql, "sys", "window_bound", targs2, F_ANALYTIC, true, false);
+	dc1 = sql_bind_func_(sql, "sys", "window_bound", targs1, F_ANALYTIC, true, false, true);
+	dc2 = sql_bind_func_(sql, "sys", "window_bound", targs2, F_ANALYTIC, true, false, true);
 	if (!dc1 || !dc2)
 		return sql_error(sql, 02, SQLSTATE(42000) "SELECT: function 'window_bound' not found");
 	append(rargs1, exp_atom_int(sql->sa, frame_type));
@@ -5427,6 +5740,9 @@ rel_value_exp2(sql_query *query, sql_rel **rel, symbol *se, int f, exp_kind ek)
 		return rel_exp_variable_on_scope(sql, sname, vname);
 	}
 	case SQL_VALUES:
+	case SQL_ROW:
+	case SQL_SET:
+	case SQL_VECTOR:
 	case SQL_WITH:
 	case SQL_SELECT: {
 		sql_rel *r = NULL;
@@ -5437,8 +5753,21 @@ rel_value_exp2(sql_query *query, sql_rel **rel, symbol *se, int f, exp_kind ek)
 			query_push_outer(query, *rel, f);
 		if (se->token == SQL_WITH) {
 			r = rel_with_query(query, se);
-		} else if (se->token == SQL_VALUES) {
-			r = rel_values(query, se, NULL);
+		} else if (se->token == SQL_VALUES
+				|| se->token == SQL_ROW
+			   	|| se->token == SQL_SET
+			   	|| se->token == SQL_VECTOR) {
+			if (se->token == SQL_VECTOR || (ek.card <= card_row && !(rel && *rel))) {
+				sql_exp *e = sql_exp_values(query, se);
+				if (e) {
+					if (exp_is_atom(e)) /* single tuple */
+						return e;
+					r = rel_project(query->sql->sa, NULL, e->f);
+				} else {
+					r = rel_values(query, se, NULL);
+				}
+			} else
+				r = rel_values(query, se, NULL);
 		} else {
 			assert(se->token == SQL_SELECT);
 			exp_kind nek = ek;
@@ -5921,16 +6250,17 @@ join_on_column_name(sql_query *query, sql_rel *rel, sql_rel *t1, sql_rel *t2, in
 	for (node *n = exps->h; n; n = n->next) {
 		sql_exp *le = n->data;
 		int multi = 0;
-		const char *rname = exp_relname(le), *name = exp_name(le);
+		sql_alias *rname = exp_relname(le);
+	    const char *name = exp_name(le);
 		sql_exp *re = exps_bind_column(r_exps, name, NULL, &multi, 0);
 
 		if (re) {
 			if (multi)
-				return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "NATURAL JOIN: common column name '%s' appears more than once in right table", rname);
+				return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "NATURAL JOIN: common column name '%s' appears more than once in right table", rname->name);
 			multi = 0;
 			le = exps_bind_column(exps, name, NULL, &multi, 0);
 			if (multi)
-				return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "NATURAL JOIN: common column name '%s' appears more than once in left table", rname);
+				return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "NATURAL JOIN: common column name '%s' appears more than once in left table", rname->name);
 
 			found = 1;
 			if (!(rel = rel_compare_exp(query, rel, le, re, "=", TRUE, 0, 0, 0, 0)))
@@ -5959,7 +6289,7 @@ join_on_column_name(sql_query *query, sql_rel *rel, sql_rel *t1, sql_rel *t2, in
 		}
 	}
 	if (!found)
-		return sql_error(sql, 02, SQLSTATE(42000) "JOIN: no columns of tables '%s' and '%s' match", rel_name(t1)?rel_name(t1):"", rel_name(t2)?rel_name(t2):"");
+		return sql_error(sql, 02, SQLSTATE(42000) "JOIN: no columns of tables '%s' and '%s' match", rel_name(t1)?rel_name(t1)->name:"", rel_name(t2)?rel_name(t2)->name:"");
 	for (node *n = r_exps->h; n; n = n->next) {
 		sql_exp *re = n->data;
 		if (r_nil)
@@ -6021,7 +6351,7 @@ rel_select_exp(sql_query *query, sql_rel *rel, SelectNode *sn, exp_kind ek)
 				} else {
 					for(node *n = gbe->h; n && !found; n = n->next) {
 						sql_exp *e = n->data;
-						if (is_atom(e->type) && !e->alias.name) {
+						if (is_atom(e->type) && a_no_name(&e->alias)) {
 							atom *a = e->l;
 							int nr = (int)atom_get_int(a);
 							if (nr == (list_length(pexps) + 1)) {
@@ -6064,7 +6394,7 @@ rel_select_exp(sql_query *query, sql_rel *rel, SelectNode *sn, exp_kind ek)
 			card = CARD_MULTI;
 			for (node *n=gbe->h; n; n = n->next) {
 				sql_exp *e = n->data;
-				if (rel->flag == 1 && is_atom(e->type) && !e->alias.name) {
+				if (rel->flag == 1 && is_atom(e->type) && a_no_name(&e->alias)) {
 					atom *a = e->l;
 					int nr = (int)atom_get_int(a);
 					return sql_error(sql, 02, SQLSTATE(42000) "SELECT: GROUP BY position %d is not in select list", nr);
@@ -6148,7 +6478,8 @@ rel_query(sql_query *query, symbol *sq, exp_kind ek)
 		list *refs = new_exp_list(sql->sa); /* Keep list of relation names in order to test for duplicates */
 
 		for (dnode *n = fl->h; n ; n = n->next) {
-			int lateral = check_is_lateral(n->data.sym);
+			bool unnest = false;
+			int lateral = check_is_lateral(n->data.sym, &unnest);
 
 			/* just used current expression */
 			if (lateral && res)
@@ -6203,7 +6534,7 @@ rel_setquery_corresponding(sql_query *query, sql_rel *l, sql_rel *r, dlist *cols
 			if (!(rs = rel_bind_column(sql, r, nm, sql_where | sql_join, 0)) && sql->session->status == -ERR_AMBIGUOUS)
 				return NULL;
 			if ((!outer && (!ls || !rs)) || (outer && !ls && !rs))
-				return sql_error(sql, 02, SQLSTATE(42000) "%s: tables '%s' and '%s' do not have a matching column '%s'", opname, rel_name(l)?rel_name(l):"", rel_name(r)?rel_name(r):"", nm);
+				return sql_error(sql, 02, SQLSTATE(42000) "%s: tables '%s' and '%s' do not have a matching column '%s'", opname, rel_name(l)?rel_name(l)->name:"", rel_name(r)?rel_name(r)->name:"", nm);
 			if (outer && !ls)
 				ls = exp_null(sql->sa, exp_subtype(rs));
 			if (outer && !rs)
@@ -6220,15 +6551,16 @@ rel_setquery_corresponding(sql_query *query, sql_rel *l, sql_rel *r, dlist *cols
 		for (node *n = exps->h; n; n = n->next) {
 			sql_exp *le = n->data;
 			int multi = 0;
-			const char *rname = exp_relname(le), *name = exp_name(le);
+			sql_alias *rname = exp_relname(le);
+			const char *name = exp_name(le);
 			sql_exp *re = exps_bind_column(r_exps, name, NULL, &multi, 0);
 			if (re) {
 				if (multi)
-					return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "%s: common column name '%s' appears more than once in right table", opname, rname);
+					return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "%s: common column name '%s' appears more than once in right table", opname, rname->name);
 				multi = 0;
 				le = exps_bind_column(exps, name, NULL, &multi, 0);
 				if (multi)
-					return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "%s: common column name '%s' appears more than once in left table", opname, rname);
+					return sql_error(sql, ERR_AMBIGUOUS, SQLSTATE(42000) "%s: common column name '%s' appears more than once in left table", opname, rname->name);
 
 				found = 1;
 				append(lexps, le);
@@ -6241,7 +6573,7 @@ rel_setquery_corresponding(sql_query *query, sql_rel *l, sql_rel *r, dlist *cols
 			}
 		}
 		if (!found)
-			return sql_error(sql, 02, SQLSTATE(42000) "%s: no columns of tables '%s' and '%s' match", opname, rel_name(l)?rel_name(l):"", rel_name(r)?rel_name(r):"");
+			return sql_error(sql, 02, SQLSTATE(42000) "%s: no columns of tables '%s' and '%s' match", opname, rel_name(l)?rel_name(l)->name:"", rel_name(r)?rel_name(r)->name:"");
 		if (outer) {
 			for (node *n = r_exps->h; n; n = n->next) {
 				sql_exp *re = n->data, *le;
@@ -6396,7 +6728,8 @@ rel_joinquery_(sql_query *query, symbol *tab1, int natural, jt jointype, symbol 
 	}
 
 	/* a dependent join cannot depend on the right side, so disable lateral check for right and full joins */
-	lateral = (op == op_join || op == op_left) && check_is_lateral(tab2);
+	bool unnest = false;
+	lateral = (op == op_join || op == op_left) && check_is_lateral(tab2, &unnest);
 	t1 = table_ref(query, tab1, 0, refs);
 	if (t1) {
 		if (!lateral) {
@@ -6413,9 +6746,10 @@ rel_joinquery_(sql_query *query, symbol *tab1, int natural, jt jointype, symbol 
 
 	query_processed(query);
 
-	const char *t1_name = rel_name(t1), *t2_name = rel_name(t2);
-	if (t1_name && t2_name && strcmp(t1_name, t2_name) == 0)
-		return sql_error(sql, 02, "SELECT: ERROR: table name '%s' specified more than once", rel_name(t1));
+	if (a_match(rel_name(t1), rel_name(t2))) {
+		if (rel_name(t1) || rel_name(t2))
+			return sql_error(sql, 02, SQLSTATE(42000) "SELECT: ERROR: table name '%s' specified more than once", rel_name(t1)->name);
+	}
 
 	inner = rel = rel_crossproduct(sql->sa, t1, t2, op);
 	if (!rel)
@@ -6438,6 +6772,7 @@ rel_joinquery_(sql_query *query, symbol *tab1, int natural, jt jointype, symbol 
 		node *m;
 
 		rnme = ma_strdup(sql->sa, number2name(rname, sizeof(rname), ++sql->label));
+		sql_alias *ra = a_create(sql->sa, rnme);
 		for (; n; n = n->next) {
 			char *nm = n->data.sval;
 			sql_exp *cond, *ls, *rs;
@@ -6447,7 +6782,7 @@ rel_joinquery_(sql_query *query, symbol *tab1, int natural, jt jointype, symbol 
 			if (!(rs = rel_bind_column(sql, t2, nm, sql_where | sql_join, 0)) && sql->session->status == -ERR_AMBIGUOUS)
 				return NULL;
 			if (!ls || !rs)
-				return sql_error(sql, 02, SQLSTATE(42000) "JOIN: tables '%s' and '%s' do not have a matching column '%s'", rel_name(t1)?rel_name(t1):"", rel_name(t2)?rel_name(t2):"", nm);
+				return sql_error(sql, 02, SQLSTATE(42000) "JOIN: tables '%s' and '%s' do not have a matching column '%s'", rel_name(t1)?rel_name(t1)->name:"", rel_name(t2)?rel_name(t2)->name:"", nm);
 			if (!(rel = rel_compare_exp(query, rel, ls, rs, "=", TRUE, 0, 0, 0, 0)))
 				return NULL;
 			if (op != op_join) {
@@ -6459,7 +6794,7 @@ rel_joinquery_(sql_query *query, symbol *tab1, int natural, jt jointype, symbol 
 				if (!(ls = rel_nop_(sql, rel, cond, rs, ls, NULL, "sys", "ifthenelse", card_value)))
 					return NULL;
 			}
-			exp_setname(sql, ls, rnme, nm);
+			exp_setname(sql, ls, ra, nm);
 			append(outexps, exp_copy(sql, ls));
 			if (!rel)
 				return NULL;

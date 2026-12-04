@@ -34,6 +34,8 @@ extern void _rel_print(mvc *sql, sql_rel *rel);
 
 extern void _exp_print(mvc *sql, sql_exp *e);
 extern void _exps_print(mvc *sql, list *l);
+extern void _stmt_print_list(stmt *sl);
+extern void _stmt_print(stmt *sl);
 
 extern InstrPtr table_func_create_result(MalBlkPtr mb, InstrPtr q, sql_func *f, list *restypes);
 extern sql_rel *relational_func_create_result_part1(mvc *sql, sql_rel *r, int *nargs);
