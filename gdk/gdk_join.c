@@ -110,7 +110,7 @@ joinparamcheck(BATiter *li, BATiter *ri1, BATiter *ri2, BAT *sl, BAT *sr, const 
 static BUN
 joininitresults(BAT **r1p, BAT **r2p, BAT **r3p, BUN lcnt, BUN rcnt,
 		bool lkey, bool rkey, bool semi, bool nil_on_miss,
-		bool only_misses, bool min_one, BUN estimate)
+		bool only_misses, bool min_one, uint8_t manti, BUN estimate)
 {
 	BAT *r1 = NULL, *r2 = NULL, *r3 = NULL;
 	BUN maxsize, size;
@@ -129,6 +129,15 @@ joininitresults(BAT **r1p, BAT **r2p, BAT **r3p, BUN lcnt, BUN rcnt,
 	if (lcnt == 0) {
 		/* there is nothing to match */
 		maxsize = 0;
+	} else if (manti) {
+		/* worst case: left is all NIL, since NIL matches
+		 * everything */
+		if (BUN_MAX / lcnt >= rcnt) {
+			maxsize = lcnt * rcnt;
+		} else {
+			/* a BAT cannot grow larger than BUN_MAX */
+			maxsize = BUN_MAX;
+		}
 	} else if (!only_misses && !nil_on_miss && rcnt == 0) {
 		/* if right is empty, we have no hits, so if we don't
 		 * want misses, the result is empty */
@@ -329,12 +338,13 @@ maybeextend(BAT *restrict r1, BAT *restrict r2, BAT *restrict r3,
 static gdk_return
 nomatch(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	struct canditer *restrict lci, bit defmark,
-	bool nil_on_miss, bool only_misses, const char *func, lng t0)
+	bool nil_on_miss, bool only_misses, uint8_t manti,
+	const char *func, lng t0)
 {
 	BAT *r1, *r2 = NULL, *r3 = NULL;
 
 	MT_thread_setalgorithm(__func__, func);
-	if (lci->ncand == 0 || !(nil_on_miss | only_misses)) {
+	if (lci->ncand == 0 || (!nil_on_miss && !only_misses && manti <= 1)) {
 		/* return empty BATs */
 		if ((r1 = BATdense(0, 0, 0)) == NULL)
 			return GDK_FAIL;
@@ -385,12 +395,15 @@ nomatch(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 }
 
 /* Implementation of join where there is a single value (possibly
- * repeated multiple times) on the left.  This means we can use a
- * point select to find matches in the right column. */
+ * repeated multiple times) on the left.  This means we can use a point
+ * select to find matches in the right column.
+ *
+ * Note, this function can only be called with manti != 0 if the value
+ * to be selected is NIL. */
 static gdk_return
 selectjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	   struct canditer *lci, struct canditer *rci,
-	   bool nil_matches, bool nil_on_miss, bool semi, bool max_one, bool min_one,
+	   bool nil_matches, bool nil_on_miss, bool semi, bool max_one, bool min_one, uint8_t manti,
 	   lng t0, bool swapped, const char *reason)
 {
 	const void *v;
@@ -411,13 +424,18 @@ selectjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 
 	if (!nil_matches &&
 	    ATOMeq(li->type, v, ATOMnilptr(li->type))) {
-		/* NIL doesn't match anything */
-		gdk_return rc = nomatch(r1p, r2p, r3p, li, ri, lci, bit_nil,
-					nil_on_miss, false, reason, t0);
-		return rc;
+		/* NIL doesn't match anything, but manti changes everything */
+		if (manti == 0) {
+			gdk_return rc = nomatch(r1p, r2p, r3p, li, ri, lci, bit_nil,
+						nil_on_miss, false, manti,
+						reason, t0);
+			return rc;
+		}
+		bn = canditer_slice(rci, 0, rci->ncand);
+	} else {
+		assert(manti == 0);
+		bn = BATselect(ri->b, rci->s, v, NULL, true, true, false, false);
 	}
-
-	bn = BATselect(ri->b, rci->s, v, NULL, true, true, false, false);
 	if (bn == NULL) {
 		return GDK_FAIL;
 	}
@@ -431,7 +449,7 @@ selectjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		if (!nil_on_miss) {
 			assert(r3p == NULL);
 			return nomatch(r1p, r2p, r3p, li, ri, lci, 0,
-				       nil_on_miss, false, reason, t0);
+				       nil_on_miss, false, manti, reason, t0);
 		}
 		/* special case: return nil on RHS */
 		bncount = 1;
@@ -535,7 +553,9 @@ selectjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	BAT *r3 = NULL;
 	if (r3p) {
 		bit mark;
-		if (bn) {
+		if (manti) {
+			mark = bit_nil;
+		} else if (bn) {
 			/* there is a match */
 			mark = 1;
 		} else if (ri->nonil) {
@@ -592,12 +612,12 @@ selectjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
  * range select (BATselect) to find the matching values in the left
  * column and then calculate the corresponding matches from the right.
  * If nil_on_miss is set, we need to do some more work. The latter is
- * also the only case in which r3p van be set. */
+ * also the only case in which r3p can be set. */
 static gdk_return
 mergejoin_void(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	       struct canditer *restrict lci, struct canditer *restrict rci,
-	       bool nil_on_miss, bool only_misses, lng t0, bool swapped,
-	       const char *reason)
+	       bool nil_on_miss, bool only_misses, uint8_t manti,
+	       lng t0, bool swapped, const char *reason)
 {
 	oid lo, hi;
 	BUN i;
@@ -629,7 +649,7 @@ mergejoin_void(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		hi -= ri->hseq + ri->count - rci->seq - rci->ncand;
 
 	/* at this point, the matchable values in r are [lo..hi) */
-	if (!nil_on_miss) {
+	if (!nil_on_miss && manti == 0) {
 		assert(r3p == NULL);
 		r1 = BATselect(li->b, lci->s, &lo, &hi, true, false, only_misses, false);
 		if (r1 == NULL)
@@ -711,12 +731,13 @@ mergejoin_void(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		*r2p = r2;
 		goto doreturn2;
 	}
-	/* nil_on_miss is set, this means we must have a second or third
-	 * output */
+	/* nil_on_miss is set or manti == 2, this means we must have a
+	 * second and/or third output */
 	assert(r2p || r3p);
 	if (BATtdensebi(li)) {
 		/* if l is dense, we can further restrict the [lo..hi)
-		 * range to values in l that match with values in r */
+		 * range to values in l that match with values in r;
+		 * note also that there are no nil values at all */
 		o = lo;
 		i = lci->seq - li->hseq;
 		if (li->tseq + i > lo)
@@ -734,7 +755,7 @@ mergejoin_void(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 			 * l match, r2 will too */
 			if (hi <= lo) {
 				return nomatch(r1p, r2p, r3p, li, ri, lci, 0,
-					       nil_on_miss, only_misses,
+					       nil_on_miss, only_misses, manti,
 					       __func__, t0);
 			}
 
@@ -744,7 +765,7 @@ mergejoin_void(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 			 * respective OID values that we can store in
 			 * r1 and r2; note that r1 will be dense since
 			 * all values in l will match something (even
-			 * if nil since nil_on_miss is set) */
+			 * if nil since nil_on_miss or manti is set) */
 			*r1p = r1 = BATdense(0, lci->seq, lci->ncand);
 			if (r1 == NULL)
 				return GDK_FAIL;
@@ -931,6 +952,7 @@ mergejoin_void(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		r3->tnil = false;
 		r3->tnonil = true;
 	}
+	BUN maxsize = lci->ncand * rci->ncand;
 	if (complex_cand(li->b)) {
 		ltsorted = li->sorted;
 		ltrevsorted = li->revsorted;
@@ -939,6 +961,29 @@ mergejoin_void(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 			oid c = canditer_next(lci);
 
 			o = BUNtoid(li, c - li->hseq);
+			if (manti) {
+				if (is_oid_nil(o)) {
+					r1->batCount = r2->batCount = r3->batCount = o1p - (oid *) Tloc(r1, 0);
+					if (maybeextend(r1, r2, r3, lci->ncand - lci->next + 1 + rci->ncand, c - li->hseq, li->count, maxsize) != GDK_SUCCEED) {
+						goto bailout;
+					}
+					o1p = (oid *) Tloc(r1, r1->batCount);
+					o2p = (oid *) Tloc(r2, r2->batCount);
+					m3p = (bit *) Tloc(r3, r3->batCount);
+					canditer_reset(rci);
+					for (oid r = lo; r < hi; r++) {
+						*o1p++ = c;
+						*o2p++ = r;
+						*m3p++ = bit_nil;
+					}
+					continue;
+				}
+				maxsize -= rci->ncand - 1;
+				if (manti == 1 && !(o >= lo && o < hi)) {
+					maxsize--;
+					continue;
+				}
+			}
 			*o1p++ = c;
 			if (r2) {
 				if (o >= lo && o < hi) {
@@ -970,6 +1015,29 @@ mergejoin_void(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 			oid c = canditer_next(lci);
 
 			o = lvals[c - li->hseq];
+			if (manti) {
+				if (is_oid_nil(o)) {
+					r1->batCount = r2->batCount = r3->batCount = o1p - (oid *) Tloc(r1, 0);
+					if (maybeextend(r1, r2, r3, lci->ncand - lci->next + 1 + rci->ncand, c - li->hseq, li->count, maxsize) != GDK_SUCCEED) {
+						goto bailout;
+					}
+					o1p = (oid *) Tloc(r1, r1->batCount);
+					o2p = (oid *) Tloc(r2, r2->batCount);
+					m3p = (bit *) Tloc(r3, r3->batCount);
+					canditer_reset(rci);
+					for (oid r = lo; r < hi; r++) {
+						*o1p++ = c;
+						*o2p++ = r;
+						*m3p++ = bit_nil;
+					}
+					continue;
+				}
+				maxsize -= rci->ncand - 1;
+				if (manti == 1 && !(o >= lo && o < hi)) {
+					maxsize--;
+					continue;
+				}
+			}
 			*o1p++ = c;
 			if (r2) {
 				if (o >= lo && o < hi) {
@@ -1077,12 +1145,12 @@ mergejoin_int(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri,
 		/* there are no matches */
 		return nomatch(r1p, r2p, NULL, li, ri,
 			       &(struct canditer) {.tpe = cand_dense, .ncand = lcnt,},
-			       0, false, false, __func__, t0);
+			       0, false, false, 0, __func__, t0);
 	}
 
 	if ((maxsize = joininitresults(r1p, r2p, NULL, li->count, ri->count,
 				       li->key, ri->key, false, false,
-				       false, false, estimate)) == BUN_NONE) {
+				       false, false, 0, estimate)) == BUN_NONE) {
 		return GDK_FAIL;
 	}
 	r1 = *r1p;
@@ -1381,12 +1449,12 @@ mergejoin_lng(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri,
 		/* there are no matches */
 		return nomatch(r1p, r2p, NULL, li, ri,
 			       &(struct canditer) {.tpe = cand_dense, .ncand = lcnt,},
-			       0, false, false, __func__, t0);
+			       0, false, false, 0, __func__, t0);
 	}
 
 	if ((maxsize = joininitresults(r1p, r2p, NULL, li->count, ri->count,
 				       li->key, ri->key, false, false,
-				       false, false, estimate)) == BUN_NONE) {
+				       false, false, 0, estimate)) == BUN_NONE) {
 		return GDK_FAIL;
 	}
 	r1 = *r1p;
@@ -1696,12 +1764,12 @@ mergejoin_cand(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri,
 		/* there are no matches */
 		return nomatch(r1p, r2p, NULL, li, ri,
 			       &(struct canditer) {.tpe = cand_dense, .ncand = lcnt,},
-			       0, false, false, __func__, t0);
+			       0, false, false, 0, __func__, t0);
 	}
 
 	if ((maxsize = joininitresults(r1p, r2p, NULL, li->count, ri->count,
 				       li->key, ri->key, false, false,
-				       false, false, estimate)) == BUN_NONE) {
+				       false, false, 0, estimate)) == BUN_NONE) {
 		return GDK_FAIL;
 	}
 	r1 = *r1p;
@@ -1934,9 +2002,8 @@ static gdk_return
 mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	  struct canditer *restrict lci, struct canditer *restrict rci,
 	  bool nil_matches, bool nil_on_miss, bool semi, bool only_misses,
-	  bool not_in, bool max_one, bool min_one, BUN estimate,
-	  lng t0, bool swapped,
-	  const char *reason)
+	  bool not_in, bool max_one, bool min_one, uint8_t manti, BUN estimate,
+	  lng t0, bool swapped, const char *reason)
 {
 	/* [lr]scan determine how far we look ahead in l/r in order to
 	 * decide whether we want to do a binary search or a scan */
@@ -1950,6 +2017,8 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	const void *v;		/* points to value under consideration */
 	const void *prev = NULL;
 	BUN nl, nr;
+	/* BUN lnils = 0; */
+	BUN rnils = 0;
 	bool insert_nil;
 	/* equal_order is set if we can scan both BATs in the same
 	 * order, so when both are sorted or both are reverse sorted
@@ -1970,7 +2039,7 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	if (lci->tpe == cand_dense && lci->ncand == li->count &&
 	    rci->tpe == cand_dense && rci->ncand == ri->count &&
 	    !nil_on_miss && !semi && !max_one && !min_one && !only_misses &&
-	    !not_in &&
+	    !not_in && manti == 0 &&
 	    li->sorted && ri->sorted) {
 		/* special cases with far fewer options */
 		if (complex_cand(ri->b))
@@ -1988,6 +2057,23 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 
 	assert(ATOMtype(li->type) == ATOMtype(ri->type));
 	assert(ri->sorted || ri->revsorted);
+
+	if (manti > 0 &&
+	    ((li->type == TYPE_void && is_oid_nil(li->tseq)) ||
+	     (ri->type == TYPE_void && is_oid_nil(ri->tseq)))) {
+		/* one side is completely NIL, so we need to return a
+		 * cross product */
+		if (BATcrossci(r1p, r2p, lci, rci) != GDK_SUCCEED)
+			return GDK_FAIL;
+		if ((*r3p = BATconstant(0, TYPE_bit, &bit_nil, BATcount(*r1p),
+					TRANSIENT)) == NULL) {
+			BBPreclaim(*r1p);
+			BBPreclaim(*r2p);
+			*r1p = *r2p = NULL;
+			return GDK_FAIL;
+		}
+		return GDK_SUCCEED;
+	}
 
 	size_t counter = 0;
 	QryCtx *qry_ctx = MT_thread_get_qry_ctx();
@@ -2030,7 +2116,7 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 
 	if (not_in && (rhasnil || (BATtvoidbi(li) && li->tseq == oid_nil))) {
 		return nomatch(r1p, r2p, r3p, li, ri, lci, defmark, false,
-			       false, __func__, t0);
+			       false, manti, __func__, t0);
 	}
 
 	if ((!nil_matches &&
@@ -2043,13 +2129,14 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	     (li->nonil ||
 	      (li->type == TYPE_void && !is_oid_nil(li->tseq))))) {
 		/* there are no matches */
+		assert(manti == 0);
 		return nomatch(r1p, r2p, r3p, li, ri, lci, defmark,
-			       nil_on_miss, only_misses, __func__, t0);
+			       nil_on_miss, only_misses, manti, __func__, t0);
 	}
 
 	BUN maxsize = joininitresults(r1p, r2p, r3p, lci->ncand, rci->ncand,
 				      li->key, ri->key, semi | max_one,
-				      nil_on_miss, only_misses, min_one,
+				      nil_on_miss, only_misses, min_one, 0,
 				      estimate);
 	if (maxsize == BUN_NONE) {
 		return GDK_FAIL;
@@ -2075,15 +2162,36 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		xrci = (struct canditer) {.tpe = cand_dense}; /* not used */
 	}
 
+	if (manti) {
+		/* if (li->type != TYPE_void && !li->nonil) { */
+		/* 	lnils = binsearch(NULL, li->type, lvals, lvars, */
+		/* 			  li->width, 0, li->count, nil, */
+		/* 			  li->sorted ? 1 : -1, */
+		/* 			  li->sorted ? 1 : 0); */
+		/* 	lnils = canditer_search(lci, lnils + li->hseq, true); */
+		/* } */
+		if (ri->type != TYPE_void && !ri->nonil) {
+			rnils = binsearch(NULL, ri->type, rvals, rvars,
+					  ri->width, 0, ri->count, nil,
+					  ri->sorted ? 1 : -1,
+					  ri->sorted ? 1 : 0);
+			rnils = canditer_search(rci, rnils + ri->hseq, true);
+		}
+	}
+
 	if (li->sorted || li->revsorted) {
 		equal_order = (li->sorted && ri->sorted) ||
 			(li->revsorted && ri->revsorted &&
 			 !BATtvoidbi(li) && !BATtvoidbi(ri));
 		lordering = li->sorted && (ri->sorted || !equal_order) ? 1 : -1;
 		rordering = equal_order ? lordering : -lordering;
-		if (!li->nonil && !nil_matches && !nil_on_miss && lvals != NULL && not_in) {
+		if (!li->nonil && !nil_matches && !nil_on_miss && not_in &&
+		    !manti && lvals != NULL) {
 			/* find first non-nil */
-			nl = binsearch(NULL, li->type, lvals, lvars, li->width, 0, li->count, nil, li->sorted ? 1 : -1, li->sorted ? 1 : 0);
+			nl = binsearch(NULL, li->type, lvals, lvars,
+				       li->width, 0, li->count, nil,
+				       li->sorted ? 1 : -1,
+				       li->sorted ? 1 : 0);
 			nl = canditer_search(lci, nl + li->hseq, true);
 			if (li->sorted) {
 				canditer_setidx(lci, nl);
@@ -2146,7 +2254,8 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 				GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx));
 		bit mark = defmark;
 		if (lscan == 0) {
-			/* always search r completely */
+			/* always search r completely since l is not
+			 * ordered */
 			assert(equal_order);
 			canditer_reset(rci);
 		} else {
@@ -2322,7 +2431,7 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		}
 		/* lci->next + nl is the position for the next iteration */
 
-		if ((!nil_matches || not_in) && !li->nonil && eq(v, nil)) {
+		if ((!nil_matches || not_in || manti) && !li->nonil && eq(v, nil)) {
 			if (not_in) {
 				/* just skip the whole thing: nils
 				 * don't cause any output */
@@ -2493,7 +2602,7 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 
 		if (nr == 0) {
 			/* no entries in r found */
-			if (!(nil_on_miss | only_misses)) {
+			if (!(nil_on_miss | only_misses) && manti == 0) {
 				if (min_one) {
 					GDKerror("not enough matches");
 					goto bailout;
@@ -2508,15 +2617,24 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 				continue;
 			}
 			/* insert a nil to indicate a non-match */
-			insert_nil = true;
-			nr = 1;
-			if (r2) {
-				r2->tnil = true;
-				r2->tnonil = false;
-				r2->tsorted = false;
-				r2->trevsorted = false;
-				r2->tseqbase = oid_nil;
-				r2->tkey = false;
+			if (manti && v == NULL) {
+				nr = rci->ncand;
+				mark = bit_nil;
+			} else if (manti == 1) {
+				canditer_setidx(lci, lci->next + nl);
+				continue;
+			} else {
+				mark = 0;
+				insert_nil = true;
+				nr = 1;
+				if (r2) {
+					r2->tnil = true;
+					r2->tnonil = false;
+					r2->tsorted = false;
+					r2->trevsorted = false;
+					r2->tseqbase = oid_nil;
+					r2->tkey = false;
+				}
 			}
 		} else if (nr > 1 && max_one) {
 			GDKerror("more than one match");
@@ -2532,6 +2650,8 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 				 * value */
 				nr = 1;
 			}
+			if (manti)
+				mark = 1;
 		}
 		/* make space: nl values in l match nr values in r, so
 		 * we need to add nl * nr values in the results */
@@ -2578,7 +2698,7 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 			/* deduce relative positions of r matches for
 			 * this and previous value in v */
 			if (prev && r2) {
-				/* keyness or r2 can only be assured
+				/* keyness of r2 can only be assured
 				 * as long as matched values are
 				 * ordered */
 				int ord = rordering * cmp(prev, v ? v : nil);
@@ -2645,6 +2765,14 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 						APPEND(r2, oid_nil);
 					}
 				}
+			} else if (v == NULL && manti) {
+				struct canditer ci = *rci; /* work on copy */
+				for (i = 0; i < nl; i++) {
+					canditer_reset(&ci);
+					for (j = 0; j < nr; j++) {
+						APPEND(r2, canditer_next(&ci));
+					}
+				}
 			} else if (equal_order) {
 				struct canditer ci = *rci; /* work on copy */
 				if (r2->batCount > 0 &&
@@ -2672,8 +2800,8 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		}
 		/* finally the mark output */
 		if (r3) {
-			if (insert_nil) {
-				r3->tnil |= rhasnil;
+			if (insert_nil || manti) {
+				r3->tnil |= mark == bit_nil;
 				for (i = 0; i < nl; i++) {
 					for (j = 0; j < nr; j++) {
 						((bit *) r3->theap->base)[r3->batCount++] = mark;
@@ -2737,7 +2865,7 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	return GDK_FAIL;
 }
 
-#define HASHLOOPBODY()							\
+#define HASHLOOPBODY(mark)						\
 	do {								\
 		if (nr >= 1 && max_one) {				\
 			GDKerror("more than one match");		\
@@ -2749,8 +2877,9 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		if (r2)							\
 			APPEND(r2, ro);					\
 		if (r3)							\
-			((bit *) r3->theap->base)[r3->batCount++] = 1;	\
+			((bit *) r3->theap->base)[r3->batCount++] = (mark); \
 		nr++;							\
+		seen_match |= (mark) == 1;				\
 	} while (false)
 
 static gdk_return
@@ -2758,7 +2887,7 @@ vkeyjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	 struct canditer *restrict lci, struct canditer *restrict rci,
 	 bool nil_matches, bool nil_on_miss, bool semi, bool only_misses,
 	 bool not_in, bool max_one, bool min_one,
-	 BUN estimate, lng t0, bool swapped, bool hash_cand,
+	 BUN estimate, lng t0, bool swapped, bool hash_cand, uint8_t manti,
 	 const char *reason)
 {
 	BAT *r1 = NULL;
@@ -2818,14 +2947,14 @@ vkeyjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 				GDKfree(hsh);
 			}
 			return nomatch(r1p, r2p, r3p, li, ri, lci,
-				       bit_nil, false, false,
+				       bit_nil, false, false, manti,
 				       __func__, t0);
 		}
 	}
 
 	BUN maxsize = joininitresults(r1p, r2p, r3p, lci->ncand, rci->ncand,
 				      li->key, ri->key, semi | max_one,
-				      nil_on_miss, only_misses, min_one,
+				      nil_on_miss, only_misses, min_one, manti,
 				      estimate);
 	if (maxsize == BUN_NONE) {
 		goto bailout;
@@ -2868,6 +2997,7 @@ vkeyjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		var_t v = VarHeapVal(li->base, lo - li->hseq, li->width);
 		BUN nr = 0;
 		bit mark = defmark;
+		bool seen_match = false;
 		if ((!nil_matches || not_in) && v == 0) {
 			/* no match */
 			if (not_in) {
@@ -2875,6 +3005,19 @@ vkeyjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 				continue;
 			}
 			mark = bit_nil;
+		} else if (manti && v == 0) {
+			canditer_reset(rci);
+			if (maybeextend(r1, r2, r3, rci->ncand,
+					lci->next, lci->ncand,
+					maxsize) != GDK_SUCCEED)
+				goto bailout;
+			oid ro;
+			while ((ro = canditer_next(rci)) != oid_nil) {
+				APPEND(r1, lo);
+				APPEND(r2, ro);
+				((bit *) r3->theap->base)[r3->batCount++] = bit_nil;
+			}
+			continue;
 		} else {
 			for (BUN rb = HASHget(hsh, HASHprobe(hsh, &v));
 			     rb != BUN_NONE;
@@ -2886,14 +3029,34 @@ vkeyjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 						nr++;
 						break;
 					}
-					HASHLOOPBODY();
+					HASHLOOPBODY(1);
 					if (semi)
 						break;
 				}
 			}
+			if (manti) {
+				for (BUN rb = HASHget(hsh, HASHprobe(hsh, &(var_t){0}));
+				     rb != BUN_NONE;
+				     rb = HASHgetlink(hsh, rb)) {
+					oid ro;
+					if (VarHeapVal(ri->base, rb, ri->width) == 0 &&
+					    canditer_contains(rci, ro = (oid) (rb + rseq))) {
+						HASHLOOPBODY(bit_nil);
+					}
+				}
+			}
 		}
-		if (nr == 0) {
-			if (only_misses) {
+		if (!seen_match) {
+			if (manti == 2) {
+				if (maybeextend(r1, r2, r3, 1, lci->next, lci->ncand, maxsize) != GDK_SUCCEED)
+					goto bailout;
+				APPEND(r1, lo);
+				r2->tnil = true;
+				r2->tnonil = false;
+				r2->tkey = false;
+				APPEND(r2, oid_nil);
+				((bit *) r3->theap->base)[r3->batCount++] = 0;
+			} else if (only_misses) {
 				nr = 1;
 				if (maybeextend(r1, r2, r3, 1, lci->next, lci->ncand, maxsize) != GDK_SUCCEED)
 					goto bailout;
@@ -3028,7 +3191,20 @@ vkeyjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 			v = lvals[lo - li->hseq];			\
 			nr = 0;						\
 			bit mark = defmark;				\
-			if ((!nil_matches || not_in) && is_##TYPE##_nil(v)) { \
+			bool seen_match = false;			\
+			if (manti && is_##TYPE##_nil(v)) {		\
+				canditer_reset(rci);			\
+				if (maybeextend(r1, r2, r3, rci->ncand, \
+						lci->next, lci->ncand,	\
+						maxsize) != GDK_SUCCEED) \
+					goto bailout;			\
+				while ((ro = canditer_next(rci)) != oid_nil) { \
+					APPEND(r1, lo);			\
+					APPEND(r2, ro);			\
+					((bit *) r3->theap->base)[r3->batCount++] = bit_nil; \
+				}					\
+				continue;				\
+			} else if ((!nil_matches || not_in) && is_##TYPE##_nil(v)) { \
 				/* no match */				\
 				if (not_in) {				\
 					lskipped = BATcount(r1) > 0;	\
@@ -3047,9 +3223,18 @@ vkeyjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 						nr++;			\
 						break;			\
 					}				\
-					HASHLOOPBODY();			\
+					HASHLOOPBODY(1);		\
 					if (semi)			\
 						break;			\
+				}					\
+				if (manti) {				\
+					for (rb = HASHget(hsh, hash_##TYPE(hsh, nil)); \
+					     rb != BUN_NONE;		\
+					     rb = HASHgetlink(hsh, rb)) { \
+						ro = canditer_idx(rci, rb); \
+						if (is_##TYPE##_nil(rvals[ro - ri->hseq])) \
+							HASHLOOPBODY(bit_nil); \
+					}				\
 				}					\
 			} else if (rci->tpe != cand_dense) {		\
 				for (rb = HASHget(hsh, hash_##TYPE(hsh, &v)); \
@@ -3062,9 +3247,20 @@ vkeyjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 							nr++;		\
 							break;		\
 						}			\
-						HASHLOOPBODY();		\
+						HASHLOOPBODY(1);	\
 						if (semi)		\
 							break;		\
+					}				\
+				}					\
+				if (manti) {				\
+					for (rb = HASHget(hsh, hash_##TYPE(hsh, nil)); \
+					     rb != BUN_NONE;		\
+					     rb = HASHgetlink(hsh, rb)) { \
+						if (rb >= rl && rb < rh && \
+						    is_##TYPE##_nil(rvals[rb]) && \
+						    canditer_contains(rci, ro = (oid) (rb - roff + rseq))) { \
+							HASHLOOPBODY(bit_nil); \
+						}			\
 					}				\
 				}					\
 			} else {					\
@@ -3078,14 +3274,34 @@ vkeyjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 							break;		\
 						}			\
 						ro = (oid) (rb - roff + rseq); \
-						HASHLOOPBODY();		\
+						HASHLOOPBODY(1);	\
 						if (semi)		\
 							break;		\
 					}				\
 				}					\
+				if (manti) {				\
+					for (rb = HASHget(hsh, hash_##TYPE(hsh, nil)); \
+					     rb != BUN_NONE;		\
+					     rb = HASHgetlink(hsh, rb)) { \
+						if (rb >= rl && rb < rh && \
+						    is_##TYPE##_nil(rvals[rb])) { \
+							ro = (oid) (rb - roff + rseq); \
+							HASHLOOPBODY(bit_nil); \
+						}			\
+					}				\
+				}					\
 			}						\
-			if (nr == 0) {					\
-				if (only_misses) {			\
+			if (!seen_match) {				\
+				if (manti == 2) {			\
+					if (maybeextend(r1, r2, r3, 1, lci->next, lci->ncand, maxsize) != GDK_SUCCEED) \
+						goto bailout;		\
+					APPEND(r1, lo);			\
+					r2->tnil = true;		\
+					r2->tnonil = false;		\
+					r2->tkey = false;		\
+					APPEND(r2, oid_nil);		\
+					((bit *) r3->theap->base)[r3->batCount++] = 0; \
+				} else if (only_misses) {		\
 					nr = 1;				\
 					if (maybeextend(r1, r2, r3, 1, lci->next, lci->ncand, maxsize) != GDK_SUCCEED) \
 						goto bailout;		\
@@ -3141,7 +3357,7 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	 bool nil_matches, bool nil_on_miss, bool semi, bool only_misses,
 	 bool not_in, bool max_one, bool min_one,
 	 BUN estimate, lng t0, bool swapped,
-	 bool hash, bool phash, bool hash_cand,
+	 bool hash, bool phash, bool hash_cand, uint8_t manti,
 	 const char *reason)
 {
 	oid lo, ro;
@@ -3302,7 +3518,8 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 					BBPreclaim(b);
 					return nomatch(r1p, r2p, r3p, li, ri,
 						       lci, bit_nil, false,
-						       false, __func__, t0);
+						       false, manti,
+						       __func__, t0);
 				}
 			}
 		} else if (ustr) {
@@ -3323,7 +3540,8 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 					}
 					return nomatch(r1p, r2p, r3p, li, ri,
 						       lci, bit_nil, false,
-						       false, __func__, t0);
+						       false, manti,
+						       __func__, t0);
 				}
 			}
 		} else if (!BATtdensebi(ri)) {
@@ -3345,7 +3563,8 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 					}
 					return nomatch(r1p, r2p, r3p, li, ri,
 						       lci, bit_nil, false,
-						       false, __func__, t0);
+						       false, manti,
+						       __func__, t0);
 				}
 			}
 		}
@@ -3353,7 +3572,7 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 
 	maxsize = joininitresults(r1p, r2p, r3p, lci->ncand, rci->ncand,
 				  li->key, ri->key, semi | max_one,
-				  nil_on_miss, only_misses, min_one,
+				  nil_on_miss, only_misses, min_one, manti,
 				  estimate);
 	if (maxsize == BUN_NONE) {
 		goto bailout;
@@ -3407,6 +3626,7 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		while (lci->next < lci->ncand) {
 			GDK_CHECK_TIMEOUT(qry_ctx, counter,
 					GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx));
+			bool seen_match = false;
 			lo = canditer_next(lci);
 			if (BATtdensebi(li))
 				lval = lo - li->hseq + li->tseq;
@@ -3430,6 +3650,18 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 				 * (value is also not nil since nil has
 				 * offset 0 and does occur) */
 				;
+			} else if (manti && eq(v, nil)) {
+				canditer_reset(rci);
+				if (maybeextend(r1, r2, r3, rci->ncand,
+						lci->next, lci->ncand,
+						maxsize) != GDK_SUCCEED)
+					goto bailout;
+				while ((ro = canditer_next(rci)) != oid_nil) {
+					APPEND(r1, lo);
+					APPEND(r2, ro);
+					((bit *) r3->theap->base)[r3->batCount++] = bit_nil;
+				}
+				continue;
 			} else if ((!nil_matches || not_in) && eq(v, nil)) {
 				/* no match */
 				if (not_in) {
@@ -3449,9 +3681,18 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 						nr++;
 						break;
 					}
-					HASHLOOPBODY();
+					HASHLOOPBODY(1);
 					if (semi)
 						break;
+				}
+				if (manti) {
+					for (rb = HASHget(hsh, HASHprobe(hsh, nil));
+					     rb != BUN_NONE;
+					     rb = HASHgetlink(hsh, rb)) {
+						ro = canditer_idx(rci, rb);
+						if ((*eq)(nil, BUNtail(ri, ro - ri->hseq)))
+							HASHLOOPBODY(bit_nil);
+					}
 				}
 			} else if (hsh == NULL) {
 				assert(BATtdensebi(ri));
@@ -3465,9 +3706,11 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 							nr++;
 							break;
 						}
-						HASHLOOPBODY();
+						HASHLOOPBODY(1);
 					}
 				}
+				/* r is dense, so there are no nils to
+				 * match for manti */
 			} else if (rci->tpe != cand_dense) {
 				for (rb = HASHget(hsh, HASHprobe(hsh, v));
 				     rb != BUN_NONE;
@@ -3481,9 +3724,22 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 							nr++;
 							break;
 						}
-						HASHLOOPBODY();
+						HASHLOOPBODY(1);
 						if (semi)
 							break;
+					}
+				}
+				if (manti) {
+					for (rb = HASHget(hsh, HASHprobe(hsh, nil));
+					     rb != BUN_NONE;
+					     rb = HASHgetlink(hsh, rb)) {
+						if (rb >= rl && rb < rh &&
+						    (ustr ?
+						     VarHeapVal(ri->base, rb, ri->width) == 0
+						     : (*eq)(nil, BUNtail(ri, rb))) &&
+						    canditer_contains(rci, ro = (oid) (rb - roff + rseq))) {
+							HASHLOOPBODY(bit_nil);
+						}
 					}
 				}
 			} else {
@@ -3499,14 +3755,36 @@ hashjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 							break;
 						}
 						ro = (oid) (rb - roff + rseq);
-						HASHLOOPBODY();
+						HASHLOOPBODY(1);
 						if (semi)
 							break;
 					}
 				}
+				if (manti) {
+					for (rb = HASHget(hsh, HASHprobe(hsh, nil));
+					     rb != BUN_NONE;
+					     rb = HASHgetlink(hsh, rb)) {
+						if (rb >= rl && rb < rh &&
+						    (ustr ?
+						     VarHeapVal(ri->base, rb, ri->width) == 0
+						     : (*eq)(nil, BUNtail(ri, rb)))) {
+							ro = (oid) (rb - roff + rseq);
+							HASHLOOPBODY(bit_nil);
+						}
+					}
+				}
 			}
-			if (nr == 0) {
-				if (only_misses) {
+			if (!seen_match) {
+				if (manti == 2) {
+					if (maybeextend(r1, r2, r3, 1, lci->next, lci->ncand, maxsize) != GDK_SUCCEED)
+						goto bailout;
+					APPEND(r1, lo);
+					r2->tnil = true;
+					r2->tnonil = false;
+					r2->tkey = false;
+					APPEND(r2, oid_nil);
+					((bit *) r3->theap->base)[r3->batCount++] = 0;
+				} else if (only_misses) {
 					nr = 1;
 					if (maybeextend(r1, r2, r3, 1, lci->next, lci->ncand, maxsize) != GDK_SUCCEED)
 						goto bailout;
@@ -4126,7 +4404,8 @@ thetajoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 			if (!nil_matches) {
 				/* trivial: nils don't match anything */
 				return nomatch(r1p, r2p, NULL, li, ri, &lci,
-					       0, false, false, __func__, t0);
+					       0, false, false, 0,
+					       __func__, t0);
 			}
 		} else {
 			loff = (lng) li->tseq - (lng) li->hseq;
@@ -4137,7 +4416,8 @@ thetajoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 			if (!nil_matches) {
 				/* trivial: nils don't match anything */
 				return nomatch(r1p, r2p, NULL, li, ri, &lci,
-					       0, false, false, __func__, t0);
+					       0, false, false, 0,
+					       __func__, t0);
 			}
 		} else {
 			roff = (lng) ri->tseq - (lng) ri->hseq;
@@ -4145,7 +4425,7 @@ thetajoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 	}
 
 	BUN maxsize = joininitresults(r1p, r2p, NULL, lci.ncand, rci.ncand,
-				      false, false, false, false, false, false,
+				      false, false, false, false, false, false, 0,
 				      estimate);
 	if (maxsize == BUN_NONE) {
 		return GDK_FAIL;
@@ -4290,7 +4570,7 @@ fetchjoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 		e = rci->seq + rci->ncand - ri->hseq;
 	if (e == b) {
 		return nomatch(r1p, r2p, NULL, li, ri, lci,
-			       0, false, false, __func__, t0);
+			       0, false, false, 0, __func__, t0);
 	}
 	r1 = COLnew(0, TYPE_oid, e - b, TRANSIENT);
 	if (r1 == NULL)
@@ -4425,11 +4705,15 @@ bitmaskjoin(BATiter *li, BATiter *ri,
  * not_in: for implementing NOT IN: if nil on right then there are no matches;
  * max_one: error if there is more than one match;
  * min_one: error if there are no matches. */
+ATTR_ACCESS(write_only, 1)
+ATTR_ACCESS(write_only, 2)
+ATTR_ACCESS(write_only, 3)
+ATTR_WARN_UNUSED_RESULT
 static gdk_return
 leftjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	 BAT *sl, BAT *sr,
 	 bool nil_matches, bool nil_on_miss, bool semi, bool only_misses,
-	 bool not_in, bool max_one, bool min_one, BUN estimate,
+	 bool not_in, bool max_one, bool min_one, uint8_t manti, BUN estimate,
 	 const char *func, lng t0)
 {
 	struct canditer lci, rci;
@@ -4447,8 +4731,20 @@ leftjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	assert(!nil_on_miss || r2p != NULL || r3p != NULL);
 	/* if not_in is set, then so is only_misses */
 	assert(!not_in || only_misses);
-	/* if r3p is set, then so is nil_on_miss */
-	assert(r3p == NULL || nil_on_miss);
+	/* if r3p is set, then so is nil_on_miss or manti */
+	assert(r3p == NULL || nil_on_miss || manti != 0);
+	/* if manti is set, then nil_matches, nil_on_miss, semi,
+	 * only_misses, not_in, max_one, min_one are all unset, and r2p
+	 * and r3p are non-NULL */
+	assert(manti == 0 || !nil_matches);
+	assert(manti == 0 || !nil_on_miss);
+	assert(manti == 0 || !semi);
+	assert(manti == 0 || !only_misses);
+	assert(manti == 0 || !not_in);
+	assert(manti == 0 || !max_one);
+	assert(manti == 0 || !min_one);
+	assert(manti == 0 || r2p != NULL);
+	assert(manti == 0 || r3p != NULL);
 	*r1p = NULL;
 	if (r2p)
 		*r2p = NULL;
@@ -4529,23 +4825,24 @@ leftjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 			  nil_matches, nil_on_miss, semi, only_misses,
 			  not_in, max_one, min_one);
 		rc = nomatch(r1p, r2p, r3p, li, ri, &lci,
-			     0, nil_on_miss, only_misses, func, t0);
+			     0, nil_on_miss, only_misses, manti, func, t0);
 		goto doreturn;
 	}
 
 	if (!only_misses && !not_in &&
+	    (manti == 0 || (li->type == TYPE_void && is_oid_nil(li->tseq))) &&
 	    (lci.ncand == 1 ||
 	     (BATIordered(li) && BATIordered_rev(li) && BATIprops(li)) ||
 	     (li->type == TYPE_void && is_oid_nil(li->tseq)))) {
 		/* single value to join, use select */
 		rc = selectjoin(r1p, r2p, r3p, li, ri, &lci, &rci,
-				nil_matches, nil_on_miss, semi, max_one, min_one,
+				nil_matches, nil_on_miss, semi, max_one, min_one, manti,
 				t0, false, func);
 		goto doreturn;
 	} else if (BATtdensebi(ri) && rci.tpe == cand_dense) {
 		/* use special implementation for dense right-hand side */
 		rc = mergejoin_void(r1p, r2p, r3p, li, ri, &lci, &rci,
-				    nil_on_miss, only_misses, t0, false,
+				    nil_on_miss, only_misses, manti, t0, false,
 				    func);
 		goto doreturn;
 	} else if (BATtdensebi(li)
@@ -4557,6 +4854,7 @@ leftjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		   && !nil_matches
 		   && !only_misses
 		   && !not_in
+		   && manti == 0
 		   /* && (rci.ncand * 1024) < lci.ncand */
 		   && (BATIordered(ri) || BATIordered_rev(ri))) {
 		(void) BATIprops(ri);
@@ -4570,7 +4868,8 @@ leftjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		   && !nil_on_miss
 		   && !not_in
 		   && !max_one
-		   && !min_one) {
+		   && !min_one
+		   && manti == 0) {
 		*r1p = bitmaskjoin(li, ri, &lci, &rci, only_misses, func, t0);
 		rc = *r1p == NULL ? GDK_FAIL : GDK_SUCCEED;
 		goto doreturn;
@@ -4589,7 +4888,7 @@ leftjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 			(void) BATIprops(ri);
 			rc = mergejoin(r1p, r2p, r3p, li, ri, &lci, &rci,
 				       nil_matches, nil_on_miss, semi, only_misses,
-				       not_in, max_one, min_one, estimate, t0, false, func);
+				       not_in, max_one, min_one, manti, estimate, t0, false, func);
 			goto doreturn;
 		}
 	}
@@ -4634,11 +4933,11 @@ leftjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 			    BBP_desc(li->vh->parentid)->tvkey)
 				rc = vkeyjoin(&r2, &r1, NULL, ri, li, &rci, &lci, nil_matches,
 					      false, false, false, false, false, false, estimate,
-					      t0, true, lcand, func);
+					      t0, true, lcand, manti, func);
 			else
 				rc = hashjoin(&r2, &r1, NULL, ri, li, &rci, &lci, nil_matches,
 					      false, false, false, false, false, false, estimate,
-					      t0, true, lhash, plhash, lcand, func);
+					      t0, true, lhash, plhash, lcand, manti, func);
 			if (semi && !rkey)
 				BBPunfix(sr->batCacheid);
 			if (rc != GDK_SUCCEED)
@@ -4707,12 +5006,12 @@ leftjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		rc = vkeyjoin(r1p, r2p, r3p, li, ri, &lci, &rci,
 			      nil_matches, nil_on_miss, semi, only_misses,
 			      not_in, max_one, min_one, estimate, t0, false,
-			      rcand, func);
+			      rcand, manti, func);
 	else
 		rc = hashjoin(r1p, r2p, r3p, li, ri, &lci, &rci,
 			      nil_matches, nil_on_miss, semi, only_misses,
 			      not_in, max_one, min_one, estimate, t0, false, rhash, prhash,
-			      rcand, func);
+			      rcand, manti, func);
   doreturn:
 	BBPreclaim(lp);
 	BBPreclaim(rp);
@@ -4730,7 +5029,7 @@ BATleftjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_mat
 	BATiter li = bat_iterator(l);
 	BATiter ri = bat_iterator(r);
 	gdk_return rc = leftjoin(r1p, r2p, NULL, &li, &ri, sl, sr, nil_matches,
-				 false, false, false, false, false, false,
+				 false, false, false, false, false, false, 0,
 				 estimate, __func__,
 				 GDK_TRACER_TEST(M_DEBUG, ALGO) ? GDKusec() : 0);
 	bat_iterator_end(&li);
@@ -4750,7 +5049,7 @@ BATouterjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_ma
 	BATiter ri = bat_iterator(r);
 	gdk_return rc = leftjoin(r1p, r2p, NULL, &li, &ri, sl, sr, nil_matches,
 				 true, false, false, false, match_one, match_one,
-				 estimate, __func__,
+				 0, estimate, __func__,
 				 GDK_TRACER_TEST(M_DEBUG, ALGO) ? GDKusec() : 0);
 	bat_iterator_end(&li);
 	bat_iterator_end(&ri);
@@ -4768,7 +5067,7 @@ BATsemijoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr,
 	BATiter li = bat_iterator(l);
 	BATiter ri = bat_iterator(r);
 	gdk_return rc = leftjoin(r1p, r2p, NULL, &li, &ri, sl, sr, nil_matches,
-				 false, true, false, false, max_one, false,
+				 false, true, false, false, max_one, false, 0,
 				 estimate, __func__,
 				 GDK_TRACER_TEST(M_DEBUG, ALGO) ? GDKusec() : 0);
 	bat_iterator_end(&li);
@@ -4793,7 +5092,22 @@ BATmarkjoin(BAT **r1p, BAT **r2p, BAT **r3p, BAT *l, BAT *r, BAT *sl, BAT *sr, b
 	BATiter li = bat_iterator(l);
 	BATiter ri = bat_iterator(r);
 	gdk_return rc = leftjoin(r1p, r2p, r3p, &li, &ri, sl, sr, nil_matches, true, r2p == NULL,
-				 false, false, false, false, estimate, __func__,
+				 false, false, false, false, 0, estimate, __func__,
+				 GDK_TRACER_TEST(M_DEBUG, ALGO) ? GDKusec() : 0);
+	bat_iterator_end(&li);
+	bat_iterator_end(&ri);
+	return rc;
+}
+
+gdk_return
+BATgrpmrkjoin(BAT **r1p, BAT **r2p, BAT **r3p, BAT *l, BAT *r, BAT *sl, BAT *sr,
+	      bool outer, BUN estimate)
+{
+	BATiter li = bat_iterator(l);
+	BATiter ri = bat_iterator(r);
+	gdk_return rc = leftjoin(r1p, r2p, r3p, &li, &ri, sl, sr, false,
+				 false, false, false, false, false, false,
+				 outer ? 2 : 1, estimate, __func__,
 				 GDK_TRACER_TEST(M_DEBUG, ALGO) ? GDKusec() : 0);
 	bat_iterator_end(&li);
 	bat_iterator_end(&ri);
@@ -4810,7 +5124,7 @@ BATintersect(BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches, bool max_one,
 	BATiter li = bat_iterator(l);
 	BATiter ri = bat_iterator(r);
 	gdk_return rc = leftjoin(&bn, NULL, NULL, &li, &ri, sl, sr, nil_matches,
-				 false, true, false, false, max_one, false,
+				 false, true, false, false, max_one, false, 0,
 				 estimate, __func__,
 				 GDK_TRACER_TEST(M_DEBUG, ALGO) ? GDKusec() : 0);
 	bat_iterator_end(&li);
@@ -4829,7 +5143,7 @@ BATdiff(BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches, bool not_in,
 	BATiter li = bat_iterator(l);
 	BATiter ri = bat_iterator(r);
 	gdk_return rc = leftjoin(&bn, NULL, NULL, &li, &ri, sl, sr, nil_matches,
-				 false, false, true, not_in, false, false,
+				 false, false, true, not_in, false, false, 0,
 				 estimate, __func__,
 				 GDK_TRACER_TEST(M_DEBUG, ALGO) ? GDKusec() : 0);
 	bat_iterator_end(&li);
@@ -4983,7 +5297,7 @@ BATjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches
 			  ALGOOPTBATPAR(sl), ALGOOPTBATPAR(sr),
 			  nil_matches);
 		rc = nomatch(r1p, r2p, NULL, &li, &ri, &lci,
-			     0, false, false, __func__, t0);
+			     0, false, false, 0, __func__, t0);
 		goto doreturn;
 	}
 
@@ -4994,15 +5308,16 @@ BATjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches
 	    (li.type == TYPE_void && is_oid_nil(li.tseq))) {
 		/* single value to join, use select */
 		rc = selectjoin(r1p, r2p, NULL, &li, &ri, &lci, &rci,
-				nil_matches, false, false, false, false,
+				nil_matches, false, false, false, false, 0,
 				t0, false, __func__);
 		goto doreturn;
 	} else if (rci.ncand == 1 ||
-		   (BATIordered(&ri) && BATIordered_rev(&ri) && BATIprops(&ri)) ||
+		   (BATIordered(&ri) && BATIordered_rev(&ri) &&
+		    BATIprops(&ri)) ||
 		   (ri.type == TYPE_void && is_oid_nil(ri.tseq))) {
 		/* single value to join, use select */
 		rc = selectjoin(r2p ? r2p : &r2, r1p, NULL, &ri, &li, &rci, &lci,
-				nil_matches, false, false, false, false,
+				nil_matches, false, false, false, false, 0,
 				t0, true, __func__);
 		if (rc == GDK_SUCCEED && r2p == NULL)
 			BBPunfix(r2->batCacheid);
@@ -5010,12 +5325,12 @@ BATjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches
 	} else if (BATtdensebi(&ri) && rci.tpe == cand_dense) {
 		/* use special implementation for dense right-hand side */
 		rc = mergejoin_void(r1p, r2p, NULL, &li, &ri, &lci, &rci,
-				    false, false, t0, false, __func__);
+				    false, false, 0, t0, false, __func__);
 		goto doreturn;
 	} else if (BATtdensebi(&li) && lci.tpe == cand_dense) {
 		/* use special implementation for dense right-hand side */
 		rc = mergejoin_void(r2p ? r2p : &r2, r1p, NULL, &ri, &li, &rci, &lci,
-				    false, false, t0, true, __func__);
+				    false, false, 0, t0, true, __func__);
 		if (rc == GDK_SUCCEED && r2p == NULL)
 			BBPunfix(r2->batCacheid);
 		goto doreturn;
@@ -5026,7 +5341,7 @@ BATjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches
 		(void) BATIprops(&ri);
 		rc = mergejoin(r1p, r2p, NULL, &li, &ri, &lci, &rci,
 			       nil_matches, false, false, false, false, false, false,
-			       estimate, t0, false, __func__);
+			       0, estimate, t0, false, __func__);
 		goto doreturn;
 	}
 
@@ -5048,7 +5363,7 @@ BATjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches
 		 * searches than it is to use a hash */
 		rc = mergejoin(r1p, r2p, NULL, &li, &ri, &lci, &rci,
 			       nil_matches, false, false, false, false, false, false,
-			       estimate, t0, false, __func__);
+			       0, estimate, t0, false, __func__);
 	} else if ((li.type == TYPE_void && li.vh != NULL) ||
 		   ((BATIordered(&li) || BATIordered_rev(&li)) &&
 		    BATIprops(&li) &&
@@ -5057,7 +5372,7 @@ BATjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches
 		 * searches than it is to use a hash */
 		rc = mergejoin(r2p ? r2p : &r2, r1p, NULL, &ri, &li, &rci, &lci,
 			       nil_matches, false, false, false, false, false, false,
-			       estimate, t0, true, __func__);
+			       0, estimate, t0, true, __func__);
 		if (rc == GDK_SUCCEED && r2p == NULL)
 			BBPunfix(r2->batCacheid);
 	} else if (swap) {
@@ -5067,12 +5382,12 @@ BATjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches
 		    BBP_desc(li.vh->parentid)->tvkey)
 			rc = vkeyjoin(r2p ? r2p : &r2, r1p, NULL, &ri, &li, &rci, &lci,
 				      nil_matches, false, false, false, false, false, false,
-				      estimate, t0, true, lcand,
+				      estimate, t0, true, lcand, 0,
 				      __func__);
 		else
 			rc = hashjoin(r2p ? r2p : &r2, r1p, NULL, &ri, &li, &rci, &lci,
 				      nil_matches, false, false, false, false, false, false,
-				      estimate, t0, true, lhash, plhash, lcand,
+				      estimate, t0, true, lhash, plhash, lcand, 0,
 				      __func__);
 		if (rc == GDK_SUCCEED && r2p == NULL)
 			BBPunfix(r2->batCacheid);
@@ -5083,12 +5398,12 @@ BATjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches
 		    BBP_desc(li.vh->parentid)->tvkey)
 			rc = vkeyjoin(r1p, r2p, NULL, &li, &ri, &lci, &rci,
 				      nil_matches, false, false, false, false, false, false,
-				      estimate, t0, false, rcand,
+				      estimate, t0, false, rcand, 0,
 				      __func__);
 		else
 			rc = hashjoin(r1p, r2p, NULL, &li, &ri, &lci, &rci,
 				      nil_matches, false, false, false, false, false, false,
-				      estimate, t0, false, rhash, prhash, rcand,
+				      estimate, t0, false, rhash, prhash, rcand, 0,
 				      __func__);
 	}
   doreturn:
@@ -5141,7 +5456,7 @@ bandjoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 
 	if (lci.ncand == 0 || rci.ncand == 0) {
 		rc = nomatch(r1p, r2p, NULL, li, ri, &lci,
-			     0, false, false, __func__, t0);
+			     0, false, false, 0, __func__, t0);
 		return rc;
 	}
 
@@ -5152,7 +5467,7 @@ bandjoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 		    -*(const bte *)c1 > *(const bte *)c2 ||
 		    ((!hinc || !linc) && -*(const bte *)c1 == *(const bte *)c2)) {
 			rc = nomatch(r1p, r2p, NULL, li, ri, &lci,
-				       0, false, false, __func__, t0);
+				     0, false, false, 0, __func__, t0);
 			return rc;
 		}
 		break;
@@ -5162,7 +5477,7 @@ bandjoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 		    -*(const sht *)c1 > *(const sht *)c2 ||
 		    ((!hinc || !linc) && -*(const sht *)c1 == *(const sht *)c2)) {
 			rc = nomatch(r1p, r2p, NULL, li, ri, &lci,
-				       0, false, false, __func__, t0);
+				     0, false, false, 0, __func__, t0);
 			return rc;
 		}
 		break;
@@ -5172,7 +5487,7 @@ bandjoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 		    -*(const int *)c1 > *(const int *)c2 ||
 		    ((!hinc || !linc) && -*(const int *)c1 == *(const int *)c2)) {
 			rc = nomatch(r1p, r2p, NULL, li, ri, &lci,
-				       0, false, false, __func__, t0);
+				     0, false, false, 0, __func__, t0);
 			return rc;
 		}
 		break;
@@ -5182,7 +5497,7 @@ bandjoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 		    -*(const lng *)c1 > *(const lng *)c2 ||
 		    ((!hinc || !linc) && -*(const lng *)c1 == *(const lng *)c2)) {
 			rc = nomatch(r1p, r2p, NULL, li, ri, &lci,
-				       0, false, false, __func__, t0);
+				     0, false, false, 0, __func__, t0);
 			return rc;
 		}
 		break;
@@ -5193,7 +5508,7 @@ bandjoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 		    -*(const hge *)c1 > *(const hge *)c2 ||
 		    ((!hinc || !linc) && -*(const hge *)c1 == *(const hge *)c2)) {
 			rc = nomatch(r1p, r2p, NULL, li, ri, &lci,
-				       0, false, false, __func__, t0);
+				     0, false, false, 0, __func__, t0);
 			return rc;
 		}
 		break;
@@ -5204,7 +5519,7 @@ bandjoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 		    -*(const flt *)c1 > *(const flt *)c2 ||
 		    ((!hinc || !linc) && -*(const flt *)c1 == *(const flt *)c2)) {
 			rc = nomatch(r1p, r2p, NULL, li, ri, &lci,
-				       0, false, false, __func__, t0);
+				     0, false, false, 0, __func__, t0);
 			return rc;
 		}
 		break;
@@ -5214,7 +5529,7 @@ bandjoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 		    -*(const dbl *)c1 > *(const dbl *)c2 ||
 		    ((!hinc || !linc) && -*(const dbl *)c1 == *(const dbl *)c2)) {
 			rc = nomatch(r1p, r2p, NULL, li, ri, &lci,
-				       0, false, false, __func__, t0);
+				     0, false, false, 0, __func__, t0);
 			return rc;
 		}
 		break;
@@ -5224,7 +5539,7 @@ bandjoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 	}
 
 	BUN maxsize = joininitresults(r1p, r2p, NULL, lci.ncand, rci.ncand, false, false,
-				      false, false, false, false, estimate);
+				      false, false, false, false, 0, estimate);
 	if (maxsize == BUN_NONE)
 		return GDK_FAIL;
 	BAT *r1 = *r1p;
@@ -5928,18 +6243,18 @@ BATrangejoin(BAT **r1p, BAT **r2p, BAT *l, BAT *rl, BAT *rh,
 	     (rhi.type == TYPE_void && is_oid_nil(rhi.tseq)))) {
 		/* trivial: empty input */
 		rc = nomatch(r1p, r2p, NULL, &li, &rli, &lci, 0, false, false,
-			     __func__, t0);
+			     0, __func__, t0);
 	} else if (rl->ttype == TYPE_void && is_oid_nil(rli.tseq)) {
 		if (!anti)
 			rc = nomatch(r1p, r2p, NULL, &li, &rli, &lci, 0, false,
-				     false, __func__, t0);
+				     false, 0, __func__, t0);
 		else
 			rc = thetajoin(r1p, r2p, &li, &rhi, sl, sr, MASK_GT,
 				       estimate, false, __func__, t0);
 	} else if (rh->ttype == TYPE_void && is_oid_nil(rhi.tseq)) {
 		if (!anti)
 			rc = nomatch(r1p, r2p, NULL, &li, &rli, &lci, 0, false,
-				     false, __func__, t0);
+				     false, 0, __func__, t0);
 		else
 			rc = thetajoin(r1p, r2p, &li, &rli, sl, sr, MASK_LT,
 				       estimate, false, __func__, t0);
@@ -5948,7 +6263,7 @@ BATrangejoin(BAT **r1p, BAT **r2p, BAT *l, BAT *rl, BAT *rh,
 					       sl ? BATcount(sl) : li.count,
 					       sr ? BATcount(sr) : rli.count,
 					       false, false, false, false,
-					       false, false,
+					       false, false, 0,
 					       estimate)) == BUN_NONE)
 			return GDK_FAIL;
 		*r1p = r1;

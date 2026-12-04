@@ -295,7 +295,7 @@ realign_tags(void)
  * return the index of the first value >= v; if last < 0, return
  * BUN_NONE if v does not occur, any BUN where v occurs otherwise.
  * If ordering is -1, the values are sorted in reverse order and hence
- * all comparisons are reversed.
+ * all comparisons with value are reversed.
  */
 BUN
 binsearch(const oid *restrict indir,

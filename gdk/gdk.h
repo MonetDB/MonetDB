@@ -4354,6 +4354,13 @@ gdk_export gdk_return BATmarkjoin(BAT **r1p, BAT **r2p, BAT **r3p,
 	ATTR_ACCESS(write_only, 2)
 	ATTR_ACCESS(write_only, 3)
 	ATTR_WARN_UNUSED_RESULT;
+gdk_export gdk_return BATgrpmrkjoin(BAT **r1p, BAT **r2p, BAT **r3p,
+				    BAT *l, BAT *r, BAT *sl, BAT *sr,
+				    bool outer, BUN estimate)
+	ATTR_ACCESS(write_only, 1)
+	ATTR_ACCESS(write_only, 2)
+	ATTR_ACCESS(write_only, 3)
+	ATTR_WARN_UNUSED_RESULT;
 gdk_export gdk_return BATouterjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r,
 				   BAT *sl, BAT *sr, bool nil_matches,
 				   bool match_one, BUN estimate)

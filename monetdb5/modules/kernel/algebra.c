@@ -741,7 +741,7 @@ ALGselectNotNil(Client ctx, bat *result, const bat *bid)
 static str
 do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2id, const bat *slid, const bat *srid, int op, const void *c1, const void *c2, bool li, bool hi, bool anti, bool symmetric,	/* these two only for rangejoin */
 		const bit *nil_matches, const bit *not_in, const bit *max_one,
-		const lng *estimate,
+		const bit *outer, const lng *estimate,
 		gdk_return (*joinfunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
 							   bool, BUN),
 		gdk_return (*semifunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
@@ -754,8 +754,8 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 							  const void *, const void *, bool, bool, BUN),
 		gdk_return (*rangefunc)(BAT **, BAT **, BAT *, BAT *, BAT *,
 							   BAT *, BAT *, bool, bool, bool, bool, BUN),
-		BAT * (*difffunc)(BAT *, BAT *, BAT *, BAT *, bool, bool, BUN),
-		BAT * (*interfunc)(BAT *, BAT *, BAT *, BAT *, bool, bool, BUN),
+		BAT *(*difffunc)(BAT *, BAT *, BAT *, BAT *, bool, bool, BUN),
+		BAT *(*interfunc)(BAT *, BAT *, BAT *, BAT *, bool, bool, BUN),
 		const char *funcname)
 {
 	BAT *left = NULL, *right = NULL, *right2 = NULL;
@@ -783,77 +783,53 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 
 	err = NULL;					/* most likely error now is GDK_EXCEPTION */
 
+	assert((joinfunc != NULL) + (semifunc != NULL) + (markfunc != NULL) +
+		   (thetafunc != NULL) + (bandfunc != NULL) + (rangefunc != NULL) +
+		   (difffunc != NULL) + (interfunc != NULL) == 1);
 	if (thetafunc) {
-		assert(joinfunc == NULL);
-		assert(semifunc == NULL);
-		assert(markfunc == NULL);
-		assert(bandfunc == NULL);
-		assert(rangefunc == NULL);
-		assert(difffunc == NULL);
-		assert(interfunc == NULL);
-		if ((*thetafunc)
-			(&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
-			 op, *nil_matches, est) != GDK_SUCCEED)
+		if ((*thetafunc)(&result1, r2 ? &result2 : NULL, left, right, candleft,
+						 candright, op, *nil_matches, est) != GDK_SUCCEED)
 			goto fail;
 	} else if (joinfunc) {
-		assert(semifunc == NULL);
-		assert(markfunc == NULL);
-		assert(bandfunc == NULL);
-		assert(rangefunc == NULL);
-		assert(difffunc == NULL);
-		assert(interfunc == NULL);
-		if ((*joinfunc)
-			(&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
-			 *nil_matches, est) != GDK_SUCCEED)
+		if ((*joinfunc)(&result1, r2 ? &result2 : NULL, left, right, candleft,
+						candright, *nil_matches, est) != GDK_SUCCEED)
 			goto fail;
 	} else if (semifunc) {
-		assert(markfunc == NULL);
-		assert(bandfunc == NULL);
-		assert(rangefunc == NULL);
-		assert(difffunc == NULL);
-		assert(interfunc == NULL);
-		if ((*semifunc)
-			(&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
-			 *nil_matches, *max_one, est) != GDK_SUCCEED)
+		if ((*semifunc)(&result1, r2 ? &result2 : NULL, left, right, candleft,
+						candright, *nil_matches, *max_one, est) != GDK_SUCCEED)
 			goto fail;
 	} else if (markfunc) {
-		assert(bandfunc == NULL);
-		assert(rangefunc == NULL);
-		assert(difffunc == NULL);
-		assert(interfunc == NULL);
-		if ((*markfunc) (&result1, r2 ? &result2 : NULL, &result3,
-						 left, right, candleft, candright, *nil_matches, est) != GDK_SUCCEED)
+		/* either markjoin (nil_matches is a valid pointer and outer is
+		 * NULL) or grpmrkjoin (outer is a valid pointer and nil_matches
+		 * is NULL) */
+		if ((*markfunc)(&result1, r2 ? &result2 : NULL, &result3, left, right,
+						candleft, candright,
+						nil_matches ? *nil_matches : *outer,
+						est) != GDK_SUCCEED)
 			goto fail;
 	} else if (bandfunc) {
-		assert(rangefunc == NULL);
-		assert(difffunc == NULL);
-		assert(interfunc == NULL);
-		if ((*bandfunc)
-			(&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
-			 c1, c2, li, hi, est) != GDK_SUCCEED)
+		if ((*bandfunc)(&result1, r2 ? &result2 : NULL, left, right, candleft,
+						candright, c1, c2, li, hi, est) != GDK_SUCCEED)
 			goto fail;
 	} else if (rangefunc) {
-		assert(difffunc == NULL);
-		assert(interfunc == NULL);
 		if ((right2 = BATdescriptor(*r2id)) == NULL) {
 			err = SQLSTATE(HY002) RUNTIME_OBJECT_MISSING;
 			goto fail;
 		}
-		if ((*rangefunc)
-			(&result1, r2 ? &result2 : NULL, left, right, right2, candleft,
-			 candright, li, hi, anti, symmetric, est) != GDK_SUCCEED)
+		if ((*rangefunc)(&result1, r2 ? &result2 : NULL, left, right, right2,
+						 candleft, candright, li, hi, anti, symmetric,
+						 est) != GDK_SUCCEED)
 			goto fail;
 		BBPunfix(right2->batCacheid);
 	} else if (difffunc) {
 		assert(r2 == NULL);
-		assert(interfunc == NULL);
-		if ((result1 = (*difffunc) (left, right, candleft, candright,
-									*nil_matches, *not_in, est)) == NULL)
+		if ((result1 = (*difffunc)(left, right, candleft, candright,
+								   *nil_matches, *not_in, est)) == NULL)
 			goto fail;
 	} else {
 		assert(r2 == NULL);
-		if ((result1 = (*interfunc) (left, right, candleft, candright,
-									 *nil_matches, *max_one, est)) == NULL)
+		if ((result1 = (*interfunc)(left, right, candleft, candright,
+									*nil_matches, *max_one, est)) == NULL)
 			goto fail;
 	}
 	*r1 = result1->batCacheid;
@@ -889,7 +865,7 @@ ALGjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const bat 
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
+				   false, false, false, false, nil_matches, NULL, NULL, NULL,
 				   estimate, BATjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
 				   "algebra.join");
 }
@@ -900,7 +876,7 @@ ALGjoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *slid,
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
+				   false, false, false, false, nil_matches, NULL, NULL, NULL,
 				   estimate, BATjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
 				   "algebra.join");
 }
@@ -911,7 +887,7 @@ ALGleftjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const 
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
+				   false, false, false, false, nil_matches, NULL, NULL, NULL,
 				   estimate, BATleftjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
 				   "algebra.leftjoin");
 }
@@ -922,7 +898,7 @@ ALGleftjoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *sli
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
+				   false, false, false, false, nil_matches, NULL, NULL, NULL,
 				   estimate, BATleftjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
 				   "algebra.leftjoin");
 }
@@ -934,7 +910,7 @@ ALGouterjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, match_one,
+				   false, false, false, false, nil_matches, NULL, match_one, NULL,
 				   estimate, NULL, BATouterjoin, NULL, NULL, NULL, NULL, NULL, NULL,
 				   "algebra.outerjoin");
 }
@@ -946,7 +922,7 @@ ALGouterjoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *sl
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, match_one,
+				   false, false, false, false, nil_matches, NULL, match_one, NULL,
 				   estimate, NULL, BATouterjoin, NULL, NULL, NULL, NULL, NULL, NULL,
 				   "algebra.outerjoin");
 }
@@ -958,7 +934,7 @@ ALGsemijoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const 
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, max_one,
+				   false, false, false, false, nil_matches, NULL, max_one, NULL,
 				   estimate, NULL, BATsemijoin, NULL, NULL, NULL, NULL, NULL, NULL,
 				   "algebra.semijoin");
 }
@@ -969,7 +945,7 @@ ALGmark2join(Client ctx, bat *r1, bat *r3, const bat *lid, const bat *rid,
 {
 	(void) ctx;
 	return do_join(r1, NULL, r3, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
+				   false, false, false, false, nil_matches, NULL, NULL, NULL,
 				   estimate, NULL, NULL, BATmarkjoin, NULL, NULL, NULL, NULL, NULL,
 				   "algebra.markjoin");
 }
@@ -980,9 +956,22 @@ ALGmark3join(Client ctx, bat *r1, bat *r2, bat *r3, const bat *lid, const bat *r
 {
 	(void) ctx;
 	return do_join(r1, r2, r3, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
+				   false, false, false, false, nil_matches, NULL, NULL, NULL,
 				   estimate, NULL, NULL, BATmarkjoin, NULL, NULL, NULL, NULL, NULL,
 				   "algebra.markjoin");
+}
+
+static str
+ALGgrpmrkjoin(Client ctx, bat *r1, bat *r2, bat *r3,
+			  const bat *lid, const bat *rid,
+			  const bat *slid, const bat *srid,
+			  const bit *outer, const lng *estimate)
+{
+	(void) ctx;
+	return do_join(r1, r2, r3, lid, rid, NULL, slid, srid, 0, NULL, NULL,
+				   false, false, false, false, NULL, NULL, NULL, outer,
+				   estimate, NULL, NULL, BATgrpmrkjoin, NULL, NULL, NULL, NULL, NULL,
+				   "algebra.grpmrkjoin");
 }
 
 static str
@@ -992,7 +981,7 @@ ALGthetajoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, *op, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
+				   false, false, false, false, nil_matches, NULL, NULL, NULL,
 				   estimate, NULL, NULL, NULL, BATthetajoin, NULL, NULL, NULL, NULL,
 				   "algebra.thetajoin");
 }
@@ -1004,7 +993,7 @@ ALGthetajoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *sl
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, *op, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
+				   false, false, false, false, nil_matches, NULL, NULL, NULL,
 				   estimate, NULL, NULL, NULL, BATthetajoin, NULL, NULL, NULL, NULL,
 				   "algebra.thetajoin");
 }
@@ -1016,7 +1005,7 @@ ALGbandjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const 
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, 0, c1, c2,
-				   *li, *hi, false, false, NULL, NULL, NULL, estimate,
+				   *li, *hi, false, false, NULL, NULL, NULL, NULL, estimate,
 				   NULL, NULL, NULL, NULL, BATbandjoin, NULL, NULL, NULL,
 				   "algebra.bandjoin");
 }
@@ -1028,7 +1017,7 @@ ALGbandjoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *sli
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, c1, c2,
-				   *li, *hi, false, false, NULL, NULL, NULL, estimate,
+				   *li, *hi, false, false, NULL, NULL, NULL, NULL, estimate,
 				   NULL, NULL, NULL, NULL, BATbandjoin, NULL, NULL, NULL,
 				   "algebra.bandjoin");
 }
@@ -1040,7 +1029,7 @@ ALGrangejoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rlid, cons
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rlid, rhid, slid, srid, 0, NULL, NULL,
-				   *li, *hi, *anti, *symmetric, NULL, NULL, NULL, estimate,
+				   *li, *hi, *anti, *symmetric, NULL, NULL, NULL, NULL, estimate,
 				   NULL, NULL, NULL, NULL, NULL, BATrangejoin, NULL, NULL,
 				   "algebra.rangejoin");
 }
@@ -1052,7 +1041,7 @@ ALGrangejoin1(Client ctx, bat *r1, const bat *lid, const bat *rlid, const bat *r
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rlid, rhid, slid, srid, 0, NULL, NULL,
-				   *li, *hi, *anti, *symmetric, NULL, NULL, NULL, estimate,
+				   *li, *hi, *anti, *symmetric, NULL, NULL, NULL, NULL, estimate,
 				   NULL, NULL, NULL, NULL, NULL, BATrangejoin, NULL, NULL,
 				   "algebra.rangejoin");
 }
@@ -1064,7 +1053,7 @@ ALGdifference(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *sl
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, not_in, NULL,
+				   false, false, false, false, nil_matches, not_in, NULL, NULL,
 				   estimate, NULL, NULL, NULL, NULL, NULL, NULL, BATdiff, NULL,
 				   "algebra.difference");
 }
@@ -1076,7 +1065,7 @@ ALGintersect(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *sli
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, max_one,
+				   false, false, false, false, nil_matches, NULL, max_one, NULL,
 				   estimate, NULL, NULL, NULL, NULL, NULL, NULL, NULL, BATintersect,
 				   "algebra.intersect");
 }
@@ -2119,6 +2108,7 @@ static mel_func algebra_init_funcs[] = {
  command("algebra", "semijoin", ALGsemijoin, false, "Semi join with candidate lists", args(2,9, batarg("",oid),batarg("",oid),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("nil_matches",bit),arg("max_one",bit),arg("estimate",lng))),
  command("algebra", "markjoin", ALGmark2join, false, "Mark join with candidate lists", args(2,8, batarg("",oid),batarg("",bit),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("nil_matches", bit), arg("estimate",lng))),
  command("algebra", "markjoin", ALGmark3join, false, "Mark join with candidate lists", args(3,9, batarg("",oid),batarg("",oid),batarg("",bit),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("nil_matches", bit), arg("estimate",lng))),
+ command("algebra", "grpmrkjoin", ALGgrpmrkjoin, false, "Special mark join for muti-column anti join with candidate lists", args(3,9, batarg("",oid),batarg("",oid),batarg("",bit),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("outer", bit), arg("estimate",lng))),
  command("algebra", "thetajoin", ALGthetajoin, false, "Theta join with candidate lists", args(2,9, batarg("",oid),batarg("",oid),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("op",int),arg("nil_matches",bit),arg("estimate",lng))),
  command("algebra", "thetajoin", ALGthetajoin1, false, "Theta join with candidate lists; only produce left output", args(1,8, batarg("",oid),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("op",int),arg("nil_matches",bit),arg("estimate",lng))),
  command("algebra", "bandjoin", ALGbandjoin, false, "Band join: values in l and r match if r - c1 <[=] l <[=] r + c2", args(2,11, batarg("",oid),batarg("",oid),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),argany("c1",1),argany("c2",1),arg("li",bit),arg("hi",bit),arg("estimate",lng))),

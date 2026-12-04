@@ -44,6 +44,9 @@ bool BATcheckhash_locked(BAT *b)
 	ATTR_VISIBILITY_HIDDEN;
 BAT *BATcreatedesc(oid hseq, int tt, bool heapnames, role_t role, uint16_t width)
 	ATTR_VISIBILITY_HIDDEN;
+gdk_return BATcrossci(BAT **r1p, BAT **r2p,
+		      struct canditer *ci1, struct canditer *ci2)
+	ATTR_VISIBILITY_HIDDEN;
 void BATdelete(BAT *b)
 	ATTR_VISIBILITY_HIDDEN;
 void BATdestroy(BAT *b)

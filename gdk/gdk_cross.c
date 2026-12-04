@@ -17,7 +17,7 @@
  * The result is two bats r1 and r2 which contain the OID (head
  * values) of the input bats l and r.
  * If max_one is set, r can have at most one row. */
-static gdk_return
+gdk_return
 BATcrossci(BAT **r1p, BAT **r2p, struct canditer *ci1, struct canditer *ci2)
 {
 	BAT *bn1, *bn2 = NULL;
