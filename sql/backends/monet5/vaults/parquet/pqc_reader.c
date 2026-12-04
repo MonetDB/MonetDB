@@ -749,7 +749,7 @@ pqc_page_header( pqc_reader_t *r, pqc_creader_t *pr, int64_t pos)
 				pqc_set_error(r, "lz4 compression support is depricated use lz4_raw instead");
 				return -1;
 			}
-		} else {
+		} else if (uncompressed_size) {
 			pr->dict_allocated = false;
 			pr->dict = pr->buffer+pos;
 			if((((size_t)pr->dict) & 15) != 0) { /* copy for alignment issues */
@@ -1793,7 +1793,7 @@ pqc_project( char *output, char *data, uint64_t nrows, int w)
 static int64_t
 pqc_add_nil( pqc_reader_t *r, pqc_creader_t *cr, char *output, char *data, uint64_t nrows, uint64_t nils, int w)
 {
-	int cur = cr->curdef, sdef = cr->cursubdef;
+	int cur = cr->curdef, sdef = cr->cursubdef, osdef = sdef;
 	int def = cr->first_definition;
 	int64_t pos = 0;
 	const void *nil = r->nil;
@@ -1862,14 +1862,16 @@ pqc_add_nil( pqc_reader_t *r, pqc_creader_t *cr, char *output, char *data, uint6
 	}
 	/* keep info for next call */
 	cr->curdef = cur;
-	cr->cursubdef = sdef;
+	cr->cursubdef = cr->definition[cur]-sdef;
 	cr->first_definition = def;
 	if (!sdef && nrows)
 		cr->curdef++;
 	for(uint64_t i = nrows; i > 0 && cur >= 0; cur--){
 		int len = cr->definition[cur];
-		len -= sdef;
+		len -= sdef;	/* end possition offset */
 		sdef = 0;
+		len -= osdef; /* old start offset */
+		osdef = 0;
 		assert ((uint64_t)len <= i);
 		i -= len;
 		if (def) {
@@ -2086,15 +2088,22 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 							char *dst = output;
 							int width = pse_get_width(r->pse);
 							/* FIXED ARRAY little endian len followed by big endian data,  what where they smoking */
-							for (uint32_t i = 0; i < nrows; i++, dst += width) {
-								int len = get_uint32(((unsigned char*)cr->data)+pos);
-								pos += 4;
-								*(uint16_t*)dst = 0;
-								int offset = width - len;
-								memcpy(dst+offset, ((char*)cr->data)+pos, len);
-								if (width == 2)
-									*(uint16_t*)dst = pqc_be_sht(*(uint16_t*)dst);
-								pos += len;
+							if (r->pse->physical_type == PT_BYTE_ARRAY) {
+								for (uint32_t i = 0; i < nrows; i++, dst += width) {
+									int len = get_uint32(((unsigned char*)cr->data)+pos);
+									pos += 4;
+									*(uint16_t*)dst = 0;
+									int offset = width - len;
+									memcpy(dst+offset, ((char*)cr->data)+pos, len);
+									if (width == 2)
+										*(uint16_t*)dst = pqc_be_sht(*(uint16_t*)dst);
+									pos += len;
+								}
+							/* big endian data,  what where they smoking */
+							} else if (r->pse->physical_type == PT_FIXED_LEN_BYTE_ARRAY) {
+								for (uint32_t i = 0; i < nrows; i++, dst += width) {
+									printf(" bla bla \n");
+								}
 							}
 							if (width == 2)
 								swapped = 1;
