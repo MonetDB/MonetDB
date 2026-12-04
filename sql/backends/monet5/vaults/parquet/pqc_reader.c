@@ -2099,11 +2099,6 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 										*(uint16_t*)dst = pqc_be_sht(*(uint16_t*)dst);
 									pos += len;
 								}
-							/* big endian data,  what where they smoking */
-							} else if (r->pse->physical_type == PT_FIXED_LEN_BYTE_ARRAY) {
-								for (uint32_t i = 0; i < nrows; i++, dst += width) {
-									printf(" bla bla \n");
-								}
 							}
 							if (width == 2)
 								swapped = 1;
