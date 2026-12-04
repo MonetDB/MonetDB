@@ -22,9 +22,9 @@
  * each argument must be available for the function. Obviously this won't
  * scale for functions with a large number of arguments, so we keep a
  * blacklist for functions without candidate versions. */
-static const char *batstr_funcs_with_no_cands[8] =
+static const char *batstr_funcs_with_no_cands[7] =
 		{ "lpad3", "rpad3", "splitpart", "substitute", "locate3", "insert",
-"replace", NULL };
+NULL };
 
 bool
 batstr_func_has_candidates(const char *func)
@@ -4487,6 +4487,144 @@ STRbatReplace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return msg;
 }
 
+/* Replace where exactly one of the pattern and the replacement is a BAT and
+ * the other one is a constant. batarg is the argument index (2 or 3) of the
+ * second BAT and cstarg the index of the constant. */
+static str
+STRbatReplace_2bat_1cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
+						InstrPtr pci, int batarg, int cstarg)
+{
+	BATiter arg1i, arg2i;
+	BAT *bn = NULL, *arg1 = NULL, *arg1s = NULL, *arg2 = NULL, *arg2s = NULL;
+	size_t buflen = INITIAL_STR_BUFFER_LENGTH;
+	const char *cst = *getArgReference_str(stk, pci, cstarg);
+	allocator *ma = MT_thread_getallocator();
+	allocator_state ma_state = ma_open(ma);
+	str buf = ma_alloc(ma, buflen), msg = MAL_SUCCEED;
+	bool nils = false;
+	struct canditer ci1 = { 0 }, ci2 = { 0 };
+	oid off1, off2;
+	bat *res = getArgReference_bat(stk, pci, 0),
+		l = *getArgReference_bat(stk, pci, 1),
+		l2 = *getArgReference_bat(stk, pci, batarg),
+		*sid1 = pci->argc == 6 ? getArgReference_bat(stk, pci, 4) : NULL,
+		*sid2 = pci->argc == 6 ? getArgReference_bat(stk, pci, 5) : NULL;
+
+	(void) cntxt;
+	(void) mb;
+	if (!buf) {
+		msg = createException(MAL, "batstr.replace",
+							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		goto bailout;
+	}
+	if (!(arg1 = BATdescriptor(l)) || !(arg2 = BATdescriptor(l2))) {
+		msg = createException(MAL, "batstr.replace",
+							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		goto bailout;
+	}
+	if ((sid1 && !is_bat_nil(*sid1) && !(arg1s = BATdescriptor(*sid1))) ||
+		(sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2)))) {
+		msg = createException(MAL, "batstr.replace",
+							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		goto bailout;
+	}
+	arg1i = bat_iterator(arg1);
+	arg2i = bat_iterator(arg2);
+	canditer_init_bi(&ci1, &arg1i, arg1s);
+	canditer_init_bi(&ci2, &arg2i, arg2s);
+	if (ci2.ncand != ci1.ncand || ci1.hseq != ci2.hseq) {
+		bat_iterator_end(&arg1i);
+		bat_iterator_end(&arg2i);
+		msg = createException(MAL, "batstr.replace",
+							  ILLEGAL_ARGUMENT
+							  " Requires bats of identical size");
+		goto bailout;
+	}
+	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
+		bat_iterator_end(&arg1i);
+		bat_iterator_end(&arg2i);
+		msg = createException(MAL, "batstr.replace",
+							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		goto bailout;
+	}
+
+	off1 = arg1->hseqbase;
+	off2 = arg2->hseqbase;
+	if (ci1.tpe == cand_dense && ci2.tpe == cand_dense) {
+		for (BUN i = 0; i < ci1.ncand; i++) {
+			oid p1 = (canditer_next_dense(&ci1) - off1),
+				p2 = (canditer_next_dense(&ci2) - off2);
+			const char *x = BUNtvar(&arg1i, p1);
+			const char *y = BUNtvar(&arg2i, p2);
+			const char *pat = batarg == 2 ? y : cst;
+			const char *rep = batarg == 2 ? cst : y;
+
+			if (strNil(x) || strNil(pat) || strNil(rep)) {
+				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
+					msg = createException(MAL, "batstr.replace",
+										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					goto bailout1;
+				}
+				nils = true;
+			} else {
+				if ((msg = str_substitute(&buf, &buflen, x, pat, rep, TRUE)) != MAL_SUCCEED)
+					goto bailout1;
+				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
+					msg = createException(MAL, "batstr.replace",
+										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					goto bailout1;
+				}
+			}
+		}
+	} else {
+		for (BUN i = 0; i < ci1.ncand; i++) {
+			oid p1 = (canditer_next(&ci1) - off1),
+				p2 = (canditer_next(&ci2) - off2);
+			const char *x = BUNtvar(&arg1i, p1);
+			const char *y = BUNtvar(&arg2i, p2);
+			const char *pat = batarg == 2 ? y : cst;
+			const char *rep = batarg == 2 ? cst : y;
+
+			if (strNil(x) || strNil(pat) || strNil(rep)) {
+				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
+					msg = createException(MAL, "batstr.replace",
+										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					goto bailout1;
+				}
+				nils = true;
+			} else {
+				if ((msg = str_substitute(&buf, &buflen, x, pat, rep, TRUE)) != MAL_SUCCEED)
+					goto bailout1;
+				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
+					msg = createException(MAL, "batstr.replace",
+										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					goto bailout1;
+				}
+			}
+		}
+	}
+  bailout1:
+	bat_iterator_end(&arg1i);
+	bat_iterator_end(&arg2i);
+  bailout:
+	ma_close(&ma_state);
+	finalize_output(res, bn, msg, nils, ci1.ncand);
+	unfix_inputs(4, arg1, arg1s, arg2, arg2s);
+	return msg;
+}
+
+static str
+STRbatReplace_batpat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	return STRbatReplace_2bat_1cst(cntxt, mb, stk, pci, 2, 3);
+}
+
+static str
+STRbatReplace_batrepl(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	return STRbatReplace_2bat_1cst(cntxt, mb, stk, pci, 3, 2);
+}
+
 static str
 STRbatInsert(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
@@ -6132,7 +6270,13 @@ static mel_func batstr_init_funcs[] = {
 	pattern("batstr", "insert", STRbatInsert, false, "Insert a string into another", args(1,5, batarg("",str),batarg("s",str),batarg("start",int),batarg("l",int),batarg("s2",str))),
 	pattern("batstr", "insert", STRbatInsertcst, false, "Insert a string into another", args(1,5, batarg("",str),batarg("s",str),arg("start",int),arg("l",int),arg("s2",str))),
 	pattern("batstr", "replace", STRbatReplace, false, "Insert a string into another", args(1,4, batarg("",str),batarg("s",str),batarg("pat",str),batarg("s2",str))),
+	pattern("batstr", "replace", STRbatReplace, false, "Insert a string into another", args(1,7, batarg("",str),batarg("s",str),batarg("pat",str),batarg("s2",str),batarg("s1",oid),batarg("s2",oid),batarg("s3",oid))),
 	pattern("batstr", "replace", STRbatReplacecst, false, "Insert a string into another", args(1,4, batarg("",str),batarg("s",str),arg("pat",str),arg("s2",str))),
+	pattern("batstr", "replace", STRbatReplacecst, false, "Insert a string into another", args(1,5, batarg("",str),batarg("s",str),arg("pat",str),arg("s2",str),batarg("s1",oid))),
+	pattern("batstr", "replace", STRbatReplace_batpat, false, "Insert a string into another", args(1,4, batarg("",str),batarg("s",str),batarg("pat",str),arg("s2",str))),
+	pattern("batstr", "replace", STRbatReplace_batpat, false, "Insert a string into another", args(1,6, batarg("",str),batarg("s",str),batarg("pat",str),arg("s2",str),batarg("s1",oid),batarg("s2",oid))),
+	pattern("batstr", "replace", STRbatReplace_batrepl, false, "Insert a string into another", args(1,4, batarg("",str),batarg("s",str),arg("pat",str),batarg("s2",str))),
+	pattern("batstr", "replace", STRbatReplace_batrepl, false, "Insert a string into another", args(1,6, batarg("",str),batarg("s",str),arg("pat",str),batarg("s2",str),batarg("s1",oid),batarg("s2",oid))),
 	pattern("batstr", "repeat", STRbatrepeat, false, "", args(1,3, batarg("",str),batarg("s",str),batarg("c",int))),
 	pattern("batstr", "repeat", STRbatrepeat, false, "", args(1,5, batarg("",str),batarg("s",str),batarg("c",int),batarg("s1",oid),batarg("s2",oid))),
 	pattern("batstr", "repeat", STRbatrepeatcst, false, "", args(1,3, batarg("",str),batarg("s",str),arg("c",int))),
