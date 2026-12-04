@@ -1,0 +1,53 @@
+statement ok
+CREATE TABLE t8129 (u INTEGER UNIQUE, v INTEGER NOT NULL)
+
+statement ok rowcount 2
+INSERT INTO t8129 VALUES
+    (NULL, 1),
+    (NULL, 2)
+
+# A nullable UNIQUE column cannot reduce the GROUP BY expressions: multiple
+# NULLs are allowed and they may have different values in the other columns.
+query III rowsort
+SELECT u, v, COUNT(*) AS n
+FROM t8129
+GROUP BY u, v
+----
+NULL	1	1
+NULL	2	1
+
+query IIII
+SELECT COUNT(*) AS group_count,
+       SUM(n) AS represented_rows,
+       MIN(n) AS smallest_group,
+       MAX(n) AS largest_group
+FROM (
+    SELECT u, v, COUNT(*) AS n
+    FROM t8129
+    GROUP BY u, v
+) AS grouped_rows
+----
+2	2	1	1
+
+# A NOT NULL UNIQUE column may still reduce the GROUP BY expressions.
+statement ok
+CREATE TABLE t8129_nn (u INTEGER NOT NULL UNIQUE, v INTEGER NOT NULL)
+
+statement ok rowcount 2
+INSERT INTO t8129_nn VALUES
+    (1, 1),
+    (2, 2)
+
+query III rowsort
+SELECT u, v, COUNT(*) AS n
+FROM t8129_nn
+GROUP BY u, v
+----
+1	1	1
+2	2	1
+
+statement ok
+DROP TABLE t8129
+
+statement ok
+DROP TABLE t8129_nn

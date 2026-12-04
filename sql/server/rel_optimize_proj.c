@@ -2395,7 +2395,10 @@ rel_reduce_groupby_exps(visitor *v, sql_rel *rel)
 {
 	list *gbe = rel->r;
 
-	/* ukey + no null could also work and a single unique (base) column also reduces the group by exps */
+	/* A single unique (base) column can reduce the group by expressions,
+	 * but only if it is unique including NULLs.  GROUP BY uses set
+	 * semantics, so a nullable UNIQUE column may contain multiple NULLs
+	 * with different values in the other columns. */
 	if (!rel_has_union(rel) && is_groupby(rel->op) && rel->r && !rel_is_ref(rel) && list_length(gbe) > 1) {
 		allocator *ta = MT_thread_getallocator();
 		allocator_state ta_state = ma_open(ta);
@@ -2416,7 +2419,7 @@ rel_reduce_groupby_exps(visitor *v, sql_rel *rel)
 				for(j = 0; j < i; j++)
 					if (c->t == tbls[j] && bts[j] == bt)
 						break;
-				if (c->unique == 2 || mvc_is_unique(v->sql, c)) {
+				if ((c->unique == 2 && !c->null) || mvc_is_unique(v->sql, c)) {
 					if (!unique[j] || exp_subtype(e)->type->localtype < exp_subtype(unique[j])->type->localtype)
 						unique[j] = e;
 				}
