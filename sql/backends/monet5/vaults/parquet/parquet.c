@@ -754,6 +754,7 @@ typedef struct pqc_mcreader {
 	int nrworkers;
 	ATOMIC_TYPE cnt;
 	char *done;
+	list *pushdown;
 	pqc_creader **c;	/* reader per worker */
 } pqc_mcreader;
 
@@ -786,7 +787,7 @@ pqcmc_done(pqc_mcreader *r, int wid, int nr_workers, bool redo)
 }
 
 static pqc_mcreader *
-pqcmc_create(glob_t *glob, lng nrows)
+pqcmc_create(glob_t *glob, lng nrows, list *pushdown)
 {
 	pqc_mcreader *r = (pqc_mcreader*)GDKzalloc(sizeof(pqc_mcreader));
 
@@ -802,6 +803,7 @@ pqcmc_create(glob_t *glob, lng nrows)
 	r->nrows = nrows;
 	r->done = NULL;
 	r->c = NULL;
+	r->pushdown = pushdown;
 	ATOMIC_INIT(&r->cnt, 0);
 	return r;
 }
@@ -1038,7 +1040,7 @@ PARQUETread_multi(BAT **R, BAT *b, int colno, Pipeline *p)
 				nrows = fmd->nrows;
 			if (fmd->nrows > nrows)
 				fmd->nrows = nrows;
-			r->c[wnr] = pqcc_create(pq, fmd, nrows, NULL);
+			r->c[wnr] = pqcc_create(pq, fmd, nrows, r->pushdown);
 			/* change into single reader */
 			r->c[wnr]->nrworkers = 1;
 			r->c[wnr]->done = GDKzalloc( sizeof(char*) );
@@ -1119,7 +1121,7 @@ PARQUETopen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			BBPreclaim(b);
 			throw(SQL, "parquet", SQLSTATE(42000) "Could not open parquet file %s", f);
 		}
-		b->pl_io = (struct pipeline_io*)pqcmc_create(&pglob, nrows);
+		b->pl_io = (struct pipeline_io*)pqcmc_create(&pglob, nrows, pushdown);
 	} else
 #endif
 	{

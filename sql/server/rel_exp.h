@@ -138,7 +138,7 @@ extern list * exps_refs( mvc *sql, list *exps); /* create new list of references
 extern void exp_swap( sql_exp *e );
 
 extern sql_subtype * exp_subtype( sql_exp *e );
-extern const char * exp_name( sql_exp *e );
+sql_export const char * exp_name( sql_exp *e );
 extern sql_alias* exp_relname( sql_exp *e );
 extern const char * exp_func_name( sql_exp *e );
 extern unsigned int exp_card(sql_exp *e);
