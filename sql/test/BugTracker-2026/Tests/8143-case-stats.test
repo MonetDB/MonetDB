@@ -1,0 +1,68 @@
+statement ok
+CREATE TABLE t (
+    tag INT,
+    low_s VARCHAR(20),
+    high_s VARCHAR(20)
+)
+
+statement ok rowcount 599
+INSERT INTO t
+SELECT i % 3,
+       'low' || CAST(i % 2 AS VARCHAR(5)),
+       'high' || CAST(i % 50 AS VARCHAR(5))
+FROM sys.generate_series(1, 600) AS g(i)
+
+statement ok
+ANALYZE sys.t
+
+query I
+SELECT COUNT(*) AS mismatch_count
+FROM (
+    SELECT CASE
+               WHEN tag = 1 THEN UPPER(low_s)
+               WHEN tag = 2 THEN high_s
+               ELSE 'z'
+           END AS a,
+           CASE
+               WHEN tag = 2 THEN high_s
+               WHEN tag = 1 THEN UPPER(low_s)
+               ELSE 'z'
+           END AS b
+    FROM t
+) AS q
+WHERE a IS DISTINCT FROM b
+----
+0
+
+query T python .explain.group_by_nuniques
+EXPLAIN SHOW ALL DETAILS
+SELECT c, COUNT(*)
+FROM (
+    SELECT CASE
+               WHEN tag = 1 THEN UPPER(low_s)
+               WHEN tag = 2 THEN high_s
+               ELSE 'z'
+           END AS c
+    FROM t
+) AS q
+GROUP BY c
+----
+48
+
+query T python .explain.group_by_nuniques
+EXPLAIN SHOW ALL DETAILS
+SELECT c, COUNT(*)
+FROM (
+    SELECT CASE
+               WHEN tag = 2 THEN high_s
+               WHEN tag = 1 THEN UPPER(low_s)
+               ELSE 'z'
+           END AS c
+    FROM t
+) AS q
+GROUP BY c
+----
+48
+
+statement ok
+drop table t
