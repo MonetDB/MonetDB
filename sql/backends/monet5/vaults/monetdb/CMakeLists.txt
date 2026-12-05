@@ -8,7 +8,11 @@
 # For copyright information, see README.rst in the top level directory.
 #]]
 
-add_library(monetdb_loader MODULE)
+if(MONETDB_STATIC)
+  add_library(monetdb_loader STATIC)
+else()
+  add_library(monetdb_loader MODULE)
+endif()
 
 target_sources(monetdb_loader
     PRIVATE

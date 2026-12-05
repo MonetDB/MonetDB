@@ -10,7 +10,7 @@ prepare select col0 from tab0 where (?) in (select col0 from tab0)
 int
 7
 0
-(empty)
+sys
 tab0
 col0
 int
@@ -26,7 +26,7 @@ prepare select col0 from tab0 where (?,?) in (select col0,col1 from tab0)
 int
 7
 0
-(empty)
+sys
 tab0
 col0
 int
@@ -48,7 +48,7 @@ prepare select col0 from tab0 where (col1,col1) in (select col0,? from tab0)
 int
 7
 0
-(empty)
+sys
 tab0
 col0
 int
@@ -64,7 +64,7 @@ prepare select col0 from tab0 where (col1,col1) in (select ?,? from tab0)
 int
 7
 0
-(empty)
+sys
 tab0
 col0
 int
@@ -86,7 +86,7 @@ prepare select col0 from tab0 where (col0) in (?)
 int
 7
 0
-(empty)
+sys
 tab0
 col0
 int
@@ -102,7 +102,7 @@ prepare select col0 from tab0 where (col0) in (?,?)
 int
 7
 0
-(empty)
+sys
 tab0
 col0
 int

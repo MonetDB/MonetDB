@@ -101,12 +101,32 @@ dump_sql_subtype(allocator *sa, sql_subtype *t)
 {
 	char buf[BUFSIZ];
 
-	if (t->digits && t->scale)
-		snprintf(buf, sizeof(buf), "%s(%u,%u)", t->type->base.name, t->digits, t->scale);
-	else if (t->digits)
-		snprintf(buf, sizeof(buf), "%s(%u)", t->type->base.name, t->digits);
-	else
-		snprintf(buf, sizeof(buf), "%s", t->type->base.name);
+	if (t->multiset > MS_SETOF && t->dim) { /* only vectors and arrays need dim info */
+		if (t->digits && t->scale)
+			snprintf(buf, sizeof(buf), "%s(%u,%u) %s[%u]", t->type->base.name, t->digits, t->scale,
+				t->multiset == MS_VECTOR ? "VECTOR" : "ARRAY", t->dim);
+		else if (t->digits)
+			snprintf(buf, sizeof(buf), "%s(%u) %s[%u]", t->type->base.name, t->digits,
+				t->multiset == MS_VECTOR ? "VECTOR" : "ARRAY", t->dim);
+		else
+			snprintf(buf, sizeof(buf), "%s %s[%u]", t->type->base.name,
+				t->multiset == MS_VECTOR ? "VECTOR" : "ARRAY", t->dim);
+	} else if (t->digits && t->scale) {
+		snprintf(buf, sizeof(buf), "%s(%u,%u)%s", t->type->base.name, t->digits, t->scale,
+				t->multiset == MS_VECTOR ? " VECTOR[]" :
+				t->multiset == MS_ARRAY ? " ARRAY[]" :
+				t->multiset == MS_SETOF ? " SETOF{}" : "");
+	} else if (t->digits) {
+		snprintf(buf, sizeof(buf), "%s(%u)%s", t->type->base.name, t->digits,
+				t->multiset == MS_VECTOR ? " VECTOR[]" :
+				t->multiset == MS_ARRAY ? " ARRAY[]" :
+				t->multiset == MS_SETOF ? " SETOF{}" : "");
+	} else {
+		snprintf(buf, sizeof(buf), "%s%s", t->type->base.name,
+				t->multiset == MS_VECTOR ? " VECTOR[]" :
+				t->multiset == MS_ARRAY ? " ARRAY[]" :
+				t->multiset == MS_SETOF ? " SETOF{}" : "");
+	}
 	return ma_strdup(sa, buf);
 }
 
@@ -165,22 +185,22 @@ exp_print(mvc *sql, stream *fout, sql_exp *e, int depth, list *refs, int comma, 
 	switch(e->type) {
 	case e_psm: {
 		if (e->flag & PSM_SET) {
-			const char *rname = exp_relname(e);
+			sql_alias *rname = exp_relname(e);
 			int level = GET_PSM_LEVEL(e->flag);
 			if (rname)
-				mnstr_printf(fout, "\"%s\".", dump_escape_ident(ta, rname));
+				mnstr_printf(fout, "\"%s\".", dump_escape_ident(ta, rname->name));
 			mnstr_printf(fout, "\"%s\" = ",  dump_escape_ident(ta, exp_name(e)));
 			exp_print(sql, fout, e->l, depth, refs, 0, 0, decorate);
 			mnstr_printf(fout, " FRAME %d ", level);
 			alias = 0;
 		} else if (e->flag & PSM_VAR) {
 			// todo output table def (from e->f)
-			const char *rname = exp_relname(e);
+			sql_alias *rname = exp_relname(e);
 			char *type_str = e->f ? NULL : dump_sql_subtype(ta, exp_subtype(e));
 			int level = GET_PSM_LEVEL(e->flag);
 			mnstr_printf(fout, "declare ");
 			if (rname)
-				mnstr_printf(fout, "\"%s\".", dump_escape_ident(ta, rname));
+				mnstr_printf(fout, "\"%s\".", dump_escape_ident(ta, rname->name));
 			mnstr_printf(fout, "\"%s\" %s FRAME %d ", dump_escape_ident(ta, exp_name(e)), type_str ? type_str : "", level);
 			alias = 0;
 		} else if (e->flag & PSM_RETURN) {
@@ -216,6 +236,8 @@ exp_print(mvc *sql, stream *fout, sql_exp *e, int depth, list *refs, int comma, 
 		mnstr_printf(fout, "%s[", to_type);
 		exp_print(sql, fout, e->l, depth, refs, 0, 0, decorate);
 		mnstr_printf(fout, "]");
+		if (e->f)
+			exps_print(sql, fout, e->f, depth, refs, 0, 1, decorate, 0);
 	 	break;
 	}
 	case e_atom: {
@@ -247,6 +269,10 @@ exp_print(mvc *sql, stream *fout, sql_exp *e, int depth, list *refs, int comma, 
 				mnstr_printf(fout, "\"%s\"", dump_escape_ident(ta, vname->name));
 			} else if (e->f) {	/* values list */
 				list *l = e->f;
+				if (e->tpe.type && e->tpe.type->composite) {
+					char *t = dump_sql_subtype(ta, &e->tpe);
+					mnstr_printf(fout, "%s ", t);
+				}
 				exps_print(sql, fout, l, depth, refs, 0, 0, decorate, 0);
 			} else { /* numbered arguments */
 				mnstr_printf(fout, "A%u", e->flag);
@@ -298,15 +324,19 @@ exp_print(mvc *sql, stream *fout, sql_exp *e, int depth, list *refs, int comma, 
 		//if (sql->show_details && e->nid)
 		if (mvc_debug_on(sql, 4) && e->nid)
 			mnstr_printf(fout, "<%d", e->nid);
-		if (e->l)
-			mnstr_printf(fout, "\"%s\".", dump_escape_ident(ta, (char*)e->l));
+		if (e->l) {
+			sql_alias *a = e->l;
+			mnstr_printf(fout, "\"%s\".", dump_escape_ident(ta, a->name));
+		}
 		mnstr_printf(fout, "\"%s\"", dump_escape_ident(ta, (char*)e->r));
 		if (exp_relname(e) && exp_name(e) && e->l && e->r &&
-			strcmp(exp_relname(e), e->l) == 0 &&
+			a_match_obj(exp_relname(e), e->l) &&
 			strcmp(exp_name(e), e->r) == 0)
 			alias = 0;
 		if(!exp_relname(e) && exp_name(e) && !e->l && strcmp(exp_name(e), e->r)==0)
 			alias = 0;
+		if (e->f)
+			exps_print(sql, fout, e->f, depth, refs, 0, 1, decorate, 0);
 	} break;
 	case e_cmp:
 		if (e->flag == cmp_in) {
@@ -402,9 +432,12 @@ exp_print(mvc *sql, stream *fout, sql_exp *e, int depth, list *refs, int comma, 
 	if (exp_name(e) && alias) {
 		mnstr_printf(fout, " as ");
 		if (exp_relname(e))
-			mnstr_printf(fout, "\"%s\".", dump_escape_ident(ta, exp_relname(e)));
+			mnstr_printf(fout, "\"%s\".", dump_escape_ident(ta, exp_relname(e)->name));
 		mnstr_printf(fout, "\"%s\"", dump_escape_ident(ta, exp_name(e)));
 	}
+
+	if (sql->show_details && mvc_debug_on(sql, 4) && is_intern(e))
+		mnstr_printf(fout, " INTERN ");
 
 	if (e->comment) {
 		str s = ATOMformat(ta, TYPE_str, e->comment);
@@ -1305,21 +1338,22 @@ exp_read(mvc *sql, sql_rel *lrel, sql_rel *rrel, list *top_exps, char *r, int *p
 		*e = 0;
 
 		tname = ma_strdup(sql->sa, tname);
+		sql_alias *ta = a_create(sql->sa, tname);
 		cname = ma_strdup(sql->sa, cname);
 		*e = old;
 		skipWS(r, pos);
 		if (r[*pos] != '(') { /* if there's a function/aggregate call next don't attempt to bind columns */
 			if (top_exps) {
-				exp = exps_bind_column2(top_exps, tname, cname, NULL);
+				exp = exps_bind_column2(top_exps, ta, cname, NULL);
 				if (exp)
 					exp = exp_ref(sql, exp);
 			}
 			if (!exp && lrel) {
-				exp = rel_bind_column2(sql, lrel, tname, cname, 0);
+				exp = rel_bind_column2(sql, lrel, ta, cname, 0);
 				if (!exp && rrel)
-					exp = rel_bind_column2(sql, rrel, tname, cname, 0);
+					exp = rel_bind_column2(sql, rrel, ta, cname, 0);
 			} else if (!exp) {
-				exp = exp_column(sql->sa, tname, cname, NULL, CARD_ATOM, 1, 0, cname[0] == '%');
+				exp = exp_column(sql->sa, ta, cname, NULL, CARD_ATOM, 1, 0, cname[0] == '%');
 				exp->alias.label = -(sql->nid++);
 			}
 		}
@@ -1503,7 +1537,7 @@ exp_read(mvc *sql, sql_rel *lrel, sql_rel *rrel, list *top_exps, char *r, int *p
 
 					if (sname && !mvc_bind_schema(sql, sname))
 						return sql_error(sql, ERR_NOTFOUND, SQLSTATE(3F000) "No such schema '%s'\n", sname);
-					if (!(f = sql_bind_func_(sql, sname, fname, tl, F_FILT, true, false)))
+					if (!(f = sql_bind_func_(sql, sname, fname, tl, F_FILT, true, false, false)))
 						return sql_error(sql, ERR_NOTFOUND, SQLSTATE(42000) "Filter: missing function '%s'.'%s'\n", sname, fname);
 					if (!execute_priv(sql, f->func))
 						return sql_error(sql, -1, SQLSTATE(42000) "Filter: no privilege to call filter function '%s'.'%s'\n", sname, fname);
@@ -1629,7 +1663,7 @@ exp_read(mvc *sql, sql_rel *lrel, sql_rel *rrel, list *top_exps, char *r, int *p
 				list *ops = sa_list(sql->sa);
 				for( node *n = exps->h; n; n = n->next)
 					append(ops, exp_subtype(n->data));
-				f = sql_bind_func_(sql, tname, cname, ops, F_AGGR, true, false);
+				f = sql_bind_func_(sql, tname, cname, ops, F_AGGR, true, false, true);
 			} else {
 				f = sql_bind_func(sql, tname, cname, sql_fetch_localtype(TYPE_void), NULL, F_AGGR, true, true); /* count(*) */
 			}
@@ -1686,25 +1720,25 @@ exp_read(mvc *sql, sql_rel *lrel, sql_rel *rrel, list *top_exps, char *r, int *p
 				for( node *n = exps->h; n; n = n->next)
 					append(ops, exp_subtype(n->data));
 
-				f = sql_bind_func_(sql, tname, cname, ops, F_FUNC, true, false);
+				f = sql_bind_func_(sql, tname, cname, ops, F_FUNC, true, false, false);
 				if (!f) {
 					sql->session->status = 0; /* if the function was not found clean the error */
 					sql->errstr[0] = '\0';
-					f = sql_bind_func_(sql, tname, cname, ops, F_ANALYTIC, true, false);
+					f = sql_bind_func_(sql, tname, cname, ops, F_ANALYTIC, true, false, false);
 				}
 				if (!f && nops > 1) { /* window functions without frames get 2 extra arguments */
 					sql->session->status = 0; /* if the function was not found clean the error */
 					sql->errstr[0] = '\0';
 					list_remove_node(ops, NULL, ops->t);
 					list_remove_node(ops, NULL, ops->t);
-					f = sql_bind_func_(sql, tname, cname, ops, F_ANALYTIC, true, false);
+					f = sql_bind_func_(sql, tname, cname, ops, F_ANALYTIC, true, false, false);
 				}
 				if (!f && nops > 4) { /* window functions with frames get 5 extra arguments */
 					sql->session->status = 0; /* if the function was not found clean the error */
 					sql->errstr[0] = '\0';
 					for (int i = 0 ; i < 3 ; i++)
 						list_remove_node(ops, NULL, ops->t);
-					f = sql_bind_func_(sql, tname, cname, ops, F_ANALYTIC, true, false);
+					f = sql_bind_func_(sql, tname, cname, ops, F_ANALYTIC, true, false, false);
 				}
 				if (f)
 					exps = check_arguments_and_find_largest_any_type(sql, NULL, exps, f, 0, true);
@@ -1872,7 +1906,7 @@ exp_read(mvc *sql, sql_rel *lrel, sql_rel *rrel, list *top_exps, char *r, int *p
 			convertIdent(cname);
 			(*pos)++;
 			skipWS(r, pos);
-			exp_setname(sql, exp, ma_strdup(sql->sa, tname), ma_strdup(sql->sa, cname));
+			exp_setname(sql, exp, a_create(sql->sa, ma_strdup(sql->sa, tname)), ma_strdup(sql->sa, cname));
 		}
 		rlabel = try_update_label_count(sql, tname);
 		nlabel = try_update_label_count(sql, cname);
@@ -2295,7 +2329,7 @@ rel_read(mvc *sql, char *r, int *pos, list *refs)
 					if (r[*pos] == ',')
 						(*pos)++;
 
-					next = exp_column(sql->sa, nrname, ncname, &a->type, CARD_MULTI, 1, 0, 0);
+					next = exp_column(sql->sa, a_create(sql->sa, nrname), ncname, &a->type, CARD_MULTI, 1, 0, 0);
 					next->alias.label = -(sql->nid++);
 					rlabel = try_update_label_count(sql, nrname);
 					nlabel = try_update_label_count(sql, ncname);
@@ -2333,6 +2367,7 @@ rel_read(mvc *sql, char *r, int *pos, list *refs)
 				bool allowed = true;
 				if (!table_privs(sql, t, PRIV_SELECT))
 					allowed = false;
+				sql_alias *ta = a_create(sql->sa, tname);
 				if (isView(t)) {
 					rel = rel_parse(sql, t->s, t->query, m_instantiate);
 					rel = rel_unnest(sql, rel);
@@ -2351,7 +2386,7 @@ rel_read(mvc *sql, char *r, int *pos, list *refs)
 						sql_exp *e = m->data;
 
 						m->data = e = exp_check_type(sql, &c->type, NULL, e, type_equal);
-						exp_setname(sql, e, tname, c->base.name);
+						exp_setname(sql, e, ta, c->base.name);
 						set_basecol(e);
 					}
 					list_hash_clear(rel->exps);
@@ -2359,7 +2394,7 @@ rel_read(mvc *sql, char *r, int *pos, list *refs)
 						return sql_error(sql, 02, SQLSTATE(42000) "SELECT: access denied for %s to view '%s.%s'", get_string_global_var(sql, "current_user"), t->s->base.name, tname);
 					rel = rel_project(sql->sa, rel, NULL);
 				} else {
-					rel = rel_basetable(sql, t, tname);
+					rel = rel_basetable(sql, t, ta);
 					if (!allowed) {
 						rel_base_disallow(rel);
 						if (rel_base_has_column_privileges(sql, rel) == 0)

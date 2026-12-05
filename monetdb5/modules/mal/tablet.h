@@ -41,6 +41,13 @@ typedef struct Column_t {
 	size_t null_length;			/* its length */
 	unsigned int width;			/* actual column width */
 	unsigned int maxwidth;		/* permissible width */
+	int composite;				/* number of composite fields */
+	uint8_t multiset:3,
+			ms_array:1,
+			ms_vector:1,
+			ms_setof:1;
+	int nrfields;				/* nr columns which together form an output column */
+	bool virt;					/* not part of output */
 	int fieldstart;				/* Fixed character field load positions */
 	int fieldwidth;
 	int scale, precision;
@@ -54,7 +61,7 @@ typedef struct Column_t {
 	bit ws;						/* if set we need to skip white space */
 	char quote;					/* if set use this character for string quotes */
 	const void *nildata;
-	int size;
+	uint32_t size;
 } Column;
 
 /*

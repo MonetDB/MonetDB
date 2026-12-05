@@ -23,8 +23,9 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 						 InstrPtr pci)
 {
 	int i, j, limit, slimit, pieces = 1, mito_parts = 0;
-	int mito_size = 0, row_size = 0, mt = -1, nr_cols = 0, nr_aggrs = 0;
+	int mito_size = 0, mt = -1, nr_cols = 0, nr_aggrs = 0;
 	int nr_maps = 0;
+	uint32_t row_size = 0;
 	const char *schema = NULL;
 	const char *table = NULL;
 	BUN r = 0;

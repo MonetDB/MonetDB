@@ -11,6 +11,8 @@
 #include "monetdb_config.h"
 #include "rel_optimizer.h"
 #include "rel_optimizer_private.h"
+#include "rel_file_loader.h"
+#include "rel_proto_loader.h"
 #include "rel_optimizer.h"
 #include "rel_exp.h"
 #include "rel_select.h"
@@ -41,7 +43,7 @@ rel_rename_exps( mvc *sql, list *src_exps, list *dest_exps)
 	for (n = src_exps->h, m = dest_exps->h; n && m; n = n->next, m = m->next) {
 		sql_exp *s = n->data;
 		sql_exp *d = m->data;
-		const char *rname = exp_relname(s);
+		sql_alias *rname = exp_relname(s);
 
 		exp_setalias(d, s->alias.label, rname, exp_name(s));
 	}
@@ -282,14 +284,12 @@ exps_mark_all_used(list *exps, int nid, int local_proj)
 					}
 				}
 			}
-			/*
 			if (e->f && e->type == e_column && (local_proj <= -1 || i < local_proj)) {
 				if (exps_mark_all_used(e->f, nid, -2)) {
 					e->used = 1;
 					return 1;
 				}
 			}
-			*/
 		}
 	}
 	return 0;
@@ -380,7 +380,7 @@ exp_mark_used(sql_rel *subrel, sql_exp *e, int local_proj)
 		break;
 	}
 	if (ne && e != ne) {
-		if (local_proj == -2 || ne->type != e_column || (has_label(ne) || (ne->alias.rname && ne->alias.rname[0] == '%')) || (subrel->l && !is_munion(subrel->op) && !rel_find_exp(subrel->l, e)))
+		if (local_proj == -2 || ne->type != e_column || (has_label(ne) || (ne->alias.parent && ne->alias.parent->name && ne->alias.parent->name[0] == '%')) || (subrel->l && !is_munion(subrel->op) && !rel_find_exp(subrel->l, e)))
 			ne->used = 1;
 		return ne->used;
 	}
@@ -1274,6 +1274,107 @@ topn_safe_project(sql_rel *rel, bool topn)
 	return true;
 }
 
+static int
+loader_pushdown_cmp(sql_exp *e)
+{
+	if (!e || e->type != e_cmp || e->f || is_anti(e) || is_symmetric(e))
+		return 0;
+	switch (e->flag) {
+	case cmp_equal:
+	case cmp_lt:
+	case cmp_lte:
+	case cmp_gt:
+	case cmp_gte:
+		break;
+	default:
+		return 0;
+	}
+	/* conservative: one column ref vs one atom/parameter */
+	if (e->l && e->r && ((is_atom(((sql_exp*)e->l)->type) && is_alias(((sql_exp*)e->r)->type)) ||
+	    (is_atom(((sql_exp*)e->r)->type) && is_alias(((sql_exp*)e->l)->type))))
+		return 1;
+	return 0;
+}
+
+static sql_rel *
+rel_push_select_into_loader_(visitor *v, sql_rel *rel)
+{
+	sql_rel *r = rel->l;
+	if (!is_select(rel->op) || rel_is_ref(rel) || !r || r->op != op_table || r->flag == TRIGGER_WRAPPER || rel_is_ref(r) || !r->r)
+		return rel;
+	sql_exp *op = r->r;
+	sql_subfunc *f = op->f;
+	if (!is_func(op->type) || !f || !f->func)
+		return rel;
+	const char *fname = f->func->base.name;
+	int is_file = (strcmp(fname, "file_loader") == 0);
+	int is_proto = (strcmp(fname, "proto_loader") == 0);
+	if ((!is_file && !is_proto) || sql_func_mod(f->func)[0] || sql_func_imp(f->func)[0])
+		return rel;
+	if (list_length(op->l) < 2)
+		return rel;
+	/* get ext/proto (arg1) */
+	list *args = (list*)op->l;
+	if (!args || !args->h || !args->h->next)
+		return rel;
+	sql_exp *eexp = args->h->next->data;
+	if (!eexp || eexp->type != e_atom || !eexp->l)
+		return rel;
+	atom *ea = eexp->l;
+	if (ea->data.vtype != TYPE_str || !ea->data.val.sval)
+		return rel;
+	pushdown_mode (*supports)(sql_subfunc *, sql_exp *) = NULL;
+	if (is_file) {
+		file_loader_t *fl = fl_find(ea->data.val.sval);
+		if (!fl) fl = fl_find("csv");
+		if (fl) supports = fl->supports_pushdown;
+	} else {
+		proto_loader_t *pl = pl_find(ea->data.val.sval);
+		if (!pl) pl = pl_find("mapi");
+		if (pl) supports = pl->supports_pushdown;
+	}
+	if (!supports || !rel->exps)
+		return rel;
+	/* already pushed */
+	if (find_prop(op->p, PROP_PUSHDOWN))
+		return rel;
+
+	list *keep = sa_list(v->sql->sa);
+	list *push = sa_list(v->sql->sa);
+	if (!keep || !push)
+		return rel;
+	for (node *n = rel->exps->h; n; n = n->next) {
+		sql_exp *e = n->data;
+		pushdown_mode mode = PUSHDOWN_NONE;
+		if (loader_pushdown_cmp(e))
+			mode = supports(f, e);
+		if (mode == PUSHDOWN_PRUNE) {
+			append(push, exp_copy(v->sql, e));
+			append(keep, e); /* keep in SQL filter (pruning is hint) */
+		} else if (mode == PUSHDOWN_EXACT) {
+			append(push, exp_copy(v->sql, e));
+			/* do not keep: loader guarantees */
+		} else {
+			append(keep, e);
+		}
+	}
+	if (list_empty(push))
+		return rel;
+	/* attach pushdown list on func exp */
+	prop *p = op->p = prop_create(v->sql->sa, PROP_PUSHDOWN, op->p);
+	p->value.pval = push;
+	v->changes++;
+	if (list_empty(keep)) {
+		/* all filters handled exactly */
+		sql_rel *l = rel->l;
+		rel->l = NULL;
+		rel_destroy(v->sql, rel);
+		return l;
+	}
+	rel->exps = keep;
+	return rel;
+}
+
 /*
  * Push TopN (only LIMIT, no ORDER BY) down through projections underneath crossproduct, i.e.,
  *
@@ -1294,6 +1395,9 @@ static sql_rel *
 rel_push_topn_and_sample_down_(visitor *v, sql_rel *rel)
 {
 	sql_rel *rp = NULL, *r = rel->l, *rpp = NULL;
+
+	rel = rel_push_select_into_loader_(v, rel);
+	r = rel->l;
 
 	if (is_topn(rel->op) && !rel_is_ref(rel) &&
 			r && r->op == op_table && r->flag != TRIGGER_WRAPPER && !rel_is_ref(r) && r->r) {

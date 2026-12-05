@@ -352,7 +352,7 @@ stmt_ialgebra_unique(backend *be, stmt *s, int output)
 		ns->key = 1;
 		ns->q = q;
 		ns->nr = getDestVar(q);
-		ns->op4.typeval = *sql_fetch_localtype(TYPE_oid);
+		ns->subtype = *sql_fetch_localtype(TYPE_oid);
 		return ns;
 	}
 	return NULL;
@@ -380,7 +380,7 @@ stmt_oahash_new(backend *be, sql_subtype *tpe, lng estimate, int parent, int nrp
 	pushInstruction(be->mb, q);
 
 	stmt *s = stmt_none(be);
-	s->op4.typeval = *tpe;
+	s->subtype = *tpe;
 	s->q = q;
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
@@ -406,7 +406,7 @@ stmt_fhash_new(backend *be, sql_subtype *tpe, lng estimate, lng max, int nrparts
 	pushInstruction(be->mb, q);
 
 	stmt *s = stmt_none(be);
-	s->op4.typeval = *tpe;
+	s->subtype = *tpe;
 	s->q = q;
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
@@ -442,7 +442,7 @@ stmt_oahash_hshmrk_init(backend *be, stmt *stmts_ht, bool moveup)
 	}
 
 	stmt *s = stmt_none(be);
-	s->op4.typeval = *sql_fetch_localtype(TYPE_bit);
+	s->subtype = *sql_fetch_localtype(TYPE_bit);
 	s->q = q;
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
@@ -466,7 +466,7 @@ stmt_oahash_build_ht(backend *be, stmt *ht, stmt *key, stmt *prnt, bit any)
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *tail_type(ht);
+	s->subtype = *tail_type(ht);
 	s->nr = getArg(q, 0);
 	s->nrcols = key->nrcols;
 	s->q = q;
@@ -490,7 +490,7 @@ stmt_fhash_build_ht(backend *be, stmt *ht, stmt *key, bit any)
 	stmt *s = stmt_none(be);
 	if (s == NULL)
 		return NULL;
-	s->op4.typeval = *tail_type(ht);
+	s->subtype = *tail_type(ht);
 	s->nr = getArg(q, 0);
 	s->nrcols = key->nrcols;
 	s->q = q;
@@ -517,7 +517,7 @@ stmt_oahash_frequency(backend *be, stmt *freq, stmt *prnt, bool occ_cnt)
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *tail_type(freq);
+	s->subtype = *tail_type(freq);
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -542,7 +542,7 @@ stmt_oahash_hash(backend *be, stmt *key, stmt *prev, stmt *ht)
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *sql_fetch_localtype(TYPE_lng);
+	s->subtype = *sql_fetch_localtype(TYPE_lng);
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -585,7 +585,7 @@ stmt_oahash_probe(backend *be, stmt *key, stmt *prev, stmt *rhs_ht, stmt *freq, 
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *sql_fetch_localtype(TYPE_oid);
+	s->subtype = *sql_fetch_localtype(TYPE_oid);
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -614,7 +614,7 @@ stmt_fhash_probe(backend *be, stmt *key, stmt *rhs_ht, stmt *freq, bool single, 
 	stmt *s = stmt_none(be);
 	if (s == NULL)
 		return NULL;
-	s->op4.typeval = *sql_fetch_localtype(TYPE_oid);
+	s->subtype = *sql_fetch_localtype(TYPE_oid);
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -635,7 +635,7 @@ stmt_algebra_project(backend *be, stmt *inout, stmt *pos, stmt *val, const char 
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *tail_type(val);
+	s->subtype = *tail_type(val);
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -662,7 +662,7 @@ stmt_mark_matched(backend *be, stmt *inout, stmt *pos)
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *tail_type(pos);
+	s->subtype = *tail_type(pos);
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -687,7 +687,7 @@ stmt_mark_nulls(backend *be, stmt *inout, stmt *nils, stmt *pos)
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *tail_type(pos);
+	s->subtype = *tail_type(pos);
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -710,7 +710,7 @@ stmt_hash_empty(backend *be, stmt *ht)
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *sql_fetch_localtype(TYPE_bit);
+	s->subtype = *sql_fetch_localtype(TYPE_bit);
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -737,7 +737,7 @@ stmt_oahash_expand(backend *be, const stmt *prb_res, const stmt *freq, bit outer
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *sql_fetch_localtype(TYPE_oid);
+	s->subtype = *sql_fetch_localtype(TYPE_oid);
 	s->nr = getArg(q, 0);
 	s->nrcols = prb_res->nrcols;
 	s->q = q;
@@ -763,7 +763,7 @@ stmt_oahash_expand3(backend *be, const stmt *prb_oid, const stmt *hsh_gid, const
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *sql_fetch_localtype(TYPE_oid);
+	s->subtype = *sql_fetch_localtype(TYPE_oid);
 	s->nr = getArg(q, 0);
 	s->nrcols = prb_oid->nrcols;
 	s->q = q;
@@ -786,7 +786,7 @@ stmt_oahash_explode(backend *be, const stmt *prb_res, const stmt *freq, const st
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *st;
+	s->subtype = *st;
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -807,7 +807,7 @@ stmt_oahash_explode_unmatched(backend *be, const stmt *ht, const stmt *mrk, cons
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *sql_fetch_localtype(TYPE_oid);
+	s->subtype = *sql_fetch_localtype(TYPE_oid);
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -827,7 +827,7 @@ stmt_oahash_select_unmatched(backend *be, const stmt *slice, const stmt *cnt)
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *sql_fetch_localtype(TYPE_oid);
+	s->subtype = *sql_fetch_localtype(TYPE_oid);
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
 	s->q = q;
@@ -848,7 +848,7 @@ stmt_oahash_project_cart(backend *be, stmt *col, stmt *repeat, bool outer, bool 
 
 	stmt *s = stmt_none(be);
 	if (s == NULL) return NULL;
-	s->op4.typeval = *sql_fetch_localtype(TYPE_oid);
+	s->subtype = *sql_fetch_localtype(TYPE_oid);
 	s->nr = getArg(q, 0);
 	s->nrcols = col->nrcols;
 	s->q = q;
@@ -882,7 +882,7 @@ stmt_mat_new(backend *be, sql_subtype *tpe, int nr_parts)
 	pushInstruction(be->mb, q);
 
 	stmt *s = stmt_create(be->mvc->sa, st_alias);
-	s->op4.typeval = *tpe;
+	s->subtype = *tpe;
 	s->q = q;
 	s->nr = q->argv[0];
 	s->nrcols = 2;
@@ -935,7 +935,7 @@ stmt_nth_slice(backend *be, stmt *col, bool hash)
 	ns->q = q;
 	ns->nr = getArg(q, 0);
 	if (tp)
-		ns->op4.typeval = *tp;
+		ns->subtype = *tp;
 	return ns;
 }
 
@@ -961,7 +961,7 @@ stmt_no_slices(backend *be, stmt *col, bool hash)
 	ns->aggr = 1;
 	ns->q = q;
 	ns->nr = getArg(q, 0);
-	ns->op4.typeval = *sql_fetch_localtype(TYPE_int);
+	ns->subtype = *sql_fetch_localtype(TYPE_int);
 	return ns;
 }
 
@@ -986,7 +986,7 @@ table_no_slices(backend *be, sql_table *t)
 	ns->aggr = 1;
 	ns->q = q;
 	ns->nr = getArg(q, 0);
-	ns->op4.typeval = *sql_fetch_localtype(TYPE_int);
+	ns->subtype = *sql_fetch_localtype(TYPE_int);
 	return ns;
 }
 
@@ -1020,7 +1020,7 @@ stmt_slice(backend *be, stmt *col, stmt *limit)
 	ns->aggr = col->aggr;
 	ns->q = q;
 	ns->nr = getArg(q, 0);
-	ns->op4.typeval = *tp;
+	ns->subtype = *tp;
 	return ns;
 }
 
@@ -1352,7 +1352,7 @@ stmt *
 stmt_pp_alias(backend *be, InstrPtr q, sql_exp *e, int resultargnr)
 {
 	stmt *s = stmt_none(be);
-	s->op4.typeval = *exp_subtype(e);
+	s->subtype = *exp_subtype(e);
 	assert(resultargnr >= 0 && resultargnr < q->retc);
 	s->nr = getArg(q, resultargnr);
 	s->key = s->nrcols = 1;
@@ -1499,7 +1499,7 @@ source_next(backend *be, sql_subtype *tpe)
 	pushInstruction(be->mb, q);
 
 	stmt *s = stmt_none(be);
-	s->op4.typeval = *tpe;
+	s->subtype = *tpe;
 	s->q = q;
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;

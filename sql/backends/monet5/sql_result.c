@@ -273,8 +273,7 @@ bat_max_length(hge, hge)
 
 #define DEC_FRSTR(X)													\
 	do {																\
-		sql_column *col = c->extra;										\
-		sql_subtype *t = &col->type;									\
+		sql_subtype *t = c->extra;										\
 		unsigned int scale = t->scale;									\
 		unsigned int i;													\
 		bool neg = false;												\
@@ -507,10 +506,10 @@ _ASCIIadt_frStr(allocator *sa, Column *c, int type, const char *s)
 		}
 		break;
 	case TYPE_str: {
-		sql_column *col = (sql_column *) c->extra;
+		sql_subtype *t = c->extra;
 
 		s = c->data;
-		if (col->type.digits > 0 && len > 0 && !strNil(s) && UTF8_strlen(s) > (int) col->type.digits) {
+		if (t->digits > 0 && len > 0 && !strNil(s) && UTF8_strlen(s) > (int) t->digits) {
 			return NULL;
 		}
 		break;
@@ -629,10 +628,11 @@ mvc_import_table(Client cntxt, BAT ***bats, mvc *m, bstream *bs, sql_table *t, c
 			fmt[i].decsep = decsep[0],
 			fmt[i].decskip = decskip != NULL ? decskip[0] : '\0',
 			fmt[i].type = sql_subtype_string(m->sa, &col->type);
-			fmt[i].adt = ATOMindex(col->type.type->impl);
+			/* TODO handle output of composite types ! */
+			fmt[i].adt = ATOMindex(col->type.type->d.impl);
 			fmt[i].tostr = &_ASCIIadt_toStr;
 			fmt[i].frstr = &_ASCIIadt_frStr;
-			fmt[i].extra = col;
+			fmt[i].extra = &col->type;
 			fmt[i].len = ATOMlen(fmt[i].adt, ATOMnilptr(fmt[i].adt));
 			fmt[i].data = ma_zalloc(m->sa, fmt[i].len);
 			if(fmt[i].data == NULL || fmt[i].type == NULL) {
@@ -794,6 +794,7 @@ create_prepare_result(backend *b, cq *q, int nrows)
 
 		for (n = r->exps->h; n; n = n->next) {
 			const char *name = NULL, *rname = NULL, *schema = NULL;
+			sql_alias *ra = NULL;
 			sql_exp *e = n->data;
 			int slen;
 
@@ -809,9 +810,9 @@ create_prepare_result(backend *b, cq *q, int nrows)
 				len3++;
 				max3 *= 10;
 			}
-			rname = exp_relname(e);
-			if (!rname && e->type == e_column && e->l)
-				rname = e->l;
+			ra = exp_relname(e);
+			if (!ra && e->type == e_column && e->l)
+				ra = e->l;
 			slen = name ? (int) strlen(name) : 0;
 			if (slen > len5)
 				len5 = slen;
@@ -821,10 +822,15 @@ create_prepare_result(backend *b, cq *q, int nrows)
 			slen = name ? (int) strlen(name) : 0;
 			if (slen > len6)
 				len6 = slen;
-			slen = (int) strlen(t->type->impl);
+			slen = (int) strlen(t->type->d.impl);
 			if (slen > len7)
 				len7 = slen;
 
+			if (ra) {
+				rname = ra->name;
+				if (ra->parent)
+					schema = ra->parent->name;
+			}
 			if (!schema)
 				schema = "";
 
@@ -835,7 +841,7 @@ create_prepare_result(backend *b, cq *q, int nrows)
 				name = "";
 
 			if (	BUNappend(btype,	t->type->base.name	, false) != GDK_SUCCEED ||
-					BUNappend(bimpl,	t->type->impl		, false) != GDK_SUCCEED ||
+					BUNappend(bimpl,	t->type->d.impl		, false) != GDK_SUCCEED ||
 					BUNappend(bdigits,	&t->digits			, false) != GDK_SUCCEED ||
 					BUNappend(bscale,	&t->scale			, false) != GDK_SUCCEED ||
 					BUNappend(bschema,	schema				, false) != GDK_SUCCEED ||
@@ -853,7 +859,7 @@ create_prepare_result(backend *b, cq *q, int nrows)
 			t = &a->type;
 
 			if (	BUNappend(btype,	t->type->base.name	, false) != GDK_SUCCEED ||
-					BUNappend(bimpl,	t->type->impl		, false) != GDK_SUCCEED ||
+					BUNappend(bimpl,	t->type->d.impl		, false) != GDK_SUCCEED ||
 					BUNappend(bdigits,	&t->digits			, false) != GDK_SUCCEED ||
 					BUNappend(bscale,	&t->scale			, false) != GDK_SUCCEED ||
 					BUNappend(bschema,	str_nil				, false) != GDK_SUCCEED ||
@@ -891,17 +897,17 @@ create_prepare_result(backend *b, cq *q, int nrows)
 		goto wrapup;
 	}
 
-	if (	mvc_result_column(b, ".prepare", "type"		, "varchar",	len1, 0, btype	) ||
-			mvc_result_column(b, ".prepare", "digits"	, "int",		len2, 0, bdigits) ||
-			mvc_result_column(b, ".prepare", "scale"	, "int",		len3, 0, bscale	) ||
-			mvc_result_column(b, ".prepare", "schema"	, "varchar",	len4, 0, bschema) ||
-			mvc_result_column(b, ".prepare", "table"	, "varchar",	len5, 0, btable	) ||
-			mvc_result_column(b, ".prepare", "column"	, "varchar",	len6, 0, bcolumn)) {
+	if (	mvc_result_column(b, ".prepare", "type"		, "varchar",	len1, 0, MS_VALUE, 0, btype	) ||
+			mvc_result_column(b, ".prepare", "digits"	, "int",		len2, 0, MS_VALUE, 0, bdigits) ||
+			mvc_result_column(b, ".prepare", "scale"	, "int",		len3, 0, MS_VALUE, 0, bscale	) ||
+			mvc_result_column(b, ".prepare", "schema"	, "varchar",	len4, 0, MS_VALUE, 0, bschema) ||
+			mvc_result_column(b, ".prepare", "table"	, "varchar",	len5, 0, MS_VALUE, 0, btable	) ||
+			mvc_result_column(b, ".prepare", "column"	, "varchar",	len6, 0, MS_VALUE, 0, bcolumn)) {
 		error = -1;
 		goto wrapup;
 	}
 
-	if ((b->client->protocol == PROTOCOL_COLUMNAR || GDKembedded()) && mvc_result_column(b, "prepare", "impl" , "varchar", len7, 0, bimpl))
+	if ((b->client->protocol == PROTOCOL_COLUMNAR || GDKembedded()) && mvc_result_column(b, "prepare", "impl" , "varchar", len7, 0, MS_VALUE, 0, bimpl))
 		error = -1;
 
 	wrapup:
@@ -1213,6 +1219,39 @@ mvc_export_table_columnar(stream *s, res_table *t, bstream *in)
 }
 
 static int
+output_complex_type(res_col *cols, Column *fmt, int nr_cols, bool ms, bool composite)
+{
+	int j = 0;
+	for(int i = 0; i < nr_cols; i++) {
+		res_col *c = cols + j;
+
+		if (c->multiset) {
+			/* c rowid */
+			j++;
+			if (c->composite)
+				j += output_complex_type(cols + j, fmt + j, list_length(c->type.type->d.fields), true, composite);
+			j++;
+			if (c->multiset == MS_ARRAY)
+				j++;
+			j++;
+		} else if (c->composite) {
+			j += output_complex_type(cols + j+ 1, fmt + j + 1, list_length(c->type.type->d.fields), ms, true);
+			if (c->virt)
+				j++;
+		} else {
+			j++;
+			if (ms) {
+				fmt[i].sep = NULL;
+				fmt[i].seplen = 0;
+			}
+			if (ms || composite)
+				fmt[j].quote = '"';
+		}
+	}
+	return j;
+}
+
+static int
 mvc_export_table_(allocator *sa, mvc *m, int output_format, stream *s, res_table *t, BUN offset, BUN nr, const char *btag, const char *sep, const char *rsep, const char *ssep, const char *ns)
 {
 	assert(sa);
@@ -1242,6 +1281,7 @@ mvc_export_table_(allocator *sa, mvc *m, int output_format, stream *s, res_table
 	fmt[0].seplen = _strlen(fmt[0].sep);
 	fmt[0].ws = 0;
 	fmt[0].nullstr = NULL;
+	fmt[0].nrfields = (int)as.nr_attrs;
 
 	for (i = 1; i <= t->nr_cols; i++) {
 		res_col *c = t->cols + (i - 1);
@@ -1259,11 +1299,17 @@ mvc_export_table_(allocator *sa, mvc *m, int output_format, stream *s, res_table
 		}
 		fmt[i].ci = bat_iterator(fmt[i].c);
 		fmt[i].name = NULL;
+		fmt[i].nrfields = c->nrfields;
 		if (csv) {
 			fmt[i].sep = ((i - 1) < (t->nr_cols - 1)) ? sep : rsep;
 			fmt[i].seplen = _strlen(fmt[i].sep);
 			fmt[i].rsep = rsep;
 		}
+		fmt[i].multiset = c->type.multiset;
+		fmt[i].ms_vector = c->type.multiset == MS_VECTOR;
+		fmt[i].composite = c->type.type->composite?list_length(c->type.type->d.fields):0;
+		fmt[i].virt = c->virt;
+
 		if (json) {
 			res_col *p = t->cols + (i - 1);
 
@@ -1332,6 +1378,30 @@ mvc_export_table_(allocator *sa, mvc *m, int output_format, stream *s, res_table
 			fmt[i].extra = fmt + i;
 		}
 	}
+
+	if (t->complex_type) {
+		for(int i = 0; i < t->nr_cols; ) {
+			res_col *c = t->cols + i;
+
+			if (c->multiset) {
+				/* c rowid */
+				i++;
+				if (c->composite)
+					i += output_complex_type(t->cols + i, fmt + i + 1,  list_length(c->type.type->d.fields), true, false);
+				i++;
+				if (c->multiset == MS_ARRAY)
+					i++;
+				i++;
+			} else if (c->composite) {
+				i += output_complex_type(t->cols + i + 1, fmt + i + 2, list_length(c->type.type->d.fields), false, true);
+				if (c->virt)
+					i++;
+			} else {
+				i++;
+			}
+		}
+	}
+
 	if (i == t->nr_cols + 1)
 		ok = TABLEToutput_file(&as, NULL, s, m->scanner.rs);
 	for (i = 0; i <= t->nr_cols; i++) {
@@ -1604,6 +1674,77 @@ mvc_export_affrows(backend *b, stream *s, lng val, str w, oid query_id, lng star
 	return mvc_affrows(b->mvc, s, val, w, query_id, b->last_id, starttime, maloptimizer, b->reloptimizer);
 }
 
+static inline int
+next_col(res_col *c)
+{
+	//int res = (c->type.multiset==MS_VALUE)?0:(c->type.multiset==MS_ARRAY)?3:2;
+	int res = 0;
+	switch(c->type.multiset) {
+		case MS_VALUE:
+			res = 0;
+			break;
+		case MS_ARRAY:
+			res = 3;
+			break;
+		case MS_VECTOR:
+			res = c->type.dim + 1; // all dimensions
+			c->nrfields = res;
+			return res;
+		default:
+			res = 2; // MS_SETOF?
+	}
+	if (c->virt)
+		res++;
+	if (c->type.type && c->type.type->composite) {
+		int nr = list_length(c->type.type->d.fields);
+		/* needs fix ie needs to jump id,nr cols etc */
+		int o = 0;
+		for(int i = 0; i < nr; i++) {
+			int j = next_col(c+o+1);
+			res += j;
+			o += j;
+		}
+	} else {
+		res++;
+	}
+	c->nrfields = res;
+	return res;
+}
+
+static int
+count_cols(res_table *t)
+{
+	int res = 0;
+
+	for(int i = 0; i < t->nr_cols; ) {
+		res_col *c = t->cols + i;
+		//if (!c->virt || !c->multiset)
+			res++;
+
+		i += next_col(c);
+	}
+	return res;
+}
+
+static BUN
+count_rows(res_table *t) /* find real output column size */
+{
+	int res = 0;
+	res_col *c = t->cols;
+
+	if (c->virt) {
+		if (c->multiset)
+			res = c->nrfields - 1;
+		else
+			res++;
+	}
+	c = t->cols + res;
+	if (c->cached)
+		return BATcount((BAT*)c->p);
+	else
+		return BATcount(BBPquickdesc(c->b));
+}
+
 int
 mvc_export_head(backend *b, stream *s, int res_id, bool only_header, lng starttime, lng maloptimizer)
 {
@@ -1616,6 +1757,11 @@ mvc_export_head(backend *b, stream *s, int res_id, bool only_header, lng startti
 	if (!s || !t)
 		return 0;
 
+	/* needed at the start as it fills in the nrfields */
+	if (t->complex_type) {
+		t->nr_output_cols = count_cols(t);
+		t->nr_rows = count_rows(t);
+	}
 	/* query type: Q_TABLE || Q_PREPARE */
 	assert(t->query_type == Q_TABLE || t->query_type == Q_PREPARE);
 	if (mnstr_write(s, "&", 1, 1) != 1 || mvc_send_int(s, (int) t->query_type) != 1 || mnstr_write(s, " ", 1, 1) != 1)
@@ -1640,7 +1786,7 @@ mvc_export_head(backend *b, stream *s, int res_id, bool only_header, lng startti
 		return -4;
 
 	/* column count */
-	if (mvc_send_int(s, t->nr_cols) != 1 || mnstr_write(s, " ", 1, 1) != 1)
+	if (mvc_send_int(s, t->nr_output_cols) != 1 || mnstr_write(s, " ", 1, 1) != 1)
 		return -4;
 
 	/* row count, min(count, reply_size) */
@@ -1669,19 +1815,20 @@ mvc_export_head(backend *b, stream *s, int res_id, bool only_header, lng startti
 
 	if (mnstr_write(s, "\n% ", 3, 1) != 1)
 		return -4;
-	for (i = 0; i < t->nr_cols; i++) {
+	for (i = 0; i < t->nr_cols; ) {
 		res_col *c = t->cols + i;
 		size_t len = strlen(c->tn);
 
 		if (len && mnstr_write(s, c->tn, len, 1) != 1)
 			return -4;
-		if (i + 1 < t->nr_cols && mnstr_write(s, ",\t", 2, 1) != 1)
+		i += c->nrfields;
+		if (i < t->nr_cols && mnstr_write(s, ",\t", 2, 1) != 1)
 			return -4;
 	}
 	if (mnstr_write(s, " # table_name\n% ", 16, 1) != 1)
 		return -4;
 
-	for (i = 0; i < t->nr_cols; i++) {
+	for (i = 0; i < t->nr_cols; ) {
 		res_col *c = t->cols + i;
 
 		if (strpbrk(c->name, ", \t#\"\\")) {
@@ -1702,19 +1849,26 @@ mvc_export_head(backend *b, stream *s, int res_id, bool only_header, lng startti
 			if (mnstr_write(s, c->name, strlen(c->name), 1) != 1)
 				return -4;
 		}
+		i += c->nrfields;
 
-		if (i + 1 < t->nr_cols && mnstr_write(s, ",\t", 2, 1) != 1)
+		if (i < t->nr_cols && mnstr_write(s, ",\t", 2, 1) != 1)
 			return -4;
 	}
 	if (mnstr_write(s, " # name\n% ", 10, 1) != 1)
 		return -4;
 
-	for (i = 0; i < t->nr_cols; i++) {
+	for (i = 0; i < t->nr_cols; ) {
 		res_col *c = t->cols + i;
 
-		if (mnstr_write(s, c->type.type->base.name, strlen(c->type.type->base.name), 1) != 1)
+		if (c->type.multiset || c->type.type->composite) {
+		   if (mnstr_write(s, "varchar", 7, 1) != 1)
+				return -4;
+		} else if (mnstr_write(s, c->type.type->base.name, strlen(c->type.type->base.name), 1) != 1)
 			return -4;
-		if (i + 1 < t->nr_cols && mnstr_write(s, ",\t", 2, 1) != 1)
+		//if (c->type.multiset && mnstr_write(s, "[]", 2, 1) != 1)
+			//return -4;
+		i += c->nrfields;
+		if (i < t->nr_cols && mnstr_write(s, ",\t", 2, 1) != 1)
 			return -4;
 	}
 	if (mnstr_write(s, " # type\n", 8, 1) != 1)
@@ -1735,16 +1889,20 @@ mvc_export_head(backend *b, stream *s, int res_id, bool only_header, lng startti
 	}
 	if (mnstr_write(s, "% ", 2, 1) != 1)
 		return -4;
-	for (i = 0; i < t->nr_cols; i++) {
+	for (i = 0; i < t->nr_cols; ) {
 		res_col *c = t->cols + i;
 		int mtype = c->type.type->localtype;
 		sql_class eclass = c->type.type->eclass;
 
-		if ((res = export_length(s, mtype, eclass, c->type.digits,
-								 c->type.scale, type_has_tz(&c->type),
-								 c->b, c->p, compute_lengths)) < 0)
+		if (c->type.multiset || c->type.type->composite) {
+			if (mvc_send_lng(s, 16) != 1)
+				return -4;
+		} else if ((res = export_length(s, mtype, eclass, c->type.digits,
+						                c->type.scale, type_has_tz(&c->type),
+										c->b, c->p, compute_lengths)) < 0)
 			return res;
-		if (i + 1 < t->nr_cols && mnstr_write(s, ",\t", 2, 1) != 1)
+		i += c->nrfields;
+		if (i < t->nr_cols && mnstr_write(s, ",\t", 2, 1) != 1)
 			return -4;
 	}
 	if (mnstr_write(s, " # length\n", 10, 1) != 1)
@@ -1752,12 +1910,13 @@ mvc_export_head(backend *b, stream *s, int res_id, bool only_header, lng startti
 	if (b->sizeheader) {
 		if (mnstr_write(s, "% ", 2, 1) != 1)
 			return -4;
-		for (i = 0; i < t->nr_cols; i++) {
+		for (i = 0; i < t->nr_cols; ) {
 			res_col *c = t->cols + i;
 
 			if (mnstr_printf(s, "%u %u", c->type.digits, c->type.scale) < 0)
 				return -4;
-			if (i + 1 < t->nr_cols && mnstr_write(s, ",\t", 2, 1) != 1)
+			i += c->nrfields;
+			if (i < t->nr_cols && mnstr_write(s, ",\t", 2, 1) != 1)
 				return -4;
 		}
 		if (mnstr_write(s, " # typesizes\n", 13, 1) != 1)
@@ -1879,7 +2038,7 @@ mvc_export_chunk(backend *b, stream *s, int res_id, BUN offset, BUN nr)
 		return -4;
 
 	/* column count */
-	if (mvc_send_int(s, t->nr_cols) != 1 || mnstr_write(s, " ", 1, 1) != 1)
+	if (mvc_send_int(s, t->nr_output_cols) != 1 || mnstr_write(s, " ", 1, 1) != 1)
 		return -4;
 
 	/* row count */
@@ -1906,17 +2065,17 @@ mvc_result_table(backend *be, oid query_id, int nr_cols, mapi_query_t type)
 }
 
 int
-mvc_result_column(backend *be, const char *tn, const char *name, const char *typename, int digits, int scale, BAT *b)
+mvc_result_column(backend *be, const char *tn, const char *name, const char *typename, int digits, int scale, int multiset, int dim, BAT *b)
 {
 	/* return 0 on success, non-zero on failure */
-	return res_col_create(be->mvc->session->tr, be->results, tn, name, typename, digits, scale, true, b->ttype, b, false) ? 0 : -1;
+	return res_col_create(be->mvc->session->tr, be->results, tn, name, typename, digits, scale, multiset, dim, true, b->ttype, b, false) ? 0 : -1;
 }
 
 int
-mvc_result_value(backend *be, const char *tn, const char *name, const char *typename, int digits, int scale, ptr *p, int mtype)
+mvc_result_value(backend *be, const char *tn, const char *name, const char *typename, int digits, int scale, int multiset, int dim, ptr *p, int mtype)
 {
 	/* return 0 on success, non-zero on failure */
-	return res_col_create(be->mvc->session->tr, be->results, tn, name, typename, digits, scale, false, mtype, p, false) ? 0 : -1;
+	return res_col_create(be->mvc->session->tr, be->results, tn, name, typename, digits, scale, multiset, dim, false, mtype, p, false) ? 0 : -1;
 }
 
 /* Translate error code from export function to error string */
@@ -2055,3 +2214,278 @@ end:
 	mnstr_destroy(countstream);
 	return ret;
 }
+
+#define skipspace(s) while(*s && isspace(*s)) s++;
+static char *
+FINDsep(char *s, char tsep, char rsep)
+{
+	for (; *s; s++) {
+		if (s[0] == tsep || s[0] == rsep) {
+			break;
+		}
+	}
+	if (!*s)
+		return NULL;
+	return s;
+}
+
+static str
+VALUEparser(allocator *ma, char **S, Column *cols, int elm, sql_subtype *t, char tsep, char rsep)
+{
+	/* handle literals */
+	char *s = *S;
+	char *ns = s;
+	if (t->type->localtype == TYPE_str) {
+		/* todo improve properly skip "" strings. */
+		if (*s != '"')
+			throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "missing \" at start of string value");
+		s++;
+		ns = s;
+		while(*ns && *ns != '"')
+			ns++;
+		if (*ns != '"')
+			throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "missing \" at end of string value");
+		*ns = 0;
+		ns++;
+	}
+	ns = FINDsep(ns, tsep, rsep);
+	char sep = 0;
+	if (!ns)
+		throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "missing '%c' at end of value", rsep?rsep:tsep);
+	else {
+		sep = *ns;
+		*ns = 0;
+	}
+	void *d = cols[elm].frstr(ma, cols+elm, cols[elm].adt, s);
+	if (elm >= 0 && d && BUNappend(cols[elm].c, d, false) != GDK_SUCCEED)
+		throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "append failed");
+	*ns = sep;
+	*S = ns;
+	return NULL;
+}
+
+static str ARRAYparser(allocator *ma, char **s, Column *cols, int nr, int *elm, sql_subtype *t);
+
+static str
+TUPLEparser(allocator *ma, char **S, Column *cols, int nr, int *elm, sql_subtype *t)
+{
+	char *s = *S;
+	str msg = NULL;
+	int i = *elm;
+
+	skipspace(s);
+	if (!s && *s && s[0] != '(')
+		throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "missing ( at start of composite value");
+	s++;
+	/* handle composite */
+	for (node *n = t->type->d.fields->h; n && !msg; n = n->next) {
+		sql_arg *f = n->data;
+
+		if (f->type.multiset) {
+			msg = ARRAYparser(ma, &s, cols, nr, &i, &f->type);
+		} else if (f->type.type->composite) {
+			msg = TUPLEparser(ma, &s, cols, nr, &i, &f->type);
+		} else {
+			msg = VALUEparser(ma, &s, cols, i, &f->type, ',', ')');
+			i++;
+		}
+		if (!msg && n->next) {
+			skipspace(s);
+			if (!s && *s && s[0] != ',')
+				throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "missing , within composite value");
+			s++;
+			skipspace(s);
+		}
+	}
+	if (msg)
+		return msg;
+	skipspace(s);
+	if (!s && *s && s[0] != ')')
+		throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "missing ) at end of composite value");
+	s++;
+	*S = s;
+	*elm = i;
+	return msg;
+}
+
+static str
+ARRAYparser(allocator *ma, char **S, Column *cols, int nr, int *elm, sql_subtype *t)
+{
+	char *s = *S;
+	str msg = NULL;
+	if (!s && s[0] != '{')
+		throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "missing { at start of array value");
+	s++;
+	skipspace(s);
+	int i = *elm;
+	int oelm = i;
+	int anr = 1, id = 0;
+	while (*s && s[0] != '}' && !msg) {
+		i = oelm;
+		/* insert values */
+		if (t->type->composite) {
+			msg = TUPLEparser(ma, &s, cols, nr, &i, t);
+		} else if (t->multiset == MS_VECTOR) {
+			for (size_t j=0; j < t->dim; j++) {
+				msg = VALUEparser(ma, &s, cols, i, t, ',', '}');
+				i++;
+				skipspace(s);
+				/* handle optinal ',' */
+				if (*s && s[0] != ',')
+					break;
+				s++;
+				skipspace(s);
+			}
+		} else {
+			msg = VALUEparser(ma, &s, cols, i, t, ',', '}');
+			i++;
+		}
+		/* insert msid */
+		if (t->multiset) {
+			if (t->multiset == MS_VECTOR)
+				id = (int)BATcount(cols[i].c);
+			else
+				id = (int)BATcount(cols[i + (t->multiset == MS_ARRAY?2:1)].c);
+			if (i < 0 || BUNappend(cols[i].c, &id, false) != GDK_SUCCEED)
+				throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "append failed");
+			i++;
+		}
+		if (t->multiset == MS_ARRAY) {
+			/* insert msnr */
+			if (i < 0 || BUNappend(cols[i].c, &anr, false) != GDK_SUCCEED)
+				throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "append failed");
+			i++;
+		}
+
+		skipspace(s);
+		/* handle optinal ',' */
+		if (*s && s[0] != ',')
+			break;
+		s++;
+		skipspace(s);
+		anr++;
+	}
+	/* insert row-id */
+	if (t->multiset == MS_ARRAY || t->multiset == MS_SETOF) {
+	   	if (i < 0 || BUNappend(cols[i].c, &id, false) != GDK_SUCCEED)
+			throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "append failed");
+		i++;
+	}
+	if (!s || s[0] != '}')
+		throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "missing } at end of array value");
+	*elm = i;
+	*S = ++s;
+	return msg;
+}
+
+static int
+from_string_cols(Column *fmt, BAT **bats, int nr, int cur, sql_subtype *t)
+{
+	int i = cur;
+
+	if (t->type->composite) {
+		for(node *n = t->type->d.fields->h; n; n = n->next) {
+			if (i < 0 || i >= nr)
+				return -10;
+			sql_arg *f = n->data;
+			if (f->type.multiset || f->type.type->composite) {
+				i = from_string_cols(fmt, bats, nr, i, &f->type);
+			} else {
+				fmt[i].frstr = &_ASCIIadt_frStr;
+				fmt[i].extra = &f->type;
+				fmt[i].adt = f->type.type->localtype;
+				fmt[i].len = ATOMlen(fmt[i].adt, ATOMnilptr(fmt[i].adt));
+				fmt[i].c = bats[i];
+				i++;
+			}
+		}
+	} else {
+		if (i < 0 || i >= nr)
+			return -10;
+		if (t->multiset == MS_VECTOR) {
+			for (size_t j=0; j<t->dim; j++) {
+				fmt[i].frstr = &_ASCIIadt_frStr;
+				fmt[i].extra = t;
+				fmt[i].adt = t->type->localtype;
+				fmt[i].len = ATOMlen(fmt[i].adt, ATOMnilptr(fmt[i].adt));
+				fmt[i].c = bats[i];
+				i++;
+			}
+		} else {
+			fmt[i].frstr = &_ASCIIadt_frStr;
+			fmt[i].extra = t;
+			fmt[i].adt = t->type->localtype;
+			fmt[i].len = ATOMlen(fmt[i].adt, ATOMnilptr(fmt[i].adt));
+			fmt[i].c = bats[i];
+			i++;
+		}
+	}
+	if (t->multiset) {
+		/* msid */
+		if (i < 0 || i >= nr)
+			return -10;
+		fmt[i].frstr = &_ASCIIadt_frStr;
+		fmt[i].extra = sql_fetch_localtype(TYPE_int);
+		fmt[i].adt = TYPE_int;
+		fmt[i].len = ATOMlen(fmt[i].adt, ATOMnilptr(fmt[i].adt));
+		fmt[i].c = bats[i];
+		i++;
+		/* msnr */
+		if (t->multiset == MS_ARRAY) {
+			if (i < 0 || i >= nr)
+				return -10;
+			fmt[i].frstr = &_ASCIIadt_frStr;
+			fmt[i].extra = sql_fetch_localtype(TYPE_int);
+			fmt[i].adt = TYPE_int;
+			fmt[i].len = ATOMlen(fmt[i].adt, ATOMnilptr(fmt[i].adt));
+			fmt[i].c = bats[i];
+			i++;
+		}
+		if (t->multiset == MS_ARRAY || t->multiset == MS_SETOF) {
+			if (i < 0 || i >= nr)
+				return -10;
+			fmt[i].frstr = &_ASCIIadt_frStr;
+			fmt[i].extra = sql_fetch_localtype(TYPE_int);
+			fmt[i].adt = TYPE_int;
+			fmt[i].len = ATOMlen(fmt[i].adt, ATOMnilptr(fmt[i].adt));
+			fmt[i].c = bats[i];
+			i++;
+		}
+	}
+	return i;
+}
+
+str
+mvc_from_string(mvc *m, BAT **bats, int nr, char *s, sql_subtype *t)
+{
+	str msg = MAL_SUCCEED;
+
+	if (!t || (!t->multiset && !t->type->composite))
+		throw(SQL, "sql.from_varchar", SQLSTATE(HY013) "Multiset and/or composite type expected");
+	allocator *ta = MT_thread_getallocator();
+	allocator_state ta_state = ma_open(ta);
+	Column *fmt = (Column *) ma_zalloc(ta, sizeof(Column) * nr);
+	if (!fmt) {
+		ma_close(&ta_state);
+		throw(SQL, "sql.from_varchar", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+	}
+	(void)m;
+
+
+	if (from_string_cols(fmt, bats, nr, 0, t) < 0) {
+		//GDKfree(fmt);
+		ma_close(&ta_state);
+		throw(SQL, "sql.from_varchar", SQLSTATE(HY013) "Multiset and/or composite type expected");
+	}
+
+	/* this should parse { 1, 2,3 } and { (1,"string"), (2,"str2") } */
+	int elm = 0;
+	if (t->multiset)
+		msg = ARRAYparser(ta, &s, fmt, nr, &elm, t);
+	else
+		msg = TUPLEparser(ta, &s, fmt, nr, &elm, t);
+	//GDKfree(fmt);
+	ma_close(&ta_state);
+	return msg;
+}
+

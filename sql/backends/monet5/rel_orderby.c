@@ -64,14 +64,14 @@ sql_reorder(backend *be, stmt *order, list *exps, stmt *s, list *oexps, list *os
 		stmt *sc = n->data;
 		sql_exp *pe = m->data;
 		const char *cname = column_name(be->mvc->sa, sc);
-		const char *tname = table_name(be->mvc->sa, sc);
+		sql_alias *ta = table_name(be->mvc->sa, sc);
 
 		if (oexps && (pos = find_matching_exp(oexps, pe)) >= 0 && list_fetch(ostmts, pos)) {
 			sc = list_fetch(ostmts, pos);
 		} else {
 			sc = stmt_project(be, order, sc);
 		}
-		sc = stmt_alias(be, sc, pe->alias.label, tname, cname);
+		sc = stmt_alias(be, sc, pe->alias.label, ta, cname);
 		list_append(l, sc);
 	}
 	return stmt_list(be, l);

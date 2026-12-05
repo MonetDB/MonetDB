@@ -760,6 +760,7 @@ bat	append	command bat.append(X_0:bat[:any_1], X_1:bat[:any_1]):bat[:any_1]	BKCa
 bat	append	unsafe pattern bat.append(X_0:bat[:any_1], X_1:lng, X_2:bat[:any_1], X_3:bit, X_4:bat[:bte]):int	PPappend	Append bat at offset
 bat	appendBulk	pattern bat.appendBulk(X_0:bat[:any_1], X_1:bit, X_2:any_1...):bat[:any_1]	CMDBATappend_bulk	append the arguments ins to i
 bat	appendBulk	pattern bat.appendBulk(X_0:bat[:any_1], X_1:bit, X_2:bat[:any_1]...):bat[:any_1]	CMDBATappend_bulk	append the arguments ins to i
+bat	appendBulk	pattern bat.appendBulk(X_0:bat[:any_1], X_1:bit, X_2:bit, X_3:bat[:any_1]...):bat[:any_1]	CMDBATappend_bulk	append the arguments ins to i
 bat	delete	command bat.delete(X_0:bat[:any_1], X_1:oid):bat[:any_1]	BKCdelete	Delete BUN indicated by head value, exchanging with last BUN
 bat	delete	command bat.delete(X_0:bat[:any_1]):bat[:any_1]	BKCdelete_all	Delete all entries.
 bat	delete	command bat.delete(X_0:bat[:any_1], X_1:bat[:oid]):bat[:any_1]	BKCdelete_multi	Delete multiple BUN, shifting BUNs up
@@ -6897,6 +6898,8 @@ batsql	lead	pattern batsql.lead(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit])
 batsql	max	pattern batsql.max(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:any_1]	SQLmax	return the maximum of groups
 batsql	min	pattern batsql.min(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:any_1]	SQLmin	return the minimum of groups
 batsql	next_value	unsafe pattern batsql.next_value(X_0:lng, X_1:str, X_2:str):bat[:lng]	mvc_next_value_bulk	return the next value of the sequence
+batsql	next_value_ms	pattern batsql.next_value_ms(X_0:bat[:any_1], X_1:str, X_2:str):bat[:int]	mvc_next_value_ms	return the next value of the sequence
+batsql	next_value_ms	command batsql.next_value_ms(X_0:bat[:any_1], X_1:int) (X_2:bat[:int], X_3:int)	mvc_next_value_ms_cntr	return the next value
 batsql	nth_value	pattern batsql.nth_value(X_0:bat?[:any_1], X_1:bat?[:lng], X_2:bat?[:bit], X_3:bat?[:bit], X_4:int, X_5:bat?[:oid], X_6:bat?[:oid]):bat[:any_1]	SQLnth_value	return the nth value of each group
 batsql	ntile	pattern batsql.ntile(X_0:bat?[:any], X_1:bat?[:any_1], X_2:bat?[:bit], X_3:bat?[:bit]):bat[:any_1]	SQLntile	return the groups divided as equally as possible
 batsql	percent_rank	pattern batsql.percent_rank(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit]):bat[:dbl]	SQLpercent_rank	return the percentage into the total number of groups for each row
@@ -6913,6 +6916,7 @@ batsql	prod	pattern batsql.prod(X_0:bat[:lng], X_1:bat?[:bit], X_2:bat?[:bit], X
 batsql	prod	pattern batsql.prod(X_0:bat[:sht], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:hge]	SQLprod	return the product of groups
 batsql	prod	pattern batsql.prod(X_0:bat[:sht], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:lng]	SQLprod	return the product of groups
 batsql	rank	pattern batsql.rank(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit]):bat[:int]	SQLrank	return the ranked groups
+batsql	renumber	pattern batsql.renumber(X_0:bat[:int], X_1:bat[:int], X_2:bat[:int]):bat[:int]	mvc_renumber_bulk	return the input b renumbered using values from base
 batsql	row_number	pattern batsql.row_number(X_0:bat[:any], X_1:oid) (X_2:bat[:int], X_3:oid)	PBATSQLrow_number	Returns the unique row number.
 batsql	row_number	pattern batsql.row_number(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit]):bat[:int]	SQLrow_number	return the row_numer-ed groups
 batsql	stdev	pattern batsql.stdev(X_0:bat[:bte], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:dbl]	SQLstddev_samp	return the standard deviation sample of groups
@@ -7053,7 +7057,13 @@ batstr	repeat	pattern batstr.repeat(X_0:str, X_1:bat[:int], X_2:bat[:oid]):bat[:
 batstr	repeat	pattern batstr.repeat(X_0:bat[:str], X_1:int):bat[:str]	STRbatrepeatcst	(empty)
 batstr	repeat	pattern batstr.repeat(X_0:bat[:str], X_1:int, X_2:bat[:oid]):bat[:str]	STRbatrepeatcst	(empty)
 batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:bat[:str], X_2:bat[:str]):bat[:str]	STRbatReplace	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:bat[:str], X_2:bat[:str], X_3:bat[:oid], X_4:bat[:oid], X_5:bat[:oid]):bat[:str]	STRbatReplace	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:bat[:str], X_2:str):bat[:str]	STRbatReplace_batpat	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:bat[:str], X_2:str, X_3:bat[:oid], X_4:bat[:oid]):bat[:str]	STRbatReplace_batpat	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:str, X_2:bat[:str]):bat[:str]	STRbatReplace_batrepl	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:str, X_2:bat[:str], X_3:bat[:oid], X_4:bat[:oid]):bat[:str]	STRbatReplace_batrepl	Insert a string into another
 batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:str, X_2:str):bat[:str]	STRbatReplacecst	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:str, X_2:str, X_3:bat[:oid]):bat[:str]	STRbatReplacecst	Insert a string into another
 batstr	rpad	pattern batstr.rpad(X_0:str, X_1:bat[:int]):bat[:str]	STRbatRpad_1st_const	Append whitespaces to the strings to reach the given lengths. Truncate the strings on the right if their lengths is larger than the given lengths.
 batstr	rpad	pattern batstr.rpad(X_0:str, X_1:bat[:int], X_2:bat[:oid]):bat[:str]	STRbatRpad_1st_const	Append whitespaces to the strings to reach the given lengths. Truncate the strings on the right if their lengths is larger than the given lengths.
 batstr	rpad	pattern batstr.rpad(X_0:bat[:str], X_1:bat[:int]):bat[:str]	STRbatRpad_bat	Append whitespaces to the strings to reach the given lengths. Truncate the strings on the right if their lengths is larger than the given lengths.
@@ -7168,6 +7178,15 @@ baturl	extractURLHost	command baturl.extractURLHost(X_0:bat[:str], X_1:bit):bat[
 batuuid	isaUUID	command batuuid.isaUUID(X_0:bat[:str]):bat[:bit]	UUIDisaUUID_bulk	Test a string for a UUID format
 batuuid	new	pattern batuuid.new(X_0:bat[:int]):bat[:uuid]	UUIDgenerateUuidInt_bulk	Generate a new uuid (dummy version for side effect free multiplex loop)
 batuuid	new	pattern batuuid.new(X_0:lng):bat[:uuid]	UUIDgenerateUuidInt_bulk	Generate a new uuid (dummy version for side effect free multiplex loop)
+batvss	cos_distance	pattern batvss.cos_distance(X_0:bat?[:flt]...):bat[:dbl]	BATcos_distance_f32	Cosine (Angular) distance
+batvss	cos_distance	pattern batvss.cos_distance(X_0:bat?[:dbl]...):bat[:dbl]	BATcos_distance_f64	Cosine (Angular) distance
+batvss	ip_distance	pattern batvss.ip_distance(X_0:bat?[:flt]...):bat[:dbl]	BATip_distance_f32	Inner (Dot) Product distance
+batvss	ip_distance	pattern batvss.ip_distance(X_0:bat?[:dbl]...):bat[:dbl]	BATip_distance_f64	Inner (Dot) Product distance
+batvss	l1_distance	pattern batvss.l1_distance(X_0:bat?[:flt]...):bat[:dbl]	BATl1_distance_f32	L1(Manhattan) distance
+batvss	l1_distance	pattern batvss.l1_distance(X_0:bat?[:dbl]...):bat[:dbl]	BATl1_distance_f64	L1(Manhattan) distance
+batvss	l2sq_distance	pattern batvss.l2sq_distance(X_0:bat?[:flt]...):bat[:dbl]	BATl2sq_distance_f32	Euclidean distanse L2
+batvss	l2sq_distance	pattern batvss.l2sq_distance(X_0:bat?[:dbl]...):bat[:dbl]	BATl2sq_distance_f64	Euclidean distanse L2
+batvss	pdx	pattern batvss.pdx(X_0:bat[:fblock], X_1:int, X_2:flt...):bat[:oid]	pdx	Euclidean distanse L2
 batxml	attribute	command batxml.attribute(X_0:str, X_1:bat[:str]):bat[:xml]	BATXMLattribute	Construct an attribute value pair.
 batxml	comment	command batxml.comment(X_0:bat[:str]):bat[:xml]	BATXMLcomment	Create an XML comment element.
 batxml	concat	command batxml.concat(X_0:bat[:xml], X_1:bat[:xml]):bat[:xml]	BATXMLconcat	Concatenate the XML values.
@@ -9784,6 +9803,7 @@ io	stdout	pattern io.stdout():streams	io_stdout	return the output stream for the
 iterator	new	pattern iterator.new(X_0:bat[:any_1]) (X_1:oid, X_2:any_1)	ITRbunIterator	Process the buns one by one extracted from a void table.
 iterator	next	pattern iterator.next(X_0:bat[:any_1]) (X_1:oid, X_2:any_1)	ITRbunNext	Produce the next bun for processing.
 json	dump	pattern json.dump(X_0:json):bat[:str]	JSONdump	(empty)
+json	epilogue	command json.epilogue():void	JSONepilogue	(empty)
 json	filter	command json.filter(X_0:json, X_1:str):json	JSONfilter	Filter all members of an object by a path expression, returning an array. Non-matching elements are skipped.
 json	filter	command json.filter(X_0:json, X_1:bte, X_2:str):json	JSONfilterArrayDefault_bte	(empty)
 json	filter	command json.filter(X_0:json, X_1:hge, X_2:str):json	JSONfilterArrayDefault_hge	Extract a single array element
@@ -9807,6 +9827,9 @@ json	keys	command json.keys(X_0:json):bat[:str]	JSONkeyTable	Expands the outermo
 json	length	command json.length(X_0:json):int	JSONlength	Returns the number of elements in the outermost JSON object.
 json	new	command json.new(X_0:str):json	JSONstr2json	Convert string to its JSON. Dealing with escape characters
 json	number	command json.number(X_0:json):dbl	JSONjson2number	Convert simple JSON values to a double, return nil upon error.
+json	prelude	pattern json.prelude():void	JSONprelude	(empty)
+json	read_json	pattern json.read_json(X_0:str):bat[:json]	JSONread_json	Reads json file
+json	read_ndjson	pattern json.read_ndjson(X_0:str):bat[:json]	JSONread_ndjson	Reads new line delimited json objects
 json	renderarray	pattern json.renderarray(X_0:any...):json	JSONrenderarray	(empty)
 json	renderobject	pattern json.renderobject(X_0:any...):json	JSONrenderobject	(empty)
 json	str	command json.str(X_0:json):str	JSONjson2str	Convert JSON to its string equivalent. Dealing with escape characters
@@ -10096,8 +10119,11 @@ mtime	year	command mtime.year(X_0:date):int	MTIMEdate_extract_year	extracts year
 mtime	year	command mtime.year(X_0:int):int	MTIMEsql_year	(empty)
 mtime	year	command mtime.year(X_0:timestamp):int	MTIMEtimestamp_year	(empty)
 netcdf	attach	unsafe pattern netcdf.attach(X_0:str):void	NCDFattach	Register a NetCDF file in the vault
+netcdf	epilogue	command netcdf.epilogue():void	NETCDFepilogue	(empty)
+netcdf	hdf5dataset	unsafe pattern netcdf.hdf5dataset(X_0:str, X_1:str, X_2:ptr):bat[:any]...	HDF5dataset	Load dataset from hdf5
 netcdf	importvar	unsafe command netcdf.importvar(X_0:str, X_1:int):str	NCDFimportVarStmt	Import variable: compose create array string
 netcdf	importvariable	unsafe pattern netcdf.importvariable(X_0:int, X_1:str):void	NCDFimportVariable	Import variable: create array and load data from variable varname of file fileid
+netcdf	prelude	pattern netcdf.prelude():void	NETCDFprelude	(empty)
 netcdf	test	command netcdf.test(X_0:str):int	NCDFtest	Returns number of variables in a given NetCDF dataset (file)
 oahash	build	pattern oahash.build(X_0:bat[:any_1], X_1:bat[:oid], X_2:bit) (X_3:bat[:oid], X_4:bat[:any_1])	OAHASHbuild	Add `keys` with `parents` to the `hashtable`. If `need_has_nil`, denote if `keys` contains NULL. Returns corresponding `gids` of the `keys` and the updated `hashtable`
 oahash	build	pattern oahash.build(X_0:bat[:any_1], X_1:bit) (X_2:bat[:oid], X_3:bat[:any_1])	OAHASHbuild	Add `keys` to the `hashtable`. If `need_has_nil`, denote if `keys` contains NULL. Returns corresponding `gids` of the `keys` and the updated `hashtable`
@@ -10207,7 +10233,7 @@ optimizer	wrapper	pattern optimizer.wrapper(X_0:str, X_1:str):str	OPTwrapper	Fak
 parquet	epilogue	command parquet.epilogue():void	PARQUETepilogue	(empty)
 parquet	file_metadata	pattern parquet.file_metadata(X_0:str) (X_1:bat[:str], X_2:bat[:lng], X_3:bat[:lng], X_4:bat[:lng], X_5:bat[:lng], X_6:bat[:str], X_7:bat[:str])	PARQUETfile_metadata	Read parquet file metadata
 parquet	metadata	pattern parquet.metadata(X_0:str) (X_1:bat[:lng], X_2:bat[:lng], X_3:bat[:lng], X_4:bat[:lng], X_5:bat[:lng], X_6:bat[:lng], X_7:bat[:lng], X_8:bat[:str], X_9:bat[:str], X_10:bat[:str], X_11:bat[:str], X_12:bat[:lng], X_13:bat[:lng], X_14:bat[:str], X_15:bat[:str], X_16:bat[:str], X_17:bat[:str], X_18:bat[:lng], X_19:bat[:lng], X_20:bat[:lng], X_21:bat[:lng], X_22:bat[:lng])	PARQUETmetadata	Read parquet metadata
-parquet	open	unsafe pattern parquet.open(X_0:str, X_1:lng):bat[:oid]	PARQUETopen	Create resource for shared reading from parquet file
+parquet	open	unsafe pattern parquet.open(X_0:str, X_1:lng, X_2:ptr):bat[:oid]	PARQUETopen	Create resource for shared reading from parquet file
 parquet	prelude	pattern parquet.prelude():void	PARQUETprelude	(empty)
 parquet	read	pattern parquet.read(X_0:bat[:oid], X_1:int):bat[:any_1]	PARQUETread	read part of parquet file
 parquet	schema	pattern parquet.schema(X_0:str) (X_1:bat[:str], X_2:bat[:str], X_3:bat[:str], X_4:bat[:lng], X_5:bat[:str], X_6:bat[:lng], X_7:bat[:str], X_8:bat[:str], X_9:bat[:lng], X_10:bat[:lng])	PARQUETschema	Read parquet schema
@@ -10292,6 +10318,8 @@ sql	analyze	unsafe pattern sql.analyze(X_0:str):void	sql_analyze	Update statisti
 sql	analyze	unsafe pattern sql.analyze(X_0:str, X_1:str):void	sql_analyze	Update statistics for table
 sql	analyze	unsafe pattern sql.analyze(X_0:str, X_1:str, X_2:str):void	sql_analyze	Update statistics for column
 sql	any	pattern sql.any(X_0:bit, X_1:bit, X_2:bit):bit	SQLany_cmp	if cmp then true, (nl or nr) nil then nil, else false
+sql	append	pattern sql.append(X_0:int, X_1:str, X_2:str, X_3:int, X_4:oid, X_5:bat[:oid], X_6:any):int	mvc_append_wrap	Append to the column tname.col_id (possibly optimized to replace the insert bat of tname.col_id. Returns sequence number for order dependence.
+sql	append	pattern sql.append(X_0:int, X_1:str, X_2:str, X_3:int, X_4:oid, X_5:bat[:oid], X_6:any, X_7:int):int	mvc_append_wrap	Append to the column tname.col_id (possibly optimized to replace the insert bat of tname.cname. Returns sequence number for order dependence.
 sql	append	pattern sql.append(X_0:int, X_1:str, X_2:str, X_3:str, X_4:oid, X_5:bat[:oid], X_6:any):int	mvc_append_wrap	Append to the column tname.cname (possibly optimized to replace the insert bat of tname.cname. Returns sequence number for order dependence.
 sql	append	pattern sql.append(X_0:int, X_1:str, X_2:str, X_3:str, X_4:oid, X_5:bat[:oid], X_6:any, X_7:int):int	mvc_append_wrap	Append to the column tname.cname (possibly optimized to replace the insert bat of tname.cname. Returns sequence number for order dependence.
 sql	argRecord	pattern sql.argRecord():str	SQLargRecord	Glue together the calling sequence
@@ -10311,6 +10339,12 @@ sql	avg	pattern sql.avg(X_0:hge, X_1:bit, X_2:bit, X_3:int, X_4:oid, X_5:oid):hg
 sql	avg	pattern sql.avg(X_0:int, X_1:bit, X_2:bit, X_3:int, X_4:oid, X_5:oid):int	SQLavginteger	return the average of groups
 sql	avg	pattern sql.avg(X_0:lng, X_1:bit, X_2:bit, X_3:int, X_4:oid, X_5:oid):lng	SQLavginteger	return the average of groups
 sql	avg	pattern sql.avg(X_0:sht, X_1:bit, X_2:bit, X_3:int, X_4:oid, X_5:oid):sht	SQLavginteger	return the average of groups
+sql	bind	pattern sql.bind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int) (X_5:bat[:oid], X_6:bat[:any_1])	mvc_bind_wrap	Bind the 'schema.table.column' BAT with access kind:@0 - base table@1 - inserts@2 - updates
+sql	bind	pattern sql.bind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int):bat[:any_1]	mvc_bind_wrap	Bind the 'schema.table.column' BAT with access kind:@0 - base table@1 - inserts@2 - updates
+sql	bind	pattern sql.bind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int) (X_6:bat[:oid], X_7:bat[:any_1])	mvc_bind_wrap	Bind the 'schema.table.column' BAT with access kind:@0 - base table@1 - inserts@2 - updates
+sql	bind	pattern sql.bind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int):bat[:any_1]	mvc_bind_wrap	Bind the 'schema.table.column' BAT partition with access kind:@0 - base table@1 - inserts@2 - updates
+sql	bind	pattern sql.bind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int, X_6:int) (X_7:bat[:oid], X_8:bat[:any_1])	mvc_bind_wrap	Bind the 'schema.table.column' BAT with access kind:@0 - base table@1 - inserts@2 - updates
+sql	bind	pattern sql.bind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int, X_6:int):bat[:any_1]	mvc_bind_wrap	Bind the 'schema.table.column' BAT partition with access kind:@0 - base table@1 - inserts@2 - updates
 sql	bind	pattern sql.bind(X_0:int, X_1:str, X_2:str, X_3:str, X_4:int) (X_5:bat[:oid], X_6:bat[:any_1])	mvc_bind_wrap	Bind the 'schema.table.column' BAT with access kind: 0 - base table 1 - inserts 2 - updates
 sql	bind	pattern sql.bind(X_0:int, X_1:str, X_2:str, X_3:str, X_4:int):bat[:any_1]	mvc_bind_wrap	Bind the 'schema.table.column' BAT with access kind: 0 - base table 1 - inserts 2 - updates
 sql	bind	pattern sql.bind(X_0:int, X_1:str, X_2:str, X_3:str, X_4:int, X_5:int) (X_6:bat[:oid], X_7:bat[:any_1])	mvc_bind_wrap	Bind the 'schema.table.column' BAT with access kind: 0 - base table 1 - inserts 2 - updates
@@ -10375,6 +10409,12 @@ sql	droporderindex	unsafe pattern sql.droporderindex(X_0:str, X_1:str, X_2:str):
 sql	dump_cache	pattern sql.dump_cache() (X_0:bat[:str], X_1:bat[:int])	dump_cache	dump the content of the query cache
 sql	dump_opt_stats	pattern sql.dump_opt_stats() (X_0:bat[:str], X_1:bat[:int])	dump_opt_stats	dump the optimizer rewrite statistics
 sql	dump_trace	pattern sql.dump_trace() (X_0:bat[:lng], X_1:bat[:str], X_2:bat[:str])	dump_trace	dump the trace statistics
+sql	emptybind	pattern sql.emptybind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int) (X_5:bat[:oid], X_6:bat[:any_1])	mvc_bind_wrap	(empty)
+sql	emptybind	pattern sql.emptybind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int):bat[:any_1]	mvc_bind_wrap	(empty)
+sql	emptybind	pattern sql.emptybind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int) (X_6:bat[:oid], X_7:bat[:any_1])	mvc_bind_wrap	(empty)
+sql	emptybind	pattern sql.emptybind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int):bat[:any_1]	mvc_bind_wrap	(empty)
+sql	emptybind	pattern sql.emptybind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int, X_6:int) (X_7:bat[:oid], X_8:bat[:any_1])	mvc_bind_wrap	(empty)
+sql	emptybind	pattern sql.emptybind(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int, X_6:int):bat[:any_1]	mvc_bind_wrap	(empty)
 sql	emptybind	pattern sql.emptybind(X_0:int, X_1:str, X_2:str, X_3:str, X_4:int) (X_5:bat[:oid], X_6:bat[:any_1])	mvc_bind_wrap	(empty)
 sql	emptybind	pattern sql.emptybind(X_0:int, X_1:str, X_2:str, X_3:str, X_4:int):bat[:any_1]	mvc_bind_wrap	(empty)
 sql	emptybind	pattern sql.emptybind(X_0:int, X_1:str, X_2:str, X_3:str, X_4:int, X_5:int) (X_6:bat[:oid], X_7:bat[:any_1])	mvc_bind_wrap	(empty)
@@ -10401,6 +10441,8 @@ sql	export_bin_column	unsafe pattern sql.export_bin_column(X_0:bat[:any_1], X_1:
 sql	export_table	unsafe pattern sql.export_table(X_0:str, X_1:str, X_2:str, X_3:str, X_4:str, X_5:str, X_6:int, X_7:bat[:str], X_8:bat[:str], X_9:bat[:str], X_10:bat[:int], X_11:bat[:int], X_12:any...):int	mvc_export_row_wrap	Prepare a table result set for the COPY INTO stream
 sql	export_table	unsafe pattern sql.export_table(X_0:str, X_1:str, X_2:str, X_3:str, X_4:str, X_5:str, X_6:int, X_7:bat[:str], X_8:bat[:str], X_9:bat[:str], X_10:bat[:int], X_11:bat[:int], X_12:bat[:any]...):int	mvc_export_table_wrap	Prepare a table result set for the COPY INTO stream
 sql	first_value	pattern sql.first_value(X_0:any_1, X_1:bit, X_2:bit, X_3:int, X_4:oid, X_5:oid):any_1	SQLfirst_value	return the first value of groups
+sql	from_json	pattern sql.from_json(X_0:bat?[:json], X_1:ptr):bat[:any]...	SQLfrom_json	Converts json string into table of nested/multiset structures
+sql	from_varchar	pattern sql.from_varchar(X_0:bat?[:str], X_1:ptr):bat[:any]...	SQLfrom_varchar	Converts string into table of nested/multiset structures
 sql	getVariable	pattern sql.getVariable(X_0:int, X_1:str, X_2:str):any_1	getVariable	Get the value of a session variable
 sql	getVersion	command sql.getVersion(X_0:int):lng	mvc_getVersion	Return the database version identifier for a client.
 sql	get_value	pattern sql.get_value(X_0:str, X_1:str):lng	mvc_get_value	return the current value of the sequence (ie the next to be used value)
@@ -10428,6 +10470,7 @@ sql	ms_trunc	command sql.ms_trunc(X_0:flt, X_1:int):flt	flt_trunc_wrap	truncate 
 sql	mvc	pattern sql.mvc():int	SQLmvc	Get the multiversion catalog context. Needed for correct statement dependencies (ie sql.update, should be after sql.bind in concurrent execution)
 sql	mvc	unsafe pattern sql.mvc(X_0:int):int	SQLmvc	Get the multiversion catalog context. Needed for correct statement dependencies (ie sql.update, should be after sql.bind in concurrent execution)
 sql	next_value	unsafe pattern sql.next_value(X_0:str, X_1:str):lng	mvc_next_value	return the next value of the sequence
+sql	next_value_ms	pattern sql.next_value_ms(X_0:any_1, X_1:str, X_2:str):int	mvc_next_value_ms	return the next value of the sequence
 sql	no_slices	command sql.no_slices(X_0:str, X_1:str):int	SQLno_slices	Return number of slices of table
 sql	normalize_monetdb_url	pattern sql.normalize_monetdb_url(X_0:str):str	SQLnormalize_monetdb_url	Normalize mapi:monetdb://, monetdb:// or monetdbs:// URL
 sql	nth_value	pattern sql.nth_value(X_0:any_1, X_1:lng, X_2:bit, X_3:bit, X_4:int, X_5:oid, X_6:oid):any_1	SQLnth_value	return the nth value of each group
@@ -10465,10 +10508,11 @@ sql	rank	pattern sql.rank(X_0:any_1, X_1:bit, X_2:bit):int	SQLrank	return the ra
 sql	read_dump_rel	pattern sql.read_dump_rel(X_0:str):str	SQLread_dump_rel	Reads sql_rel string into sql_rel object and then writes it to the return value
 sql	register	unsafe pattern sql.register(X_0:str, X_1:str, X_2:str, X_3:str):int	RAstatement2	(empty)
 sql	register	unsafe pattern sql.register(X_0:str, X_1:str, X_2:str, X_3:str, X_4:str):int	RAstatement2	Compile the relational statement (rel_smt) and register it as mal function, mod.fname(signature)
+sql	renumber	pattern sql.renumber(X_0:int, X_1:int, X_2:int):int	mvc_renumber	return the input b renumbered using values from base
 sql	restart	unsafe pattern sql.restart(X_0:str, X_1:str, X_2:lng):lng	mvc_restart_seq	restart the sequence with value start
-sql	resultSet	unsafe pattern sql.resultSet(X_0:bat[:str], X_1:bat[:str], X_2:bat[:str], X_3:bat[:int], X_4:bat[:int], X_5:any...):int	mvc_row_result_wrap	Prepare a table result set for the client front-end
-sql	resultSet	unsafe pattern sql.resultSet(X_0:str, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int, X_6:any):int	mvc_scalar_value_wrap	Prepare a table result set for the client front-end.
-sql	resultSet	unsafe pattern sql.resultSet(X_0:bat[:str], X_1:bat[:str], X_2:bat[:str], X_3:bat[:int], X_4:bat[:int], X_5:bat[:any]...):int	mvc_table_result_wrap	Prepare a table result set for the client in default CSV format
+sql	resultSet	unsafe pattern sql.resultSet(X_0:bat[:str], X_1:bat[:str], X_2:bat[:str], X_3:bat[:int], X_4:bat[:int], X_5:bat[:int], X_6:bat[:int], X_7:bat[:any]...):int	mvc_result_set_wrap	Prepare a table result set for the client in default CSV format
+sql	resultSet	unsafe pattern sql.resultSet(X_0:bat[:str], X_1:bat[:str], X_2:bat[:str], X_3:bat[:int], X_4:bat[:int], X_5:bat[:int], X_6:bat[:int], X_7:any...):int	mvc_row_result_wrap	Prepare a table result set for the client front-end
+sql	resultSet	unsafe pattern sql.resultSet(X_0:str, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int, X_6:int, X_7:int, X_8:any):int	mvc_scalar_value_wrap	Prepare a table result set for the client front-end.
 sql	resume_log_flushing	unsafe pattern sql.resume_log_flushing():void	SQLresume_log_flushing	Resume WAL log flushing
 sql	row_number	pattern sql.row_number(X_0:any_1, X_1:bit, X_2:bit):int	SQLrow_number	return the row_numer-ed groups
 sql	sessions	pattern sql.sessions() (X_0:bat[:int], X_1:bat[:str], X_2:bat[:timestamp], X_3:bat[:timestamp], X_4:bat[:str], X_5:bat[:int], X_6:bat[:int], X_7:bat[:int], X_8:bat[:int], X_9:bat[:str], X_10:bat[:str], X_11:bat[:str], X_12:bat[:str], X_13:bat[:str], X_14:bat[:lng], X_15:bat[:str])	sql_sessions_wrap	SQL export table of active sessions, their timeouts and idle status
@@ -10504,7 +10548,7 @@ sql	stdevp	pattern sql.stdevp(X_0:lng, X_1:bit, X_2:bit, X_3:int, X_4:oid, X_5:o
 sql	stdevp	pattern sql.stdevp(X_0:sht, X_1:bit, X_2:bit, X_3:int, X_4:oid, X_5:oid):dbl	SQLstddev_pop	return the standard deviation population of groups
 sql	stop_vacuum	unsafe pattern sql.stop_vacuum(X_0:str, X_1:str):void	SQLstr_stop_vacuum	stop auto vacuum
 sql	stop_vacuum	unsafe pattern sql.stop_vacuum(X_0:str, X_1:str, X_2:str):void	SQLstr_stop_vacuum	stop auto vacuum
-sql	storage	pattern sql.storage() (X_0:bat[:str], X_1:bat[:str], X_2:bat[:str], X_3:bat[:str], X_4:bat[:str], X_5:bat[:str], X_6:bat[:lng], X_7:bat[:int], X_8:bat[:lng], X_9:bat[:lng], X_10:bat[:lng], X_11:bat[:bit], X_12:bat[:lng], X_13:bat[:bit], X_14:bat[:bit], X_15:bat[:bit], X_16:bat[:lng])	sql_storage	return a table with storage information
+sql	storage	pattern sql.storage() (X_0:bat[:str], X_1:bat[:str], X_2:bat[:str], X_3:bat[:str], X_4:bat[:str], X_5:bat[:str], X_6:bat[:lng], X_7:bat[:int], X_8:bat[:lng], X_9:bat[:lng], X_10:bat[:lng], X_11:bat[:bit], X_12:bat[:lng], X_13:bat[:bit], X_14:bat[:bit], X_15:bat[:bit], X_16:bat[:lng])	sql_storage	return a table with storage information 
 sql	storage	pattern sql.storage(X_0:str) (X_1:bat[:str], X_2:bat[:str], X_3:bat[:str], X_4:bat[:str], X_5:bat[:str], X_6:bat[:str], X_7:bat[:lng], X_8:bat[:int], X_9:bat[:lng], X_10:bat[:lng], X_11:bat[:lng], X_12:bat[:bit], X_13:bat[:lng], X_14:bat[:bit], X_15:bat[:bit], X_16:bat[:bit], X_17:bat[:lng])	sql_storage	return a table with storage information for a particular schema
 sql	storage	pattern sql.storage(X_0:str, X_1:str) (X_2:bat[:str], X_3:bat[:str], X_4:bat[:str], X_5:bat[:str], X_6:bat[:str], X_7:bat[:str], X_8:bat[:lng], X_9:bat[:int], X_10:bat[:lng], X_11:bat[:lng], X_12:bat[:lng], X_13:bat[:bit], X_14:bat[:lng], X_15:bat[:bit], X_16:bat[:bit], X_17:bat[:bit], X_18:bat[:lng])	sql_storage	return a table with storage information for a particular table
 sql	storage	pattern sql.storage(X_0:str, X_1:str, X_2:str) (X_3:bat[:str], X_4:bat[:str], X_5:bat[:str], X_6:bat[:str], X_7:bat[:str], X_8:bat[:str], X_9:bat[:lng], X_10:bat[:int], X_11:bat[:lng], X_12:bat[:lng], X_13:bat[:lng], X_14:bat[:bit], X_15:bat[:lng], X_16:bat[:bit], X_17:bat[:bit], X_18:bat[:bit], X_19:bat[:lng])	sql_storage	return a table with storage information for a particular column
@@ -10528,6 +10572,7 @@ sql	suspend_log_flushing	unsafe pattern sql.suspend_log_flushing():void	SQLsuspe
 sql	tid	pattern sql.tid(X_0:int, X_1:str, X_2:str):bat[:oid]	SQLtid	Return a column with the valid tuple identifiers associated with the table sname.tname.
 sql	tid	pattern sql.tid(X_0:int, X_1:str, X_2:str, X_3:int):bat[:oid]	SQLtid	Return a slice of the tables tid column, based on fixed partition sizes.
 sql	tid	pattern sql.tid(X_0:int, X_1:str, X_2:str, X_3:int, X_4:int):bat[:oid]	SQLtid	Return the tables tid column.
+sql	to_json	pattern sql.to_json(X_0:ptr, X_1:bat[:any]...):json	SQLto_json	Convert complex type into json
 sql	transaction_begin	unsafe pattern sql.transaction_begin(X_0:int, X_1:str):void	SQLtransaction_begin	A transaction statement (type can be commit,release,rollback or start)
 sql	transaction_commit	unsafe pattern sql.transaction_commit(X_0:int, X_1:str):void	SQLtransaction_commit	A transaction statement (type can be commit,release,rollback or start)
 sql	transaction_release	unsafe pattern sql.transaction_release(X_0:int, X_1:str):void	SQLtransaction_release	A transaction statement (type can be commit,release,rollback or start)
@@ -10590,6 +10635,7 @@ sqlcatalog	create_seq	pattern sqlcatalog.create_seq(X_0:str, X_1:str, X_2:ptr, X
 sqlcatalog	create_table	pattern sqlcatalog.create_table(X_0:str, X_1:str, X_2:ptr, X_3:int):void	SQLcreate_table	Catalog operation create_table
 sqlcatalog	create_table	pattern sqlcatalog.create_table(X_0:str, X_1:str, X_2:ptr, X_3:int, X_4:str, X_5:str):void	SQLcreate_table	Catalog operation create_table
 sqlcatalog	create_trigger	pattern sqlcatalog.create_trigger(X_0:str, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int, X_6:str, X_7:str, X_8:str, X_9:str, X_10:int):void	SQLcreate_trigger	Catalog operation create_trigger
+sqlcatalog	create_type	pattern sqlcatalog.create_type(X_0:str, X_1:str, X_2:ptr):void	SQLcreate_type	Catalog operation create_type
 sqlcatalog	create_type	pattern sqlcatalog.create_type(X_0:str, X_1:str, X_2:str):void	SQLcreate_type	Catalog operation create_type
 sqlcatalog	create_user	pattern sqlcatalog.create_user(X_0:str, X_1:str, X_2:int, X_3:str, X_4:str, X_5:str, X_6:lng, X_7:int, X_8:str, X_9:str):void	SQLcreate_user	Catalog operation create_user
 sqlcatalog	create_ustr	pattern sqlcatalog.create_ustr(X_0:str, X_1:str, X_2:int):void	SQLcreate_ustr	Catalog operation create_ustr
@@ -10750,6 +10796,16 @@ uuid	new	unsafe command uuid.new():uuid	UUIDgenerateUuid	Generate a new uuid
 uuid	new	command uuid.new(X_0:int):uuid	UUIDgenerateUuidInt	Generate a new uuid (dummy version for side effect free multiplex loop)
 uuid	str	command uuid.str(X_0:uuid):str	UUIDuuid2str	Coerce a uuid to its string type
 uuid	uuid	command uuid.uuid(X_0:str):uuid	UUIDstr2uuid	Coerce a string to a uuid, validating its format
+vss	bond	pattern vss.bond(X_0:lng, X_1:bat?[:dbl]...) (X_2:bat[:oid], X_3:bat[:dbl])	BONDknn_dbl	BOND k-NN search on decomposed vector columns
+vss	bond	pattern vss.bond(X_0:lng, X_1:bat?[:flt]...) (X_2:bat[:oid], X_3:bat[:dbl])	BONDknn_flt	BOND k-NN search on decomposed vector columns
+vss	cos_distance	pattern vss.cos_distance(X_0:flt...):dbl	cos_distance_f32	Cosine (Angular) distance
+vss	cos_distance	pattern vss.cos_distance(X_0:dbl...):dbl	cos_distance_f64	Cosine (Angular) distance
+vss	ip_distance	pattern vss.ip_distance(X_0:flt...):dbl	ip_distance_f32	Inner (Dot) Product distance
+vss	ip_distance	pattern vss.ip_distance(X_0:dbl...):dbl	ip_distance_f64	Inner (Dot) Product distance
+vss	l1_distance	pattern vss.l1_distance(X_0:flt...):dbl	l1_distance_f32	L1(Manhattan) distance
+vss	l1_distance	pattern vss.l1_distance(X_0:dbl...):dbl	l1_distance_f64	L1(Manhattan) distance
+vss	l2sq_distance	pattern vss.l2sq_distance(X_0:flt...):dbl	l2sq_distance_f32	Euclidean distanse L2
+vss	l2sq_distance	pattern vss.l2sq_distance(X_0:dbl...):dbl	l2sq_distance_f64	Euclidean distanse L2
 xml	attribute	command xml.attribute(X_0:str, X_1:str):xml	XMLattribute	Construct an attribute value pair
 xml	comment	command xml.comment(X_0:str):xml	XMLcomment	Construct an comment struction
 xml	concat	command xml.concat(X_0:xml, X_1:xml):xml	XMLconcat	Concatenate the xml values

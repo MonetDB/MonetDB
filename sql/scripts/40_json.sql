@@ -102,3 +102,37 @@ create aggregate json.tojsonarray( x string ) returns string external name aggr.
 GRANT EXECUTE ON AGGREGATE json.tojsonarray( string ) TO PUBLIC;
 create aggregate json.tojsonarray( x double ) returns string external name aggr.jsonaggr;
 GRANT EXECUTE ON AGGREGATE json.tojsonarray( double ) TO PUBLIC;
+
+
+CREATE FUNCTION sys.l2sq_distance(a float vector, b float vector)
+RETURNS float EXTERNAL NAME vss.l2sq_distance;
+--GRANT EXECUTE ON FUNCTION sys.l2sq_distance(a float vector, b float vector) TO PUBLIC;
+
+CREATE FUNCTION sys.l2sq_distance(a real vector, b real vector)
+RETURNS float EXTERNAL NAME vss.l2sq_distance;
+--GRANT EXECUTE ON FUNCTION sys.l2sq_distance(a real vector, b real vector) TO PUBLIC;
+
+--PDX
+CREATE FUNCTION sys.pdx(a fblock, k int, b real vector)
+RETURNS oid EXTERNAL NAME batvss.pdx;
+
+CREATE FUNCTION sys.l1_distance(a float vector, b float vector)
+RETURNS float EXTERNAL NAME vss.l1_distance;
+--GRANT EXECUTE ON FUNCTION sys.l1_distance(a float vector, b float vector) TO PUBLIC;
+
+CREATE FUNCTION sys.l1_distance(a real vector, b real vector)
+RETURNS float EXTERNAL NAME vss.l1_distance;
+
+CREATE FUNCTION sys.ip_distance(a float vector, b float vector)
+RETURNS float EXTERNAL NAME vss.ip_distance;
+--GRANT EXECUTE ON FUNCTION sys.ip_distance(a float vector, b float vector) TO PUBLIC;
+
+CREATE FUNCTION sys.ip_distance(a real vector, b real vector)
+RETURNS float EXTERNAL NAME vss.ip_distance;
+
+CREATE FUNCTION sys.cos_distance(a float vector, b float vector)
+RETURNS float EXTERNAL NAME vss.cos_distance;
+--GRANT EXECUTE ON FUNCTION sys.cos_distance(a float vector, b float vector) TO PUBLIC;
+
+CREATE FUNCTION sys.cos_distance(a real vector, b real vector)
+RETURNS float EXTERNAL NAME vss.cos_distance;

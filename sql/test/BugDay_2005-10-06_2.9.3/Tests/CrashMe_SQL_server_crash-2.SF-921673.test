@@ -27,5 +27,5 @@ WHERE columns.table_id = tables.id
     'objects', 'keys', 'modules', 'sequences')
 ORDER BY TABLE_SCHEM, TABLE_NAME, ORDINAL_POSITION
 ----
-1178 values hashing to 6976ccdc7572fb904e6a9eebae5b5af3
+1216 values hashing to 597de616223cbfe233b574523cec7ef3
 

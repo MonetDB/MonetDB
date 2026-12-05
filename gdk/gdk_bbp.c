@@ -462,7 +462,7 @@ heapinit(BAT *b, const char *buf,
 {
 	int t;
 	char type[33];
-	uint16_t width;
+	uint32_t width;
 	uint16_t var;
 	uint16_t properties;
 	uint64_t nokey0;
@@ -482,7 +482,7 @@ heapinit(BAT *b, const char *buf,
 	storage = STORE_INVALID;	      /* for GDKLIBRARY_HSIZE case */
 	if (bbpversion <= GDKLIBRARY_HSIZE ?
 	    sscanf(buf,
-		   " %10s %" SCNu16 " %" SCNu16 " %" SCNu16 " %" SCNu64
+		   " %10s %" SCNu32 " %" SCNu16 " %" SCNu16 " %" SCNu64
 		   " %" SCNu64 " %" SCNu64 " %" SCNu64 " %" SCNu64
 		   " %" SCNu64 " %" SCNu64 " %" SCNu16 " %" SCNu64 " %" SCNu64
 		   "%n",
@@ -491,7 +491,7 @@ heapinit(BAT *b, const char *buf,
 		   &free, &size, &storage, &minpos, &maxpos,
 		   &n) < 14 :
 	    sscanf(buf,
-		   " %10s %" SCNu16 " %" SCNu16 " %" SCNu16 " %" SCNu64
+		   " %10s %" SCNu32 " %" SCNu16 " %" SCNu16 " %" SCNu64
 		   " %" SCNu64 " %" SCNu64 " %" SCNu64 " %" SCNu64
 		   " %" SCNu64 " %" SCNu64 " %" SCNu64
 		   "%n",
@@ -2484,7 +2484,7 @@ heap_entry(FILE *fp, BATiter *bi, BUN size)
 			free = 0;
 	}
 
-	return fprintf(fp, " %s %" PRIu16 " %d %d " BUNFMT " " BUNFMT " " BUNFMT " "
+	return fprintf(fp, " %s %" PRIu32 " %d %d " BUNFMT " " BUNFMT " " BUNFMT " "
 		       BUNFMT " " OIDFMT " %zu %" PRIu64" %" PRIu64,
 		       bi->type >= 0 ? BATatoms[bi->type].name : ATOMunknown_name(bi->type),
 		       bi->width,
@@ -4143,12 +4143,14 @@ BBPcheckBBPdir(void)
 		BAT b;
 		Heap h;
 		Heap vh;
-		vh = h = (Heap) {
+		Heap sh;
+		sh = vh = h = (Heap) {
 			.free = 0,
 		};
 		b = (BAT) {
 			.theap = &h,
 			.tvheap = &vh,
+			.tstats = &sh
 		};
 		char filename[sizeof(BBP_physical(0))];
 		char batname[129];
@@ -4188,8 +4190,6 @@ BBPcheckBBPdir(void)
 			BBPcheckHeap(b.theap);
 		if (b.tvheap != NULL && b.tvheap->free > 0)
 			BBPcheckHeap(b.tvheap);
-		if (b.tstats != NULL && b.tstats->free > 0)
-			BBPcheckHeap(b.tstats);
 	}
 }
 

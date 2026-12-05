@@ -99,7 +99,7 @@ mo_find_option(opt *set, int setlen, const char *name)
 static int
 mo_config_file(opt **Set, int setlen, const char *file)
 {
-	char buf[BUFSIZ];
+	char buf[1024];
 	FILE *fd = NULL;
 	opt *set;
 
@@ -117,7 +117,7 @@ mo_config_file(opt **Set, int setlen, const char *file)
 		fprintf(stderr, "Could not open file %s\n", file);
 		return setlen;
 	}
-	while (fgets(buf, BUFSIZ, fd) != NULL) {
+	while (fgets(buf, sizeof(buf), fd) != NULL) {
 		char *s, *t, *val;
 		int quote;
 

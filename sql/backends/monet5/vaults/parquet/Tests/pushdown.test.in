@@ -1,0 +1,66 @@
+query I nosort
+SELECT i FROM '$QTSTSRCDIR/data/manyrowgroups.parquet' as t(i) WHERE i > 1038 ORDER BY i
+----
+1039
+1040
+1041
+
+query I nosort
+SELECT i FROM '$QTSTSRCDIR/data/manyrowgroups.parquet' as t(i) WHERE i < 44 ORDER BY i
+----
+42
+42
+43
+
+query I nosort
+SELECT i FROM '$QTSTSRCDIR/data/manyrowgroups.parquet' as t(i) WHERE i = 100
+----
+100
+
+query I nosort
+SELECT i FROM '$QTSTSRCDIR/data/manyrowgroups.parquet' as t(i) WHERE i >= 1041
+----
+1041
+
+query I nosort
+SELECT i FROM '$QTSTSRCDIR/data/manyrowgroups.parquet' as t(i) WHERE i <= 42 ORDER BY i
+----
+42
+42
+
+query I nosort
+SELECT count(*) FROM '$QTSTSRCDIR/data/manyrowgroups.parquet' as t(i) WHERE i > 1041
+----
+0
+
+query I nosort
+SELECT count(*) FROM '$QTSTSRCDIR/data/manyrowgroups.parquet' as t(i) WHERE i < 42
+----
+0
+
+query I nosort
+SELECT count(*) FROM '$QTSTSRCDIR/data/manyrowgroups.parquet' as t(i) WHERE i >= 42 AND i <= 43
+----
+3
+
+query I nosort
+SELECT count(*) FROM '$QTSTSRCDIR/data/manyrowgroups2.parquet' as t(i) WHERE i > 1038
+----
+3
+
+query I nosort
+SELECT count(*) FROM '$QTSTSRCDIR/data/manyrowgroups2.parquet' as t(i) WHERE i = 42
+----
+2
+
+query I nosort
+SELECT count(*) FROM '$QTSTSRCDIR/data/boolean_stats.parquet' WHERE i > 0
+----
+0
+
+query I nosort
+SELECT * FROM '$QTSTSRCDIR/data/boolean_stats.parquet' WHERE i < 0 ORDER BY i
+----
+-67
+-67
+-67

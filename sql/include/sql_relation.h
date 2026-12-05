@@ -25,9 +25,12 @@ typedef enum prop_kind {
 	PROP_REMOTE,    /* uri for remote execution */
 	PROP_USED,      /* number of times exp is used */
 	PROP_GROUPINGS, /* used by ROLLUP/CUBE/GROUPING SETS, value contains the list of sets */
+	PROP_NESTED,     /* used by basetable too pass the nested table name */
+	PROP_UNNEST,    /* used by UNNEST function, value contains the unnest expression */
 	PROP_UNNESTING,	/* used by unnesting rewriter */
 	PROP_SELECTIVITY,	/* selectivity estimate for predicates (dbl, 0.0-1.0) */
 	PROP_HASH,		/* an hash for the relational sub graph */
+	PROP_PUSHDOWN,		/* pushed-down select predicates for file/proto loader (list of exps), pruning hint by default */
 } prop_kind;
 
 typedef struct prop {
@@ -63,11 +66,11 @@ typedef enum expression_type {
 #define CARD_AGGR 2
 #define CARD_MULTI 3
 
-typedef struct sql_exp_name {
+typedef struct sql_alias {
 	int label;
+	struct sql_alias *parent;
 	const char *name;
-	const char *rname;
-} sql_exp_name;
+} sql_alias;
 
 typedef struct sql_var_name {
 	const char *name;
@@ -76,7 +79,7 @@ typedef struct sql_var_name {
 
 typedef struct expression {
 	expression_type type;	/* atom, cmp, func/aggr */
-	sql_exp_name alias;
+	sql_alias alias;
 	void *l;
 	void *r;
 	void *f;	/* func's and aggr's, also e_cmp may have have 2 arguments */
@@ -100,8 +103,10 @@ typedef struct expression {
 	 need_no_nil:1,
 	 has_no_nil:1,
 	 unique:1,	/* expression has unique values, but it may have multiple NULL values! */
+	 row:1,		/* e_atom ->f is a list of values or a list of attributes aka a row/tuple */
 
 	 base:1,
+	 virt:1,
 	 ref:1,		/* used to indicate an other expression may reference this one */
 	 used:1,	/* used for quick dead code removal */
 	 symmetric:1; /* compare between symmetric */
@@ -215,6 +220,7 @@ typedef enum operator_type {
 /* a simple atom is a literal or on the query stack */
 #define is_simple_atom(e) 	(is_atom((e)->type) && !(e)->r && !(e)->f)
 #define is_values(e) 		((e)->type == e_atom && (e)->f)
+#define is_row(e)			((e)->type == e_atom && (e)->f && (e)->row)
 #define is_func(et) 		(et == e_func)
 #define is_aggr(et) 		(et == e_aggr)
 #define is_convert(et) 		(et == e_convert)
@@ -223,6 +229,7 @@ typedef enum operator_type {
 #define is_column(et)		(et != e_cmp)
 #define is_alias(et) 		(et == e_column)
 #define is_analytic(e) 		((e)->type == e_func && ((sql_subfunc*)(e)->f)->func->type == F_ANALYTIC)
+#define is_nested(e)		(e->f && ((e)->type == e_convert || (e)->type == e_column))
 
 #define is_base(op)  		(op == op_basetable || op == op_table)
 #define is_basetable(op) 	(op == op_basetable)
@@ -292,6 +299,7 @@ typedef enum operator_type {
 #define set_symmetric(e) 	(e)->symmetric = 1
 #define is_intern(e) 		((e)->intern)
 #define set_intern(e) 		(e)->intern = 1
+#define reset_intern(e) 	(e)->intern = 0
 #define is_selfref(e) 		((e)->selfref)
 #define set_selfref(e) 		(e)->selfref = 1
 #define is_basecol(e) 		((e)->base)

@@ -47,6 +47,7 @@
 #include "mal_authorize.h"
 #include "mal_pipelines.h"
 #include "pipeline.h"
+#include "json.h"
 
 static inline void
 BBPnreclaim(int nargs, ...)
@@ -1032,6 +1033,88 @@ mvc_next_value(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	throw(SQL, "sql.next_value", SQLSTATE(HY050) "Cannot generate next sequence value %s.%s", sname, seqname);
 }
 
+static str
+mvc_renumber(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	(void)cntxt;
+	(void)mb;
+	(void)stk;
+	(void)pci;
+	assert(0);
+	return MAL_SUCCEED;
+}
+
+static str
+mvc_renumber_bulk(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	bat *res = getArgReference_bat(stk, pci, 0);
+	bat *input = getArgReference_bat(stk, pci, 1);
+	bat *old_id = getArgReference_bat(stk, pci, 2);
+	bat *new_id = getArgReference_bat(stk, pci, 3);
+	(void)cntxt;
+	(void)mb;
+
+	BAT *r, *i, *bo, *bn;
+
+	i = BATdescriptor(*input);
+	bo = BATdescriptor(*old_id);
+	bn = BATdescriptor(*new_id);
+	if (!i || !bo || !bn) {
+		BBPreclaim(bo);
+		BBPreclaim(bn);
+		return createException(SQL, "sql.renumber", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+	}
+
+	BUN cnt = BATcount(i);
+	BUN bcnt = BATcount(bo);
+	int *ii = Tloc(i,0);
+	int *oi = Tloc(bo,0);
+	int *ni = Tloc(bn,0);
+	/* TODO handle nils */
+	/* if oi is dense, use offset based renumbers */
+	if (!bo->tsorted || !BATtkey(bo) || (bcnt && (oi[0] + (int)(bcnt-1)) != oi[bcnt-1]) ) {
+		BAT *lo = NULL;
+		if (BATleftjoin(&lo, NULL, bo, i, NULL, NULL, false, cnt) != GDK_SUCCEED) {
+			BBPreclaim(i);
+			BBPreclaim(bo);
+			BBPreclaim(bn);
+			throw(SQL, "sql.renumber", SQLSTATE(42000) "renumber failed\n");
+		}
+		r = BATproject(lo, bn);
+		BBPreclaim(lo);
+		if (!r) {
+			BBPreclaim(i);
+			BBPreclaim(bo);
+			BBPreclaim(bn);
+			throw(SQL, "sql.renumber", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		}
+	} else {
+		if (!(r = COLnew(0, TYPE_int, cnt, TRANSIENT))) {
+			BBPreclaim(i);
+			BBPreclaim(bo);
+			BBPreclaim(bn);
+			throw(SQL, "sql.renumber", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		}
+		int *ri = Tloc(r,0);
+		int base = oi[0];
+		for (BUN j = 0; j<cnt; j++){
+			ri[j] = ni[ii[j]-base];
+		}
+		BATsetcount(r, cnt);
+	}
+	r->tnonil = i->tnonil;
+	r->tnil = i->tnil;
+	r->tsorted = i->tsorted;
+	r->trevsorted = i->trevsorted;
+	r->tkey = i->tkey;
+	BBPreclaim(i);
+	BBPreclaim(bo);
+	BBPreclaim(bn);
+	*res = r->batCacheid;
+	BBPkeepref(r);
+	return MAL_SUCCEED;
+}
+
 str
 mvc_next_value_bulk(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
@@ -1073,6 +1156,111 @@ mvc_next_value_bulk(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	}
 	BBPreclaim(r);
 	throw(SQL, "sql.next_value", SQLSTATE(HY050) "Cannot generate next sequence value %s.%s", sname, seqname);
+}
+
+static str
+mvc_next_value_ms(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	backend *be = NULL;
+	str msg;
+	sql_schema *s;
+	sql_sequence *seq;
+	bat *res = getArgReference_bat(stk, pci, 0);
+	bat bid = *getArgReference_bat(stk, pci, 1);
+	BAT *b = BATdescriptor(bid);
+	if (!b)
+		return createException(SQL, "sql.next_value", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+	BUN card = BATcount(b);
+	const char *sname = *getArgReference_str(stk, pci, 2);
+	const char *seqname = *getArgReference_str(stk, pci, 3);
+	BAT *r = NULL;
+
+	(void)mb;
+	if ((msg = getBackendContext(cntxt, &be)) != NULL)
+		return msg;
+	if (!(s = mvc_bind_schema(be->mvc, sname)))
+		throw(SQL, "sql.next_value", SQLSTATE(3F000) "Cannot find the schema %s", sname);
+	if (!mvc_schema_privs(be->mvc, s))
+		throw(SQL, "sql.next_value", SQLSTATE(42000) "Access denied for %s to schema '%s'", get_string_global_var(be->mvc, "current_user"), s->base.name);
+	if (!(seq = find_sql_sequence(be->mvc->session->tr, s, seqname)))
+		throw(SQL, "sql.next_value", SQLSTATE(HY050) "Cannot find the sequence %s.%s", sname, seqname);
+	if (!(r = COLnew(0, TYPE_int, card, TRANSIENT)))
+		throw(SQL, "sql.next_value", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+
+	lng rb = 0;
+
+	if (seqbulk_claim_next_values(be->mvc->session->tr->store, seq, card, &rb)) {
+		int *ip = Tloc(b,0);
+		int *op = Tloc(r, 0);
+		int sn = (int)rb, osn = sn;
+		bool nil_val = false;
+		for (BUN i = 0; i < card; i++) {
+			if (ip[i] < 0) {
+				if (ip[i] == int_nil)
+					nil_val = true;
+				op[i] = ip[i];
+			} else {
+				op[i] = sn++;
+			}
+		}
+		be->last_id = sn;
+		sqlvar_set_number(find_global_var(be->mvc, mvc_bind_schema(be->mvc, "sys"), "last_id"), be->last_id);
+		BATsetcount(r, card);
+		r->tnonil = !nil_val;
+		r->tnil = nil_val;
+		r->trevsorted = false;
+		if (((sn-osn) - rb) == 0)
+			r->tsorted = r->tkey = true;
+		else
+			r->tsorted = r->tkey = false;
+		*res = r->batCacheid;
+		BBPkeepref(r);
+		BBPreclaim(b);
+		return MAL_SUCCEED;
+	}
+	BBPreclaim(r);
+	BBPreclaim(b);
+	throw(SQL, "sql.next_value", SQLSTATE(HY050) "Cannot generate next sequence value %s.%s", sname, seqname);
+}
+
+static str
+mvc_next_value_ms_cntr(Client ctx, bat *res, int *rcntr, bat *in, int *icntr)
+{
+	(void)ctx;
+	BAT *b = BATdescriptor(*in);
+	if (!b)
+		return createException(SQL, "sql.next_value", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+	BUN card = BATcount(b);
+	BAT *r = NULL;
+
+	if (!(r = COLnew(b->hseqbase, TYPE_int, card, TRANSIENT)))
+		return createException(SQL, "sql.get_value", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+	int *ip = Tloc(b,0);
+	int *op = Tloc(r, 0);
+	int sn = *icntr, osn = sn;
+	bool nil_val = false;
+	for (BUN i = 0; i < card; i++) {
+		if (ip[i] < 0) {
+			if (ip[i] == int_nil)
+				nil_val = true;
+			op[i] = ip[i];
+		} else {
+			op[i] = sn++;
+		}
+	}
+	*rcntr = sn;
+	BATsetcount(r, card);
+	r->tnonil = !nil_val;
+	r->tnil = nil_val;
+	r->trevsorted = false;
+	if (((sn-osn) - (*icntr)) == 0)
+		r->tsorted = r->tkey = true;
+	else
+		r->tsorted = r->tkey = false;
+	*res = r->batCacheid;
+	BBPkeepref(r);
+	BBPreclaim(b);
+	return MAL_SUCCEED;
 }
 
 /* str mvc_get_value(lng *res, str *sname, str *seqname); */
@@ -1290,7 +1478,12 @@ mvc_bind_wrap(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	str msg;
 	const char *sname = *getArgReference_str(stk, pci, 2 + upd);
 	const char *tname = *getArgReference_str(stk, pci, 3 + upd);
-	const char *cname = *getArgReference_str(stk, pci, 4 + upd);
+	const char *cname = NULL;
+	sqlid colid = 0;
+	if (getArgType(mb, pci, 4 + upd) == TYPE_int)
+		colid = *getArgReference_int(stk, pci, 4 + upd);
+	else
+		cname = *getArgReference_str(stk, pci, 4 + upd);
 	const int access = *getArgReference_int(stk, pci, 5 + upd);
 
 	const bool partitioned_access = pci->argc > (6 + upd) && getArgType(mb, pci, 6 + upd) == TYPE_int;
@@ -1308,7 +1501,7 @@ mvc_bind_wrap(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (t && !isTable(t) && !is_merge)
 		throw(SQL, "sql.bind", SQLSTATE(42000) "%s '%s' is not persistent",
 			  TABLE_TYPE_DESCRIPTION(t->type, t->properties), t->base.name);
-	sql_column *c = mvc_bind_column(m, t, cname);
+	sql_column *c = (colid)?find_sql_column_id(t, colid):mvc_bind_column(m, t, cname);
 
 	if (partitioned_access) {
 		/* partitioned access */
@@ -1779,7 +1972,8 @@ mvc_append_wrap(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	str msg;
 	const char *sname = *getArgReference_str(stk, pci, 2);
 	const char *tname = *getArgReference_str(stk, pci, 3);
-	const char *cname = *getArgReference_str(stk, pci, 4);
+	const char *cname = NULL;
+	sqlid col_id = 0;
 	BUN offset = (BUN)*getArgReference_oid(stk, pci, 5);
 	bat Pos = *getArgReference_bat(stk, pci, 6);
 	ptr ins = getArgReference(stk, pci, 7);
@@ -1799,6 +1993,11 @@ mvc_append_wrap(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	sql_idx *i;
 	BAT *b = NULL, *pos = NULL;
 	BUN cnt = 1;
+
+	if (getArgType(mb, pci, 4) == TYPE_int)
+		col_id = *getArgReference_int(stk, pci, 4);
+	else
+		cname = *getArgReference_str(stk, pci, 4);
 
 	*res = 0;
 	if ((msg = getSQLContext(cntxt, mb, &m, NULL)) != NULL)
@@ -1844,9 +2043,11 @@ mvc_append_wrap(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bool done = 0;
 		pipeline_get_token(p, 6, sync_nr, &done);
 	}
-	if (cname[0] != '%' && (c = mvc_bind_column(m, t, cname)) != NULL) {
+	if (col_id && (c = find_sql_column_id(t, col_id)) != NULL) {
 		log_res = store->storage_api.append_col(m->session->tr, c, offset, pos, ins, cnt, isbat, tpe);
-	} else if (cname[0] == '%' && (i = mvc_bind_idx(m, s, cname + 1)) != NULL) {
+	} else if (!col_id && cname[0] != '%' && (c = mvc_bind_column(m, t, cname)) != NULL) {
+		log_res = store->storage_api.append_col(m->session->tr, c, offset, pos, ins, cnt, isbat, tpe);
+	} else if (!col_id && cname[0] == '%' && (i = mvc_bind_idx(m, s, cname + 1)) != NULL) {
 		log_res = store->storage_api.append_idx(m->session->tr, i, offset, pos, ins, cnt, isbat, tpe);
 	} else {
 		if (sync_nr >= 0)
@@ -2394,9 +2595,14 @@ SQLno_slices(Client cntxt, int *nrslices, str *sname, str *tname)
 	if (t == NULL)
 		throw(SQL, "sql.no_slices", SQLSTATE(42S02) "Table missing %s.%s", *sname, *tname);
 	sqlstore *store = be->mvc->store;
-	if (!ol_first_node(t->columns))
+	sql_column *c = NULL;
+	for (node *n = ol_first_node(t->columns); n && !c; n = n->next) {
+		sql_column *cur = n->data;
+		if (!cur->type.type->composite || cur->type.multiset)
+			c = cur;
+	}
+	if (!c)
 		throw(SQL, "sql.no_slices", SQLSTATE(42S22) "Column missing %s.%s", *sname, *tname);
-	sql_column *c = ol_first_node(t->columns)->data;
 	BUN cnt = store->storage_api.count_col(be->mvc->session->tr, c, 0);
 	BUN psz = DEFAULT_PARTSIZE;
 	FORCEMITODEBUG
@@ -2470,7 +2676,7 @@ SQLtid(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return msg;
 }
 
-/* unsafe pattern resultSet(tbl:bat[:str], attr:bat[:str], tpe:bat[:str], len:bat[:int],scale:bat[:int], cols:bat[:any]...) :int */
+/* unsafe pattern resultSet(tbl:bat[:str], attr:bat[:str], tpe:bat[:str], len:bat[:int],scale:bat[:int],multiset:bat[:int], cols:bat[:any]...) :int */
 /* New result set rendering infrastructure */
 
 static str
@@ -2482,15 +2688,17 @@ mvc_result_set_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	bat tpeId= *getArgReference_bat(stk, pci,3);
 	bat lenId= *getArgReference_bat(stk, pci,4);
 	bat scaleId= *getArgReference_bat(stk, pci,5);
+	bat multisetId= *getArgReference_bat(stk, pci,6);
+	bat dimId= *getArgReference_bat(stk, pci,7);
 	bat bid;
 	int i, res, ok;
 	const char *tblname, *colname, *tpename;
 	str msg= MAL_SUCCEED;
-	int *digits, *scaledigits;
+	int *digits, *scaledigits, *ms, *dims;
 	oid o = 0;
-	BATiter itertbl,iteratr,itertpe,iterdig,iterscl;
+	BATiter itertbl,iteratr,itertpe,iterdig,iterscl,iterms, iterdim;
 	backend *be = NULL;
-	BAT *b = NULL, *tbl = NULL, *atr = NULL, *tpe = NULL,*len = NULL,*scale = NULL;
+	BAT *b = NULL, *tbl = NULL, *atr = NULL, *tpe = NULL,*len = NULL,*scale = NULL, *multiset = NULL, *dim = NULL;
 
 	if ((msg = getBackendContext(cntxt, &be)) != NULL)
 		return msg;
@@ -2500,7 +2708,7 @@ mvc_result_set_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		msg = createException(SQL, "sql.resultSet", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto wrapup_result_set;
 	}
-	res = *res_id = mvc_result_table(be, mb->tag, pci->argc - (pci->retc + 5), Q_TABLE);
+	res = *res_id = mvc_result_table(be, mb->tag, pci->argc - (pci->retc + 7), Q_TABLE);
 	BBPunfix(b->batCacheid);
 	if (res < 0) {
 		msg = createException(SQL, "sql.resultSet", SQLSTATE(HY013) MAL_MALLOC_FAIL);
@@ -2512,7 +2720,9 @@ mvc_result_set_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	tpe = BATdescriptor(tpeId);
 	len = BATdescriptor(lenId);
 	scale = BATdescriptor(scaleId);
-	if (tbl == NULL || atr == NULL || tpe == NULL || len == NULL || scale == NULL)
+	multiset = BATdescriptor(multisetId);
+	dim = BATdescriptor(dimId);
+	if (tbl == NULL || atr == NULL || tpe == NULL || len == NULL || scale == NULL || multiset == NULL || dim == NULL)
 		goto wrapup_result_set;
 	/* mimic the old rsColumn approach; */
 	itertbl = bat_iterator(tbl);
@@ -2520,10 +2730,14 @@ mvc_result_set_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	itertpe = bat_iterator(tpe);
 	iterdig = bat_iterator(len);
 	iterscl = bat_iterator(scale);
+	iterms = bat_iterator(multiset);
+	iterdim = bat_iterator(dim);
 	digits = (int*) iterdig.base;
 	scaledigits = (int*) iterscl.base;
+	ms = (int*) iterms.base;
+	dims = (int*) iterdim.base;
 
-	for( i = 6; msg == MAL_SUCCEED && i< pci->argc; i++, o++){
+	for( i = 8; msg == MAL_SUCCEED && i< pci->argc; i++, o++){
 		bid = *getArgReference_bat(stk,pci,i);
 		tblname = BUNtvar(&itertbl,o);
 		colname = BUNtvar(&iteratr,o);
@@ -2531,7 +2745,7 @@ mvc_result_set_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		b = BATdescriptor(bid);
 		if ( b == NULL)
 			msg = createException(SQL, "sql.resultSet", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
-		else if (mvc_result_column(be, tblname, colname, tpename, *digits++, *scaledigits++, b))
+		else if (mvc_result_column(be, tblname, colname, tpename, *digits++, *scaledigits++, *ms++, *dims++, b))
 			msg = createException(SQL, "sql.resultSet", SQLSTATE(42000) "Cannot access column descriptor %s.%s",tblname,colname);
 		if( b)
 			BBPunfix(bid);
@@ -2541,6 +2755,8 @@ mvc_result_set_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	bat_iterator_end(&itertpe);
 	bat_iterator_end(&iterdig);
 	bat_iterator_end(&iterscl);
+	bat_iterator_end(&iterms);
+	bat_iterator_end(&iterdim);
 	/* now send it to the channel cntxt->fdout */
 	if (bstream_getoob(cntxt->fdin))
 		msg = createException(SQL, "sql.resultSet", SQLSTATE(HY000) "Query aboted");
@@ -2555,6 +2771,8 @@ mvc_result_set_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if( tpe) BBPunfix(tpeId);
 	if( len) BBPunfix(lenId);
 	if( scale) BBPunfix(scaleId);
+	if( multiset) BBPunfix(multisetId);
+	if( dim) BBPunfix(dimId);
 	return msg;
 }
 
@@ -2684,7 +2902,7 @@ mvc_export_table_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		b = BATdescriptor(bid);
 		if ( b == NULL)
 			msg = createException(SQL, "sql.resultSet", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
-		else if (mvc_result_column(be, tblname, colname, tpename, *digits++, *scaledigits++, b))
+		else if (mvc_result_column(be, tblname, colname, tpename, *digits++, *scaledigits++, MS_VALUE, 0, b))
 			msg = createException(SQL, "sql.resultSet", SQLSTATE(42000) "Cannot access column descriptor %s.%s",tblname,colname);
 		if( b)
 			BBPunfix(bid);
@@ -2741,7 +2959,7 @@ mvc_export_table_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return msg;
 }
 
-/* unsafe pattern resultSet(tbl:bat[:str], attr:bat[:str], tpe:bat[:str], len:bat[:int],scale:bat[:int], cols:any...) :int */
+/* unsafe pattern resultSet(tbl:bat[:str], attr:bat[:str], tpe:bat[:str], len:bat[:int],scale:bat[:int],multiset:bat[:int],dim:bat[:int],cols:any...) :int */
 str
 mvc_row_result_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
@@ -2751,20 +2969,22 @@ mvc_row_result_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	bat tpeId= *getArgReference_bat(stk, pci,3);
 	bat lenId= *getArgReference_bat(stk, pci,4);
 	bat scaleId= *getArgReference_bat(stk, pci,5);
+	bat multisetId= *getArgReference_bat(stk, pci,6);
+	bat dimId= *getArgReference_bat(stk, pci,7);
 	int i, res, ok;
 	const char *tblname, *colname, *tpename;
 	str msg= MAL_SUCCEED;
-	int *digits, *scaledigits;
+	int *digits, *scaledigits, *ms, *dims;
 	oid o = 0;
-	BATiter itertbl,iteratr,itertpe,iterdig,iterscl;
+	BATiter itertbl,iteratr,itertpe,iterdig,iterscl,iterms, iterdim;
 	backend *be = NULL;
 	ptr v;
 	int mtype;
-	BAT *tbl = NULL, *atr = NULL, *tpe = NULL, *len = NULL, *scale = NULL;
+	BAT *tbl = NULL, *atr = NULL, *tpe = NULL, *len = NULL, *scale = NULL, *multiset = NULL, *dim = NULL;
 
 	if ((msg = getBackendContext(cntxt, &be)) != NULL)
 		return msg;
-	res = *res_id = mvc_result_table(be, mb->tag, pci->argc - (pci->retc + 5), Q_TABLE);
+	res = *res_id = mvc_result_table(be, mb->tag, pci->argc - (pci->retc + 7), Q_TABLE);
 	if (res < 0) {
 		msg = createException(SQL, "sql.resultSet", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto wrapup_result_set;
@@ -2775,7 +2995,9 @@ mvc_row_result_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	tpe = BATdescriptor(tpeId);
 	len = BATdescriptor(lenId);
 	scale = BATdescriptor(scaleId);
-	if( tbl == NULL || atr == NULL || tpe == NULL || len == NULL || scale == NULL)
+	multiset = BATdescriptor(multisetId);
+	dim = BATdescriptor(dimId);
+	if( tbl == NULL || atr == NULL || tpe == NULL || len == NULL || scale == NULL || multiset == NULL || dim == NULL)
 		goto wrapup_result_set;
 	/* mimic the old rsColumn approach; */
 	itertbl = bat_iterator(tbl);
@@ -2783,10 +3005,14 @@ mvc_row_result_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	itertpe = bat_iterator(tpe);
 	iterdig = bat_iterator(len);
 	iterscl = bat_iterator(scale);
+	iterms = bat_iterator(multiset);
+	iterdim = bat_iterator(dim);
 	digits = (int*) iterdig.base;
 	scaledigits = (int*) iterscl.base;
+	ms = (int*) iterms.base;
+	dims = (int*) iterdim.base;
 
-	for( i = 6; msg == MAL_SUCCEED && i< pci->argc; i++, o++){
+	for( i = 8; msg == MAL_SUCCEED && i< pci->argc; i++, o++){
 		tblname = BUNtvar(&itertbl,o);
 		colname = BUNtvar(&iteratr,o);
 		tpename = BUNtvar(&itertpe,o);
@@ -2795,13 +3021,15 @@ mvc_row_result_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		mtype = getArgType(mb, pci, i);
 		if (ATOMextern(mtype))
 			v = *(ptr *) v;
-		if ((ok = mvc_result_value(be, tblname, colname, tpename, *digits++, *scaledigits++, v, mtype) < 0)) {
+		if ((ok = mvc_result_value(be, tblname, colname, tpename, *digits++, *scaledigits++, *ms++, *dims++, v, mtype) < 0)) {
 			msg = createException(SQL, "sql.rsColumn", SQLSTATE(45000) "Result set construction failed: %s", mvc_export_error(be, be->out, ok));
 			bat_iterator_end(&itertbl);
 			bat_iterator_end(&iteratr);
 			bat_iterator_end(&itertpe);
 			bat_iterator_end(&iterdig);
 			bat_iterator_end(&iterscl);
+			bat_iterator_end(&iterms);
+			bat_iterator_end(&iterdim);
 			goto wrapup_result_set;
 		}
 	}
@@ -2810,6 +3038,8 @@ mvc_row_result_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	bat_iterator_end(&itertpe);
 	bat_iterator_end(&iterdig);
 	bat_iterator_end(&iterscl);
+	bat_iterator_end(&iterms);
+	bat_iterator_end(&iterdim);
 	if (!msg && (ok = mvc_export_result(cntxt->sqlcontext, cntxt->fdout, res, true, cntxt->qryctx.starttime, mb->optimize)) < 0)
 		msg = createException(SQL, "sql.resultSet", SQLSTATE(45000) "Result set construction failed: %s", mvc_export_error(cntxt->sqlcontext, cntxt->fdout, ok));
   wrapup_result_set:
@@ -2821,6 +3051,8 @@ mvc_row_result_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if( tpe) BBPunfix(tpeId);
 	if( len) BBPunfix(lenId);
 	if( scale) BBPunfix(scaleId);
+	if( multiset) BBPunfix(multisetId);
+	if( dim) BBPunfix(dimId);
 	return msg;
 }
 
@@ -2906,7 +3138,7 @@ mvc_export_row_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		mtype = getArgType(mb, pci, i);
 		if (ATOMextern(mtype))
 			v = *(ptr *) v;
-		if ((ok = mvc_result_value(be, tblname, colname, tpename, *digits++, *scaledigits++, v, mtype)) < 0) {
+		if ((ok = mvc_result_value(be, tblname, colname, tpename, *digits++, *scaledigits++, MS_VALUE, 0, v, mtype)) < 0) {
 			msg = createException(SQL, "sql.rsColumn", SQLSTATE(45000) "Result set construction failed: %s", mvc_export_error(be, s, ok));
 			bat_iterator_end(&itertbl);
 			bat_iterator_end(&iteratr);
@@ -2977,35 +3209,6 @@ mvc_export_row_wrap( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if( len) BBPunfix(lenId);
 	if( scale) BBPunfix(scaleId);
 	return msg;
-}
-
-str
-mvc_table_result_wrap(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
-{
-	str res = MAL_SUCCEED;
-	backend *be = NULL;
-	str msg;
-	int *res_id;
-	int nr_cols;
-	mapi_query_t qtype;
-
-	if ( pci->argc > 6)
-		return mvc_result_set_wrap(cntxt,mb,stk,pci);
-
-	assert(0);
-	res_id = getArgReference_int(stk, pci, 0);
-	nr_cols = *getArgReference_int(stk, pci, 1);
-	qtype = (mapi_query_t) *getArgReference_int(stk, pci, 2);
-	bat order_bid = *getArgReference_bat(stk, pci, 3);
-	(void)order_bid;
-	/* TODO remove use */
-
-	if ((msg = getBackendContext(cntxt, &be)) != NULL)
-		return msg;
-	*res_id = mvc_result_table(be, mb->tag, nr_cols, qtype);
-	if (*res_id < 0)
-		res = createException(SQL, "sql.resultSet", SQLSTATE(HY013) MAL_MALLOC_FAIL);
-	return res;
 }
 
 /* str mvc_affected_rows_wrap(int *m, int m, lng *nr, str *w); */
@@ -3131,7 +3334,7 @@ mvc_export_operation_wrap(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 }
 
 str
-/*mvc_scalar_value_wrap(int *ret, int *qtype, str tn, str name, str type, int *digits, int *scale, int *eclass, ptr p, int mtype)*/
+/*mvc_scalar_value_wrap(int *ret, int *qtype, str tn, str name, str type, int *digits, int *scale, int *eclass, int *multiset, ptr p, int mtype)*/
 mvc_scalar_value_wrap(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	const char *tn = *getArgReference_str(stk, pci, 1);
@@ -3139,8 +3342,10 @@ mvc_scalar_value_wrap(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	const char *type = *getArgReference_str(stk, pci, 3);
 	int digits = *getArgReference_int(stk, pci, 4);
 	int scale = *getArgReference_int(stk, pci, 5);
-	ptr p = getArgReference(stk, pci, 7);
-	int mtype = getArgType(mb, pci, 7);
+	int multiset = *getArgReference_int(stk, pci, 7);
+	int dim = *getArgReference_int(stk, pci, 8);
+	ptr p = getArgReference(stk, pci, 9);
+	int mtype = getArgType(mb, pci, 9);
 	str msg;
 	backend *be = NULL;
 	int res_id, ok;
@@ -3157,7 +3362,7 @@ mvc_scalar_value_wrap(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		mb->optimize = 0;
 		throw(SQL, "sql.exportValue", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
-	if ((ok = mvc_result_value(be, tn, cn, type, digits, scale, p, mtype)) < 0) {
+	if ((ok = mvc_result_value(be, tn, cn, type, digits, scale, multiset, dim, p, mtype)) < 0) {
 		cntxt->qryctx.starttime = 0;
 		cntxt->qryctx.endtime = 0;
 		mb->optimize = 0;
@@ -4271,7 +4476,7 @@ sql_storage_appendrow(BAT *bs, const char *sname, const char *tname, const char 
 
 	if (BUNappend(loc, BBP_physical(bs->batCacheid), false) != GDK_SUCCEED)
 		goto bailout1;
-	w = bsi.width;
+	w = (int) bsi.width;
 	if (BUNappend(atom, &w, false) != GDK_SUCCEED)
 		goto bailout1;
 
@@ -4428,7 +4633,8 @@ sql_storage(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 						for (ncol = ol_first_node((t)->columns); ncol; ncol = ncol->next) {
 							sql_base *bc = ncol->data;
 							sql_column *c = (sql_column *) ncol->data;
-
+							if (!c->type.multiset && c->type.type->composite)
+								continue; // virtual column, e.g. no column info
 							if( cname && strcmp(bc->name, cname) )
 								continue;
 							bs = store->storage_api.bind_col(tr, c, QUICK);
@@ -4957,7 +5163,14 @@ SQLsession_prepared_statements_args(Client cntxt, MalBlkPtr mb, MalStkPtr stk, I
 			for (node *n = r->exps->h; n; n = n->next, arg_number++) {
 				sql_exp *e = n->data;
 				sql_subtype *t = exp_subtype(e);
-				const char *name = exp_name(e), *rname = exp_relname(e), *rschema = ATOMnilptr(TYPE_str);
+				const char *name = exp_name(e), *rname = NULL, *rschema = ATOMnilptr(TYPE_str);
+				sql_alias *ra = exp_relname(e);
+
+				if (ra) {
+					rname = ra->name;
+					if (ra->parent)
+						rschema = ra->parent->name;
+				}
 
 				if (!name && e->type == e_column && e->r)
 					name = e->r;
@@ -5613,7 +5826,7 @@ SQLcheck(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 #undef BUILTIN_USED
 		if (k && k->check) {
 			int pos = 0;
-			sql_rel *rel = rel_basetable(m, k->t, k->t->base.name);
+			sql_rel *rel = rel_basetable(m, k->t, a_create(m->sa, k->t->base.name));
 			sql_exp *exp = NULL;
 			if (rel) {
 				rel_base_use_all(m, rel);
@@ -5743,6 +5956,518 @@ SQLnormalize_monetdb_url(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci
 	return MAL_SUCCEED;
 }
 
+static str
+SQLto_json(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	(void)cntxt;
+	(void)mb;
+	str *res = (str*)getArgReference(stk, pci, 0);
+	sql_subtype *ft = *(sql_subtype**)getArgReference(stk, pci, pci->retc);
+
+	if (!ft->type->composite && !ft->multiset) {
+		throw(SQL, "SQLto_json", SQLSTATE(42000) "Invalid sql type: %s", ft->type->base.name);
+	}
+	*res = GDKstrdup("");
+	return MAL_SUCCEED;
+}
+
+static int insert_json_object(char **msg, JSON *js, BAT **bats, int *BO, int nr, int elm, sql_subtype *t);
+static int insert_json_array(char **msg, JSON *js, BAT **bats, int *BO, int nr, int elm, sql_subtype *t);
+
+static ValPtr
+jsonv2local(allocator *ma, const ValPtr t, char *v)
+{
+	// TODO add remaining types
+	switch (t->vtype) {
+		case TYPE_int: /* todo handle extra double quotes */
+			t->val.ival = atoi(v);
+			break;
+		case TYPE_lng:
+			t->val.lval = (lng) strtol(v, NULL, 10);
+			break;
+		case TYPE_flt:
+			t->val.fval = (flt) strtod(v, NULL);
+			break;
+		case TYPE_dbl:
+			t->val.dval = strtod(v, NULL);
+			break;
+		case TYPE_str:
+			t->val.sval = ma_strdup(ma, v);
+			break;
+		case TYPE_timestamp:
+			sql_timestamp_fromstr(ma, v, &t->val.lval, 0, 0);
+			break;
+		default:
+			return NULL;
+	}
+	return t;
+}
+
+static str
+insert_json_value(JSONterm *jt, sql_subtype *t, BAT *b)
+{
+	char *msg = MAL_SUCCEED;
+	if (jt) {
+		size_t vsize = jt->valuelen;
+		char *val = (char *)jt->value;
+
+		ValPtr v = NULL;
+		ValRecord vr = (ValRecord) {.bat=false, .vtype=t->type->localtype};
+		if (t->type->localtype == ATOMindex("json"))
+			vr.vtype = TYPE_str;
+		char eos = val[vsize];
+		val[vsize] = '\0';
+		allocator *ta = MT_thread_getallocator();
+		allocator_state ta_state = ma_open(ta);
+		v = jsonv2local(ta, &vr, val);
+		val[vsize] = eos;
+		if (v) {
+			if (BUNappend(b, VALget(v), false) != GDK_SUCCEED)
+				msg = createException(SQL, "sql.insert_json_value", "Error appending value for type %d", v->vtype);
+		} else {
+			msg = createException(SQL, "sql.insert_json_value", "jsonv2local failed");
+		}
+		ma_close(&ta_state);
+		//if (v->vtype == TYPE_str)
+		//	GDKfree(v->val.sval);
+	} else {
+		if (BUNappend(b, ATOMnilptr(t->type->localtype), false) != GDK_SUCCEED)
+			msg = createException(SQL, "sql.insert_json_value", "Error appending NULL for  %d", t->type->localtype);
+	}
+	return msg;
+}
+
+static sql_subtype*
+find_subtype_field(sql_subtype *t, const char *kname, size_t klen, size_t *offset, size_t *index)
+{
+	sql_subtype *nt = NULL;
+	for(node *n = t->type->d.fields->h; n; n = n->next) {
+		sql_arg *a = n->data;
+		size_t alen = strlen(a->name);
+		if (klen == alen && strncmp(kname, a->name, klen) == 0) {
+			nt = &a->type;
+			break;
+		} else {
+			*offset += composite_type_resultsize(&a->type);
+			*index += 1;
+		}
+	}
+	return nt;
+}
+
+static sql_subtype*
+find_subtype_field_by_index(sql_subtype *t, size_t index, size_t *offset)
+{
+	size_t indx = 0;
+	sql_subtype *nt = NULL;
+	for(node *n = t->type->d.fields->h; n; n = n->next) {
+		sql_arg *a = n->data;
+		nt = &a->type;
+		if(indx == index)
+			break;
+		*offset += composite_type_resultsize(nt);
+		indx++;
+	}
+	return nt;
+}
+
+static int
+fill_null(char **msg, sql_subtype *t, BAT **bats, int offset)
+{
+	if (t->multiset) {
+		offset += composite_type_resultsize(t) - 1;
+		BAT *b = bats[offset];
+		if (BUNappend(b, ATOMnilptr(TYPE_int), false) != GDK_SUCCEED) {
+			*msg = createException(SQL, "sql.fill_null", "Append NULL for multiset failed!");
+			return -1;
+		}
+		offset +=1;
+	} else if (t->type->composite) {
+		for (node *n = t->type->d.fields->h; n; n = n->next) {
+			sql_arg *a = n->data;
+			offset = fill_null(msg, &a->type, bats, offset);
+			if (offset < 0)
+				return -1;
+		}
+	} else {
+		BAT *b = bats[offset];
+		if ((*msg = insert_json_value(NULL, t, b)) != MAL_SUCCEED)
+			return -1;
+		offset += 1;
+	}
+	return offset;
+}
+
+#define MAX_ATTR_SIZE 256
+#define ERROR_UNKNOWN_FIELD "unknown field"
+
+static int
+insert_json_element(char **msg, JSON *js, BAT **bats, int *BO, int nr, int elm, sql_subtype *t, const char * const name, int nlen, int *used_mask)
+{
+	size_t index = 0;
+	size_t offset = 0;
+	sql_subtype *nt;
+	int bat_offset = *BO;
+	int start_offset = *BO;
+	JSONterm *jt = js->elm+elm;
+
+	if (!name || !nlen) {
+		*msg = createException(SQL, "sql.insert_json_element", "missing field name argument");
+		return -1;
+	}
+	if (bat_offset > nr)
+		return -10;
+	switch (jt->kind) {
+		case JSON_OBJECT:
+			nt = find_subtype_field(t, name, nlen, &offset, &index);
+			if (nt) {
+				bat_offset = (int) (start_offset + offset);
+				if (nt->type->composite) {
+					if ((elm = insert_json_object(msg, js, bats, &bat_offset, nr, elm, nt)) < 0)
+						return elm;
+				} else if (nt->type->localtype == ATOMindex("json")){
+					// json string value
+					if ((*msg = insert_json_value(jt, nt, bats[bat_offset])) != MAL_SUCCEED)
+						return -1;
+					// set term offset
+					elm = ((jt - 1)->next);
+				}
+				used_mask[index] = 1;
+			} else {
+				// skip to tail of the missing field
+				while (jt->tail) {
+					elm = jt->tail + 1;
+					jt = js->elm + elm;
+				}
+				// advance to the next JSON_ELEMENT
+				while(jt->kind != JSON_ELEMENT && elm<js->size) {
+					elm++;
+					jt = js->elm + elm;
+				}
+				//*msg = createException(SQL, "sql.insert_json_element", "%s %s",ERROR_UNKNOWN_FIELD, name);
+				//return -1;
+			}
+			break;
+		case JSON_ARRAY:
+			nt = find_subtype_field(t, name, nlen, &offset, &index);
+			if (nt) {
+				bat_offset = (int) (start_offset + offset);
+				if(nt->multiset) {
+					if ((elm = insert_json_array(msg, js, bats, &bat_offset, nr, elm, nt)) < 0)
+						return elm;
+				} else if (nt->type->localtype == ATOMindex("json")) {
+					// json string value
+					if ((*msg = insert_json_value(jt, nt, bats[bat_offset])) != MAL_SUCCEED)
+						return -1;
+					// set term offset
+					elm = ((jt - 1)->next);
+				}
+				used_mask[index] = 1;
+			} else {
+				// skip to tail of the missing field
+				while (jt->tail) {
+					elm = jt->tail + 1;
+					jt = js->elm + elm;
+				}
+				// advance to the next JSON_ELEMENT
+				while(jt->kind != JSON_ELEMENT && elm<js->size) {
+					elm++;
+					jt = js->elm + elm;
+				}
+				//*msg = createException(SQL, "sql.insert_json_element", "%s %s",ERROR_UNKNOWN_FIELD, name);
+				//return -1;
+			}
+			break;
+		case JSON_VALUE:
+			break;
+		case JSON_STRING:
+			jt->value ++;
+			jt->valuelen --;
+			jt->valuelen --;
+			/* fall through */
+		case JSON_NUMBER:
+		case JSON_BOOL:
+		case JSON_NULL:
+			nt = find_subtype_field(t, name, nlen, &offset, &index);
+			if (nt) {
+				bat_offset = (int) (start_offset + offset);
+				if ((*msg = insert_json_value(jt, nt, bats[bat_offset])) != MAL_SUCCEED)
+					return -1;
+				used_mask[index] = 1;
+				elm++;
+			} else {
+				// ignore missing field
+				elm++;
+				//*msg = createException(SQL, "sql.insert_json_element", "%s %s",ERROR_UNKNOWN_FIELD, name);
+				//return -1;
+			}
+			break;
+		case JSON_ELEMENT:
+			*msg = createException(SQL, "sql.insert_json_element", "%s %s",ERROR_UNKNOWN_FIELD, name);
+			return -1;
+	}
+	return elm;
+}
+
+static int
+insert_json_object(char **msg, JSON *js, BAT **bats, int *BO, int nr, int elm, sql_subtype *t)
+{
+	int bat_offset = *BO;
+	int start_offset = *BO;
+	JSONterm *ja = js->elm+elm;
+	if (ja->kind != JSON_OBJECT || !t->type->composite) {
+		*msg = createException(SQL, "sql.insert_json_object", "missing object start");
+		return -1;
+	}
+	const char *name = NULL;
+	int nlen = 0;
+	size_t alen = list_length(t->type->d.fields); // num attributes
+	if (alen > MAX_ATTR_SIZE) {
+		*msg = createException(SQL, "sql.insert_json_object", "max attribute size exceeded");
+		return -1;
+	}
+	int used_mask[MAX_ATTR_SIZE] = {0}; // assume up to that many attributes
+	/* TODO check if full object is there */
+	for (elm++; elm >= 0 && elm <= ja->tail; ) {
+		JSONterm *jt = js->elm+elm;
+		if (jt->kind != JSON_ELEMENT) {
+			*msg = createException(SQL, "sql.insert_json_object", "term not a json field!");
+				return -10;
+		}
+		name = jt->value;
+		nlen = (int)jt->valuelen;
+		if ((elm=insert_json_element(msg, js, bats, BO, nr, elm+1, t, name, nlen, used_mask)) < 0)
+			return -10;
+	}
+	if (bat_offset > nr)
+		return -10;
+	// append null for all unused fields
+	for (size_t i=0; i < alen; i++) {
+		if (used_mask[i] == 0) {
+			size_t offset = 0;
+			sql_subtype *nt = find_subtype_field_by_index(t, i, &offset);
+			if (nt) {
+				int index = (int) (start_offset + offset);
+				if((index = fill_null(msg, nt, bats, index)) < 0) {
+					TRC_ERROR(SQL_EXECUTION, "fill_null failed");
+					return -1;
+				}
+			} else {
+				*msg = createException(SQL, "sql.insert_json_object", ERROR_UNKNOWN_FIELD);
+				return -1;
+			}
+		}
+	}
+	// fix offset
+	bat_offset = start_offset;
+	for(node *n = t->type->d.fields->h; n; n = n->next) {
+		sql_arg *a = n->data;
+		bat_offset += composite_type_resultsize(&a->type);
+	}
+	*BO = bat_offset;
+	return elm;
+}
+
+static int
+insert_json_array(char **msg, JSON *js, BAT **bats, int *BO, int nr, int elm, sql_subtype *t)
+{
+	int old_bat_offset = *BO, bat_offset = *BO;
+	JSONterm *ja = js->elm+elm;
+	int tail = ja->tail;
+	if (ja->kind != JSON_ARRAY) {
+		*msg = createException(SQL, "sql.insert_json_array", "missing array start");
+		return -1;
+	}
+	int id = -1, anr = 1;
+	for (; elm <= tail; /*elm=ja->next*/) { /* array begin, comma, end */
+		ja = js->elm+elm;
+		if ((ja->kind == JSON_VALUE && !ja->next) || /* end of array */
+		    (ja->kind == JSON_ARRAY && !ja->next)) { /* empty array */
+			elm++;
+			break;
+		}
+		if (ja->kind != JSON_ARRAY && ja->kind != JSON_VALUE) {
+			*msg = createException(SQL, "sql.insert_json_array", "unknown array element");
+			return -1;
+		}
+		if (bat_offset > nr)
+			return -10;
+		for (elm++; elm >0 && elm < ja->next; ) {
+			JSONterm *jt = js->elm+elm;
+			switch (jt->kind) {
+			case JSON_OBJECT:
+				bat_offset = old_bat_offset;
+				sql_subtype *nt = t;
+				elm = insert_json_object(msg, js, bats, &bat_offset, nr, elm, nt);
+				if (nt->multiset) {
+					id = (int)BATcount(bats[bat_offset + (nt->multiset == MS_ARRAY?2:1)]);
+					if (elm > 0 && BUNappend(bats[bat_offset++], &id, false) != GDK_SUCCEED)
+						elm = -3;
+					if (elm > 0 && nt->multiset == MS_ARRAY && BUNappend(bats[bat_offset++], &anr, false) != GDK_SUCCEED)
+						elm = -3;
+					anr++;
+				}
+				break;
+			default:
+				printf("todo\n");
+			}
+		}
+		if (elm < 0)
+			break;
+	}
+	if (!tail) /* empty array */
+		elm++;
+	if (bat_offset > nr)
+		return -10;
+	if (id == -1)
+		bat_offset += composite_type_resultsize(t) - 1;
+	if (elm >= 0 && BUNappend(bats[bat_offset++], &id, false) != GDK_SUCCEED)
+		elm = -2;
+	*BO = bat_offset;
+	return elm;
+}
+
+static str
+insert_json_str(allocator *ma, const char *jstr, BAT **bats, int cnt, sql_subtype *t)
+{
+	char *res = MAL_SUCCEED;
+	JSON *js = JSONparse(ma, jstr);
+	if (!js)
+		throw(SQL, "insert_json_str", "JSONparse error");
+	int bat_offset = 0;
+	int elm = 0;
+	if (t->multiset)
+		elm = insert_json_array(&res, js, bats, &bat_offset, cnt, elm, t);
+	else
+		elm = insert_json_object(&res, js, bats, &bat_offset, cnt, elm, t);
+	if (elm < 0)
+		throw(SQL, "insert_json_str", SQLSTATE(HY013) "%s", res);
+	assert(bat_offset == cnt);
+	//JSONfree(js);
+	return res;
+}
+
+static str
+SQLfrom_json(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	str msg = NULL;
+	mvc *m = NULL;
+	char *sqlstate = NULL;
+	allocator *ta = MT_thread_getallocator();
+	allocator_state ta_state = ma_open(ta);
+
+	if ((msg = getSQLContext(cntxt, mb, &m, NULL)) != NULL)
+		return msg;
+	if ((msg = checkSQLContext(cntxt)) != NULL)
+		return msg;
+	int mtype = getArgType(mb, pci, pci->retc);
+	sql_subtype *t = *(sql_subtype**)getArgReference(stk, pci, pci->retc+1);
+
+	BAT **bats = (BAT**)ma_zalloc(ta, sizeof(BAT*) * pci->retc);
+	if (!bats)
+		throw(SQL, "SQLfrom_json", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+	for(int i = 0; i < pci->retc; i++) {
+		bats[i] = COLnew(0, getBatType(getArgType(mb, pci, i)), 10, TRANSIENT);
+		if (!bats[i])
+			goto bailout;
+	}
+
+	(void)m;
+
+	if (isaBatType(mtype)) {
+		if(strcmp(BATatoms[getBatType(mtype)].name, "json") != 0 ) {
+			msg ="Incorrect bat argument type";
+			sqlstate = SQLSTATE(HY013);
+			goto bailout;
+		}
+		bat bid = *getArgReference_bat(stk, pci, pci->retc);
+		BAT *b = BATdescriptor(bid);
+		BATiter bi = bat_iterator(b);
+		BUN p, q;
+		BATloop(&bi, p, q) {
+			const char *json = (const char *) BUNtail(&bi, p);
+			if ((msg = insert_json_str(ta, json, bats, pci->retc, t)) != MAL_SUCCEED) {
+				bat_iterator_end(&bi);
+				BBPreclaim(b);
+				goto bailout;
+			}
+		}
+		bat_iterator_end(&bi);
+		BBPreclaim(b);
+	} else {
+		if (strcmp(BATatoms[mtype].name, "json") != 0) {
+			msg = "Incorrect argument type";
+			sqlstate = SQLSTATE(HY013);
+			goto bailout;
+		}
+		str json = *(str*)getArgReference(stk, pci, pci->retc);
+		if ((msg = insert_json_str(ta, json, bats, pci->retc, t)) != MAL_SUCCEED)
+			goto bailout;
+	}
+
+	for(int i = 0; i < pci->retc && bats[i]; i++) {
+		*getArgReference_bat(stk, pci, i) = bats[i]->batCacheid;
+		BBPkeepref(bats[i]);
+	}
+	//GDKfree(bats);
+	ma_close(&ta_state);
+	return MAL_SUCCEED;
+bailout:
+	for(int i = 0; i < pci->retc; i++)
+		if (bats[i])
+			BBPreclaim(bats[i]);
+	//GDKfree(bats);
+	ma_close(&ta_state);
+	if (msg) {
+		if (sqlstate)
+			throw(SQL, "SQLfrom_json", SQLSTATE(HY013) "%s", msg);
+		throw(SQL, "SQLfrom_json", SQLSTATE(42000) "%s", msg);
+	}
+	throw(SQL, "SQLfrom_json", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+}
+
+static str
+SQLfrom_varchar(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	str msg = NULL;
+	mvc *m = NULL;
+
+	if ((msg = getSQLContext(cntxt, mb, &m, NULL)) != NULL)
+		return msg;
+	if ((msg = checkSQLContext(cntxt)) != NULL)
+		return msg;
+
+	int mtype = getArgType(mb, pci, pci->retc);
+	if (mtype != TYPE_str)
+		throw(SQL, "SQLfrom_varchar", SQLSTATE(HY013) "Incorrect argument type");
+	str s = *(str*)getArgReference(stk, pci, pci->retc);
+	sql_subtype *t = *(sql_subtype**)getArgReference(stk, pci, pci->retc+1);
+
+	BAT **bats = (BAT**)GDKzalloc(sizeof(BAT*) * pci->retc);
+	if (!bats)
+		throw(SQL, "SQLfrom_varchar", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+	for(int i = 0; i < pci->retc; i++) {
+		bats[i] = COLnew(0, getBatType(getArgType(mb, pci, i)), 10, TRANSIENT);
+		if (!bats[i])
+			goto bailout;
+	}
+	msg = mvc_from_string(m, bats, pci->retc, s, t);
+	if (msg)
+		goto bailout;
+	for(int i = 0; i < pci->retc && bats[i]; i++) {
+		*getArgReference_bat(stk, pci, i) = bats[i]->batCacheid;
+		BBPkeepref(bats[i]);
+	}
+	GDKfree(bats);
+	return MAL_SUCCEED;
+bailout:
+	for(int i = 0; i < pci->retc && bats[i]; i++)
+		BBPreclaim(bats[i]);
+	GDKfree(bats);
+	if (msg)
+		throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "%s", msg);
+	throw(SQL, "SQLfrom_varchar", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+}
 
 static mel_func sql_init_funcs[] = {
  pattern("sql", "shutdown", SQLshutdown_wrap, true, "", args(1,3, arg("",str),arg("delay",bte),arg("force",bit))),
@@ -5774,8 +6499,15 @@ static mel_func sql_init_funcs[] = {
  pattern("sql", "setVariable", setVariable, true, "Set the value of a session variable", args(1,5, arg("",int),arg("mvc",int),arg("sname",str),arg("varname",str),argany("value",1))),
  pattern("sql", "getVariable", getVariable, false, "Get the value of a session variable", args(1,4, argany("",1),arg("mvc",int),arg("sname",str),arg("varname",str))),
  pattern("sql", "logfile", mvc_logfile, true, "Enable/disable saving the sql statement traces", args(1,2, arg("",void),arg("filename",str))),
+ //pattern("batsql", "renumber", mvc_renumber_bulk, false, "return the input b renumbered using values from base", args(1,6, batarg("res",int),batarg("input",int),batarg("mapping_oid",int),batarg("mapping_nid",int),batarg("s1",oid),batarg("s2",oid),batarg("s3",oid))),
+ pattern("batsql", "renumber", mvc_renumber_bulk, false, "return the input b renumbered using values from base", args(1,4, batarg("res",int),batarg("input",int),batarg("mapping_oid",int),batarg("mapping_nid",int))),
+ pattern("sql", "renumber", mvc_renumber, false, "return the input b renumbered using values from base", args(1,4, arg("res",int),arg("input",int),arg("mapping_oid",int),arg("mapping_nid",int))),
  pattern("sql", "next_value", mvc_next_value, true, "return the next value of the sequence", args(1,3, arg("",lng),arg("sname",str),arg("sequence",str))),
+ pattern("sql", "next_value_ms", mvc_next_value_ms, false, "return the next value of the sequence", args(1,4, arg("",int),argany("card",1), arg("sname",str),arg("sequence",str))),
  pattern("batsql", "next_value", mvc_next_value_bulk, true, "return the next value of the sequence", args(1,4, batarg("",lng),arg("card",lng), arg("sname",str),arg("sequence",str))),
+ pattern("batsql", "next_value_ms", mvc_next_value_ms, false, "return the next value of the sequence", args(1,4, batarg("",int),batargany("card",1), arg("sname",str),arg("sequence",str))),
+ //pattern("batsql", "next_value_ms", mvc_next_value_ms, false, "return the next value of the sequence", args(1,5, batarg("",lng),batargany("in",1), arg("sname",str),arg("sequence",str), batarg("cand",oid))),
+ command("batsql", "next_value_ms", mvc_next_value_ms_cntr, false, "return the next value", args(2,4, batarg("",int), arg("cntr", int), batargany("in",1), arg("icntr",int))),
  pattern("sql", "get_value", mvc_get_value, false, "return the current value of the sequence (ie the next to be used value)", args(1,3, arg("",lng),arg("sname",str),arg("sequence",str))),
  pattern("batsql", "get_value", mvc_get_value_bulk, false, "return the current value of the sequence (ie the next to be used value)", args(1,3, batarg("",lng),batarg("sname",str),batarg("sequence",str))),
  pattern("batsql", "get_value", mvc_get_value_bulk, false, "return the current value of the sequence (ie the next to be used value)", args(1,5, batarg("",lng),batarg("sname",str),batarg("sequence",str),batarg("s1",oid),batarg("s2",oid))),
@@ -5818,6 +6550,19 @@ static mel_func sql_init_funcs[] = {
  pattern("sql", "emptybind", mvc_bind_wrap, false, "", args(2,8, batarg("uid",oid),batargany("uval",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",str),arg("access",int),arg("part_nr",int))),
  pattern("sql", "bind", mvc_bind_wrap, false, "Bind the 'schema.table.column' BAT with access kind: 0 - base table 1 - inserts 2 - updates", args(2,8, batarg("uid",oid),batargany("uval",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",str),arg("access",int),arg("part_nr",int))),
 
+ pattern("sql", "emptybind", mvc_bind_wrap, false, "", args(1,6, batargany("",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int))),
+ pattern("sql", "bind", mvc_bind_wrap, false, "Bind the 'schema.table.column' BAT with access kind:\n0 - base table\n1 - inserts\n2 - updates", args(1,6, batargany("",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int))),
+ pattern("sql", "emptybind", mvc_bind_wrap, false, "", args(2,7, batarg("uid",oid),batargany("uval",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int))),
+ pattern("sql", "bind", mvc_bind_wrap, false, "Bind the 'schema.table.column' BAT with access kind:\n0 - base table\n1 - inserts\n2 - updates", args(2,7, batarg("uid",oid),batargany("uval",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int))),
+ pattern("sql", "emptybind", mvc_bind_wrap, false, "", args(1,8, batargany("",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int),arg("part_nr",int),arg("nr_parts",int))),
+ pattern("sql", "bind", mvc_bind_wrap, false, "Bind the 'schema.table.column' BAT partition with access kind:\n0 - base table\n1 - inserts\n2 - updates", args(1,8, batargany("",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int),arg("part_nr",int),arg("nr_parts",int))),
+ pattern("sql", "emptybind", mvc_bind_wrap, false, "", args(1,7, batargany("",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int),arg("part_nr",int))),
+ pattern("sql", "bind", mvc_bind_wrap, false, "Bind the 'schema.table.column' BAT partition with access kind:\n0 - base table\n1 - inserts\n2 - updates", args(1,7, batargany("",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int),arg("part_nr",int))),
+ pattern("sql", "emptybind", mvc_bind_wrap, false, "", args(2,9, batarg("uid",oid),batargany("uval",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int),arg("part_nr",int),arg("nr_parts",int))),
+ pattern("sql", "bind", mvc_bind_wrap, false, "Bind the 'schema.table.column' BAT with access kind:\n0 - base table\n1 - inserts\n2 - updates", args(2,9, batarg("uid",oid),batargany("uval",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int),arg("part_nr",int),arg("nr_parts",int))),
+ pattern("sql", "emptybind", mvc_bind_wrap, false, "", args(2,8, batarg("uid",oid),batargany("uval",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int),arg("part_nr",int))),
+ pattern("sql", "bind", mvc_bind_wrap, false, "Bind the 'schema.table.column' BAT with access kind:\n0 - base table\n1 - inserts\n2 - updates", args(2,8, batarg("uid",oid),batargany("uval",1),arg("mvc",int),arg("schema",str),arg("table",str),arg("column",int),arg("access",int),arg("part_nr",int))),
+
  command("sql", "delta", DELTAbat, false, "Return column bat with delta's applied.", args(1,4, batargany("",1),batargany("col",1),batarg("uid",oid),batargany("uval",1))),
  command("sql", "projectdelta", DELTAproject, false, "Return column bat with delta's applied.", args(1,5, batargany("",1),batarg("select",oid),batargany("col",1),batarg("uid",oid),batargany("uval",1))),
  command("sql", "subdelta", DELTAsub, false, "Return a single bat of selected delta.", args(1,5, batarg("",oid),batarg("col",oid),batarg("cand",oid),batarg("uid",oid),batarg("uval",oid))),
@@ -5829,7 +6574,9 @@ static mel_func sql_init_funcs[] = {
  pattern("sql", "depend", mvc_add_dependency_change, true, "Set dml dependency on current transaction for a table.", args(0,3, arg("sname",str),arg("tname",str),arg("cnt",lng))),
  pattern("sql", "predicate", mvc_add_column_predicate, true, "Add predicate on current transaction for a table column.", args(0,3, arg("sname",str),arg("tname",str),arg("cname",str))),
  pattern("sql", "append", mvc_append_wrap, false, "Append to the column tname.cname (possibly optimized to replace the insert bat of tname.cname. Returns sequence number for order dependence.", args(1,8, arg("",int), arg("mvc",int),arg("sname",str),arg("tname",str),arg("cname",str),arg("offset",oid),batarg("pos",oid),argany("ins",0))),
+ pattern("sql", "append", mvc_append_wrap, false, "Append to the column tname.col_id (possibly optimized to replace the insert bat of tname.col_id. Returns sequence number for order dependence.", args(1,8, arg("",int), arg("mvc",int),arg("sname",str),arg("tname",str),arg("col_id",int),arg("offset",oid),batarg("pos",oid),argany("ins",0))),
  pattern("sql", "append", mvc_append_wrap, false, "Append to the column tname.cname (possibly optimized to replace the insert bat of tname.cname. Returns sequence number for order dependence.", args(1,9, arg("",int), arg("mvc",int),arg("sname",str),arg("tname",str),arg("cname",str),arg("offset",oid),batarg("pos",oid),argany("ins",0),arg("sync_nr", int))),
+ pattern("sql", "append", mvc_append_wrap, false, "Append to the column tname.col_id (possibly optimized to replace the insert bat of tname.cname. Returns sequence number for order dependence.", args(1,9, arg("",int), arg("mvc",int),arg("sname",str),arg("tname",str),arg("col_id",int),arg("offset",oid),batarg("pos",oid),argany("ins",0),arg("sync_nr", int))),
 
  pattern("sql", "update", mvc_update_wrap, false, "Update the values of the column tname.cname. Returns sequence number for order dependence)", args(1,7, arg("",int), arg("mvc",int),arg("sname",str),arg("tname",str),arg("cname",str),argany("rids",0),argany("upd",0))),
  pattern("sql", "clear_table", mvc_clear_table_wrap, true, "Clear the table sname.tname.", args(1,4, arg("",lng),arg("sname",str),arg("tname",str),arg("restart_sequences",int))),
@@ -5837,9 +6584,9 @@ static mel_func sql_init_funcs[] = {
  pattern("sql", "tid", SQLtid, false, "Return a slice of the tables tid column, based on fixed partition sizes.", args(1,5, batarg("",oid),arg("mvc",int),arg("sname",str),arg("tname",str),arg("part_nr",int))),
  pattern("sql", "tid", SQLtid, false, "Return the tables tid column.", args(1,6, batarg("",oid),arg("mvc",int),arg("sname",str),arg("tname",str),arg("part_nr",int),arg("nr_parts",int))),
  pattern("sql", "delete", mvc_delete_wrap, true, "Delete a row from a table. Returns sequence number for order dependence.", args(1,5, arg("",int),arg("mvc",int),arg("sname",str),arg("tname",str),argany("b",0))),
- pattern("sql", "resultSet", mvc_scalar_value_wrap, true, "Prepare a table result set for the client front-end.", args(1,8, arg("",int),arg("tbl",str),arg("attr",str),arg("tpe",str),arg("len",int),arg("scale",int),arg("eclass",int),argany("val",0))),
- pattern("sql", "resultSet", mvc_row_result_wrap, true, "Prepare a table result set for the client front-end", args(1,7, arg("",int),batarg("tbl",str),batarg("attr",str),batarg("tpe",str),batarg("len",int),batarg("scale",int),varargany("cols",0))),
- pattern("sql", "resultSet", mvc_table_result_wrap, true, "Prepare a table result set for the client in default CSV format", args(1,7, arg("",int),batarg("tbl",str),batarg("attr",str),batarg("tpe",str),batarg("len",int),batarg("scale",int),batvarargany("cols",0))),
+ pattern("sql", "resultSet", mvc_scalar_value_wrap, true, "Prepare a table result set for the client front-end.", args(1,10, arg("",int),arg("tbl",str),arg("attr",str),arg("tpe",str),arg("len",int),arg("scale",int),arg("eclass",int),arg("multiset",int),arg("dim",int), argany("val",0))),
+ pattern("sql", "resultSet", mvc_row_result_wrap, true, "Prepare a table result set for the client front-end", args(1,9, arg("",int),batarg("tbl",str),batarg("attr",str),batarg("tpe",str),batarg("len",int),batarg("scale",int),batarg("multiset",int), batarg("dim", int), varargany("cols",0))),
+ pattern("sql", "resultSet", mvc_result_set_wrap, true, "Prepare a table result set for the client in default CSV format", args(1,9, arg("",int),batarg("tbl",str),batarg("attr",str),batarg("tpe",str),batarg("len",int),batarg("scale",int),batarg("multiset",int),batarg("dim",int),batvarargany("cols",0))),
  pattern("sql", "export_table", mvc_export_row_wrap, true, "Prepare a table result set for the COPY INTO stream", args(1,14, arg("",int),arg("fname",str),arg("fmt",str),arg("colsep",str),arg("recsep",str),arg("qout",str),arg("nullrep",str),arg("onclient",int),batarg("tbl",str),batarg("attr",str),batarg("tpe",str),batarg("len",int),batarg("scale",int),varargany("cols",0))),
  pattern("sql", "export_table", mvc_export_table_wrap, true, "Prepare a table result set for the COPY INTO stream", args(1,14, arg("",int),arg("fname",str),arg("fmt",str),arg("colsep",str),arg("recsep",str),arg("qout",str),arg("nullrep",str),arg("onclient",int),batarg("tbl",str),batarg("attr",str),batarg("tpe",str),batarg("len",int),batarg("scale",int),batvarargany("cols",0))),
  pattern("sql", "exportHead", mvc_export_head_wrap, true, "Export a result (in order) to stream s", args(1,3, arg("",void),arg("s",streams),arg("res_id",int))),
@@ -5881,7 +6628,7 @@ static mel_func sql_init_funcs[] = {
  pattern("sql", "statistics", sql_statistics, false, "return a table with statistics information for a particular schema", args(13,14, batarg("columnid",int),batarg("schema",str),batarg("table",str),batarg("column",str),batarg("type",str),batarg("with",int),batarg("count",lng),batarg("unique",bit),batarg("nils",bit),batarg("minval",str),batarg("maxval",str),batarg("sorted",bit),batarg("revsorted",bit),arg("sname",str))),
  pattern("sql", "statistics", sql_statistics, false, "return a table with statistics information for a particular table", args(13,15, batarg("columnid",int),batarg("schema",str),batarg("table",str),batarg("column",str),batarg("type",str),batarg("with",int),batarg("count",lng),batarg("unique",bit),batarg("nils",bit),batarg("minval",str),batarg("maxval",str),batarg("sorted",bit),batarg("revsorted",bit),arg("sname",str),arg("tname",str))),
  pattern("sql", "statistics", sql_statistics, false, "return a table with statistics information for a particular column", args(13,16, batarg("columnid",int),batarg("schema",str),batarg("table",str),batarg("column",str),batarg("type",str),batarg("with",int),batarg("count",lng),batarg("unique",bit),batarg("nils",bit),batarg("minval",str),batarg("maxval",str),batarg("sorted",bit),batarg("revsorted",bit),arg("sname",str),arg("tname",str),arg("cname",str))),
- pattern("sql", "storage", sql_storage, false, "return a table with storage information", args(17,17, batarg("schema",str),batarg("table",str),batarg("column",str),batarg("type",str),batarg("mode",str),batarg("location",str),batarg("count",lng),batarg("atomwidth",int),batarg("columnsize",lng),batarg("heap",lng),batarg("hashes",lng),batarg("phash",bit),batarg("imprints",lng),batarg("sorted",bit),batarg("revsorted",bit),batarg("key",bit),batarg("orderidx",lng))),
+ pattern("sql", "storage", sql_storage, false, "return a table with storage information ", args(17,17, batarg("schema",str),batarg("table",str),batarg("column",str),batarg("type",str),batarg("mode",str),batarg("location",str),batarg("count",lng),batarg("atomwidth",int),batarg("columnsize",lng),batarg("heap",lng),batarg("hashes",lng),batarg("phash",bit),batarg("imprints",lng),batarg("sorted",bit),batarg("revsorted",bit),batarg("key",bit),batarg("orderidx",lng))),
  pattern("sql", "storage", sql_storage, false, "return a table with storage information for a particular schema", args(17,18, batarg("schema",str),batarg("table",str),batarg("column",str),batarg("type",str),batarg("mode",str),batarg("location",str),batarg("count",lng),batarg("atomwidth",int),batarg("columnsize",lng),batarg("heap",lng),batarg("hashes",lng),batarg("phash",bit),batarg("imprints",lng),batarg("sorted",bit),batarg("revsorted",bit),batarg("key",bit),batarg("orderidx",lng),arg("sname",str))),
  pattern("sql", "storage", sql_storage, false, "return a table with storage information for a particular table", args(17,19, batarg("schema",str),batarg("table",str),batarg("column",str),batarg("type",str),batarg("mode",str),batarg("location",str),batarg("count",lng),batarg("atomwidth",int),batarg("columnsize",lng),batarg("heap",lng),batarg("hashes",lng),batarg("phash",bit),batarg("imprints",lng),batarg("sorted",bit),batarg("revsorted",bit),batarg("key",bit),batarg("orderidx",lng),arg("sname",str),arg("tname",str))),
  pattern("sql", "storage", sql_storage, false, "return a table with storage information for a particular column", args(17,20, batarg("schema",str),batarg("table",str),batarg("column",str),batarg("type",str),batarg("mode",str),batarg("location",str),batarg("count",lng),batarg("atomwidth",int),batarg("columnsize",lng),batarg("heap",lng),batarg("hashes",lng),batarg("phash",bit),batarg("imprints",lng),batarg("sorted",bit),batarg("revsorted",bit),batarg("key",bit),batarg("orderidx",lng),arg("sname",str),arg("tname",str),arg("cname",str))),
@@ -6519,6 +7266,7 @@ static mel_func sql_init_funcs[] = {
  pattern("sqlcatalog", "drop_constraint", SQLdrop_constraint, false, "Catalog operation drop_constraint", args(0,5, arg("sname",str),arg("tname",str),arg("name",str),arg("action",int),arg("ifexists",int))),
  pattern("sqlcatalog", "alter_table", SQLalter_table, false, "Catalog operation alter_table", args(0,4, arg("sname",str),arg("tname",str),arg("tbl",ptr),arg("action",int))),
  pattern("sqlcatalog", "create_type", SQLcreate_type, false, "Catalog operation create_type", args(0,3, arg("sname",str),arg("nme",str),arg("impl",str))),
+ pattern("sqlcatalog", "create_type", SQLcreate_type, false, "Catalog operation create_type", args(0,3, arg("sname",str),arg("nme",str),arg("fields",ptr))),
  pattern("sqlcatalog", "drop_type", SQLdrop_type, false, "Catalog operation drop_type", args(0,3, arg("sname",str),arg("nme",str),arg("action",int))),
  pattern("sqlcatalog", "grant_roles", SQLgrant_roles, false, "Catalog operation grant_roles", args(0,4, arg("sname",str),arg("auth",str),arg("grantor",int),arg("admin",int))),
  pattern("sqlcatalog", "revoke_roles", SQLrevoke_roles, false, "Catalog operation revoke_roles", args(0,4, arg("sname",str),arg("auth",str),arg("grantor",int),arg("admin",int))),
@@ -6710,6 +7458,9 @@ static mel_func sql_init_funcs[] = {
  pattern("sql", "read_dump_rel", SQLread_dump_rel, false, "Reads sql_rel string into sql_rel object and then writes it to the return value", args(1,2, arg("sql",str), arg("sql_rel", str))),
  pattern("sql", "normalize_monetdb_url", SQLnormalize_monetdb_url, false, "Normalize mapi:monetdb://, monetdb:// or monetdbs:// URL", args(1,2, arg("",str),arg("u",str))),
  command("sql", "no_slices", SQLno_slices, false, "Return number of slices of table", args(1,3, arg("", int), arg("schema",str), arg("table",str))),
+ pattern("sql", "from_json", SQLfrom_json, false, "Converts json string into table of nested/multiset structures", args(1,3, batvarargany("t",0), optbatarg("input", json), arg("type", ptr))),
+ pattern("sql", "to_json", SQLto_json, false, "Convert complex type into json", args(1,3, arg("res", json), arg("type", ptr), batvarargany("t",0))),
+ pattern("sql", "from_varchar", SQLfrom_varchar, false, "Converts string into table of nested/multiset structures", args(1,3, batvarargany("t",0), optbatarg("input", str), arg("type", ptr))),
  { .imp=NULL }
 };
 #include "mal_import.h"

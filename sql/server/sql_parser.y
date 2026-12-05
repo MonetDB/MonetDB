@@ -167,6 +167,7 @@ looks_like_url(const char *text)
 	char *		sval;
 	symbol*		sym;
 	dlist*		l;
+	dnode*		dn;
 	sql_subtype	type;
 }
 %{
@@ -220,7 +221,7 @@ int yydebug=1;
 	exec_ref
 	arg_list_ref
 	named_arg_list_ref
-	filter_exp
+	//filter_exp
 	forest_element_value
 	func_data_type
 	func_def
@@ -292,6 +293,7 @@ int yydebug=1;
 	role_def
 	scalar_exp
 	scalar_exp_no_and
+	opt_slice_bound
 	schema
 	schema_element
 	select_no_parens
@@ -322,6 +324,8 @@ int yydebug=1;
 	type_def
 	update_statement
 	update_stmt
+	array_expr
+	array_element
 	ustr_def
 	ustr_column
 	value_exp
@@ -366,11 +370,13 @@ int yydebug=1;
 	XML_validate
 
 %type <type>
+	simple_data_type
 	data_type
 	datetime_type
 	interval_type
 
 %type <sval>
+	attr_name
 	authid
 	authorization_identifier
 	blob
@@ -418,7 +424,13 @@ int yydebug=1;
 %type <lpair>
 	opt_max_memory_max_workers
 
+%type <dn>
+	indirection_el
+
 %type <l>
+	indirection
+	opt_indirection
+	opt_array_bounds
 	as_subquery_clause
 	assignment_commalist
 	opt_assignment_commalist
@@ -432,8 +444,8 @@ int yydebug=1;
 	column_ref_commalist
 	end_field
 	external_function_name
-	filter_arg_list
-	filter_args
+	//filter_arg_list
+	//filter_args
 	forest_element
 	forest_element_list
 	fwf_widthlist
@@ -480,6 +492,9 @@ int yydebug=1;
 	procedure_body
 	routine_designator
 	expr_list
+	array_contents
+	vector_expr
+	//array_expr_list
 	schema_element_list
 	schema_name_clause
 	schema_name_list
@@ -492,6 +507,7 @@ int yydebug=1;
 	table_element_list
 	table_exp
 	table_function_column_list
+	opt_table_function_column_list
 	table_ref_commalist
 	trigger_procedure_statement_list
 	triggered_action
@@ -624,7 +640,7 @@ int yydebug=1;
 	sqlBOOL BOOL_FALSE BOOL_TRUE
 	CURRENT_DATE CURRENT_TIMESTAMP CURRENT_TIME LOCALTIMESTAMP LOCALTIME
 	BIG LITTLE NATIVE ENDIAN
-	LEX_ERROR
+	LEX_ERROR PARAM
 
 /* the tokens used in geom */
 %token <sval> GEOMETRY GEOMETRYSUBTYPE
@@ -641,6 +657,7 @@ int yydebug=1;
 %token <sval> ASYMMETRIC SYMMETRIC ORDER ORDERED BY IMPRINTS
 %token <sval> ESCAPE UESCAPE HAVING sqlGROUP ROLLUP CUBE sqlNULL
 %token <sval> GROUPING SETS FROM FOR MATCH
+%token <sval> SETOF ARRAY VECTOR
 
 %token <sval> EXTRACT
 
@@ -793,7 +810,7 @@ SQLCODE SQLERROR UNDER WHENEVER
 %nonassoc IS
 %nonassoc <operation> '='
 %nonassoc <sval> COMPARISON /* <> < > <= >= */
-%nonassoc <sval> NOT_BETWEEN BETWEEN NOT_IN sqlIN NOT_EXISTS EXISTS NOT_LIKE LIKE NOT_ILIKE ILIKE
+%nonassoc <sval> NOT_BETWEEN BETWEEN NOT_IN sqlIN NOT_EXISTS EXISTS NOT_LIKE LIKE NOT_ILIKE ILIKE OPERATORS
 %nonassoc ESCAPE
 
 %nonassoc UNBOUNDED
@@ -2555,7 +2572,12 @@ column_commalist_parens:
 	;
 
 variable_ref_commalist_parens:
-		'(' variable_ref_commalist ')'	{ $$ = $2; }
+		'(' variable_ref_commalist ')' { $$ = $2; }
+	;
+
+opt_table_function_column_list:
+		table_function_column_list
+	|	/*empty */ { $$ = NULL; }
 	;
 
 type_def:
@@ -2564,6 +2586,14 @@ type_def:
 			dlist *l = L();
 			append_list(l, $4);
 			append_string(l, $7);
+			append_int(l, $3);
+			$$ = _symbol_create_list( SQL_CREATE_TYPE, l );
+		}
+	|	create TYPE if_not_exists qname AS '(' opt_table_function_column_list ')'
+		{
+			dlist *l = L();
+			append_list(l, $4);
+			append_list(l, $7);
 			append_int(l, $3);
 			$$ = _symbol_create_list( SQL_CREATE_TYPE, l );
 		}
@@ -4234,24 +4264,68 @@ table_ref:
 			append_symbol(l, $2);
 			$$ = _symbol_create_list(SQL_NAME, l);
 		}
+	|	sqlLOADER '(' assignment_commalist ')' opt_table_name
+		{
+			dlist *args = $3;
+			bool ploader = false, floader = false;
+			if (args) {
+				for(dnode *dn = args->h; dn; dn = dn->next) {
+					symbol *assign = dn->data.sym;
+					if (assign->token != SQL_ASSIGN || dlist_length(assign->data.lval) != 2) {
+						sqlformaterror(m, SQLSTATE(22019) "%s", "Assignment format incorrect");
+						$$ = NULL;
+						YYABORT;
+					}
+					if (strcmp(assign->data.lval->h->next->data.sval, "uri") == 0)
+						ploader = true;
+					if (strcmp(assign->data.lval->h->next->data.sval, "filename") == 0)
+						floader = true;
+				}
+			}
+			if ((!ploader && !floader) || (ploader && floader)) {
+				if (!ploader)
+					sqlformaterror(m, SQLSTATE(22019) "%s", "file or proto loader missing filename or uri");
+				else
+					sqlformaterror(m, SQLSTATE(22019) "%s", "file or proto loader cannot handle both filename and uri");
+				$$ = NULL;
+				YYABORT;
+			}
+			dlist *f = L();
+			append_list(f, append_string(L(), ploader ? "proto_loader" : "file_loader"));
+			append_int(f, FALSE); /* ignore distinct */
+			append_list(f, args);
+
+			dlist *l = L();
+			append_symbol(l, _symbol_create_list( SQL_NOP, f));
+			append_int(l, 0);
+			append_symbol(l, $5);
+			$$ = _symbol_create_list(SQL_TABLE, l);
+		}
 	|	string opt_assignment_commalist opt_table_name
 		{
 			dlist *f = L();
 			const char *s = $1;
-			const char *loader = looks_like_url(s) ? "proto_loader" : "file_loader";
+			bool ploader = looks_like_url(s);
+			const char *loader = ploader ? "proto_loader" : "file_loader";
 			append_list(f, append_string(L(), loader));
 			append_int(f, FALSE); /* ignore distinct */
 			int len = UTF8_strlen(s);
 			sql_subtype t;
 			sql_find_subtype(&t, "char", len, 0);
 
-			dlist *args = L();
-			append_symbol(args, _newAtomNode( _atom_string(&t, s)));
+			dlist *l = L();
+			append_symbol(l, _newAtomNode( _atom_string(&t, s)));
+			append_string(l, ploader ? "uri" : "filename");
+			symbol *str1 = _symbol_create_list( SQL_ASSIGN, l);
+
+			l = $2;
+			if (!l)
+				l = L();
+			dlist *args = prepend_node(l, node_symbol(SA, str1));
 			append_list(f, args);
 
-			dlist *l = L();
+			l = L();
 			append_symbol(l, _symbol_create_list( SQL_NOP, f));
-
 			append_int(l, 0);
 			append_symbol(l, $3);
 			$$ = _symbol_create_list(SQL_TABLE, l);
@@ -4278,7 +4352,7 @@ table_ref:
 			if ($$->token == SQL_SELECT) {
 				SelectNode *sn = (SelectNode*)$1;
 				sn->name = $2;
-			} else if ($$->token == SQL_VALUES || $$->token == SQL_NOP) {
+			} else if ($$->token == SQL_VALUES || $$->token == SQL_ROW || $$->token == SQL_SET || $$->token == SQL_NOP) {
 				symbol *s = $$;
 				dlist *l = L();
 				append_symbol(l, s);
@@ -4297,7 +4371,7 @@ table_ref:
 				SelectNode *sn = (SelectNode*)$2;
 				sn->name = $3;
 				sn->lateral = 1;
-			} else if ($$->token == SQL_VALUES || $$->token == SQL_NOP) {
+			} else if ($$->token == SQL_VALUES || $$->token == SQL_ROW || $$->token == SQL_SET || $$->token == SQL_NOP) {
 				symbol *s = $$;
 				dlist *l = L();
 				append_symbol(l, s);
@@ -4641,6 +4715,7 @@ like_exp:
 		}
 	;
 
+/*
 filter_arg_list:
 		scalar_exp                     { $$ = append_symbol(L(), $1); }
 	|	filter_arg_list ',' scalar_exp { $$ = append_symbol($1, $3);  }
@@ -4660,6 +4735,7 @@ filter_exp:
 			$$ = _symbol_create_list(SQL_FILTER, l );
 		}
 	;
+*/
 
 /* expressions */
 scalar_exp:
@@ -4731,6 +4807,38 @@ scalar_exp:
 			append_int(l, FALSE); /* ignore distinct */
 			dlist *args = append_symbol(L(), $1);
 			append_symbol(args, $3);
+			append_list(l, args);
+			$$ = _symbol_create_list( SQL_NOP, l );
+		}
+	|	scalar_exp OPERATORS scalar_exp
+		{
+			dlist *l = L();
+			append_list(l, append_string(L(), $2));
+			append_int(l, FALSE); /* ignore distinct */
+			dlist *args = append_symbol(L(), $1);
+			append_symbol(args, $3);
+			append_list(l, args);
+			$$ = _symbol_create_list( SQL_NOP, l );
+		}
+/*
+	|	scalar_exp OPERATORS '[' expr_list ']'
+		{
+		dlist *l = L();
+		append_list(l, append_string(L(), $2));
+		append_int(l, FALSE); /* ignore distinct */
+/*
+		dlist *args = prepend_node($4, node_symbol(SA, $1));
+		append_list(l, args);
+		$$ = _symbol_create_list( SQL_NOP, l ); }
+*/
+	|	scalar_exp OPERATORS '[' scalar_exp ']' scalar_exp
+		{
+			dlist *l = L();
+			append_list(l, append_string(L(), $2));
+			append_int(l, FALSE); /* ignore distinct */
+			dlist *args = append_symbol(L(), $1);
+			append_symbol(args, $6);
+			append_symbol(args, $4);
 			append_list(l, args);
 			$$ = _symbol_create_list( SQL_NOP, l );
 		}
@@ -4952,7 +5060,7 @@ scalar_exp:
 		}
 	|	NOT scalar_exp { $$ = _symbol_create_symbol(SQL_NOT, $2); }
 	|	like_predicate
-	|	filter_exp
+	/* |	filter_exp */
 	|	scalar_exp COMPARISON scalar_exp                              %prec COMPARISON
 		{
 			dlist *l = L();
@@ -5235,8 +5343,25 @@ opt_over:
 	|   /* empty */                       { $$ = NULL; }
 	;
 
+vector_expr:
+		'[' expr_list ']'      { $$ = $2; }
+	|	'[' ']'                { $$ = NULL; }
+	;
+
+//#array_expr:
+//#		'['array_expr_list ']' { $$ = $2; }
+//#	|	'[' expr_list ']'      { $$ = $2; }
+//#	|	'[' ']'                { $$ = NULL; }
+//#	;
+//#
+//#array_expr_list:
+//#		array_expr                     { $$ = append_list(L(), $1); }
+//#	|  	array_expr_list ',' array_expr { $$ = append_list($1, $3); }
+//#	;
+
+
 value_exp:
-		atom
+		atom { $$ = $1; }
 	|	cast_exp
 	|	aggr_or_window_ref opt_over
 		{
@@ -5248,9 +5373,12 @@ value_exp:
 				$$ = $1;
 		}
 	|	case_exp
-	|	column_ref                      { $$ = _symbol_create_list(SQL_COLUMN, $1); }
-	|	'('scalar_exp ')'               { $$ = $2; }
-	|	'('expr_list ',' scalar_exp ')' { $$ = _symbol_create_list(SQL_VALUES, append_list(L(), append_symbol($2, $4))); }
+	|	column_ref                        { $$ = _symbol_create_list(SQL_COLUMN, $1); }
+	|	'('scalar_exp ')' opt_indirection { $$ = $2; }
+	|	'('expr_list ',' scalar_exp ')'   { $$ = _symbol_create_list(SQL_ROW, append_symbol($2, $4)); }
+	|	ARRAY select_with_parens          { $$ = $2; }
+	|	ARRAY array_expr                  { $$ = $2; }
+	|	VECTOR vector_expr                { $$ = _symbol_create_list(SQL_VECTOR, $2); }
 	|	session_user     { $$ = _symbol_create_list(SQL_NAME, append_string(append_string(L(), "sys"), "current_user")); }
 	|	CURRENT_SCHEMA   { $$ = _symbol_create_list(SQL_NAME, append_string(append_string(L(), "sys"), "current_schema")); }
 	|	CURRENT_ROLE     { $$ = _symbol_create_list(SQL_NAME, append_string(append_string(L(), "sys"), "current_role")); }
@@ -5275,19 +5403,34 @@ value_exp:
 	|	select_with_parens  %prec UMINUS { $$ = $1; }
 	;
 
+array_element:
+    value_exp		{ $$ = $1; }
+    | array_expr	{ $$ = $1; }
+    ;
+
+array_contents:
+    array_element						{ $$ = append_symbol(L(), $1); }
+    | array_contents ',' array_element	{ $$ = append_symbol($1, $3); }
+    ;
+
+array_expr:
+    '[' ']'						{ $$ = NULL; }
+    | '[' array_contents ']'	{ $$ = _symbol_create_list(SQL_SET, $2); }
+    ;
+
 param:
-		'?'
+		PARAM
 		{
-			int nr = (m->params) ? list_length(m->params) : 0;
-			sql_add_param(m, NULL, NULL);
-			$$ = _symbol_create_int( SQL_PARAMETER, nr );
-		}
-	|	':'column_id
-		{
-			int nr = sql_bind_param( m, $2);
-			if (nr < 0) {
-				nr = (m->params)?list_length(m->params):0;
-				sql_add_param(m, $2, NULL);
+			int nr = 0;
+			if ($1[0] == '?') {
+				nr = (m->params) ? list_length(m->params) : 0;
+				sql_add_param(m, NULL, NULL);
+			} else {
+				nr = sql_bind_param( m, $1);
+				if (nr < 0) {
+					nr = (m->params) ? list_length(m->params) : 0;
+					sql_add_param(m, $1, NULL);
+				}
 			}
 			$$ = _symbol_create_int( SQL_PARAMETER, nr );
 		}
@@ -6355,28 +6498,46 @@ interval_expression:
 		/* miscellaneous */
 	;
 
-qname:
-		column_id
+indirection_el:
+		'.' attr_name     { $$ = node_string(SA, $2); }
+	|	'.' '*'           { $$ = node_string(SA, NULL); }
+	|	'['scalar_exp ']' { $$ = node_symbol(SA, $2); }
+	|	'['opt_slice_bound ':' opt_slice_bound ']'
 		{
-			$$ = append_string(L(), $1);
-		}
-	|	column_id '.' column_id
-		{
-			m->scanner.schema = $1;
-			$$ = append_string(append_string(L(), $1), $3);
-		}
-	|	column_id '.' column_id '.' column_id
-		{
-			m->scanner.schema = $1;
-			$$ = append_string(append_string(append_string(L(), $1), $3), $5);
+			$$ = node_symbol(SA, $2);
+			$$->next = node_symbol(SA, $4);
 		}
 	;
 
+opt_slice_bound:
+		scalar_exp  { $$ = $1; }
+	|	/* empty */ { $$ = NULL; }
+	;
+
+indirection:
+		indirection_el                { $$ = append_node(L(), $1); }
+	| 	indirection indirection_el    { $$ = append_node($1, $2); }
+		;
+
+opt_indirection:
+		/* empty */                    { $$ = NULL; }
+	|	opt_indirection indirection_el
+		{
+			if ($1)
+				$$ = append_node($1, $2);
+			else
+				$$ = append_node(L(), $2);
+		}
+	;
+
+qname:
+		column_id             { $$ = append_string(L(), $1); }
+	|	column_id indirection { $$ = prepend_node($2, node_string(SA, $1)); }
+	;
+
 column_ref:
-		column_id                             { $$ = append_string(L(), $1); }
-	|	column_id '.' column_id               { $$ = append_string(append_string(L(), $1), $3); }
-	|	column_id '.' column_id '.' column_id { $$ = append_string(append_string( append_string(L(), $1), $3), $5); }
-	|	column_id '.' '*'                     { $$ = append_string(append_string(L(), $1), NULL); }
+		column_id             { $$ = append_string(L(), $1); }
+	|	column_id indirection { $$ = prepend_node($2, node_string(SA, $1)); }
 	;
 
 variable_ref:
@@ -6490,6 +6651,41 @@ posint:
 	;
 
 data_type:
+		simple_data_type opt_array_bounds           { $$ = $1;
+													 if ($2) {
+														$$.multiset = MS_ARRAY;
+														int len = dlist_length($2);
+														if (len > 1) {
+															yyerror(m, "ARRAY: Only single dimentional arrays/vectors are supported");
+															YYABORT;
+														}
+														if (len)
+															$$.dim = $2->h->data.i_val;
+													 }
+												   }
+	|	SETOF simple_data_type opt_array_bounds     { $$ = $2; $$.multiset = MS_SETOF; /* ignore array size or give error */ }
+	|	simple_data_type ARRAY '[' posint ']'       { $$ = $1;
+													 $$.multiset = MS_ARRAY;
+													 $$.dim = $4;
+												   }
+	|	simple_data_type VECTOR '[' posint ']'      { $$ = $1;
+													 $$.multiset = MS_VECTOR;
+													 $$.dim = $4;
+												   }
+	|	SETOF simple_data_type ARRAY '[' posint ']' { $$ = $2; $$.multiset = MS_SETOF; /* ignore array size or give error */ }
+	|	simple_data_type ARRAY                      { $$ = $1; $$.multiset = MS_ARRAY; }
+	|	simple_data_type VECTOR                     { $$ = $1; $$.multiset = MS_VECTOR; }
+	|	SETOF simple_data_type ARRAY                { $$ = $2; $$.multiset = MS_SETOF; }
+	;
+
+/* for now no multi dimential arrays */
+opt_array_bounds:
+		/*opt_array_bounds*/ '[' ']'        { $$ = append_int(L(), -1); }
+	|	/*opt_array_bounds*/ '[' posint ']' {  $$ = append_int(L(), $2); }
+	|	/* empty */                         { $$ = NULL; }
+	;
+
+simple_data_type:
 		CHARACTER                 { sql_find_subtype(&$$, "char", 1, 0); }
 	|	varchar                   { sql_find_subtype(&$$, "varchar", 0, 0); }
 	|	clob                      { sql_find_subtype(&$$, "varchar", 0, 0); }
@@ -6707,6 +6903,10 @@ blob:
 	|	BINARY LARGE OBJECT { $$ = $1; }
 	;
 
+attr_name:
+		column_label
+	;
+
 variable:
 		column_id
 	;
@@ -6845,6 +7045,7 @@ non_reserved_keyword:
 	|	SQL_TRACE     { $$ = "trace"; }
 	|	TYPE          { $$ = "type"; }
 	|	UNLOGGED      { $$ = "unlogged"; }
+	|	UNNEST        { $$ = "unnest"; }
 	|	WEEK          { $$ = "week"; }
 	|	ZONE          { $$ = "zone"; }
 
@@ -6863,6 +7064,7 @@ non_reserved_keyword:
 	|	aTYPE         { $$ = $1; } /* non reserved */
 	|	RANK          { $$ = $1; } /* without '(' */
 	|	MARGFUNC      { $$ = $1; } /* without '(' */
+	|	OPERATORS     { $$ = $1; } /* non reserved */
 	;
 
 /* column identifiers */
@@ -8129,6 +8331,7 @@ char *token2string(tokens token)
 	SQL(REVOKE_ROLES);
 	SQL(ROLLUP);
 	SQL(ROUTINE);
+	SQL(ROW);
 	SQL(SCHEMA);
 	SQL(SELECT);
 	SQL(SEQUENCE);
@@ -8146,6 +8349,7 @@ char *token2string(tokens token)
 	SQL(USING);
 	SQL(USTR);
 	SQL(VALUES);
+	SQL(VECTOR);
 	SQL(VIEW);
 	SQL(WHEN);
 	SQL(WHILE);

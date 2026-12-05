@@ -24,5 +24,6 @@ extern int seq_restart(sql_store store, sql_sequence *seq, lng start);
 
 extern void log_store_sequence(sql_store store, void *seq); /* called locked */
 extern int seqbulk_next_value(sql_store store, sql_sequence *seq, lng cnt, lng* dest);
+extern int seqbulk_claim_next_values(sql_store store, sql_sequence *seq, lng cnt, lng* dest);
 
 #endif /* STORE_SEQ_H */

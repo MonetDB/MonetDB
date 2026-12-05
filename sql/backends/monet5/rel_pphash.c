@@ -186,12 +186,12 @@ oahash_slicer(backend *be, stmt *sub)
 	for (node *n = sub->op4.lval->h; n; n = n->next) {
 		stmt *sc = n->data;
 		const char *cname = column_name(be->mvc->sa, sc);
-		const char *tname = table_name(be->mvc->sa, sc);
+		sql_alias *ta = table_name(be->mvc->sa, sc);
 		int label = sc->label;
 
 		sc = column(be, sc);
 		sc = stmt_project(be, slice, sc);
-		list_append(newl, stmt_alias(be, sc, label, tname, cname));
+		list_append(newl, stmt_alias(be, sc, label, ta, cname));
 	}
 	sub = stmt_list(be, newl);
 	return sub;
@@ -558,6 +558,20 @@ rel2bin_oahash_equi_join(backend *be, sql_rel *rel, list *refs, list *jexps, stm
 		hsh_gid = stmt_blackbox_result(be, expd->q, 1, tpe_oid);
 		mrk     = stmt_blackbox_result(be, expd->q, 2, tpe_bit);
 
+#if 0
+	bit outer = is_outerjoin(rel->op);
+	/* !exps_prj_hsh => !shared_hp => mark the last hash-column instead of a payload column */
+	if (outer && hsh_mrk && !*hsh_mrk) {
+		assert(list_empty(exps_prj_hsh));
+		stmt *s = stmt_none(be);
+		if (s == NULL) return NULL;
+		s->subtype = *sql_fetch_localtype(TYPE_oid);
+		s->nr = getArg(prb_res->q, 1);
+		s->nrcols = 1;
+		s->q = prb_res->q;
+		s->op1 = prb_res;
+		*hsh_mrk = s;
+#endif
 		assert(prb_mrk);
 		*prb_mrk = mrk;
 	} else {
@@ -703,7 +717,7 @@ rel2bin_oahash_outerselect(backend *be, stmt *sub, list *sexps, sql_rel *rel, st
 			q = pushArgument(be->mb, q, (*prb_mrk)->nr);
 			pushInstruction(be->mb, q);
 			stmt *rmrk = stmt_none(be);
-			rmrk->op4.typeval = *sql_fetch_localtype(TYPE_bit);
+			rmrk->subtype = *sql_fetch_localtype(TYPE_bit);
 			rmrk->nrcols = 2;
 			rmrk->nr = q->argv[0];
 			rmrk->q = q;
@@ -817,11 +831,11 @@ rel2bin_oahash_cart(backend *be, sql_rel *rel, list *refs, stmt *stmts_ht, stmt 
 			for (node *n = lh->op4.lval->h; n; n = n->next) {
 				stmt *c = n->data;
 				assert(c->label);
-				const char *rnme = table_name(be->mvc->sa, c);
+				sql_alias *ra = table_name(be->mvc->sa, c);
 				const char *nme = column_name(be->mvc->sa, c);
 				stmt *s = stmt_project(be, jl, column(be, c));
 
-				s = stmt_alias(be, s, c->label, rnme, nme);
+				s = stmt_alias(be, s, c->label, ra, nme);
 				list_append(lp, s);
 			}
 			if (probe_side)
@@ -831,11 +845,11 @@ rel2bin_oahash_cart(backend *be, sql_rel *rel, list *refs, stmt *stmts_ht, stmt 
 			for (node *n = rh->op4.lval->h; n; n = n->next) {
 				stmt *c = n->data;
 				assert(c->label);
-				const char *rnme = table_name(be->mvc->sa, c);
+				sql_alias *ra = table_name(be->mvc->sa, c);
 				const char *nme = column_name(be->mvc->sa, c);
 				stmt *s = stmt_project(be, jr, column(be, c));
 
-				s = stmt_alias(be, s, c->label, rnme, nme);
+				s = stmt_alias(be, s, c->label, ra, nme);
 				list_append(llh, s);
 			}
 			if (hash_side)
@@ -975,19 +989,19 @@ rel2bin_oahash_groupjoin(backend *be, sql_rel *rel, list *refs)
 		for (node *n = probe_side->h; n; n = n->next) {
 			stmt *c = stmt_project(be, sel, n->data);
 			const char *cname = column_name(be->mvc->sa, c);
-			const char *tname = table_name(be->mvc->sa, c);
+			sql_alias *ta = table_name(be->mvc->sa, c);
 			int label = c->label;
-			c = stmt_alias(be, c, label, tname, cname);
+			c = stmt_alias(be, c, label, ta, cname);
 			append(lp, c);
 		}
 		list *lh = sa_list(be->mvc->sa);
 		for (node *n = hash_side->h; n; n = n->next) {
 			stmt *c = stmt_project(be, sel, n->data);
 			const char *cname = column_name(be->mvc->sa, c);
-			const char *tname = table_name(be->mvc->sa, c);
+			sql_alias *ta = table_name(be->mvc->sa, c);
 			int label = c->label;
 			c = sql_Nop_(be, "ifthenelse", prb_mrk, c, stmt_atom(be, atom_general(be->mvc->sa, tail_type(c), NULL, 0)), NULL);
-			c = stmt_alias(be, c, label, tname, cname);
+			c = stmt_alias(be, c, label, ta, cname);
 			append(lh, c);
 		}
 		sub = rel->oahash == 1?
@@ -997,7 +1011,7 @@ rel2bin_oahash_groupjoin(backend *be, sql_rel *rel, list *refs)
 	if (list_length(rel->attr)) {
 		if (mark) {
 			sql_exp *e = rel->attr->h->data;
-			const char *rnme = exp_relname(e);
+			sql_alias *ra = exp_relname(e);
 			const char *nme = exp_name(e);
 			if (list_empty(jexps) && !prb_mrk) {
 				prb_mrk = sql_Nop_(be, "ifthenelse", sql_unop_(be, "isnull", hash_ids), stmt_bool(be, !exist), stmt_bool(be, exist), NULL);
@@ -1011,7 +1025,7 @@ rel2bin_oahash_groupjoin(backend *be, sql_rel *rel, list *refs)
 						prb_mrk = stmt_unop(be, prb_mrk, NULL, not);
 				}
 			}
-			stmt *s = stmt_alias(be, prb_mrk, e->alias.label, rnme, nme);
+			stmt *s = stmt_alias(be, prb_mrk, e->alias.label, ra, nme);
 			append(sub->op4.lval, s);
 		} else {
 			assert(0 && "general groupjoin not implemented yet");
@@ -1078,19 +1092,19 @@ rel2bin_oahash_leftouterjoin(backend *be, sql_rel *rel, list *refs)
 		for (node *n = probe_side->h; n; n = n->next) {
 			stmt *c = stmt_project(be, sel, n->data);
 			const char *cname = column_name(be->mvc->sa, c);
-			const char *tname = table_name(be->mvc->sa, c);
+			sql_alias *ta = table_name(be->mvc->sa, c);
 			int label = c->label;
-			c = stmt_alias(be, c, label, tname, cname);
+			c = stmt_alias(be, c, label, ta, cname);
 			append(lp, c);
 		}
 		list *lh = sa_list(be->mvc->sa);
 		for (node *n = hash_side->h; n; n = n->next) {
 			stmt *c = stmt_project(be, sel, n->data);
 			const char *cname = column_name(be->mvc->sa, c);
-			const char *tname = table_name(be->mvc->sa, c);
+			sql_alias *ta = table_name(be->mvc->sa, c);
 			int label = c->label;
 			c = sql_Nop_(be, "ifthenelse", prb_mrk, c, stmt_atom(be, atom_general(be->mvc->sa, tail_type(c), NULL, 0)), NULL);
-			c = stmt_alias(be, c, label, tname, cname);
+			c = stmt_alias(be, c, label, ta, cname);
 			append(lh, c);
 		}
 		sub = rel->oahash == 1?
@@ -1233,9 +1247,9 @@ rel2bin_oahash_rightouterjoin(backend *be, sql_rel *rel, list *refs)
 		for (node *n = shared_hp->h; n; n = n->next) {
 			stmt *c = stmt_project(be, unmatched, n->data);
 			const char *cname = column_name(sql->sa, c);
-			const char *tname = table_name(sql->sa, c);
+			sql_alias *ta = table_name(sql->sa, c);
 			int label = c->label;
-			c = stmt_alias(be, c, label, tname, cname);
+			c = stmt_alias(be, c, label, ta, cname);
 			append(lh, c);
 		}
 	} else {
@@ -1252,9 +1266,9 @@ rel2bin_oahash_rightouterjoin(backend *be, sql_rel *rel, list *refs)
 		atom *a = atom_general(sql->sa, tpe, NULL, 0);
 		stmt *c = stmt_const(be, unmatched, stmt_atom(be, a)); /* we just need the count of unmatched */
 		const char *cname = column_name(sql->sa, n->data);
-		const char *tname = table_name(sql->sa, n->data);
+		sql_alias *ta = table_name(sql->sa, n->data);
 		int label = ((stmt*)n->data)->label;
-		c = stmt_alias(be, c, label, tname, cname);
+		c = stmt_alias(be, c, label, ta, cname);
 		append(lp, c);
 	}
 	sub = rel->oahash == 1?
@@ -1381,22 +1395,22 @@ rel2bin_oahash_fullouterjoin(backend *be, sql_rel *rel, list *refs)
 		for (node *n = probe_side->h; n; n = n->next) {
 			stmt *c = stmt_project(be, sel, n->data);
 			const char *cname = column_name(sql->sa, c);
-			const char *tname = table_name(sql->sa, c);
+			sql_alias *ta = table_name(sql->sa, c);
 			int label = c->label;
 			if (label)
-				c = stmt_alias(be, c, label, tname, cname);
+				c = stmt_alias(be, c, label, ta, cname);
 			append(lp, c);
 		}
 		list *lh = sa_list(sql->sa);
 		for (node *n = hash_side->h; n; n = n->next) {
 			stmt *c = stmt_project(be, sel, n->data);
 			const char *cname = column_name(sql->sa, c);
-			const char *tname = table_name(sql->sa, c);
+			sql_alias *ta = table_name(sql->sa, c);
 			int label = c->label;
 			if (outer)
 				c = sql_Nop_(be, "ifthenelse", m, c, stmt_atom(be, atom_general(sql->sa, tail_type(c), NULL, 0)), NULL);
 			if (label)
-				c = stmt_alias(be, c, label, tname, cname);
+				c = stmt_alias(be, c, label, ta, cname);
 			append(lh, c);
 		}
 		sub = rel->oahash == 1?
@@ -1485,9 +1499,9 @@ rel2bin_oahash_fullouterjoin(backend *be, sql_rel *rel, list *refs)
 		for (node *n = shared_hp->h; n; n = n->next) {
 			stmt *c = stmt_project(be, unmatched, n->data);
 			const char *cname = column_name(sql->sa, c);
-			const char *tname = table_name(sql->sa, c);
+			sql_alias *ta = table_name(sql->sa, c);
 			int label = c->label;
-			c = stmt_alias(be, c, label, tname, cname);
+			c = stmt_alias(be, c, label, ta, cname);
 			append(lh, c);
 		}
 	} else {
@@ -1504,9 +1518,9 @@ rel2bin_oahash_fullouterjoin(backend *be, sql_rel *rel, list *refs)
 		atom *a = atom_general(sql->sa, tpe, NULL, 0);
 		stmt *c = stmt_const(be, unmatched, stmt_atom(be, a)); /* we just need the count of unmatched */
 		const char *cname = column_name(sql->sa, n->data);
-		const char *tname = table_name(sql->sa, n->data);
+		sql_alias *ta = table_name(sql->sa, n->data);
 		int label = ((stmt*)n->data)->label;
-		c = stmt_alias(be, c, label, tname, cname);
+		c = stmt_alias(be, c, label, ta, cname);
 		append(lp, c);
 	}
 	sub = rel->oahash == 1?

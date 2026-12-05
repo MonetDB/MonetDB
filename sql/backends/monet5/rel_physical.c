@@ -37,7 +37,8 @@ rel_getcount(mvc *sql, sql_rel *rel)
 
 		if (t && isTable(t) && t->persistence != SQL_DECLARED_TABLE) {
 			sqlstore *store = sql->session->tr->store;
-			lng nr = (lng)store->storage_api.count_col(sql->session->tr, ol_first_node(t->columns)->data, 0);
+			node *ln = t->columns->l->t;
+			lng nr = (lng)store->storage_api.count_col(sql->session->tr, ln->data, 0);
 			assert(nr >= 0);
 			return nr;
 		}
@@ -429,6 +430,18 @@ do_oahash_join(sql_rel *rel)
 	if (!MT_thread_get_qry_ctx()->pipeline_mode)
 		return 0;
 
+	if ((is_join(rel->op) || is_semi(rel->op)) && !list_empty(rel->exps)) {
+		for(node *n = rel->exps->h; n; n = n->next) {
+			sql_exp *e = n->data;
+			/* for now treat unnest joins as scan operators */
+			if (e->type == e_cmp && e->flag == cmp_equal) {
+				sql_exp *el = e->l, *er = e->r;
+				if (is_nested(el) || is_nested(er))
+					return 0;
+			}
+		}
+	}
+
 	// TODO groupjoin other then mark/exist
 	if (list_length(rel->attr) == 1) {
 		sql_exp *e = rel->attr->h->data;
@@ -689,7 +702,9 @@ rel_pipeline(visitor *v, sql_rel *rel, bool materialize, int pb)
 		materialize = true;
 
 	v->parent = rel;
-	if (is_basetable(rel->op)) {
+	if ((is_join(rel->op) || is_semi(rel->op)) && !do_oahash_join(rel))  {
+		res = 0;
+	} else if (is_basetable(rel->op)) {
 		if (pb) {
 			rel->spb = 1;
 			rel->partition = 1;
@@ -1126,8 +1141,7 @@ find_func( mvc *sql, char *name, list *exps )
 
 	for(n = exps->h; n; n = n->next)
 		append(l, exp_subtype(n->data));
-	return sql_bind_func_(sql, "sys", name, l, F_FUNC, false, true);
-
+	return sql_bind_func_(sql, "sys", name, l, F_FUNC, false, true, false);
 }
 
 static sql_exp *
@@ -1298,14 +1312,14 @@ rel_avg_rewrite(visitor *v, sql_rel *rel)
 
 			/* create nsum/cnt exp */
 			if (!cnt) {
-				sql_subfunc *cf = sql_bind_func_(sql, "sys", "count", append(sa_list(sql->sa), avg_input_t), F_AGGR, false, true);
+				sql_subfunc *cf = sql_bind_func_(sql, "sys", "count", append(sa_list(sql->sa), avg_input_t), F_AGGR, false, true, false);
 				sql_exp *e = exp_aggr(sql->sa, list_dup(avg->l, (fdup)NULL), cf, need_distinct(avg), need_no_nil(avg), avg->card, has_nil(avg));
 
 				append(nexps, e);
 				cnt = exp_ref(sql, e);
 			}
 			if (!sum) {
-				sql_subfunc *sf = sql_bind_func_(sql, "sys", "sum", append(sa_list(sql->sa), avg_input_t), F_AGGR, false, true);
+				sql_subfunc *sf = sql_bind_func_(sql, "sys", "sum", append(sa_list(sql->sa), avg_input_t), F_AGGR, false, true, false);
 				sql_exp *e = exp_aggr(sql->sa, list_dup(avg->l, (fdup)NULL), sf, need_distinct(avg), need_no_nil(avg), avg->card, has_nil(avg));
 
 				append(nexps, e);
@@ -1544,6 +1558,38 @@ rel_push_down_topn(visitor *v, sql_rel *rel)
 }
 
 static sql_rel *
+rel_rewrite_vss(visitor *v, sql_rel *rel)
+{
+	(void)v;
+	if (!rel)
+		return rel;
+	if (rel->op == op_topn) { /* check offset/limit (only on limited ranges else full compute) ? */
+		sql_rel *l = rel->l;
+		if (l && is_simple_project(l->op) && list_length(l->r) == 1 /* only limit on the distances */ && !need_distinct(rel)) {
+			list *obes = l->r;
+			sql_exp *dist_exp = NULL;
+			for (node *n = obes->h; n; n = n->next) {
+				sql_exp *e = n->data;
+				if (e->type == e_column)
+					e = rel_find_exp(rel, e);
+				if (e && e->type == e_func) {
+					sql_subfunc *f = e->f;
+					if (strcmp(sql_func_mod(f->func), "vss") == 0) {
+						dist_exp = e;
+						break;
+					}
+				}
+			}
+			if (dist_exp) { /* Todo check for vss.topn_%s with right function args and result type */
+				assert(!rel->r);
+				rel->r = dist_exp;
+			}
+		}
+	}
+	return rel;
+}
+
+static sql_rel *
 rel_add_project(visitor *v, sql_rel *rel)
 {
 	sql_rel *p = v->parent;
@@ -1577,6 +1623,8 @@ rel_rewrite_physical(visitor *v, sql_rel *rel)
 		rel = rel_simplify_project(v, rel);
 	if (rel)
 		rel = rel_push_down_topn(v, rel);
+	if (rel)
+		rel = rel_rewrite_vss(v, rel);
 	if (rel) { /* split equi-join/select */
 		if (SQLrunning && MT_thread_get_qry_ctx()->pipeline_mode) {
 			rel = rel_count_gt_zero(v, rel);

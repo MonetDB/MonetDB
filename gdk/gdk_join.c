@@ -4107,6 +4107,17 @@ thetajoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 	assert(ATOMtype(li->type) == ATOMtype(ri->type));
 	assert((opcode & (MASK_EQ | MASK_LT | MASK_GT)) != 0);
 
+	if (!ATOMlinear(li->type)) {
+		switch (opcode) {
+		case MASK_EQ:
+		case MASK_NE:
+			break;
+		default:
+			GDKerror("input is not a linear type\n");
+			return GDK_FAIL;
+		}
+	}
+
 	canditer_init_bi(&lci, li, sl);
 	canditer_init_bi(&rci, ri, sr);
 
@@ -4182,11 +4193,19 @@ thetajoin(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri, BAT *sl, BAT *sr,
 					rval = (oid) ((lng) ro + roff);
 				if (!nil_matches && eq(vr, nil))
 					continue;
-				c = cmp(vl, vr);
-				if (!((opcode & MASK_LT && c < 0) ||
-				      (opcode & MASK_GT && c > 0) ||
-				      (opcode & MASK_EQ && c == 0)))
-					continue;
+				if (opcode == MASK_EQ) {
+					if (!eq(vl, vr))
+						continue;
+				} else if (opcode == MASK_NE) {
+					if (eq(vl, vr))
+						continue;
+				} else {
+					c = cmp(vl, vr);
+					if (!((opcode & MASK_LT && c < 0) ||
+					      (opcode & MASK_GT && c > 0) ||
+					      (opcode & MASK_EQ && c == 0)))
+						continue;
+				}
 				if (maybeextend(r1, r2, NULL, 1, lci.next, lci.ncand, maxsize) != GDK_SUCCEED)
 					goto bailout;
 				if (BATcount(r1) > 0) {
@@ -4574,7 +4593,7 @@ leftjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		*r1p = bitmaskjoin(li, ri, &lci, &rci, only_misses, func, t0);
 		rc = *r1p == NULL ? GDK_FAIL : GDK_SUCCEED;
 		goto doreturn;
-	} else {
+	} else if (ATOMlinear(ri->type)) {
 		/* looking at r->tvheap, so we need a lock */
 		MT_lock_set(&ri->b->theaplock);
 		BUN hsz = ri->vh ? ri->vh->size : 0;
@@ -5552,6 +5571,10 @@ rangejoin(BAT *r1, BAT *r2, BATiter *li, BATiter *rli, BATiter *rhi,
 	  struct canditer *lci, struct canditer *rci,
 	  bool linc, bool hinc, bool anti, bool symmetric, BUN maxsize)
 {
+	if (!ATOMlinear(li->type)) {
+		GDKerror("input is not a linear type\n");
+		return GDK_FAIL;
+	}
 	if (!anti && !symmetric) {
 		/* we'll need these */
 		(void) BATIordered(li);

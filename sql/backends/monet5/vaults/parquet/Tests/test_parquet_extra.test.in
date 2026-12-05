@@ -1,0 +1,84 @@
+query T nosort
+SELECT * FROM '$QTSTSRCDIR/data/binary_string.parquet'
+----
+666F6F
+626172
+62617A
+
+query IT nosort
+SELECT * FROM '$QTSTSRCDIR/data/nullbyte.parquet'
+----
+42	hello
+
+query IT nosort
+SELECT * FROM '$QTSTSRCDIR/data/nullbyte_multiple.parquet'
+----
+1	hello
+2	this is a long
+3	this string has no null bytes
+
+query TT nosort
+SELECT * FROM '$QTSTSRCDIR/data/parquet_go.parquet'
+----
+John	48656C6C6F20576F726C64
+John	48656C6C6F20576F726C64
+John	48656C6C6F20576F726C64
+John	48656C6C6F20576F726C64
+John	48656C6C6F20576F726C64
+
+query I nosort
+SELECT count(*) FROM '$QTSTSRCDIR/data/rle_boolean_encoding.parquet'
+----
+68
+
+query I nosort
+SELECT * FROM '$QTSTSRCDIR/data/boolean_stats.parquet'
+----
+-67
+-67
+-67
+
+query TT nosort
+SELECT * FROM '$QTSTSRCDIR/data/varchar_stats.parquet'
+----
+hello world	68656C6C6F00776F726C64
+world hello	776F726C640068656C6C6F
+
+query IIII nosort
+SELECT * FROM '$QTSTSRCDIR/data/signed_stats.parquet'
+----
+NULL	NULL	NULL	NULL
+127	32767	2147483647	9223372036854775807
+
+query IIII nosort
+SELECT * FROM '$QTSTSRCDIR/data/unsigned_stats.parquet'
+----
+0	0	0	0
+255	65535	4294967295	18446744073709551615
+
+query DDDD nosort
+SELECT * FROM '$QTSTSRCDIR/data/decimal_stats.parquet'
+----
+-362.4	20342.212	722294970888.43762	-999999999999999999999999999999999.99999
+387.9	-3564.997	-1719030509.15827	999999999999999999999999999999999.99999
+
+query ITT nosort
+SELECT count(*), min(fruit), max(fruit) FROM (SELECT * FROM '$QTSTSRCDIR/data/delta_length_byte_array.parquet') AS t(fruit)
+----
+1000	apple_banana_mango0	apple_banana_mango99856
+
+query TTTT nosort
+SELECT * FROM '$QTSTSRCDIR/data/decimals.parquet'
+----
+25.60	-11116385.95	-692428442708213.76	-194901279785090270480118117826.56
+-23.05	-11116385.95	-47743884505707970.57	-880730832030661554404302263168899481.61
+
+query T nosort
+SELECT * FROM '$QTSTSRCDIR/data/timestamp.parquet'
+----
+2020-10-05 17:21:49.488440
+
+query ITT nosort
+SELECT count(*), min(date_col), max(date_col) FROM (SELECT * FROM '$QTSTSRCDIR/data/date.parquet') AS t(date_col) WHERE date_col >= DATE '0001-01-01'
+----
+23	1970-01-01	1994-01-01

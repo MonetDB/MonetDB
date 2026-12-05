@@ -17,7 +17,7 @@ PREPARE SELECT "'ResellerName'" FROM abacus WHERE  ( ( ("'InstallationsproviderN
 varchar
 256
 0
-(empty)
+sys
 abacus
 'ResellerName'
 

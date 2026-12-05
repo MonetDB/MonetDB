@@ -246,6 +246,8 @@ sql_init_subtype(sql_subtype *res, sql_type *t, unsigned int digits, unsigned in
 	res->scale = scale;
 	if (!digits && !scale && t->eclass == EC_DEC)
 		res->scale = res->digits = 0;
+	res->multiset = MS_VALUE;
+	res->dim = 0;
 }
 
 sql_subtype *
@@ -476,13 +478,18 @@ char *
 sql_subtype_string(allocator *sa, sql_subtype *t)
 {
 	char buf[BUFSIZ];
+	int i = 0;
 
+	if (t->multiset == MS_SETOF)
+		i = snprintf(buf, BUFSIZ, "SETOF ");
 	if (t->digits && t->scale)
-		snprintf(buf, sizeof(buf), "%s(%u,%u)", t->type->base.name, t->digits, t->scale);
+		i += snprintf(buf+i, sizeof(buf)-i, "%s(%u,%u)", t->type->base.name, t->digits, t->scale);
 	else if (t->digits && t->type->radix != 2)
-		snprintf(buf, sizeof(buf), "%s(%u)", t->type->base.name, t->digits);
+		i += snprintf(buf+i, sizeof(buf)-i, "%s(%u)", t->type->base.name, t->digits);
 	else
-		snprintf(buf, sizeof(buf), "%s", t->type->base.name);
+		i += snprintf(buf+i, sizeof(buf)-i, "%s", t->type->base.name);
+	if (t->multiset == MS_ARRAY)
+		i += snprintf(buf+i, BUFSIZ-i, "[]");
 	return ma_strdup(sa, buf);
 }
 
@@ -774,10 +781,11 @@ sql_create_type(allocator *sa, const char *sqlname, unsigned int digits, unsigne
 	sql_type *t = SA_ZNEW(sa, sql_type);
 
 	base_init(sa, &t->base, local_id++, false, sqlname);
-	t->impl = (char *) impl;
+	assert(impl);
+	t->d.impl = (char *) impl;
 	t->digits = digits;
 	t->scale = scale;
-	t->localtype = ATOMindex(t->impl);
+	t->localtype = ATOMindex(t->d.impl);
 	t->radix = radix;
 	t->eclass = eclass;
 	t->s = NULL;
@@ -1038,6 +1046,9 @@ sqltypeinit( allocator *sa)
 	TMESTAMPTZ = *t++ = sql_create_type(sa, "TIMESTAMPTZ", 7, SCALE_FIX, 0, EC_TIMESTAMP_TZ, "timestamp");
 
 	BLOB = *t++ = sql_create_type(sa, "BLOB", 0, 0, 0, EC_BLOB, "blob");
+
+	// fix block experiment
+	*t++ = sql_create_type(sa, "FBLOCK", 0, 0, 0, EC_BLOB, "fblock");
 
 	sql_create_func(sa, "length", "blob", "nitems", FALSE, FALSE, SCALE_NONE, 0, INT, 1, BLOB);
 	sql_create_func(sa, "octet_length", "blob", "nitems", FALSE, FALSE, SCALE_NONE, 0, INT, 1, BLOB);
@@ -1683,6 +1694,7 @@ sqltypeinit( allocator *sa)
 	sql_create_func(sa, "next_value_for", "sql", "next_value", TRUE, FALSE, SCALE_NONE, 0, LNG, 2, STR, STR);
 	sql_create_func(sa, "get_value_for", "sql", "get_value", TRUE, FALSE, SCALE_NONE, 0, LNG, 2, STR, STR);
 	sql_create_func(sa, "restart", "sql", "restart", TRUE, FALSE, SCALE_NONE, 0, LNG, 3, STR, STR, LNG);
+	sql_create_func(sa, "next_value_for", "sql", "next_value_ms", FALSE, FALSE, SCALE_NONE, 0, LNG, 3, ANY, STR, STR);
 
 	sql_create_func(sa, "locate", "str", "locate", FALSE, FALSE, SCALE_NONE, 0, INT, 2, STR, STR);
 	sql_create_func(sa, "locate", "str", "locate3", FALSE, FALSE, SCALE_NONE, 0, INT, 3, STR, STR, INT);
@@ -1741,6 +1753,7 @@ sqltypeinit( allocator *sa)
 	/* file_loader */
 	f = sql_create_union(sa, "file_loader", "", "", TRUE, SCALE_FIX, 0, TABLE, 1, STR);
 	f->varres = 1;
+	f->vararg = 1;
 	f->pipeline = 1;
 
 	/* generic proto_loader which expects an URI starting with the protocol like: 'odbc:' or 'monetdb:' or 'file:' */
@@ -1750,6 +1763,19 @@ sqltypeinit( allocator *sa)
 	/* sys_update_schemas, sys_update_tables */
 	sql_create_procedure(sa, "sys_update_schemas", "sql", "update_schemas", FALSE, 0);
 	sql_create_procedure(sa, "sys_update_tables", "sql", "update_tables", FALSE, 0);
+
+	/* virtual multiset mapping functions */
+	f = sql_create_union(sa, "multiset", "", "", TRUE, SCALE_NONE, 0, TABLE, 1, ANY);
+	f->vararg = 1;
+	f->varres = 1;
+	f = sql_create_union(sa, "unnest", "", "", TRUE, SCALE_NONE, 0, TABLE, 1, ANY); /* unnest multiset */
+	f->vararg = 1;
+	f->varres = 1;
+	sql_create_func(sa, "renumber", "sql", "renumber", FALSE, FALSE, SCALE_NONE, 0, INT, 3, INT, INT, INT);
+	f = sql_create_func(sa, "json_transform", "", "", TRUE, TRUE, SCALE_NONE, 1, ANY, 1, STR);
+	f->varres = 1;
+	f = sql_create_union(sa, "json_loader", "", "", TRUE, SCALE_FIX, 0, TABLE, 1, STR);
+	f->varres = 1;
 }
 
 void

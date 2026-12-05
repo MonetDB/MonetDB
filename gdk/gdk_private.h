@@ -42,7 +42,7 @@ bool BATcheckhash(BAT *b)
 	ATTR_VISIBILITY_HIDDEN;
 bool BATcheckhash_locked(BAT *b)
 	ATTR_VISIBILITY_HIDDEN;
-BAT *BATcreatedesc(oid hseq, int tt, bool heapnames, role_t role, uint16_t width)
+BAT *BATcreatedesc(oid hseq, int tt, bool heapnames, role_t role, uint32_t width)
 	ATTR_VISIBILITY_HIDDEN;
 void BATdelete(BAT *b)
 	ATTR_VISIBILITY_HIDDEN;
@@ -70,7 +70,7 @@ bool BATIordered_rev(BATiter *bi)
 	ATTR_VISIBILITY_HIDDEN;
 gdk_return BATsave_iter(BAT *bd, BATiter *bi, BUN size)
 	ATTR_VISIBILITY_HIDDEN;
-void BATsetdims(BAT *b, uint16_t width)
+void BATsetdims(BAT *b, uint32_t width)
 	ATTR_VISIBILITY_HIDDEN;
 void BBPcacheit(BAT *bn, bool lock)
 	ATTR_VISIBILITY_HIDDEN;
@@ -95,7 +95,7 @@ gdk_return BBPsync(int cnt, const bat *restrict subcommit, const BUN *restrict s
 	ATTR_VISIBILITY_HIDDEN
 	ATTR_ACCESS(read_only, 2, 1)
 	ATTR_ACCESS(read_only, 3, 1);
-BUN binsearch(const oid *restrict indir, int type, const void *restrict vals, const char * restrict vars, int width, BUN lo, BUN hi, const void *restrict v, int ordering, int last)
+BUN binsearch(const oid *restrict indir, int type, const void *restrict vals, const char * restrict vars, uint32_t width, BUN lo, BUN hi, const void *restrict v, int ordering, int last)
 	ATTR_VISIBILITY_HIDDEN;
 BUN binsearch_bte(const oid *restrict indir, const bte *restrict vals, BUN lo, BUN hi, bte v, int ordering, int last)
 	ATTR_VISIBILITY_HIDDEN;
@@ -154,10 +154,10 @@ gdk_return GDKsave(int farmid, const char *nme, const char *ext, void *buf, size
 gdk_return GDKrsort(void *restrict h, void *restrict t, size_t n, size_t hs, size_t ts, bool reverse, bool bigendian, bool isfloat)
 	ATTR_WARN_UNUSED_RESULT
 	ATTR_VISIBILITY_HIDDEN;
-gdk_return GDKssort_rev(void *restrict h, void *restrict t, const void *restrict base, size_t n, int hs, int ts, int tpe)
+gdk_return GDKssort_rev(void *restrict h, void *restrict t, const void *restrict base, size_t n, size_t hs, size_t ts, int tpe)
 	ATTR_WARN_UNUSED_RESULT
 	ATTR_VISIBILITY_HIDDEN;
-gdk_return GDKssort(void *restrict h, void *restrict t, const void *restrict base, size_t n, int hs, int ts, int tpe)
+gdk_return GDKssort(void *restrict h, void *restrict t, const void *restrict base, size_t n, size_t hs, size_t ts, int tpe)
 	ATTR_WARN_UNUSED_RESULT
 	ATTR_VISIBILITY_HIDDEN;
 gdk_return GDKtracer_init(const char *dbname, const char *dbtrace)
@@ -244,7 +244,7 @@ void PROPdestroy(BAT *b)
 	ATTR_VISIBILITY_HIDDEN;
 void PROPdestroy_nolock(BAT *b)
 	ATTR_VISIBILITY_HIDDEN;
-void settailname(Heap *restrict tail, const char *restrict physnme, int tt, int width)
+void settailname(Heap *restrict tail, const char *restrict physnme, int tt, uint32_t width)
 	ATTR_VISIBILITY_HIDDEN;
 void strCleanHash(Heap *hp, bool rebuild)
 	ATTR_VISIBILITY_HIDDEN;

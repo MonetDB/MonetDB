@@ -15,6 +15,7 @@
 #include "sql_statement.h"
 #include "sql_pp_statement.h"
 #include "sql_gencode.h"
+#include "sql_catalog.h"
 #include "rel_rel.h"
 #include "rel_exp.h"
 #include "rel_prop.h"
@@ -316,7 +317,7 @@ stmt_bat_declare(backend *be, sql_subtype *tpe)
 	pushInstruction(be->mb, q);
 
 	stmt *s = stmt_create(be->mvc->sa, st_alias);
-	s->op4.typeval = *tpe;
+	s->subtype = *tpe;
 	s->q = q;
 	s->nr = q->argv[0];
 	s->nrcols = 2;
@@ -338,7 +339,7 @@ stmt_bat_new(backend *be, sql_subtype *tpe, lng estimate)
 	pushInstruction(be->mb, q);
 
 	stmt *s = stmt_create(be->mvc->sa, st_alias);
-	s->op4.typeval = *tpe;
+	s->subtype = *tpe;
 	s->q = q;
 	s->nr = q->argv[0];
 	s->nrcols = 2;
@@ -368,7 +369,7 @@ stmt_bat_new2(backend *be, sql_subtype *tpe, stmt *sz_base)
 	pushInstruction(be->mb, qq);
 
 	stmt *s = stmt_create(be->mvc->sa, st_alias);
-	s->op4.typeval = *tpe;
+	s->subtype = *tpe;
 	s->q = qq;
 	s->nr = qq->argv[0];
 	s->nrcols = 2;
@@ -401,7 +402,7 @@ dump_table(allocator *sa, backend *be, sql_table *t)
 }
 
 stmt *
-stmt_var(backend *be, const char *sname, const char *varname, sql_subtype *t, int declare, int level)
+stmt_var(backend *be, sql_alias *sname, const char *varname, sql_subtype *t, int declare, int level)
 {
 	MalBlkPtr mb = be->mb;
 	InstrPtr q = NULL;
@@ -415,7 +416,7 @@ stmt_var(backend *be, const char *sname, const char *varname, sql_subtype *t, in
 		if (q == NULL)
 			goto bailout;
 		q = pushArgument(mb, q, be->mvc_var);
-		q = pushStr(mb, q, sname); /* all global variables have a schema */
+		q = pushStr(mb, q, sname->name); /* all global variables have a schema */
 		q = pushStr(mb, q, varname);
 		setVarType(mb, getArg(q, 0), tt);
 	} else if (!declare) {
@@ -461,9 +462,9 @@ stmt_var(backend *be, const char *sname, const char *varname, sql_subtype *t, in
 	}
 
 	if (t)
-		s->op4.typeval = *t;
+		s->subtype = *t;
 	else
-		s->op4.typeval.type = NULL;
+		s->subtype.type = NULL;
 	s->flag = declare + (level << 1);
 	s->key = 1;
 	s->q = q;
@@ -530,9 +531,9 @@ stmt_varnr(backend *be, int nr, sql_subtype *t)
 
 	s->op1 = NULL;
 	if (t)
-		s->op4.typeval = *t;
+		s->subtype = *t;
 	else
-		s->op4.typeval.type = NULL;
+		s->subtype.type = NULL;
 	s->flag = nr;
 	s->key = 1;
 	s->q = q;
@@ -602,7 +603,7 @@ stmt_temp(backend *be, sql_subtype *t)
 		freeInstruction(be->mb, q);
 		goto bailout;
 	}
-	s->op4.typeval = *t;
+	s->subtype = *t;
 	s->nrcols = 1;
 	s->q = q;
 	s->nr = getDestVar(q);
@@ -623,8 +624,8 @@ stmt_blackbox_result(backend *be, InstrPtr q, int retnr, sql_subtype *t)
 	stmt *s = stmt_create(be->mvc->sa, st_result);
 	if (s == NULL)
 		return NULL;
-	s->op4.typeval = *t;
-	s->nrcols = 1;
+	s->subtype = *t;
+	s->nrcols = 2;
 	s->q = q;
 	s->nr = getArg(q, retnr);
 	s->flag = retnr;
@@ -678,6 +679,7 @@ stmt_tid(backend *be, sql_table *t, int partition)
 		goto bailout;
 	}
 
+	s->tname = table_alias(be->mvc->sa, t, NULL);
 	s->partition = partition;
 	s->op4.tval = t;
 	s->nrcols = 1;
@@ -707,7 +709,7 @@ find_real_column(backend *be, sql_column *c)
 }
 
 stmt *
-stmt_bat(backend *be, sql_column *c, int access, int partition)
+stmt_bat(backend *be, sql_column *c, sql_alias *tname, int access, int partition)
 {
 	int tt = c->type.type->localtype;
 	MalBlkPtr mb = be->mb;
@@ -732,7 +734,7 @@ stmt_bat(backend *be, sql_column *c, int access, int partition)
 		s->nrcols = 1;
 		s->flag = access;
 		s->nr = l[c->colnr+1];
-		s->tname = c->t?c->t->base.name:NULL;
+		s->tname = tname;
 		s->cname = c->base.name;
 		return s;
 	}
@@ -757,7 +759,10 @@ stmt_bat(backend *be, sql_column *c, int access, int partition)
 	q = pushArgument(mb, q, be->mvc_var);
 	q = pushSchema(mb, q, c->t);
 	q = pushArgument(mb, q, getStrConstant(mb,c->t->base.name));
-	q = pushArgument(mb, q, getStrConstant(mb,c->base.name));
+	if (c->t->multiset || c->t->composite)
+		q = pushArgument(mb, q, getIntConstant(mb,c->base.id));
+	else
+		q = pushArgument(mb, q, getStrConstant(mb,c->base.name));
 	q = pushArgument(mb, q, getIntConstant(mb,access));
 	if (partition && be->pp) {
 		q = pushArgument(mb, q, be->pp);
@@ -791,7 +796,7 @@ stmt_bat(backend *be, sql_column *c, int access, int partition)
 	s->flag = access;
 	s->nr = getDestVar(q);
 	s->q = q;
-	s->tname = c->t->base.name;
+	s->tname = tname;
 	s->cname = c->base.name;
 	pushInstruction(mb, q);
 	return s;
@@ -803,7 +808,7 @@ stmt_bat(backend *be, sql_column *c, int access, int partition)
 }
 
 stmt *
-stmt_idxbat(backend *be, sql_idx *i, int access, int partition)
+stmt_idxbat(backend *be, sql_idx *i, sql_alias *tname, int access, int partition)
 {
 	int tt = hash_index(i->type)?TYPE_lng:TYPE_oid;
 	MalBlkPtr mb = be->mb;
@@ -855,7 +860,7 @@ stmt_idxbat(backend *be, sql_idx *i, int access, int partition)
 	s->flag = access;
 	s->nr = getDestVar(q);
 	s->q = q;
-	s->tname = i->t->base.name;
+	s->tname = tname;
 	s->cname = i->base.name;
 	pushInstruction(mb, q);
 	return s;
@@ -907,7 +912,10 @@ stmt_append_col(backend *be, sql_column *c, stmt *offset, stmt *b, int *mvc_var_
 			*mvc_var_update = tmpvar;
 		q = pushSchema(mb, q, c->t);
 		q = pushStr(mb, q, c->t->base.name);
-		q = pushStr(mb, q, c->base.name);
+		if (c->type.multiset || c->column_type != column_plain)
+			q = pushInt(mb, q, c->base.id);
+		else
+			q = pushStr(mb, q, c->base.name);
 		q = pushArgument(mb, q, offset->nr);
 		/* also the offsets */
 		assert(offset->q->retc == 2);
@@ -1223,7 +1231,7 @@ stmt_mirror(backend *be, stmt *s)
 		if (ns == NULL) {
 			goto bailout;
 		}
-		ns->op4.typeval = *sql_fetch_localtype(TYPE_oid);
+		ns->subtype = *sql_fetch_localtype(TYPE_oid);
 		ns->op1 = s;
 		ns->nrcols = 2;
 		ns->key = s->key;
@@ -1272,11 +1280,11 @@ stmt_result(backend *be, stmt *s, int nr)
 	}
 	ns->op1 = s;
 	if (!nr && (s->type == st_order || s->type == st_reorder))
-		ns->op4.typeval = *tail_type(s->op1);
+		ns->subtype = *tail_type(s->op1);
 	else if (nr && ((s->type == st_join && s->flag == MARKJOIN) || (s->type == st_uselect2 && s->flag == MARKJOIN)))
-		ns->op4.typeval = *sql_fetch_localtype(TYPE_bit);
+		ns->subtype = *sql_fetch_localtype(TYPE_bit);
 	else
-		ns->op4.typeval = *sql_fetch_localtype(TYPE_oid);
+		ns->subtype = *sql_fetch_localtype(TYPE_oid);
 	ns->flag = nr;
 	ns->nrcols = s->nrcols;
 	ns->key = s->key;
@@ -1647,12 +1655,13 @@ stmt_atom(backend *be, atom *a)
 	if (!EC_TEMP_FRAC(atom_type(a)->type->eclass) && atom_type(a)->type->localtype <= TYPE_str)
 		return stmt_atom_const(be, a);
 
+	/* TODO handle tuples of values for composite types */
 	MalBlkPtr mb = be->mb;
 
 	if (a == NULL)
 		goto bailout;
 
-	InstrPtr q = EC_TEMP_FRAC(atom_type(a)->type->eclass) ? newStmt(mb, calcRef, atom_type(a)->type->impl) : newAssignment(mb);
+	InstrPtr q = EC_TEMP_FRAC(atom_type(a)->type->eclass) ? newStmt(mb, calcRef, atom_type(a)->type->d.impl) : newAssignment(mb);
 
 	if (q == NULL)
 		goto bailout;
@@ -1978,7 +1987,7 @@ stmt_thetaselect(backend *be, stmt *op1, stmt *op2, stmt *val, const char *cmp, 
 	pushInstruction(mb, q);
 
 	stmt *s = stmt_none(be);
-	s->op4.typeval = *tpe;
+	s->subtype = *tpe;
 	s->q = q;
 	s->nr = getArg(q, 0);
 	s->nrcols = 1;
@@ -2816,6 +2825,158 @@ stmt_project_join(backend *be, stmt *op1, stmt *op2, bool delta)
 	return q;
 }
 
+static bool
+has_nested(list *l)
+{
+	if (list_empty(l))
+		return false;
+	for(node *n = l->h; n; n = n->next) {
+		stmt *s = n->data;
+		if (s->nested)
+			return true;
+	}
+	return false;
+}
+
+static list *
+unnest_stmt_deep(stmt *o)
+{
+	while (o->type == st_alias)
+		o = o->op1;
+	assert(o && o->type == st_list);
+	if (o && o->type == st_list && o->op4.lval) {
+		list *l = sa_list(o->op4.lval->sa);
+		for (node *n = o->op4.lval->h; n; n = n->next) {
+			stmt *s = n->data;
+			if (s->nested)
+				list_join(l, unnest_stmt_deep(s));
+			else
+				list_append(l, s);
+		}
+		return l;
+	}
+	return o->op4.lval;
+}
+
+static list *
+unnest_stmt(stmt *o)
+{
+	while (o->type == st_alias)
+		o = o->op1;
+	assert(o && o->type == st_list);
+	return o->op4.lval;
+}
+
+static stmt *
+stmt_nest2(backend *be, stmt *op1, stmt *op2, fstmt call)
+{
+	list *ops1 = unnest_stmt(op1);
+	list *ops2 = unnest_stmt(op2);
+	list *nops = sa_list(be->mvc->sa);
+	sql_subtype *st = tail_type(op2);
+	bool propagate = (st->multiset == MS_VECTOR) || (!st->multiset && st->type->composite);
+	for(node *n = ops1->h, *m = ops2->h; n && m; n = n->next, m = m->next) {
+		stmt *i1 = n->data;
+		stmt *i2 = m->data;
+		stmt *i = i2;
+		if (propagate || (st->multiset && n == ops1->t)) {
+			stmt *oi = i;
+			i = call(be, i1, oi);
+			i->nested = oi->nested;
+			i->subtype = *tail_type(oi);
+			i->tname = oi->tname;
+			i->cname = oi->cname;
+			i->label = oi->label;
+		}
+		append(nops, i);
+	}
+	stmt *s = stmt_list(be, nops);
+	if (s == NULL)
+		return NULL;
+	s->nested = true;
+	s->subtype = *st;
+	s->tname = op2->tname;
+	s->cname = op2->cname;
+	s->label = op2->label;
+	if (op2->type == st_alias)
+		return stmt_alias(be, s, op2->label, op2->tname, op2->cname);
+	return s;
+}
+
+static stmt *
+stmt_nest1(backend *be, stmt *op1, stmt *op2, fstmt call)
+{
+	assert(op1->nested);
+	list *ops = unnest_stmt(op1);
+	list *nops = sa_list(be->mvc->sa);
+	sql_subtype *st = tail_type(op1);
+	bool propagate = (st->multiset == MS_VECTOR) || (!st->multiset && st->type->composite);
+	for(node *n = ops->h; n; n = n->next) {
+		stmt *i = n->data;
+		if (propagate || (st->multiset && n == ops->t)) {
+			stmt *oi = i;
+			i = call(be, oi, op2);
+			i->nested = oi->nested;
+			i->subtype = *tail_type(oi);
+			i->tname = oi->tname;
+			i->cname = oi->cname;
+			i->label = oi->label;
+		}
+		append(nops, i);
+	}
+	stmt *s = stmt_list(be, nops);
+	if (s == NULL)
+		return NULL;
+	s->nested = true;
+	s->subtype = *st;
+	s->tname = op1->tname;
+	s->cname = op1->cname;
+	s->label = op1->label;
+	if (op1->type == st_alias)
+		return stmt_alias(be, s, op1->label, op1->tname, op1->cname);
+	return s;
+}
+
+stmt *
+stmt_nest(backend *be, stmt *op1, stmt *op2, fstmt call)
+{
+	if (!op2)
+		op2 = op1;
+	if (op1->nested && op2->nested)
+		return stmt_nest2(be, op1, op2, call);
+	if (op1->nested && !op2->nested)
+		return stmt_nest1(be, op1, op2, call);
+	assert(op2->nested);
+	list *ops = unnest_stmt(op2);
+	list *nops = sa_list(be->mvc->sa);
+	sql_subtype *st = tail_type(op2);
+	bool propagate = (st->multiset == MS_VECTOR) || (!st->multiset && st->type->composite);
+	for(node *n = ops->h; n; n = n->next) {
+		stmt *i = n->data;
+		if (propagate || (st->multiset && n == ops->t)) {
+			stmt *oi = i;
+			i = call(be, op1, oi);
+			i->nested = oi->nested;
+			i->subtype = *tail_type(oi);
+			i->tname = oi->tname;
+			i->cname = oi->cname;
+			i->label = oi->label;
+		}
+		append(nops, i);
+	}
+	stmt *s = stmt_list(be, nops);
+	if (s == NULL)
+		return NULL;
+	s->nested = true;
+	s->subtype = *st;
+	s->tname = op2->tname;
+	s->cname = op2->cname;
+	s->label = op2->label;
+	if (op2->type == st_alias)
+		return stmt_alias(be, s, op2->label, op2->tname, op2->cname);
+	return s;
+}
+
 stmt *
 stmt_project(backend *be, stmt *op1, stmt *op2)
 {
@@ -2823,6 +2984,8 @@ stmt_project(backend *be, stmt *op1, stmt *op2)
 		return NULL;
 	if (!op2->nrcols)
 		return stmt_const(be, op1, op2);
+	if (op2->nested)
+		return stmt_nest(be, op1, op2, &stmt_project);
 	InstrPtr q = stmt_project_join(be, op1, op2, false);
 	if (q) {
 		stmt *s = stmt_create(be->mvc->sa, st_join);
@@ -3109,7 +3272,7 @@ stmt_rs_column(backend *be, stmt *rs, int i, sql_subtype *tpe)
 		}
 
 		s->op1 = rs;
-		s->op4.typeval = *tpe;
+		s->subtype = *tpe;
 		s->flag = i;
 		s->nrcols = 1;
 		s->key = 0;
@@ -3185,11 +3348,11 @@ dump_export_header(mvc *sql, MalBlkPtr mb, list *l, int file, const char * forma
 	for (n = l->h; n; n = n->next) {
 		stmt *c = n->data;
 		sql_subtype *t = tail_type(c);
-		const char *tname = table_name(sql->sa, c);
-		const char *sname = schema_name(sql->sa, c);
+		sql_alias *tname = table_name(sql->sa, c);
+
 		const char *_empty = "";
-		const char *tn = (tname) ? tname : _empty;
-		const char *sn = (sname) ? sname : _empty;
+		const char *tn = (tname) ? tname->name : _empty;
+		const char *sn = (tname && tname->parent) ? tname->parent->name : _empty;
 		const char *cn = column_name(sql->sa, c);
 		const char *ntn = sql_escape_ident(ta, tn);
 		const char *nsn = sql_escape_ident(ta, sn);
@@ -3476,45 +3639,28 @@ stmt_list(backend *be, list *l)
 		return NULL;
 	s->op4.lval = l;
 	stmt_set_nrcols(s);
+	s->nested = has_nested(l);
 	return s;
 }
 
 static InstrPtr
-dump_header(mvc *sql, MalBlkPtr mb, list *l)
+nested_dump_header(mvc *sql, MalBlkPtr mb, InstrPtr instrlist, InstrPtr tblPtr, InstrPtr nmePtr, InstrPtr tpePtr, InstrPtr lenPtr, InstrPtr scalePtr, InstrPtr multisetPtr, InstrPtr dimPtr, list *l)
 {
-	node *n;
-	// gather the meta information
-	int tblId, nmeId, tpeId, lenId, scaleId;
-	int args;
-	InstrPtr list;
-	InstrPtr tblPtr, nmePtr, tpePtr, lenPtr, scalePtr;
-
-	args = list_length(l) + 1;
-
-	list = newInstructionArgs(mb,sqlRef, resultSetRef, args + 5);
-	if(!list) {
-		return NULL;
-	}
-	getArg(list,0) = newTmpVariable(mb,TYPE_int);
-	meta(tblPtr, tblId, TYPE_str, args);
-	meta(nmePtr, nmeId, TYPE_str, args);
-	meta(tpePtr, tpeId, TYPE_str, args);
-	meta(lenPtr, lenId, TYPE_int, args);
-	meta(scalePtr, scaleId, TYPE_int, args);
-	if(tblPtr == NULL || nmePtr == NULL || tpePtr == NULL || lenPtr == NULL || scalePtr == NULL)
-		return NULL;
-
+	if (list_empty(l))
+		return instrlist;
 	allocator *ta = MT_thread_getallocator();
 	allocator_state ta_state = ma_open(ta);
-	for (n = l->h; n; n = n->next) {
+	for (node *n = l->h; n; n = n->next) {
 		stmt *c = n->data;
 		sql_subtype *t = tail_type(c);
-		const char *tname = table_name(sql->sa, c);
-		const char *sname = schema_name(sql->sa, c);
+		if (!c->nested && c->virt)
+			continue;
+
+		sql_alias *tname = table_name(ta, c);
 		const char *_empty = "";
-		const char *tn = (tname) ? tname : _empty;
-		const char *sn = (sname) ? sname : _empty;
-		const char *cn = column_name(sql->sa, c);
+		const char *tn = (tname && tname->name) ? tname->name : _empty;
+		const char *sn = (tname && tname->parent && tname->parent->name) ? tname->parent->name : _empty;
+		const char *cn = column_name(ta, c);
 		const char *ntn = sql_escape_ident(ta, tn);
 		const char *nsn = sql_escape_ident(ta, sn);
 		size_t fqtnl;
@@ -3531,14 +3677,79 @@ dump_header(mvc *sql, MalBlkPtr mb, list *l)
 			tpePtr = pushStr(mb, tpePtr, (t->type->localtype == TYPE_void ? "char" : t->type->base.name));
 			lenPtr = pushInt(mb, lenPtr, t->digits);
 			scalePtr = pushInt(mb, scalePtr, t->scale);
-			list = pushArgument(mb,list,c->nr);
+			if (c->nested) {
+				multisetPtr = pushInt(mb, multisetPtr, c->subtype.multiset + (c->nested?MS_OUTPUT_ARG:0));
+				dimPtr = pushInt(mb, dimPtr, c->subtype.dim);
+				InstrPtr q = newStmt(mb, batRef, newRef);
+
+				if (q == NULL)
+					return NULL;
+				setVarType(mb, getArg(q, 0), newBatType(TYPE_void));
+				q = pushType(mb, q, TYPE_void);
+				pushInstruction(mb, q);
+				instrlist = pushArgument(mb, instrlist, getArg(q, 0));
+
+				instrlist = nested_dump_header(sql, mb, instrlist, tblPtr, nmePtr, tpePtr, lenPtr, scalePtr, multisetPtr, dimPtr, unnest_stmt(c));
+				if (!instrlist)
+					return NULL;
+			} else {
+				multisetPtr = pushInt(mb, multisetPtr, 0);
+				dimPtr = pushInt(mb, dimPtr, 0);
+				instrlist = pushArgument(mb, instrlist,c->nr);
+			}
 		} else {
 			ma_close(&ta_state);
 			return NULL;
 		}
 	}
 	ma_close(&ta_state);
-	pushInstruction(mb,list);
+	return instrlist;
+}
+
+static int
+nested_len(list *l)
+{
+	int nr = 0;
+	if (list_empty(l))
+		return 0;
+	for(node *n = l->h; n; n = n->next) {
+		stmt *s = n->data;
+		if (s->nested)
+			nr += nested_len(unnest_stmt(s)) + 1;
+		else
+			nr++;
+	}
+	return nr;
+}
+
+static InstrPtr
+dump_header(mvc *sql, MalBlkPtr mb, list *l)
+{
+	// gather the meta information
+	int tblId, nmeId, tpeId, lenId, scaleId, multisetId, dimId;
+	int args;
+	InstrPtr list;
+	InstrPtr tblPtr, nmePtr, tpePtr, lenPtr, scalePtr, multisetPtr, dimPtr;
+
+	args = 1 + nested_len(l);
+
+	list = newInstructionArgs(mb,sqlRef, resultSetRef, args + 7);
+	if(!list)
+		return NULL;
+
+	getArg(list,0) = newTmpVariable(mb,TYPE_int);
+	meta(tblPtr, tblId, TYPE_str, args);
+	meta(nmePtr, nmeId, TYPE_str, args);
+	meta(tpePtr, tpeId, TYPE_str, args);
+	meta(lenPtr, lenId, TYPE_int, args);
+	meta(scalePtr, scaleId, TYPE_int, args);
+	meta(multisetPtr, multisetId, TYPE_int, args);
+	meta(dimPtr, dimId, TYPE_int, args);
+	if(tblPtr == NULL || nmePtr == NULL || tpePtr == NULL || lenPtr == NULL || scalePtr == NULL || multisetPtr == NULL || dimPtr == NULL)
+		return NULL;
+	list = nested_dump_header(sql, mb, list, tblPtr, nmePtr, tpePtr, lenPtr, scalePtr, multisetPtr, dimPtr, l);
+	if (list)
+		pushInstruction(mb, list);
 	return list;
 }
 
@@ -3553,16 +3764,15 @@ stmt_output(backend *be, stmt *lst)
 	stmt *first = n->data;
 
 	/* single value result, has a fast exit */
-	if (cnt == 1 && first->nrcols <= 0 ){
+	if (cnt == 1 && first && (first->nrcols <= 0) && !first->nested){
 		allocator *ta = MT_thread_getallocator();
 		allocator_state ta_state = ma_open(ta);
 		stmt *c = n->data;
 		sql_subtype *t = tail_type(c);
-		const char *tname = table_name(be->mvc->sa, c);
-		const char *sname = schema_name(be->mvc->sa, c);
+		sql_alias *tname = table_name(be->mvc->sa, c);
 		const char *_empty = "";
-		const char *tn = (tname) ? tname : _empty;
-		const char *sn = (sname) ? sname : _empty;
+		const char *tn = (tname) ? tname->name : _empty;
+		const char *sn = (tname && tname->parent) ? tname->parent->name : _empty;
 		const char *cn = column_name(be->mvc->sa, c);
 		const char *ntn = sql_escape_ident(ta, tn);
 		const char *nsn = sql_escape_ident(ta, sn);
@@ -3589,6 +3799,8 @@ stmt_output(backend *be, stmt *lst)
 			q = pushInt(mb, q, t->digits);
 			q = pushInt(mb, q, t->scale);
 			q = pushInt(mb, q, t->type->eclass);
+			q = pushInt(mb, q, t->multiset);
+			q = pushInt(mb, q, t->dim);
 			q = pushArgument(mb, q, c->nr);
 			pushInstruction(mb, q);
 		}
@@ -3627,6 +3839,8 @@ stmt_append(backend *be, stmt *c, stmt *a)
 
 	if (c == NULL || a == NULL || c->nr < 0 || a->nr < 0)
 		goto bailout;
+	if (c->nested)
+		return stmt_nest(be, c, a, &stmt_append);
 	q = newStmt(mb, batRef, appendRef);
 	if (q == NULL)
 		goto bailout;
@@ -3662,6 +3876,7 @@ stmt_append_bulk(backend *be, stmt *c, list *l)
 	MalBlkPtr mb = be->mb;
 	InstrPtr q = NULL;
 	bool needs_columns = false;
+	bool ms = false;
 
 	if (c->nr < 0)
 		goto bailout;
@@ -3677,14 +3892,18 @@ stmt_append_bulk(backend *be, stmt *c, list *l)
 			stmt *t = n->data;
 			if (t->nrcols == 0)
 				n->data = const_column(be, t);
+			if (t->multiset)
+				ms = true;
 		}
 	}
 
-	q = newStmtArgs(mb, batRef, appendBulkRef, list_length(l) + 3);
+	q = newStmtArgs(mb, batRef, appendBulkRef, list_length(l) + 3 + (ms?1:0));
 	if (q == NULL)
 		goto bailout;
 	q = pushArgument(mb, q, c->nr);
 	q = pushBit(mb, q, TRUE);
+	if (ms)
+		q = pushBit(mb, q, TRUE);
 	for (node *n = l->h ; n ; n = n->next) {
 		stmt *a = n->data;
 		q = pushArgument(mb, q, a->nr);
@@ -3712,19 +3931,90 @@ stmt_append_bulk(backend *be, stmt *c, list *l)
 	return NULL;
 }
 
-stmt *
-stmt_pack(backend *be, stmt *c, int n)
+static int
+renumber(backend *be, stmt *p, stmt *c)
+{
+	list *ms = unnest_stmt(c);
+	int len = list_length(ms) - 1;
+
+	/* next_value_ms + renumber */
+	stmt *rowids = ms->t->data;
+
+	/* call next_value_ms */
+	InstrPtr r = newStmt(be->mb, batsqlRef, "next_value_ms");
+	r = pushReturn(be->mb, r, newTmpVariable(be->mb, TYPE_int));
+	r = pushArgument(be->mb, r, rowids->nr);
+	if (p)
+		r = pushArgument(be->mb, r, p->flag);
+	else
+		r = pushInt(be->mb, r, 0); /* start from 1 */
+	pushInstruction(be->mb, r);
+
+	len--;
+	if (c->subtype.multiset == MS_ARRAY)
+		len--;
+	stmt *msid = list_fetch(ms, len);
+
+	/* call renumber */
+	InstrPtr q = newStmt(be->mb, batsqlRef, "renumber");
+	q = pushArgument(be->mb, q, msid->nr);
+	q = pushArgument(be->mb, q, rowids->nr);
+	q = pushArgument(be->mb, q, getArg(r, 0));
+	pushInstruction(be->mb, q);
+
+	/* now update msid and rowids */
+	rowids->nr = getArg(r, 0);
+	msid->nr = getArg(q, 0);
+	return getArg(r, 1);
+}
+
+static stmt *
+stmt_packn(backend *be, stmt *c, stmt *nr)
 {
 	MalBlkPtr mb = be->mb;
 	InstrPtr q = NULL;
 
+	if (c->nested) {
+		int ctnr = 0;
+		if (c->subtype.multiset)
+			ctnr = renumber(be, NULL, c);
+
+		list *ops = unnest_stmt(c);
+		list *nops = sa_list(be->mvc->sa);
+		sql_subtype *st = tail_type(c);
+		for(node *n = ops->h; n; n = n->next) {
+			stmt *i = n->data, *oi = i;
+
+			i = stmt_packn(be, oi, nr);
+			i->nested = oi->nested;
+			i->subtype = *tail_type(oi);
+			i->tname = oi->tname;
+			i->cname = oi->cname;
+			i->label = oi->label;
+			append(nops, i);
+		}
+		stmt *r = stmt_list(be, nops);
+		if (r == NULL)
+			return NULL;
+		r->nested = true;
+		r->subtype = *st;
+		r->tname = c->tname;
+		r->cname = c->cname;
+		r->label = c->label;
+		if (c->type == st_alias)
+			r = stmt_alias(be, r, c->label, c->tname, c->cname);
+
+		if (r && ctnr)
+			r->flag = ctnr;
+		return r;
+	}
 	if (c == NULL || c->nr < 0)
 		goto bailout;
 	q = newStmtArgs(mb, matRef, packIncrementRef, 3);
 	if (q == NULL)
 		goto bailout;
 	q = pushArgument(mb, q, c->nr);
-	q = pushInt(mb, q, n);
+	q = pushArgument(mb, q, nr->nr);
 	bool enabled = ma_get_eb(be->mvc->sa)->enabled;
 	ma_get_eb(be->mvc->sa)->enabled = false;
 	stmt *s = stmt_create(be->mvc->sa, st_append);
@@ -3734,6 +4024,7 @@ stmt_pack(backend *be, stmt *c, int n)
 		goto bailout;
 	}
 	s->op1 = c;
+	s->op2 = nr;
 	s->nrcols = c->nrcols;
 	s->key = c->key;
 	s->nr = getDestVar(q);
@@ -3745,7 +4036,12 @@ stmt_pack(backend *be, stmt *c, int n)
 	if (ma_get_eb(be->mvc->sa)->enabled)
 		eb_error(ma_get_eb(be->mvc->sa), be->mvc->errstr[0] ? be->mvc->errstr : mb->errors ? mb->errors : *GDKerrbuf ? GDKerrbuf : "out of memory", 1000);
 	return NULL;
+}
 
+stmt *
+stmt_pack(backend *be, stmt *c, int n)
+{
+	return stmt_packn(be, c, stmt_atom_int(be, n));
 }
 
 stmt *
@@ -3753,6 +4049,40 @@ stmt_pack_add(backend *be, stmt *c, stmt *a)
 {
 	MalBlkPtr mb = be->mb;
 	InstrPtr q = NULL;
+
+	if (c->nested) {
+		int ctnr = 0;
+		if (c->subtype.multiset)
+			ctnr = renumber(be, c, a);
+		list *ops1 = unnest_stmt(c);
+		list *ops2 = unnest_stmt(a);
+		list *nops = sa_list(be->mvc->sa);
+		sql_subtype *st = tail_type(a);
+		for(node *n = ops1->h, *m = ops2->h; n && m; n = n->next, m = m->next) {
+			stmt *i1 = n->data, *i2 = m->data;
+			stmt *i = i2, *oi = i;
+			i = stmt_pack_add(be, i1, oi);
+			i->nested = oi->nested;
+			i->subtype = *tail_type(oi);
+			i->tname = oi->tname;
+			i->cname = oi->cname;
+			i->label = oi->label;
+			append(nops, i);
+		}
+		stmt *r = stmt_list(be, nops);
+		if (r == NULL)
+			return NULL;
+		r->nested = true;
+		r->subtype = *st;
+		r->tname = a->tname;
+		r->cname = a->cname;
+		r->label = a->label;
+		if (a->type == st_alias)
+			r = stmt_alias(be, r, a->label, a->tname, a->cname);
+		if (r && ctnr)
+			r->flag = ctnr;
+		return r;
+	}
 
 	if (c == NULL || a == NULL || c->nr < 0 || a->nr < 0)
 		goto bailout;
@@ -4034,11 +4364,11 @@ tail_set_type(mvc *m, stmt *st, sql_subtype *t)
 		case st_convert:
 		case st_temp:
 		case st_single:
-			st->op4.typeval = *t;
+			st->subtype = *t;
 			return;
 		case st_var:
-			if (st->op4.typeval.type)
-				st->op4.typeval = *t;
+			if (st->subtype.type)
+				st->subtype = *t;
 			return;
 		default:
 			return;
@@ -4054,7 +4384,7 @@ temporal_convert(backend *be, stmt *v, stmt *sel, sql_subtype *f, sql_subtype *t
 {
 	MalBlkPtr mb = be->mb;
 	InstrPtr q = NULL;
-	const char *convert = t->type->impl, *mod = mtimeRef;
+	const char *convert = t->type->d.impl, *mod = mtimeRef;
 	bool add_tz = false, pushed = (v->cand && v->cand == sel), cand = 0;
 
 	if (before) {
@@ -4155,7 +4485,7 @@ temporal_convert(backend *be, stmt *v, stmt *sel, sql_subtype *f, sql_subtype *t
 	s->key = v->key;
 	s->nrcols = v->nrcols;
 	s->aggr = v->aggr;
-	s->op4.typeval = *t;
+	s->subtype = *t;
 	s->nr = getDestVar(q);
 	s->q = q;
 	s->cand = pushed ? sel : NULL;
@@ -4168,6 +4498,242 @@ temporal_convert(backend *be, stmt *v, stmt *sel, sql_subtype *f, sql_subtype *t
 	return NULL;
 }
 
+int
+composite_type_resultsize(sql_subtype *t)
+{
+	int nr = 0;
+
+	if (t->multiset) {
+		if (t->multiset == MS_VECTOR) {
+			return t->dim;
+		} else {
+			nr += 2 + (t->multiset == MS_ARRAY);
+		}
+	}
+	if (t->type->composite) {
+		for (node *n = t->type->d.fields->h; n; n = n->next) {
+			sql_arg *a = n->data;
+			nr += composite_type_resultsize(&a->type);
+		}
+	} else {
+		nr++;
+	}
+	return nr;
+}
+
+typedef struct result_subtype {
+	sql_subtype st;
+	bool multiset; /* multiset id */
+} result_subtype;
+
+/* mark multiset rowid and msid as multiset, for later id correction */
+static int
+composite_type_result(backend *be, InstrPtr q, sql_subtype *t, result_subtype *tps)
+{
+	unsigned int i = 0;
+	if (t->multiset || t->type->composite) {
+		if (t->type->composite) {
+			for (node *n = t->type->d.fields->h; n; n = n->next) {
+				sql_arg *a = n->data;
+				int r = 0;
+				if ((r = composite_type_result(be, q, &a->type, tps+i)) < 0)
+					return -1;
+				i += r;
+			}
+		} else if (t->multiset == MS_VECTOR) {
+			for (; i < t->dim; i++) {
+				q = pushReturn(be->mb, q, newTmpVariable(be->mb, newBatType(t->type->localtype)));
+				tps[i].st = *t;
+				tps[i].multiset = false;
+			}
+		} else {
+			q = pushReturn(be->mb, q, newTmpVariable(be->mb, newBatType(t->type->localtype)));
+			tps[i].st = *t;
+			tps[i++].multiset = false;
+		}
+		if (t->multiset && (t->multiset != MS_VECTOR)) { /* msid */
+			q = pushReturn(be->mb, q, newTmpVariable(be->mb, newBatType(TYPE_int)));
+			tps[i].st = *sql_fetch_localtype(TYPE_int);
+			tps[i++].multiset = true;
+		}
+		if (t->multiset == MS_ARRAY) { /* msnr */
+			q = pushReturn(be->mb, q, newTmpVariable(be->mb, newBatType(TYPE_int)));
+			tps[i].st = *sql_fetch_localtype(TYPE_int);
+			tps[i++].multiset = false;
+		}
+		/* end with the rowid */
+		if (t->multiset == MS_ARRAY || t->multiset == MS_SETOF) { /* id col : rowid */
+			q = pushReturn(be->mb, q, newTmpVariable(be->mb, newBatType(TYPE_int)));
+			tps[i].st = *sql_fetch_localtype(TYPE_int);
+			tps[i++].multiset = true;
+		}
+	} else {
+		q = pushReturn(be->mb, q, newTmpVariable(be->mb, newBatType(t->type->localtype)));
+		tps[i].st = *t;
+		tps[i++].multiset = false;
+	}
+	return i;
+}
+
+static void
+nested_to_json(backend *be, InstrPtr q, list *l)
+{
+	for(node *n = l->h; n; n = n->next) {
+		stmt *s = n->data;
+		if (s->nested) {
+			nested_to_json(be, q, unnest_stmt(s));
+		} else {
+			pushArgument(be->mb, q, s->nr);
+		}
+	}
+}
+
+static stmt *
+stmt_to_json(backend *be, stmt *v, stmt *sel, sql_subtype *f, sql_subtype *t)
+{
+	/* to_json(json res, ptr st, bats vararg) 1, 3 */
+	int nrcols = nested_len(unnest_stmt(v));
+	(void)sel;
+
+	InstrPtr q = newStmtArgs(be->mb, "sql", "to_json", nrcols + 2);
+	setVarType(be->mb, getArg(q, 0), t->type->localtype);
+	q = pushPtr(be->mb, q, f);
+	nested_to_json(be, q, unnest_stmt(v));
+
+	bool enabled = ma_get_eb(be->mvc->sa)->enabled;
+	ma_get_eb(be->mvc->sa)->enabled = false;
+	stmt *s = stmt_create(be->mvc->sa, st_convert);
+	ma_get_eb(be->mvc->sa)->enabled = enabled;
+	if(!s) {
+		freeInstruction(be->mb, q);
+		goto bailout;
+	}
+	s->op1 = v;
+	s->nrcols = 2;
+	s->key = v->key;
+	s->aggr = v->aggr;
+	s->subtype = *t;
+	s->nr = getDestVar(q);
+	s->q = q;
+	//s->cand = pushed ? sel : NULL;
+	pushInstruction(be->mb, q);
+	return s;
+bailout:
+	if (ma_get_eb(be->mvc->sa)->enabled)
+		eb_error(ma_get_eb(be->mvc->sa), be->mvc->errstr[0] ? be->mvc->errstr : be->mb->errors ? be->mb->errors : *GDKerrbuf ? GDKerrbuf : "out of memory", 1000);
+	return NULL;
+}
+
+/* for each result create stmt_result and return stmt list */
+static stmt *
+result_list(backend *be, InstrPtr q, int cur, result_subtype *tps, int nrcols)
+{
+	list *r = sa_list(be->mvc->sa);
+	for(int i = cur; i < nrcols; i++) {
+		stmt *br = stmt_blackbox_result(be, q, i, &tps[i].st);
+		append(r, br);
+		if (tps[i].multiset)
+			br->multiset = true;
+	}
+	return stmt_list(be, r);
+}
+
+static stmt *
+stmt_from_json(backend *be, stmt *v, stmt *sel, sql_subtype *t)
+{
+	(void)sel;
+	int nrcols = composite_type_resultsize(t);
+	result_subtype *tps = SA_NEW_ARRAY(be->mvc->sa, result_subtype, nrcols);
+
+	InstrPtr q = newStmtArgs(be->mb, "sql", "from_json", nrcols + 2);
+	if (q == NULL)
+		goto bailout;
+
+	q->retc = q->argc = 0;
+	if (composite_type_result(be, q, t, tps) < 0) {
+		freeInstruction(be->mb, q);
+		goto bailout;
+	}
+
+	q = pushArgument(be->mb, q, v->nr);
+	q = pushPtr(be->mb, q, t);
+
+	bool enabled = ma_get_eb(be->mvc->sa)->enabled;
+	ma_get_eb(be->mvc->sa)->enabled = false;
+	stmt *s = stmt_create(be->mvc->sa, st_convert);
+	ma_get_eb(be->mvc->sa)->enabled = enabled;
+	if(!s) {
+		freeInstruction(be->mb, q);
+		goto bailout;
+	}
+	s->op1 = v;
+	s->nrcols = 2;
+	s->key = v->key;
+	s->aggr = v->aggr;
+	s->subtype = *t;
+	s->nr = getDestVar(q);
+	s->q = q;
+	//s->cand = pushed ? sel : NULL;
+	pushInstruction(be->mb, q);
+	s = result_list(be, s->q, 0, tps, nrcols);
+	s->subtype = *t;
+	s->nested = true;
+	s->multiset = t->multiset;
+	return s;
+bailout:
+	if (ma_get_eb(be->mvc->sa)->enabled)
+		eb_error(ma_get_eb(be->mvc->sa), be->mvc->errstr[0] ? be->mvc->errstr : be->mb->errors ? be->mb->errors : *GDKerrbuf ? GDKerrbuf : "out of memory", 1000);
+	return NULL;
+}
+
+static stmt *
+stmt_from_varchar(backend *be, stmt *v, stmt *sel, sql_subtype *t)
+{
+	(void)sel;
+	int nrcols = composite_type_resultsize(t);
+	result_subtype *tps = SA_NEW_ARRAY(be->mvc->sa, result_subtype, nrcols);
+
+	InstrPtr q = newStmtArgs(be->mb, "sql", "from_varchar", nrcols + 2);
+	if (q == NULL)
+		goto bailout;
+
+	q->retc = q->argc = 0;
+	if (composite_type_result(be, q, t, tps) < 0) {
+		freeInstruction(be->mb, q);
+		goto bailout;
+	}
+
+	q = pushArgument(be->mb, q, v->nr);
+	q = pushPtr(be->mb, q, t);
+
+	bool enabled = ma_get_eb(be->mvc->sa)->enabled;
+	ma_get_eb(be->mvc->sa)->enabled = false;
+	stmt *s = stmt_create(be->mvc->sa, st_convert);
+	ma_get_eb(be->mvc->sa)->enabled = enabled;
+	if(!s) {
+		freeInstruction(be->mb, q);
+		goto bailout;
+	}
+	s->op1 = v;
+	s->nrcols = 2;
+	s->key = v->key;
+	s->aggr = v->aggr;
+	s->subtype = *t;
+	s->nr = getDestVar(q);
+	s->q = q;
+	//s->cand = pushed ? sel : NULL;
+	pushInstruction(be->mb, q);
+	s = result_list(be, s->q, 0, tps, nrcols);
+	s->subtype = *t;
+	s->nested = true;
+	s->multiset = t->multiset;
+	return s;
+bailout:
+	if (ma_get_eb(be->mvc->sa)->enabled)
+		eb_error(ma_get_eb(be->mvc->sa), be->mvc->errstr[0] ? be->mvc->errstr : be->mb->errors ? be->mb->errors : *GDKerrbuf ? GDKerrbuf : "out of memory", 1000);
+	return NULL;
+}
+
 stmt *
 stmt_convert(backend *be, stmt *v, stmt *sel, sql_subtype *f, sql_subtype *t)
 {
@@ -4175,13 +4741,21 @@ stmt_convert(backend *be, stmt *v, stmt *sel, sql_subtype *f, sql_subtype *t)
 		return NULL;
 	MalBlkPtr mb = be->mb;
 	InstrPtr q = NULL;
-	const char *convert = t->type->impl, *mod = calcRef;
+	const char *convert = t->type->d.impl, *mod = calcRef;
 	int pushed = (v->cand && v->cand == sel), no_candidates = 0;
 	/* convert types and make sure they are rounded up correctly */
 
 	if (v->nr < 0)
 		goto bailout;
 
+	if (f->type == t->type && t->multiset && v->subtype.multiset)
+		return v;
+	if (f->type->eclass == EC_EXTERNAL && t->type->composite && strcmp(f->type->base.name, "json") == 0)
+		return stmt_from_json(be, v, sel, t);
+	if (t->type->eclass == EC_EXTERNAL && f->type->composite && strcmp(t->type->base.name, "json") == 0)
+		return stmt_to_json(be, v, sel, f, t);
+	if (EC_VARCHAR(f->type->eclass) && (t->type->composite || t->multiset))
+		return stmt_from_varchar(be, v, sel, t);
 	if (f->type->eclass != EC_EXTERNAL && t->type->eclass != EC_EXTERNAL &&
 		/* general cases */
 		((t->type->localtype == f->type->localtype && t->type->eclass == f->type->eclass &&
@@ -4314,7 +4888,7 @@ stmt_convert(backend *be, stmt *v, stmt *sel, sql_subtype *f, sql_subtype *t)
 	s->key = v->key;
 	s->nrcols = v->nrcols;
 	s->aggr = v->aggr;
-	s->op4.typeval = *t;
+	s->subtype = *t;
 	s->nr = getDestVar(q);
 	s->q = q;
 	s->cand = pushed ? sel : NULL;
@@ -4421,12 +4995,13 @@ stmt_Nop(backend *be, stmt *ops, stmt *sel, sql_subfunc *f, stmt* rows)
 		push_cands = f->func->type == F_FUNC && can_push_cands(sel, mod, fimp);
 	}
 	if (q == NULL) {
-		if (backend_create_subfunc(be, f, ops->op4.lval) < 0)
+		list *args = unnest_stmt_deep(ops);
+		if (backend_create_subfunc(be, f, args) < 0)
 			goto bailout;
 		mod = (identity<0)? sql_func_mod(f->func) : "pipeline";
 		fimp = (identity<0)? convertMultiplexFcn(backend_function_imp(be, f->func)) : "identity";
 		push_cands = f->func->type == F_FUNC && can_push_cands(sel, mod, fimp);
-		default_nargs = (f->res && list_length(f->res) ? list_length(f->res) : 1) + list_length(ops->op4.lval) + (o && o->nrcols > 0 ? 6 : 4);
+		default_nargs = (f->res && list_length(f->res) ? list_length(f->res) : 1) + list_length(args) + (o && o->nrcols > 0 ? 6 : 4);
 		if (rows) {
 			card = stmt_aggr_nopp(be, rows, NULL, NULL, sql_bind_func(be->mvc, "sys", "count", sql_fetch_localtype(TYPE_void), NULL, F_AGGR, true, true), 1, 0, 1);
 			default_nargs++;
@@ -4476,13 +5051,13 @@ stmt_Nop(backend *be, stmt *ops, stmt *sel, sql_subfunc *f, stmt* rows)
 		if (list_length(ops->op4.lval))
 			tpe = tail_type(ops->op4.lval->h->data);
 
-		for (node *n = ops->op4.lval->h; n; n = n->next) {
+		for (node *n = args->h; n; n = n->next) {
 			stmt *op = n->data;
 			q = pushArgument(mb, q, op->nr);
 		}
 		/* push candidate lists if that's the case */
 		if (push_cands) {
-			for (node *n = ops->op4.lval->h; n; n = n->next) {
+			for (node *n = args->h; n; n = n->next) {
 				stmt *op = n->data;
 
 				if (op->nrcols > 0) {
@@ -4793,7 +5368,7 @@ stmt_aggr(backend *be, stmt *op1, stmt *grp, stmt *ext, sql_subfunc *op, int red
 }
 
 static stmt *
-stmt_alias_(backend *be, stmt *op1, int label, const char *tname, const char *alias)
+stmt_alias_(backend *be, stmt *op1, int label, sql_alias *tname, const char *alias)
 {
 	stmt *s = stmt_create(be->mvc->sa, st_alias);
 	if(!s) {
@@ -4804,16 +5379,22 @@ stmt_alias_(backend *be, stmt *op1, int label, const char *tname, const char *al
 	s->nrcols = op1->nrcols;
 	s->key = op1->key;
 	s->aggr = op1->aggr;
+	s->multiset = op1->multiset;
+	s->nested = op1->nested;
+	s->virt = op1->virt;
+	s->subtype = op1->subtype;
 
 	s->tname = tname;
 	s->cname = alias;
 	s->nr = op1->nr;
 	s->q = op1->q;
+	if (op1->flag & OUTER_ZERO)
+		s->flag |= OUTER_ZERO;
 	return s;
 }
 
 stmt *
-stmt_alias(backend *be, stmt *op1, int label, const char *tname, const char *alias)
+stmt_alias(backend *be, stmt *op1, int label, sql_alias *tname, const char *alias)
 {
 	/*
 	if (((!op1->tname && !tname) ||
@@ -4834,6 +5415,8 @@ stmt_as(backend *be, stmt *s, stmt *org)
 sql_subtype *
 tail_type(stmt *st)
 {
+	if (st->subtype.type)
+		return &st->subtype;
 	for (;;) {
 		switch (st->type) {
 		case st_const:
@@ -4854,7 +5437,7 @@ tail_type(stmt *st)
 			return sql_fetch_localtype(TYPE_oid);
 		case st_alias:
 			if (!st->op1)
-				return &st->op4.typeval;
+				return &st->subtype;
 			/* fall through */
 		case st_append:
 		case st_append_bulk:
@@ -4864,7 +5447,7 @@ tail_type(stmt *st)
 			st = st->op1;
 			continue;
 		case st_list:
-			st = st->op4.lval->h->data;
+			st = st->op4.lval->t->data;
 			continue;
 		case st_bat:
 			return &st->op4.cval->type;
@@ -4889,7 +5472,7 @@ tail_type(stmt *st)
 		case st_mirror:
 			return sql_fetch_localtype(TYPE_oid);
 		case st_result:
-			return &st->op4.typeval;
+			return &st->subtype;
 		case st_table_clear:
 			return sql_fetch_localtype(TYPE_lng);
 		case st_aggr:
@@ -4907,20 +5490,17 @@ tail_type(stmt *st)
 		case st_temp:
 		case st_single:
 		case st_rs_column:
-			return &st->op4.typeval;
+			return &st->subtype;
 		case st_var:
-			if (st->op4.typeval.type)
-				return &st->op4.typeval;
+			if (st->subtype.type)
+				return &st->subtype;
 			/* fall through */
 		case st_exception:
 			return NULL;
 		case st_table:
 			return sql_fetch_battype();
 		default:
-			if (st->op4.typeval.type)
-				return &st->op4.typeval;
-			assert(0);
-			return NULL;
+			return &st->subtype;
 		}
 	}
 }
@@ -5033,6 +5613,8 @@ _column_name(allocator *sa, stmt *st)
 	case st_var:
 	case st_temp:
 	case st_single:
+		if (sa)
+			return ma_strdup(sa, "single_value");
 		return "single_value";
 
 	case st_list:
@@ -5047,64 +5629,11 @@ _column_name(allocator *sa, stmt *st)
 	return NULL;
 }
 
-const char *
+sql_alias *
 table_name(allocator *sa, stmt *st)
 {
 	(void)sa;
 	return st->tname;
-}
-
-const char *
-schema_name(allocator *sa, stmt *st)
-{
-	switch (st->type) {
-	case st_const:
-	case st_semijoin:
-	case st_join:
-	case st_join2:
-	case st_joinN:
-		return schema_name(sa, st->op2);
-	case st_mirror:
-	case st_group:
-	case st_result:
-	case st_append:
-	case st_append_bulk:
-	case st_replace:
-	case st_gen_group:
-	case st_uselect:
-	case st_uselect2:
-	case st_limit:
-	case st_limit2:
-	case st_sample:
-	case st_tunion:
-	case st_tdiff:
-	case st_tinter:
-	case st_convert:
-	case st_Nop:
-	case st_aggr:
-		/* there are no schema aliases, ie look into the base column */
-		if (st->op1)
-			return schema_name(sa, st->op1);
-		return NULL;
-	case st_alias:
-		if (!st->op1)
-			return NULL;
-		return schema_name(sa, st->op1);
-	case st_bat:
-		return st->op4.cval->t->s->base.name;
-	case st_atom:
-		return NULL;
-	case st_var:
-	case st_temp:
-	case st_single:
-		return NULL;
-	case st_list:
-		if (list_length(st->op4.lval))
-			return schema_name(sa, st->op4.lval->h->data);
-		return NULL;
-	default:
-		return NULL;
-	}
 }
 
 stmt *
@@ -5298,7 +5827,7 @@ stmt_return(backend *be, stmt *val, int nr_declared_tables)
 }
 
 stmt *
-stmt_assign(backend *be, const char *sname, const char *varname, stmt *val, int level)
+stmt_assign(backend *be, sql_alias *sname, const char *varname, stmt *val, int level)
 {
 	MalBlkPtr mb = be->mb;
 	InstrPtr q = NULL;
@@ -5333,7 +5862,7 @@ stmt_assign(backend *be, const char *sname, const char *varname, stmt *val, int 
 		if (q == NULL)
 			goto bailout;
 		q = pushArgument(mb, q, be->mvc_var);
-		q = pushStr(mb, q, sname);
+		q = pushStr(mb, q, sname->name);
 		q = pushStr(mb, q, varname);
 		getArg(q, 0) = be->mvc_var = newTmpVariable(mb, TYPE_int);
 		pushInstruction(mb, q);
@@ -5385,7 +5914,7 @@ const_column(backend *be, stmt *val)
 		goto bailout;
 	}
 	s->op1 = val;
-	s->op4.typeval = *ct;
+	s->subtype = *ct;
 	s->nrcols = 1;
 
 	s->tname = val->tname;
@@ -5436,7 +5965,7 @@ stmt_fetch(backend *be, stmt *val)
 		goto bailout;
 	}
 	s->op1 = val;
-	s->op4.typeval = *ct;
+	s->subtype = *ct;
 	s->nrcols = 0;
 
 	s->label = val->label;
@@ -5458,7 +5987,7 @@ stmt_rename(backend *be, sql_exp *exp, stmt *s )
 {
 	int label = exp_get_label(exp);
 	const char *name = exp_name(exp);
-	const char *rname = exp_relname(exp);
+	sql_alias *rname = exp_relname(exp);
 	stmt *o = s;
 
 	if (!name && exp_is_atom(exp))

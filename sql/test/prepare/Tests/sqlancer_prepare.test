@@ -28,7 +28,7 @@ PREPARE (SELECT DISTINCT t0.c0, INTERVAL '1734780053' SECOND FROM t0, t1) UNION 
 boolean
 1
 0
-(empty)
+sys
 t0
 c0
 sec_interval
@@ -78,7 +78,7 @@ decimal
 int
 31
 0
-(empty)
+sys
 t1
 c2
 decimal
@@ -153,7 +153,7 @@ PREPARE SELECT (1 + CAST(l0t0.c0 AS BIGINT)) * 2 FROM (select 1) AS l0t0(c0)
 bigint
 63
 0
-(empty)
+sys
 %3
 %3
 
@@ -181,7 +181,7 @@ PREPARE SELECT DISTINCT ((((CAST(l0t0.c0 AS INT))-(CAST(? AS BIGINT))))*(3)) FRO
 bigint
 63
 0
-(empty)
+sys
 %3
 %3
 bigint
@@ -450,7 +450,7 @@ PREPARE WITH y(a,b) AS (SELECT 1, ?) SELECT "json"."filter"(JSON '"a"', y.b) FRO
 json
 0
 0
-(empty)
+sys
 %10
 %10
 bigint
@@ -484,7 +484,7 @@ PREPARE WITH y(a,b) AS (SELECT 1, ?) SELECT "json"."filter"(JSON '"a"', y.b) FRO
 json
 0
 0
-(empty)
+sys
 %10
 %10
 bigint

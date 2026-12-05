@@ -234,6 +234,19 @@ typedef struct {
 gdk_export size_t blobsize(size_t nitems)
 	ATTR_CONST;
 
+typedef union  {
+	uint32_t align;		/* force alignment, only used for equality */
+	uint8_t nrows;
+	uint8_t ncols;
+	uint8_t base;
+} fblock_header;
+
+#define FBLOCK_SIZE	64*1024*4
+typedef union {
+	fblock_header header;
+	uint8_t data[FBLOCK_SIZE] ATTR_NONSTRING;
+} fblock;
+
 #define SIZEOF_LNG		8
 #define LL_CONSTANT(val)	INT64_C(val)
 #define PRIdLNG			PRId64
@@ -1437,6 +1450,7 @@ enum {
 	TYPE_inet6,
 	TYPE_str,
 	TYPE_blob,
+	TYPE_fblock,
 	TYPE_any = 255,		/* limit types to <255! */
 };
 
@@ -1666,7 +1680,7 @@ typedef struct BAT {
 	BUN batCapacity;	/* tuple capacity */
 
 	/* dynamic column properties */
-	uint16_t twidth;	/* byte-width of the atom array */
+	uint32_t twidth;	/* byte-width of the atom array */
 	int8_t ttype;		/* type id. */
 	uint8_t tshift;		/* log2 of bun width */
 	/* see also comment near BATassertProps() for more information
@@ -1879,7 +1893,7 @@ typedef struct {
 	char name[IDLENGTH];
 	uint8_t storage;	/* stored as another type? */
 	bool linear;		/* atom can be ordered linearly */
-	uint16_t size;		/* fixed size of atom */
+	uint32_t size;		/* fixed size of atom */
 
 	/* automatically generated fields */
 	const void *atomNull;	/* global nil value */
@@ -2306,7 +2320,7 @@ strEq(const char *l, const char *r)
 
 ATTR_PURE
 static inline var_t
-VarHeapVal(const void *b, BUN p, int w)
+VarHeapVal(const void *b, BUN p, uint32_t w)
 {
 	size_t off;
 	switch (w) {
@@ -2401,7 +2415,7 @@ typedef struct BATiter {
 	BUN nosorted, norevsorted;
 	BUN minpos, maxpos;
 	double unique_est;
-	uint16_t width;
+	uint32_t width;
 	uint8_t shift;
 	int8_t type;
 	bool key:1,
@@ -2630,7 +2644,7 @@ gdk_export void HEAP_free(Heap *heap, var_t block);
 
 gdk_export BAT *COLnew(oid hseq, int tltype, BUN capacity, role_t role)
 	ATTR_WARN_UNUSED_RESULT;
-gdk_export BAT *COLnew2(oid hseq, int tt, BUN cap, role_t role, uint16_t width)
+gdk_export BAT *COLnew2(oid hseq, int tt, BUN cap, role_t role, uint32_t width)
 	ATTR_WARN_UNUSED_RESULT;
 gdk_export BAT *BATdense(oid hseq, oid tseq, BUN cnt)
 	ATTR_WARN_UNUSED_RESULT;
@@ -2640,7 +2654,7 @@ gdk_export gdk_return BATconvert2ustr(BAT *b, BAT *bu)
 	ATTR_WARN_UNUSED_RESULT;
 
 /* internal */
-gdk_export uint8_t ATOMelmshift(int sz)
+gdk_export uint8_t ATOMelmshift(uint32_t sz)
 	ATTR_CONST;
 gdk_export gdk_return ATOMheap(int id, Heap *hp, size_t cap)
 	ATTR_WARN_UNUSED_RESULT;
@@ -3153,8 +3167,8 @@ gdk_export gdk_return BATsort(BAT **sorted, BAT **order, BAT **groups, BAT *b,
 
 
 gdk_export void GDKqsort(void *restrict h, void *restrict t,
-			 const void *restrict base, size_t n, int hs, int ts,
-			 int tpe, bool reverse, bool nilslast);
+			 const void *restrict base, size_t n, size_t hs,
+			 size_t ts, int tpe, bool reverse, bool nilslast);
 
 /* BAT is dense (i.e., BATtvoid() is true and tseqbase is not NIL) */
 ATTR_PURE
@@ -4305,7 +4319,8 @@ enum prop_t {
 	GDK_MIN_BOUND, /* MINimum allowed value for range partitions [min, max> */
 	GDK_MAX_BOUND, /* MAXimum of the range partitions [min, max>, ie. excluding this max value */
 	GDK_NOT_NULL,  /* bat bound to be not null */
-	/* CURRENTLY_NO_PROPERTIES_DEFINED, */
+	GDK_AVERAGE,   /* average value */
+	GDK_AVERAGE_COUNT,	/* # non-nil values for average */
 };
 
 gdk_export ValPtr BATgetprop(BAT *b, enum prop_t idx);

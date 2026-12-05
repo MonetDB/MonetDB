@@ -11,8 +11,10 @@
 #include "monetdb_config.h"
 #include "sql_catalog.h"
 #include "sql_relation.h"
+#include "rel_exp.h"
 #include "rel_prop.h"
 #include "sql_string.h"
+#include "sql_atom.h"
 
 prop *
 prop_create( allocator *sa, prop_kind kind, prop *pre )
@@ -114,9 +116,12 @@ propkind2string( prop *p)
 		PT(GROUPINGS);
 		PT(MIN);
 		PT(MAX);
+		PT(NESTED);
+		PT(UNNEST);
 		PT(UNNESTING);
 		PT(SELECTIVITY);
 		PT(HASH);
+		PT(PUSHDOWN);
 	}
 	return "UNKNOWN";
 }
@@ -143,7 +148,7 @@ propvalue2string(allocator *sa, prop *p)
 		offset += snprintf(buf + offset, sizeof(buf) - offset, "[ ");
 		for(node *n = exps->h; n && offset < sizeof(buf); n = n->next) {
 			sql_exp *e = n->data;
-			offset += snprintf(buf + offset, sizeof(buf) - offset, "%s.%s ", e->alias.rname, e->alias.name);
+			offset += snprintf(buf + offset, sizeof(buf) - offset, "%s.%s ", e->alias.parent->name, e->alias.name);
 		}
 		offset += snprintf(buf + offset, sizeof(buf) - offset, "]");
 		return ma_strdup(sa, buf);
@@ -171,6 +176,11 @@ propvalue2string(allocator *sa, prop *p)
 			return ma_strdup(sa, buf);
 		}
 	} break;
+	case PROP_PUSHDOWN: {
+		list *exps = p->value.pval;
+		snprintf(buf, sizeof(buf), "predicates %d", exps ? list_length(exps) : 0);
+		return ma_strdup(sa, buf);
+	} break;
 	case PROP_SELECTIVITY: {
 		snprintf(buf, sizeof(buf), "%f", p->value.dval);
 		return ma_strdup(sa, buf);
@@ -192,6 +202,12 @@ propvalue2string(allocator *sa, prop *p)
 			}
 		}
 		return res;
+	}
+	case PROP_UNNEST:
+		return ma_strdup(sa, exp_name((sql_exp*)p->value.pval));
+	case PROP_NESTED: {
+		sql_column *c = p->value.pval;
+		return ma_strdup(sa, c->storage_type);
 	}
 	default:
 		break;

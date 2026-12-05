@@ -987,7 +987,7 @@ bind_updates(sql_trans *tr, sql_column *c, BUN l, BUN h, BAT **ui, BAT **uv)
 	if (h == BUN_NONE)
 		h = count_col(tr, c, 0);
 	sql_delta *d = col_timestamp_delta(tr, c);
-	int type = c->type.type->localtype;
+	int type = c->type.multiset?TYPE_int:c->type.type->localtype;
 
 	if (!d) {
 		unlock_column(tr->store, c);
@@ -1051,7 +1051,9 @@ bind_col(sql_trans *tr, sql_column *c, int access)
 	size_t cnt = count_col(tr, c, 0);
 	assert (access != RD_UPD_ID && access != RD_UPD_VAL);
 	BAT *b = cs_bind_bat( &d->cs, access, cnt, true);
-	assert(!b || ((c->storage_type && access != RD_EXT) || b->ttype == c->type.type->localtype) || (access == QUICK && b->ttype < 0));
+	int type = c->type.multiset?TYPE_int:c->type.type->localtype;
+	(void)type;
+	assert(!b || ((c->storage_type && access != RD_EXT) || b->ttype == type) || (access == QUICK && b->ttype < 0));
 	return b;
 }
 
@@ -2377,7 +2379,8 @@ bind_col_data(sql_trans *tr, sql_column *c, bool *update_conflict, bool *new)
 		return NULL;
 	}
 	ATOMIC_INIT(&bat->cs.refcnt, 1);
-	if (dup_cs(tr, &obat->cs, &bat->cs, c->type.type->localtype, 0) != LOG_OK) {
+	int type = c->type.multiset?TYPE_int:c->type.type->localtype;
+	if (dup_cs(tr, &obat->cs, &bat->cs, type, 0) != LOG_OK) {
 		unlock_column(tr->store, c);
 		destroy_delta(bat, false);
 		return NULL;
@@ -2457,7 +2460,7 @@ update_col(sql_trans *tr, sql_column *c, void *tids, void *upd, bool isbat)
 	if ((res = update_col_execute(tr, &delta, c->t, &c->data, c, NULL,
 			isNew(c), tids, upd, isbat)) != LOG_OK)
 		return res;
-	if (delta->cs.st == ST_DEFAULT && c->storage_type)
+	if (delta->cs.st == ST_DEFAULT && !c->type.multiset && c->storage_type)
 		res = sql_trans_alter_storage(tr, c, NULL);
 	return res;
 }
@@ -2827,7 +2830,7 @@ append_col(sql_trans *tr, sql_column *c, BUN offset, BAT *offsets, void *data, B
 		if ((res = link_appended_delta(tr, &c->data, c, NULL, &delta, odelta)) != LOG_OK)
 			return res;
 	}
-	if (delta->cs.st == ST_DEFAULT && c->storage_type)
+	if (delta->cs.st == ST_DEFAULT && !c->type.multiset && c->storage_type)
 		res = sql_trans_alter_storage(tr, c, NULL);
 	return res;
 }
@@ -3231,9 +3234,10 @@ set_stats_col(sql_trans *tr, sql_column *c, double *unique_est, char *min, char 
 			}
 		}
 	}
+	int type = c->type.multiset?TYPE_int:c->type.type->localtype;
 	if (min) {
 		_DELETE(c->min);
-		size_t minlen = ATOMlen(c->type.type->localtype, min);
+		size_t minlen = ATOMlen(type, min);
 		if ((c->min = GDKmalloc(minlen)) != NULL) {
 			memcpy(c->min, min, minlen);
 			ok = 1;
@@ -3241,7 +3245,7 @@ set_stats_col(sql_trans *tr, sql_column *c, double *unique_est, char *min, char 
 	}
 	if (max) {
 		_DELETE(c->max);
-		size_t maxlen = ATOMlen(c->type.type->localtype, max);
+		size_t maxlen = ATOMlen(type, max);
 		if ((c->max = GDKmalloc(maxlen)) != NULL) {
 			memcpy(c->max, max, maxlen);
 			ok = 1;
@@ -3427,7 +3431,7 @@ col_stats(sql_trans *tr, sql_column *c, bool *nonil, bool *unique, double *uniqu
 	*nonil = false;
 	*unique = false;
 	*unique_est = 0.0;
-	if (!c || !isTable(c->t) || !c->t->s)
+	if (!c || !isTable(c->t) || !c->t->s || c->type.type->composite || c->type.multiset == MS_VECTOR)
 		return ok;
 
 	if ((d = ATOMIC_PTR_GET(&c->data))) {
@@ -3736,7 +3740,7 @@ static int
 create_col(sql_trans *tr, sql_column *c)
 {
 	int ok = LOG_OK, new = 0;
-	int type = c->type.type->localtype;
+	int type = c->type.multiset?TYPE_int:c->type.type->localtype;
 	sql_delta *bat = ATOMIC_PTR_GET(&c->data);
 
 	if (!bat) {
@@ -4180,7 +4184,8 @@ log_create_del(sql_trans *tr, sql_change *change)
 		for(node *n = ol_first_node(t->columns); n && ok == LOG_OK; n = n->next) {
 			sql_column *c = n->data;
 
-			ok = log_create_col_(tr, c);
+			if (c->data)
+				ok = log_create_col_(tr, c);
 		}
 		if (t->idxs) {
 			for(node *n = ol_first_node(t->idxs); n && ok == LOG_OK; n = n->next) {
@@ -4225,7 +4230,8 @@ commit_create_del( sql_trans *tr, sql_change *change, ulng commit_ts, ulng oldes
 			sql_column *c = n->data;
 			sql_delta *delta = ATOMIC_PTR_GET(&c->data);
 
-			ok = commit_create_delta(tr, c->t, &c->base, delta, commit_ts, oldest);
+			if (delta)
+				ok = commit_create_delta(tr, c->t, &c->base, delta, commit_ts, oldest);
 		}
 		if (t->idxs) {
 			for(node *n = ol_first_node(t->idxs); n && ok == LOG_OK; n = n->next) {
@@ -4536,7 +4542,11 @@ clear_table(sql_trans *tr, sql_table *t)
 	int in_transaction, clear;
 	BUN sz, clear_ok;
 
-	if (!d)
+	while (c && c->type.type->composite && !c->type.multiset) {
+		n = n->next;
+		c = n?n->data:NULL;
+	}
+	if (!d || !c)
 		return BUN_NONE;
 	lock_table(tr->store, t);
 	in_transaction = segments_in_transaction(tr, t);
@@ -4551,6 +4561,9 @@ clear_table(sql_trans *tr, sql_table *t)
 
 	for (; n; n = n->next) {
 		c = n->data;
+
+		if (c->type.type->composite && !c->type.multiset)
+			continue;
 
 		if ((clear_ok = clear_col(tr, c, clear)) >= BUN_NONE - 1)
 			return clear_ok;
@@ -4664,6 +4677,8 @@ log_table_append(sql_trans *tr, sql_table *t, segments *segs)
 		sql_column *c = n->data;
 		column_storage *cs = ATOMIC_PTR_GET(&c->data);
 
+		if ((c->type.type->composite && !c->type.multiset) || c->type.multiset == MS_VECTOR)
+			continue;
 		if (cs->cleared) {
 			ok = (tr_log_cs(tr, t, cs, NULL, c->base.id) == LOG_OK)? GDK_SUCCEED : GDK_FAIL;
 			continue;
@@ -5053,7 +5068,7 @@ commit_update_col( sql_trans *tr, sql_change *change, ulng commit_ts, ulng oldes
 	sql_column *c = (sql_column*)change->obj;
 	sql_table* t = c->t;
 	ATOMIC_PTR_TYPE* data = &c->data;
-	int type = c->type.type->localtype;
+	int type = c->type.multiset?TYPE_int:c->type.type->localtype;
 
 	if (change->handled || isDeleted(c->t))
 		return LOG_OK;
@@ -5484,7 +5499,7 @@ claim_segmentsV2(sql_trans *tr, sql_table *t, storage *s, size_t cnt, BUN *offse
 		/* hard to only add this once per transaction (probably want to change to once per new segment) */
 		trans_add_obj_(tr, &t->base, s, &tc_gc_del, &commit_update_del, NOT_TO_BE_LOGGED(t) ? NULL : &log_update_del);
 		if (!NOT_TO_BE_LOGGED(t))
-			tr->logchanges += (lng) total;
+			tr->logchanges += (lng) total * ol_length(t->columns);
 		if (*offsets) {
 			BAT *pos = *offsets;
 			assert(BATcount(pos) == total);
@@ -5567,7 +5582,7 @@ claim_segments(sql_trans *tr, sql_table *t, storage *s, size_t cnt, BUN *offset,
 		/* hard to only add this once per transaction (probably want to change to once per new segment) */
 		trans_add_obj_(tr, &t->base, s, &tc_gc_del, &commit_update_del, NOT_TO_BE_LOGGED(t) ? NULL : &log_update_del);
 		if (!NOT_TO_BE_LOGGED(t))
-			tr->logchanges += (lng) cnt;
+			tr->logchanges += (lng) cnt * ol_length(t->columns);
 		*offset = slot;
 	}
 	return ok;
@@ -5812,8 +5827,9 @@ vacuum_tab(sql_trans *tr, sql_table *t, bool force)
 
 	for( node *n = ol_first_node(t->columns); n; n = n->next) {
 		sql_column *c = n->data;
+		int type = c->type.multiset?TYPE_int:c->type.type->localtype;
 
-		if (!ATOMvarsized(c->type.type->localtype))
+		if (!ATOMvarsized(type))
 			continue;
 		sql_delta *d = NULL;
 
