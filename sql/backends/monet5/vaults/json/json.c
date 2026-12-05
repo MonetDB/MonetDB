@@ -177,10 +177,11 @@ json_relation(mvc *sql, sql_subfunc *f, char *filename, list *in_exps, list *res
 
 
 static void *
-load_json(void *BE, sql_subfunc *f, char *filename, list *in_exps, sql_exp *topn)
+load_json(void *BE, sql_subfunc *f, char *filename, list *in_exps, sql_exp *topn, list *pushdown)
 {
 	(void)in_exps;
 	(void) topn; // TODO include topn
+	(void) pushdown;
 	backend *be = BE;
 	allocator *sa = be->mvc->sa;
 	sql_subtype *tpe = f->res->h->data;
@@ -201,10 +202,11 @@ load_json(void *BE, sql_subfunc *f, char *filename, list *in_exps, sql_exp *topn
 }
 
 static void *
-load_ndjson(void *BE, sql_subfunc *f, char *filename, list *in_exps, sql_exp *topn)
+load_ndjson(void *BE, sql_subfunc *f, char *filename, list *in_exps, sql_exp *topn, list *pushdown)
 {
 	(void)in_exps;
 	(void) topn; // TODO include topn
+	(void) pushdown;
 	backend *be = BE;
 	allocator *sa = be->mvc->sa;
 	sql_subtype *tpe = f->res->h->data;
@@ -233,8 +235,8 @@ JSONprelude(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void)cntxt; (void)mb; (void)stk; (void)pci;
 	TYPE_json = ATOMindex("json");
 
-	fl_register("json", &json_relation, &load_json);
-	fl_register("ndjson", &json_relation, &load_ndjson);
+	fl_register("json", &json_relation, &load_json, NULL);
+	fl_register("ndjson", &json_relation, &load_ndjson, NULL);
 	return MAL_SUCCEED;
 }
 

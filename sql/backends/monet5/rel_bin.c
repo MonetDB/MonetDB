@@ -1683,7 +1683,8 @@ exp2bin_file_loader(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *sel
 	sql_exp *topn = NULL;
 	if (list_length(arg_list) == 3)
 		topn = list_fetch(arg_list, 2);
-	return (stmt*)fl->load(be, f, filename, arg_list, topn);
+	list *pushdown = find_prop_and_get(fe->p, PROP_PUSHDOWN);
+	return (stmt*)fl->load(be, f, filename, arg_list, topn, pushdown);
 }
 
 static stmt*
@@ -1715,7 +1716,8 @@ exp2bin_proto_loader(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *se
 	sql_exp *topn = NULL;
 	if (list_length(arg_list) == 3)
 		topn = list_fetch(arg_list, 2);
-	return (stmt*)pl->load(be, f, uri, arg_list, topn);
+	list *pushdown = find_prop_and_get(fe->p, PROP_PUSHDOWN);
+	return (stmt*)pl->load(be, f, uri, arg_list, topn, pushdown);
 }
 
 static stmt *

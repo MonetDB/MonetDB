@@ -124,6 +124,7 @@ struct pqc_reader_t {
 	char errstr[ERRSIZE];
 	pqc_file *spq;
 	pqc_creader_t *creader; /* per worker readers */
+	char *skip_rg; /* row groups to skip (pruning hint) */
 };
 
 ATTR_FORMAT(__printf__, 2, 3)
@@ -147,6 +148,13 @@ const char *
 pqc_get_error( pqc_reader_t *r)
 {
 	return r->error;
+}
+
+void
+pqc_reader_set_skip( pqc_reader_t *r, char *skip_rg )
+{
+	if (r)
+		r->skip_rg = skip_rg;
 }
 
 static int
@@ -1862,12 +1870,14 @@ pqc_mark_chunk( pqc_reader_t *r, int nr_workers, int wnr, uint64_t nrows)
 		nrows = cr->cc->nrows - cr->curnr;
 	while (!cr->cc || nrows == 0) {
 		/* next vector */
-		int rg = -1;
-		rg = cr->rowgroup;
+		int rg = cr->rowgroup;
 		if (rg < 0)
 			rg = wnr;
 		else
-			rg += nr_workers ;
+			rg += nr_workers;
+		/* skip row groups pruned by pushdown */
+		while (rg < r->fmd->nrowgroups && r->skip_rg && r->skip_rg[rg])
+			rg += nr_workers;
 		if (rg < r->fmd->nrowgroups) {
 			assert(rg >= 0);
 			cr->rowgroup = rg;

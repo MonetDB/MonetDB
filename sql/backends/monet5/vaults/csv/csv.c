@@ -506,13 +506,14 @@ csv_relation(mvc *sql, sql_subfunc *f, char *filename, list *in_exps, list *res_
 }
 
 static void *
-csv_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn)
+csv_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn, list *pushdown)
 {
-	(void)in_list;
 	backend *be = (backend*)BE;
 	mvc *sql = be->mvc;
 	csv_t *r = (csv_t *)f->sname;
 	sql_table *t = NULL;
+	(void)in_list;
+	(void)pushdown;
 
 	if (mvc_create_table( &t, be->mvc, be->mvc->session->tr->tmp/* misuse tmp schema */, f->tname /*gettable name*/, tt_table, false, SQL_DECLARED_TABLE, 0, 0, false) != LOG_OK)
 		/* alloc error */
@@ -580,9 +581,9 @@ CSVprelude(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	(void)cntxt; (void)mb; (void)stk; (void)pci;
 
-	fl_register("csv", &csv_relation, &csv_load);
-	fl_register("tsv", &csv_relation, &csv_load);
-	fl_register("psv", &csv_relation, &csv_load);
+	fl_register("csv", &csv_relation, &csv_load, NULL);
+	fl_register("tsv", &csv_relation, &csv_load, NULL);
+	fl_register("psv", &csv_relation, &csv_load, NULL);
 	return MAL_SUCCEED;
 }
 

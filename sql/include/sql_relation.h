@@ -30,6 +30,7 @@ typedef enum prop_kind {
 	PROP_UNNESTING,	/* used by unnesting rewriter */
 	PROP_SELECTIVITY,	/* selectivity estimate for predicates (dbl, 0.0-1.0) */
 	PROP_HASH,		/* an hash for the relational sub graph */
+	PROP_PUSHDOWN,		/* pushed-down select predicates for file/proto loader (list of exps), pruning hint by default */
 } prop_kind;
 
 typedef struct prop {

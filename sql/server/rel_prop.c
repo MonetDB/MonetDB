@@ -121,6 +121,7 @@ propkind2string( prop *p)
 		PT(UNNESTING);
 		PT(SELECTIVITY);
 		PT(HASH);
+		PT(PUSHDOWN);
 	}
 	return "UNKNOWN";
 }
@@ -174,6 +175,11 @@ propvalue2string(allocator *sa, prop *p)
 			}
 			return ma_strdup(sa, buf);
 		}
+	} break;
+	case PROP_PUSHDOWN: {
+		list *exps = p->value.pval;
+		snprintf(buf, sizeof(buf), "predicates %d", exps ? list_length(exps) : 0);
+		return ma_strdup(sa, buf);
 	} break;
 	case PROP_SELECTIVITY: {
 		snprintf(buf, sizeof(buf), "%f", p->value.dval);

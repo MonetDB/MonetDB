@@ -27,7 +27,7 @@ pl_find(const char *name)
 }
 
 int
-pl_register(const char *name, pl_add_types_fptr add_types, pl_load_fptr load)
+pl_register(const char *name, pl_add_types_fptr add_types, pl_load_fptr load, pl_supports_pushdown_fptr supports_pushdown)
 {
 	proto_loader_t *fl = pl_find(name);
 	if (fl) {
@@ -41,6 +41,7 @@ pl_register(const char *name, pl_add_types_fptr add_types, pl_load_fptr load)
 			proto_loaders[i].name = GDKstrdup(name);
 			proto_loaders[i].add_types = add_types;
 			proto_loaders[i].load = load;
+			proto_loaders[i].supports_pushdown = supports_pushdown;
 			return 0;
 		}
 	}

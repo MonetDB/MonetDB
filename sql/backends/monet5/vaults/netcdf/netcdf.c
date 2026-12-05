@@ -1317,15 +1317,16 @@ hdf5_relation(mvc *sql, sql_subfunc *f, char *fname, list *in_exps, list *res_ex
 }
 
 static void *
-hdf5_load(void *BE, sql_subfunc *f, char *filename, list *in_exps, sql_exp *topn)
+hdf5_load(void *BE, sql_subfunc *f, char *filename, list *in_exps, sql_exp *topn, list *pushdown)
 {
-	(void) topn;
 	backend *be = BE;
 	allocator *sa = be->mvc->sa;
 	sql_subtype *st = f->res->h->data;
 	size_t ncols = st->dim;
 	const char *dataset = exps_find(be->mvc, in_exps, "dataset", "train");
 	const char *cname = f->colnames->h->data;
+	(void) topn;
+	(void) pushdown;
 
 	InstrPtr q = newStmtArgs(be->mb, "netcdf", "hdf5dataset", ncols + 3);
 	setVarType(be->mb, getArg(q, 0), newBatType(st->type->localtype));
@@ -1371,7 +1372,7 @@ NETCDFprelude(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	(void)cntxt; (void)mb; (void)stk; (void)pci;
 
-	fl_register("hdf5", &hdf5_relation, &hdf5_load);
+	fl_register("hdf5", &hdf5_relation, &hdf5_load, NULL);
 	return MAL_SUCCEED;
 }
 

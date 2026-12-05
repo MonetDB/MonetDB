@@ -449,11 +449,12 @@ sam_relation(mvc *sql, sql_subfunc *f, char *filename, list *in_exps, list *res_
 }
 
 static void *
-sam_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn)
+sam_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn, list *pushdown)
 {
-	(void)in_list;
 	backend *be = (backend*)BE;
 	lng nrows = -1;
+	(void)in_list;
+	(void)pushdown;
 
 	if (!f)
 		return NULL;
@@ -518,8 +519,8 @@ SAMprelude(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void)mb;
 	(void)stk;
 	(void)pci;
-	fl_register("sam", &sam_relation, &sam_load);
-	fl_register("bam", &sam_relation, &sam_load);
+	fl_register("sam", &sam_relation, &sam_load, NULL);
+	fl_register("bam", &sam_relation, &sam_load, NULL);
 	/* fl_register("cram", &sam_relation, &sam_load);  not yet supported, requires extra reference sequence file */
 	/* disable logging on htslib level, see htslib/hts_log.h */
 	hts_set_log_level(HTS_LOG_OFF);

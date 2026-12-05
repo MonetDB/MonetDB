@@ -533,6 +533,8 @@ typedef struct pqc_creader {
 	int firstcol;		/* needed for synchronisation initially -1 */
 	char *done;
 	pqc_reader_t **c;	/* column reader per column */
+	list *pushdown;		/* pushed select predicates (pruning hints) */
+	char *skip_rg;		/* row groups proven not to match pushdown */
 } pqc_creader;
 
 static void
@@ -547,6 +549,7 @@ pqcc_destroy(pqc_creader *r)
 	if (r->b)
 		pqc_close(r->b);
 	GDKfree(r->done);
+	GDKfree(r->skip_rg);
 	GDKfree(r);
 }
 
@@ -561,8 +564,171 @@ pqcc_done(pqc_creader *r, int wid, int nr_workers, bool redo)
 	return 0;
 }
 
+static pqc_schema_element *
+pqc_leaf_by_name(pqc_filemetadata *fmd, const char *name, int *idx)
+{
+	int leaf = 0;
+	for (int i = 0; i < fmd->nelements; i++) {
+		pqc_schema_element *se = fmd->elements + i;
+		if (se->nchildren > 0)
+			continue;
+		if (se->name && name && strcmp(se->name, name) == 0) {
+			if (idx)
+				*idx = leaf;
+			return se;
+		}
+		leaf++;
+	}
+	(void)idx;
+	return NULL;
+}
+
+static bool
+pqc_stat_i64(pqc_schema_element *se, char *val, int64_t *out)
+{
+	if (!val || !se)
+		return false;
+	switch (se->physical_type) {
+	case PT_INT32: {
+		int32_t v;
+		memcpy(&v, val, 4);
+		*out = (int64_t)v;
+		return true;
+	}
+	case PT_INT64: {
+		int64_t v;
+		memcpy(&v, val, 8);
+		*out = (int64_t)v;
+		return true;
+	}
+	case PT_BOOLEAN: {
+		unsigned char v = (unsigned char)val[0];
+		*out = v ? 1 : 0;
+		return true;
+	}
+	default:
+		return false;
+	}
+}
+
+static bool
+pqc_atom_i64(atom *a, int64_t *out)
+{
+	if (!a || a->isnull)
+		return false;
+	switch (ATOMstorage(a->data.vtype)) {
+	case TYPE_bte: *out = (int64_t)a->data.val.btval; return true;
+	case TYPE_sht: *out = (int64_t)a->data.val.shval; return true;
+	case TYPE_int:
+		*out = (int64_t)a->data.val.ival;
+		return true;
+	case TYPE_lng:
+		*out = (int64_t)a->data.val.lval;
+		return true;
+#ifdef HAVE_HGE
+	case TYPE_hge:
+		/* only safe if within int64 range */
+		if (a->data.val.hval < (hge)GDK_lng_min || a->data.val.hval > (hge)GDK_lng_max)
+			return false;
+		*out = (int64_t)a->data.val.hval;
+		return true;
+#endif
+	default:
+		return false;
+	}
+}
+
+static bool
+pqc_cmp_skips(int64_t minv, int64_t maxv, comp_type op, int64_t c, bool col_left)
+{
+	/* col_left: (col op c). if !col_left then (c op col) == (col swap(op) c) */
+	if (!col_left) {
+		switch (op) {
+		case cmp_lt: op = cmp_gt; break;
+		case cmp_lte: op = cmp_gte; break;
+		case cmp_gt: op = cmp_lt; break;
+		case cmp_gte: op = cmp_lte; break;
+		case cmp_equal: /* symmetric */ break;
+		default: return false;
+		}
+	}
+	switch (op) {
+	case cmp_equal:
+		/* skip if c outside [min,max] */
+		return (c < minv || c > maxv);
+	case cmp_gt:
+		/* col > c => skip if max <= c */
+		return (maxv <= c);
+	case cmp_gte:
+		/* col >= c => skip if max < c */
+		return (maxv < c);
+	case cmp_lt:
+		/* col < c => skip if min >= c */
+		return (minv >= c);
+	case cmp_lte:
+		/* col <= c => skip if min > c */
+		return (minv > c);
+	default:
+		return false;
+	}
+}
+
+static char *
+pqc_compute_skipmask(pqc_filemetadata *fmd, list *pushdown)
+{
+	if (!pushdown || !fmd || fmd->nrowgroups <= 0)
+		return NULL;
+	char *skip = GDKzalloc(fmd->nrowgroups);
+	if (!skip)
+		return NULL;
+	bool any = false;
+	for (int rg = 0; rg < fmd->nrowgroups; rg++) {
+		pqc_row_group *rgrp = &fmd->rowgroups[rg];
+		for (node *n = pushdown->h; n && !skip[rg]; n = n->next) {
+			sql_exp *e = n->data;
+			if (!e || e->type != e_cmp || e->f || is_anti(e) || is_symmetric(e))
+				continue;
+			sql_exp *le = e->l, *re = e->r;
+			sql_exp *col = NULL; atom *a = NULL; bool col_left = true;
+			if (le && re && is_atom(le->type) && is_alias(re->type)) {
+				a = le->l; col = re; col_left = false;
+			} else if (le && re && is_atom(re->type) && is_alias(le->type)) {
+				a = re->l; col = le; col_left = true;
+			} else
+				continue;
+			if (!a || a->isnull || !col)
+				continue;
+			const char *name = exp_name(col);
+			if (!name)
+				continue;
+			int colno = -1;
+			pqc_schema_element *se = pqc_leaf_by_name(fmd, name, &colno);
+			if (!se || colno < 0 || colno >= rgrp->ncolumnchunks)
+				continue;
+			pqc_columnchunk *cc = &rgrp->columnchunks[colno];
+			/* need min and max values; prefer min_value/max_value */
+			char *minv = cc->stat.min_value ? cc->stat.min_value : cc->stat.min_string;
+			char *maxv = cc->stat.max_value ? cc->stat.max_value : cc->stat.max_string;
+			int64_t imin, imax, ival;
+			if (!pqc_stat_i64(se, minv, &imin) || !pqc_stat_i64(se, maxv, &imax))
+				continue;
+			if (!pqc_atom_i64(a, &ival))
+				continue;
+			if (pqc_cmp_skips(imin, imax, e->flag, ival, col_left)) {
+				skip[rg] = 1;
+				any = true;
+			}
+		}
+	}
+	if (!any) {
+		GDKfree(skip);
+		return NULL;
+	}
+	return skip;
+}
+
 static pqc_creader *
-pqcc_create(pqc_file *pq, pqc_filemetadata *fmd, lng nrows)
+pqcc_create(pqc_file *pq, pqc_filemetadata *fmd, lng nrows, list *pushdown)
 {
 	pqc_creader *r = (pqc_creader*)GDKzalloc(sizeof(pqc_creader));
 
@@ -574,6 +740,8 @@ pqcc_create(pqc_file *pq, pqc_filemetadata *fmd, lng nrows)
 	r->nrows = nrows;
 	r->ncols = fmd->rowgroups->ncolumnchunks;
 	r->firstcol = -1;
+	r->pushdown = pushdown;
+	r->skip_rg = pqc_compute_skipmask(fmd, pushdown);
 	r->done = NULL;
 	return r;
 }
@@ -665,9 +833,12 @@ PARQUETread_large(BAT **R, pqc_creader *r, int colno, Pipeline *p, int wnr)
 
 	if (!r->c[pse->ccnr]) {
 		pipeline_lock(p);
-		if (!r->c[pse->ccnr])
+		if (!r->c[pse->ccnr]) {
 			r->c[pse->ccnr] = pqc_reader(NULL, pqc_dup(r->b), r->nrworkers, r->fmd, colno, r->nrows,
 					ATOMvarsized(localtype) ? NULL : ATOMnilptr(localtype));
+			if (r->c[pse->ccnr])
+				pqc_reader_set_skip(r->c[pse->ccnr], r->skip_rg);
+		}
 		pipeline_unlock(p);
 	}
 	pqc_mark_chunk(r->c[pse->ccnr], r->nrworkers, wnr, sz);
@@ -867,7 +1038,7 @@ PARQUETread_multi(BAT **R, BAT *b, int colno, Pipeline *p)
 				nrows = fmd->nrows;
 			if (fmd->nrows > nrows)
 				fmd->nrows = nrows;
-			r->c[wnr] = pqcc_create(pq, fmd, nrows);
+			r->c[wnr] = pqcc_create(pq, fmd, nrows, NULL);
 			/* change into single reader */
 			r->c[wnr]->nrworkers = 1;
 			r->c[wnr]->done = GDKzalloc( sizeof(char*) );
@@ -934,6 +1105,7 @@ PARQUETopen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	bat *res = getArgReference_bat(stk, pci, 0);
 	char *f = *(str*)getArgReference(stk, pci, pci->retc);
 	lng nrows = *getArgReference_lng(stk, pci, pci->retc + 1);
+	list *pushdown = (pci->retc + 2 < pci->argc) ? *(list**)getArgReference(stk, pci, pci->retc + 2) : NULL;
 	pqc_file *pq = NULL;
 
 	BAT *b = COLnew(0, TYPE_oid, 1024, TRANSIENT);
@@ -968,7 +1140,7 @@ PARQUETopen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (fmd->nrows > nrows)
 			fmd->nrows = nrows;
 
-		b->pl_io = (struct pipeline_io*)pqcc_create(pq, fmd, nrows);
+		b->pl_io = (struct pipeline_io*)pqcc_create(pq, fmd, nrows, pushdown);
 	}
 
 	if (!b->pl_io) {
@@ -981,11 +1153,12 @@ PARQUETopen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 }
 
 static void *
-pqc_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn)
+pqc_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn, list *pushdown)
 {
-	(void)in_list;
 	backend *be = BE;
 	lng nrows = -1;
+	(void)in_list;
+	(void)pushdown;
 
 	if (topn) {
 		lng v = (topn->type == e_atom)?((atom*)topn->l)->data.val.lval:0;
@@ -993,10 +1166,11 @@ pqc_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn)
 	}
 	/* pre-pipeline steps */
 
-	/* bat b = parquet.open(file, nrows); */
+	/* bat b = parquet.open(file, nrows, pushdown); */
 	InstrPtr q = newStmt(be->mb, "parquet", "open");
 	q = pushStr(be->mb, q, filename);
 	q = pushLng(be->mb, q, nrows);
+	q = pushPtr(be->mb, q, pushdown);
 	pushInstruction(be->mb, q);
 	int pf = getDestVar(q);
 
@@ -1037,12 +1211,62 @@ pqc_load(void *BE, sql_subfunc *f, char *filename, list *in_list, sql_exp *topn)
 	return stmt_list(be, l);
 }
 
+static pushdown_mode
+pqc_supports_pushdown(sql_subfunc *f, sql_exp *e)
+{
+	(void)f;
+	if (!e || e->type != e_cmp || e->f)
+		return PUSHDOWN_NONE;
+	switch (e->flag) {
+	case cmp_equal:
+	case cmp_lt:
+	case cmp_lte:
+	case cmp_gt:
+	case cmp_gte:
+		break;
+	default:
+		return PUSHDOWN_NONE;
+	}
+	sql_exp *le = e->l, *re = e->r;
+	sql_exp *col = NULL, *val = NULL;
+	if (le && re && is_atom(le->type) && is_alias(re->type)) {
+		val = le;
+		col = re;
+	} else if (le && re && is_atom(re->type) && is_alias(le->type)) {
+		val = re;
+		col = le;
+	} else {
+		return PUSHDOWN_NONE;
+	}
+	(void)col;
+	atom *a = val->l;
+	if (!a || a->isnull)
+		return PUSHDOWN_NONE;
+	switch (ATOMstorage(a->data.vtype)) {
+	case TYPE_bte:
+	case TYPE_sht:
+	case TYPE_int:
+	case TYPE_lng:
+#ifdef HAVE_HGE
+	case TYPE_hge:
+#endif
+	case TYPE_flt:
+	case TYPE_dbl:
+		return PUSHDOWN_PRUNE;
+	default:
+		break;
+	}
+	if (a->data.vtype == TYPE_date || a->data.vtype == TYPE_daytime || a->data.vtype == TYPE_timestamp)
+		return PUSHDOWN_PRUNE;
+	return PUSHDOWN_NONE;
+}
+
 static str
 PARQUETprelude(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	(void)cntxt; (void)mb; (void)stk; (void)pci;
 
-	fl_register("parquet", &pqc_relation, &pqc_load);
+	fl_register("parquet", &pqc_relation, &pqc_load, &pqc_supports_pushdown);
 	return MAL_SUCCEED;
 }
 
@@ -1483,11 +1707,13 @@ bailout:
 
 #include "sql_scenario.h"
 #include "mel.h"
+#include "rel_exp.h"
+#include "sql_atom.h"
 
 static mel_func parquet_init_funcs[] = {
 	pattern("parquet", "prelude", PARQUETprelude, false, "", noargs),
 	command("parquet", "epilogue", PARQUETepilogue, false, "", noargs),
-	pattern("parquet", "open", PARQUETopen, true, "Create resource for shared reading from parquet file", args(1, 3, batarg("", oid), arg("f", str), arg("nrows", lng))),
+	pattern("parquet", "open", PARQUETopen, true, "Create resource for shared reading from parquet file", args(1, 4, batarg("", oid), arg("f", str), arg("nrows", lng), arg("pushdown", ptr))),
 	pattern("parquet", "read", PARQUETread, false, "read part of parquet file", args(1, 3, batargany("", 1), batarg("p", oid), arg("colno", int))),
 	pattern("parquet", "schema", PARQUETschema, false, "Read parquet schema",
 		   	args(10,11,

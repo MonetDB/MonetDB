@@ -213,11 +213,12 @@ sql_template(allocator *sa, const char **parts)
 
 
 static void *
-monetdb_load(void *BE, sql_subfunc *f, char *uri, list *in_exps, sql_exp *topn)
+monetdb_load(void *BE, sql_subfunc *f, char *uri, list *in_exps, sql_exp *topn, list *pushdown)
 {
 	(void)in_exps;
 	(void)uri; // assumed to be equivalent to mdb_loader_t->uri, though maybe unnormalized.
 	(void)topn;
+	(void)pushdown;
 
 	backend *be = (backend*)BE;
 	mvc *sql = be->mvc;
@@ -268,9 +269,9 @@ MONETDBprelude(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void)mb;
 	(void)stk;
 	(void)pci;
-	pl_register("monetdb", &monetdb_relation, &monetdb_load);
-	pl_register("monetdbs", &monetdb_relation, &monetdb_load);
-	pl_register("mapi", &monetdb_relation, &monetdb_load);
+	pl_register("monetdb", &monetdb_relation, &monetdb_load, NULL);
+	pl_register("monetdbs", &monetdb_relation, &monetdb_load, NULL);
+	pl_register("mapi", &monetdb_relation, &monetdb_load, NULL);
 	return MAL_SUCCEED;
 }
 

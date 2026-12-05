@@ -1570,11 +1570,12 @@ odbc_relation(mvc *sql, sql_subfunc *f, char *url, list *in_exps, list *res_exps
 }
 
 static void *
-odbc_load(void *BE, sql_subfunc *f, char *url, list *in_exps, sql_exp *topn)
+odbc_load(void *BE, sql_subfunc *f, char *url, list *in_exps, sql_exp *topn, list *pushdown)
 {
-	(void)in_exps;
 	backend *be = (backend*)BE;
 	lng nrows = -1;
+	(void)in_exps;
+	(void)pushdown;
 
 	if (!f)
 		return NULL;
@@ -1630,7 +1631,7 @@ ODBCprelude(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void)mb;
 	(void)stk;
 	(void)pci;
-	pl_register("odbc", &odbc_relation, &odbc_load);
+	pl_register("odbc", &odbc_relation, &odbc_load, NULL);
 	return MAL_SUCCEED;
 }
 
