@@ -3906,7 +3906,7 @@ def main():
     if opts.prevrelease:
         os.environ['PREVRELEASE'] = opts.prevrelease
 
-    CONDITIONALS['HAVE_SQLITE3ODBC'] = os.path.exists('/usr/lib64/libsqlite3odbc.so')
+    CONDITIONALS['HAVE_SQLITE3ODBC'] = os.path.exists('/usr/lib64/odbc/libsqlite3odbc.so')
 
     #par = {}
     # get current environment
