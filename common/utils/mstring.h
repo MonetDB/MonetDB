@@ -131,9 +131,10 @@ mutils_export size_t strlconcat(char *restrict dst, size_t n,
 	ATTR_SENTINEL;
 
 /* copy the NULL terminated list of src strings with a maximum of n
- * bytes to dst; return -1 if the buffer was too small, else the
- * combined length of the src strings; dst is guaranteed to be
- * NULL-terminated (if n > 0) */
+ * bytes to dst; return -1 if the buffer was too small and errno is set
+ * to either ENOBUFS (if n equals 0) or E2BIG, else the combined length
+ * of the src strings; dst is guaranteed to be NULL-terminated (if n >
+ * 0) */
 mutils_export ssize_t strtconcat(char *restrict dst, size_t n,
 				 const char *restrict src, ...)
 	ATTR_ACCESS(write_only, 1, 2)
