@@ -698,16 +698,9 @@ rel2bin_oahash_outerselect(backend *be, stmt *sub, list *sexps, sql_rel *rel, st
 	if (manti) {
 		if (is_outerj) { /* reverse prb_mrk for outer joins, retain all probed_ids */
 			assert(prb_mrk && *prb_mrk);
-			InstrPtr q = newStmtArgs(be->mb, batcalcRef, notRef, 1);
-			if (!q) return NULL;
-			q = pushArgument(be->mb, q, (*prb_mrk)->nr);
-			pushInstruction(be->mb, q);
-			stmt *rmrk = stmt_none(be);
-			rmrk->op4.typeval = *sql_fetch_localtype(TYPE_bit);
-			rmrk->nrcols = 2;
-			rmrk->nr = q->argv[0];
-			rmrk->q = q;
-			*prb_mrk = rmrk;
+			sql_subtype *bt = sql_fetch_localtype(TYPE_bit);
+			sql_subfunc *not = sql_bind_func(be->mvc, "sys", "not", bt, NULL, F_FUNC, true, true);
+			*prb_mrk = stmt_unop(be, *prb_mrk, NULL, not);
 		} else { /* do the reverse selection for the anti-joins */
 			stmt *u = stmt_unique(be, probed_ids);
 			if (!u) return NULL;
@@ -1001,14 +994,14 @@ rel2bin_oahash_groupjoin(backend *be, sql_rel *rel, list *refs)
 			const char *nme = exp_name(e);
 			if (list_empty(jexps) && !prb_mrk) {
 				prb_mrk = sql_Nop_(be, "ifthenelse", sql_unop_(be, "isnull", hash_ids), stmt_bool(be, !exist), stmt_bool(be, exist), NULL);
-			} else {
+			} else if (!manti) {
 				assert(prb_mrk);
 				if (exp_is_atom(e) && need_no_nil(e)) /* exclude nulls */
 					prb_mrk = sql_Nop_(be, "ifthenelse", sql_unop_(be, "isnull", prb_mrk), stmt_bool(be, false), prb_mrk, NULL);
-				if (!exist && !manti) {
-						sql_subtype *bt = sql_fetch_localtype(TYPE_bit);
-						sql_subfunc *not = sql_bind_func(be->mvc, "sys", "not", bt, NULL, F_FUNC, true, true);
-						prb_mrk = stmt_unop(be, prb_mrk, NULL, not);
+				if (!exist) {// && !manti) {
+					sql_subtype *bt = sql_fetch_localtype(TYPE_bit);
+					sql_subfunc *not = sql_bind_func(be->mvc, "sys", "not", bt, NULL, F_FUNC, true, true);
+					prb_mrk = stmt_unop(be, prb_mrk, NULL, not);
 				}
 			}
 			stmt *s = stmt_alias(be, prb_mrk, e->alias.label, rnme, nme);
