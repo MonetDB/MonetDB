@@ -28,10 +28,79 @@ insert into r values
 query IIII nosort
 select * from l where (a,b,c) not in (select x, y, z from r);
 ----
-5
-3
-4
-NULL
+5	3	4	NULL
+
+query II nosort
+select id, (a,b,c) not in (select x, y, z from r) from l;
+----
+0	NULL
+1	NULL
+2	NULL
+3	NULL
+4	NULL
+5	1
+
+statement ok
+create table l2 (id int, a int, b int, c int);
+
+statement ok
+insert into l2 values
+	(0, null,    2,    7),
+	(1,    2, null,    6),
+	(2,    3,    4, null);
+
+statement ok
+create table r2 (id int, x int, y int, z int);
+
+statement ok
+insert into r2 values
+	(0, null,    1,    5),
+	(1,    2,    2,    7),
+	(2, null,    3,    6),
+	(3,    6,    6,    6);
+
+query IIII nosort
+select * from l2 where (a,b,c) not in (select x, y, z from r2);
+----
+2	3	4	NULL
+
+query II nosort
+select id, (a,b,c) not in (select x, y, z from r2) from l2;
+----
+0	NULL
+1	NULL
+2	1
+
+statement ok
+create table l3 (id int, a int, b int, c int);
+
+statement ok
+insert into l3 values
+	(0, null,    2,    7),
+	(1,    2,    2,    6),
+	(2,    3,    3,    6);
+
+statement ok
+create table r3 (id int, x int, y int, z int);
+
+statement ok
+insert into r3 values
+	(0,    1,    1,    5),
+	(1,    2,    2,    7),
+	(2,    4,    3,    6);
+
+query IIII nosort
+select * from l3 where (a,b,c) not in (select x, y, z from r3);
+----
+1	2	2	6
+2	3	3	6
+
+query II nosort
+select id, (a,b,c) not in (select x, y, z from r3) from l3;
+----
+0	NULL
+1	1
+2	1
 
 statement ok
 rollback;
