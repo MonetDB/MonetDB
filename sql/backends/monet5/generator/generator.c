@@ -641,6 +641,8 @@ do_generator_select(BAT **bnp, InstrPtr p, MalBlkPtr mb, MalStkPtr stk,
 			// by predicate and candidate list
 			ol = (oid *) Tloc(bn, 0);
 			for (o1 = 0; o1 <= o2; o1++) {
+				if (tss < 0 ? tsf <= tsl : tsf >= tsl)
+					break;
 				if (((is_date_nil(tlow) || tsf >= tlow) &&
 				     (is_date_nil(thgh) || tsf < thgh)) !=
 				    anti) {
@@ -727,6 +729,8 @@ do_generator_select(BAT **bnp, InstrPtr p, MalBlkPtr mb, MalStkPtr stk,
 			// by predicate and candidate list
 			ol = (oid *) Tloc(bn, 0);
 			for (o1 = 0; o1 <= o2; o1++) {
+				if (tss < 0 ? tsf <= tsl : tsf >= tsl)
+					break;
 				if (((is_date_nil(tlow) || tsf >= tlow) &&
 				     (is_date_nil(thgh) || tsf < thgh)) !=
 				    anti) {
@@ -817,6 +821,8 @@ do_generator_select(BAT **bnp, InstrPtr p, MalBlkPtr mb, MalStkPtr stk,
 			// by predicate and candidate list
 			ol = (oid *) Tloc(bn, 0);
 			for (o1 = 0; o1 <= o2; o1++) {
+				if (tss < 0 ? tsf <= tsl : tsf >= tsl)
+					break;
 				if (((is_timestamp_nil(tlow) || tsf >= tlow) &&
 				     (is_timestamp_nil(thgh) || tsf < thgh)) !=
 				    anti) {
@@ -1160,14 +1166,6 @@ VLTgenerator_projection(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			for (; cnt-- > 0; o++) {
 				t = ((int) fetchtoid(b, o)) * s;
 				val = date_add_month(f, t);
-				if (is_date_nil(val)) {
-					BBPunfix(b->batCacheid);
-					BBPreclaim(bn);
-					throw(MAL, "generator.projection",
-					      SQLSTATE(
-						      22003) "overflow in calculation");
-				}
-
 				if (is_date_nil(val))
 					continue;
 				if (s > 0 && (val < f || val >= l))
@@ -1203,14 +1201,6 @@ VLTgenerator_projection(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			for (; cnt-- > 0; o++) {
 				t = ((int) fetchtoid(b, o)) * s;
 				val = date_add_day(f, (int) t);
-				if (is_date_nil(val)) {
-					BBPunfix(b->batCacheid);
-					BBPreclaim(bn);
-					throw(MAL, "generator.projection",
-					      SQLSTATE(
-						      22003) "overflow in calculation");
-				}
-
 				if (is_date_nil(val))
 					continue;
 				if (s > 0 && (val < f || val >= l))
@@ -1251,14 +1241,6 @@ VLTgenerator_projection(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			for (; cnt-- > 0; o++) {
 				t = ((lng) fetchtoid(b, o)) * s;
 				val = timestamp_add_usec(f, t);
-				if (is_timestamp_nil(val)) {
-					BBPunfix(b->batCacheid);
-					BBPreclaim(bn);
-					throw(MAL, "generator.projection",
-					      SQLSTATE(
-						      22003) "overflow in calculation");
-				}
-
 				if (is_timestamp_nil(val))
 					continue;
 				if (s > 0 && (val < f || val >= l))
@@ -1807,7 +1789,6 @@ generator_next(generator *g, int wid)
 			timestamp *v = (timestamp *) Tloc(b, 0);
 			lng s = g->step.val.lval;
 			timestamp f = g->first.val.lval;
-			timestamp l = g->limit.val.lval;
 			s *= 1000;
 			f += s * cur;
 			BUN c = cur;
@@ -1817,10 +1798,6 @@ generator_next(generator *g, int wid)
 			for (j = 0; c < cur && !is_timestamp_nil(f); c++, j++) {
 				*v++ = f;
 				f = timestamp_add_usec(f, s);
-			}
-			if (cur >= g->cnt && f != l) {
-				*v++ = f;
-				j++;
 			}
 			b->tsorted = s > 0 || j <= 1;
 			b->trevsorted = s < 0 || j <= 1;
@@ -2040,11 +2017,13 @@ VLTgenerator_get_limits(generator *g, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					      42000) "Illegal generator expression range");
 			VLTgetlimits_temporal(timestamp, lng, lng);
 			lng s = g->step.val.lval;
+			lng f = g->first.val.lval;
+			lng l = g->limit.val.lval;
 			if (s == 0 ||
 			    (s > 0 && ret.val.btval > 0) ||
 			    (s < 0 && ret.val.btval < 0) ||
-			    is_timestamp_nil(g->first.val.lval) ||
-			    is_timestamp_nil(g->limit.val.lval))
+			    is_timestamp_nil(f) ||
+			    is_timestamp_nil(l))
 				throw(MAL, "generator.new",
 				      SQLSTATE(
 					      42000) "Illegal generator range");
@@ -2052,9 +2031,13 @@ VLTgenerator_get_limits(generator *g, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			 * computation to be done as lng, reducing the
 			 * risk of overflow */
 			s *= 1000; /* msec -> usec */
-			g->cnt = (BUN) (timestamp_diff(g->limit.val.lval,
-						       g->first.val.lval) /
-					s);
+			lng d = timestamp_diff(l, f);
+			g->cnt = (BUN) (d / s);
+			if ((lng)g->cnt * s != d) {
+				/* generator_next for timestamps follows g->cnt blindly so we
+				 * must make it precise */
+				g->cnt++;
+			}
 		} else {
 			throw(MAL, "generator.new",
 			      SQLSTATE(42000) "unknown data type %d",

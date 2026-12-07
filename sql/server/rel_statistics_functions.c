@@ -410,6 +410,7 @@ sql_case_propagate_statistics(mvc *sql, sql_exp *e)
 	int len = list_length(l);
 	sql_exp *first = (len>=2) ? l->h->next->data : NULL;
 	atom *curmin = NULL, *curmax = NULL, *lval;
+	unsigned int i = 0;
 
 	assert(list_length(l) >= 3);
 	if (first && (lval = find_prop_and_get(first->p, PROP_MAX)))
@@ -420,20 +421,17 @@ sql_case_propagate_statistics(mvc *sql, sql_exp *e)
 	prop *p = first ? find_prop(first->p, PROP_NUNIQUES) : NULL;
 	dbl nuniques = p ? p->value.dval : 1;
 	if (len >= 2) {
-		for (node *n = l->h->next->next ; n && curmin && curmax ; n = n->next) {
+		for (node *n = l->h->next->next ; n ; n = n->next) {
 			sql_exp *next = n->data;
-			if ((lval = find_prop_and_get(next->p, PROP_MAX))) {
-				curmax = atom_cmp(lval, curmax) > 0 ? lval : curmax;
-			} else {
-				curmax = NULL;
+			if ((i & 1) || n == l->t) { /* only the result branches, not the conditions */
+				if ((lval = find_prop_and_get(next->p, PROP_MAX)))
+					curmax = !curmax || atom_cmp(lval, curmax) > 0 ? lval : curmax;
+				if ((lval = find_prop_and_get(next->p, PROP_MIN)))
+					curmin = !curmin || atom_cmp(lval, curmin) > 0 ? curmin : lval;
+				p = find_prop(next->p, PROP_NUNIQUES);
+				nuniques += p ? p->value.dval : 1;
 			}
-			if ((lval = find_prop_and_get(next->p, PROP_MIN))) {
-				curmin = atom_cmp(lval, curmin) > 0 ? curmin : lval;
-			} else {
-				curmin = NULL;
-			}
-			prop *p = next ? find_prop(next->p, PROP_NUNIQUES) : NULL;
-			nuniques *= p ? p->value.dval : 1;
+			i++;
 		}
 	}
 

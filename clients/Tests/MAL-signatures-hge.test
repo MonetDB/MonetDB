@@ -7054,7 +7054,13 @@ batstr	repeat	pattern batstr.repeat(X_0:str, X_1:bat[:int], X_2:bat[:oid]):bat[:
 batstr	repeat	pattern batstr.repeat(X_0:bat[:str], X_1:int):bat[:str]	STRbatrepeatcst	(empty)
 batstr	repeat	pattern batstr.repeat(X_0:bat[:str], X_1:int, X_2:bat[:oid]):bat[:str]	STRbatrepeatcst	(empty)
 batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:bat[:str], X_2:bat[:str]):bat[:str]	STRbatReplace	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:bat[:str], X_2:bat[:str], X_3:bat[:oid], X_4:bat[:oid], X_5:bat[:oid]):bat[:str]	STRbatReplace	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:bat[:str], X_2:str):bat[:str]	STRbatReplace_batpat	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:bat[:str], X_2:str, X_3:bat[:oid], X_4:bat[:oid]):bat[:str]	STRbatReplace_batpat	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:str, X_2:bat[:str]):bat[:str]	STRbatReplace_batrepl	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:str, X_2:bat[:str], X_3:bat[:oid], X_4:bat[:oid]):bat[:str]	STRbatReplace_batrepl	Insert a string into another
 batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:str, X_2:str):bat[:str]	STRbatReplacecst	Insert a string into another
+batstr	replace	pattern batstr.replace(X_0:bat[:str], X_1:str, X_2:str, X_3:bat[:oid]):bat[:str]	STRbatReplacecst	Insert a string into another
 batstr	rpad	pattern batstr.rpad(X_0:str, X_1:bat[:int]):bat[:str]	STRbatRpad_1st_const	Append whitespaces to the strings to reach the given lengths. Truncate the strings on the right if their lengths is larger than the given lengths.
 batstr	rpad	pattern batstr.rpad(X_0:str, X_1:bat[:int], X_2:bat[:oid]):bat[:str]	STRbatRpad_1st_const	Append whitespaces to the strings to reach the given lengths. Truncate the strings on the right if their lengths is larger than the given lengths.
 batstr	rpad	pattern batstr.rpad(X_0:bat[:str], X_1:bat[:int]):bat[:str]	STRbatRpad_bat	Append whitespaces to the strings to reach the given lengths. Truncate the strings on the right if their lengths is larger than the given lengths.
