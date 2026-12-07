@@ -811,7 +811,7 @@ PARQUETread_large(BAT **R, pqc_creader *r, int colno, Pipeline *p, int wnr)
 	}
 	if (sz) {
 		BATsetcount(rb, (BUN)sz);
-		BATnegateprops(rb);
+		BATclearprops(rb);
 	}
 	if (!sz && r->firstcol == colno)
 		r->done[wnr] = 1;
