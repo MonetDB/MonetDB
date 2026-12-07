@@ -263,9 +263,9 @@ PPsubmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, BAT *zzl,
 	BATsetcount(rzzl, cnt);
 	BATsetcount(rzzb, cnt);
 	BATsetcount(rzza, cnt);
-	BATnegateprops(rzzl);
-	BATnegateprops(rzzb);
-	BATnegateprops(rzza);
+	BATclearprops(rzzl);
+	BATclearprops(rzzb);
+	BATclearprops(rzza);
 
 	bat_iterator_end(&li);
 	bat_iterator_end(&ri);
@@ -445,9 +445,9 @@ PPmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, bit desc, bi
 	BATsetcount(rzzl, cnt);
 	BATsetcount(rzzb, cnt);
 	BATsetcount(rzza, cnt);
-	BATnegateprops(rzzl);
-	BATnegateprops(rzzb);
-	BATnegateprops(rzza);
+	BATclearprops(rzzl);
+	BATclearprops(rzzb);
+	BATclearprops(rzza);
 	bat_iterator_end(&li);
 	bat_iterator_end(&ri);
 done:
@@ -666,7 +666,7 @@ PPmproject_any( BAT *res, BAT *zzl, BAT *lcol, BAT *rcol)
 			assert(0);
 		}
 		/* zap props */
-		BATnegateprops(res);
+		BATclearprops(res);
 		BATsetcount(res, cnt);
 		return MAL_SUCCEED;
 	} else if (tt == TYPE_str &&
@@ -721,7 +721,7 @@ PPmproject_any( BAT *res, BAT *zzl, BAT *lcol, BAT *rcol)
 			}
 		}
 		/* zap props */
-		BATnegateprops(res);
+		BATclearprops(res);
 		BATsetcount(res, cnt);
 		return MAL_SUCCEED;
 	}

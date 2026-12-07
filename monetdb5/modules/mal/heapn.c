@@ -1451,7 +1451,7 @@ HEAPproject(Client ctx, bat *rid, bat *pos, bat *sel, bat *in)
 				pipeline_lock2(r);
 			if (BATcount(r) < size)
 				BATsetcount(r, size);
-			BATnegateprops(r);
+			BATclearprops(r);
 			if (!private)
 				pipeline_unlock2(r);
 		}
@@ -1814,14 +1814,14 @@ HEAPtopn(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr pci)
 		bat *res = getArgReference_bat(s, pci, retc++);
 		*res = nsh->vb->batCacheid;
 		BATsetcount(nsh->vb, hp->grouped?hp->size*gps->tmaxval:hp->used);
-		BATnegateprops(nsh->vb);
+		BATclearprops(nsh->vb);
 		BBPretain(*res);
 		nsh->in = NULL;
 	}
 	if (rgrp) {
 		hp->grpb->tmaxval = hp->ginb->tmaxval;
 		BATsetcount(hp->grpb, hp->grpb->tmaxval * hp->size);
-		BATnegateprops(hp->grpb);
+		BATclearprops(hp->grpb);
 		*rgrp = hp->grpb->batCacheid;
 		BBPretain(*rgrp);
 		BBPunfix(hp->ginb->batCacheid);
@@ -1829,11 +1829,11 @@ HEAPtopn(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr pci)
 	}
 	P->tmaxval = hp->grouped?hp->size*gps->tmaxval:hp->used; /* for grouped it should be n*nrgrps */
 	BATsetcount(P, j);
-	BATnegateprops(P);
+	BATclearprops(P);
 	*pos = P->batCacheid;
 	BBPkeepref(P);
 	BATsetcount(S, j);
-	BATnegateprops(S);
+	BATclearprops(S);
 	*sel = S->batCacheid;
 	BBPkeepref(S);
 	if (!private)
@@ -1883,7 +1883,7 @@ HEAPorder(Client ctx, bat *rid, bat *hb, size_t offset)
 		throw(MAL, "heapn.order",  SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
 	oid *rp = Tloc(r, 0);
-	BATnegateprops(r);
+	BATclearprops(r);
 
 	if (offset > hp->size) {
 		BBPreclaim(hpb);

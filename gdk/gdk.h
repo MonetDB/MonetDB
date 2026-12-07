@@ -3328,7 +3328,7 @@ BATsettrivprop(BAT *b)
 }
 
 static inline void
-BATnegateprops(BAT *b)
+BATclearprops(BAT *b)
 {
 	/* disable all properties here */
 	b->tnonil = false;

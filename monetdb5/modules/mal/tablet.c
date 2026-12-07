@@ -65,7 +65,7 @@ void_bat_create(int adt, BUN nr)
 	}
 
 	/* disable all properties here */
-	BATnegateprops(b);
+	BATclearprops(b);
 	return b;
 }
 
