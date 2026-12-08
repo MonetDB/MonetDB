@@ -747,7 +747,7 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 		gdk_return (*semifunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
 							  bool, bool, BUN),
 		gdk_return (*markfunc)(BAT **, BAT **, BAT **,
-							   BAT *, BAT *, BAT *, BAT *, bool, BUN),
+							   BAT *, BAT *, BAT *, BAT *, uint8_t, BUN),
 		gdk_return (*thetafunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
 							   int, bool, BUN),
 		gdk_return (*bandfunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
@@ -799,12 +799,9 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 						candright, *nil_matches, *max_one, est) != GDK_SUCCEED)
 			goto fail;
 	} else if (markfunc) {
-		/* either markjoin (nil_matches is a valid pointer and outer is
-		 * NULL) or grpmrkjoin (outer is a valid pointer and nil_matches
-		 * is NULL) */
 		if ((*markfunc)(&result1, r2 ? &result2 : NULL, &result3, left, right,
 						candleft, candright,
-						nil_matches ? *nil_matches : *outer,
+						nil_matches ? (uint8_t) *nil_matches : (uint8_t) *outer + 2,
 						est) != GDK_SUCCEED)
 			goto fail;
 	} else if (bandfunc) {
@@ -941,37 +938,28 @@ ALGsemijoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const 
 
 static str
 ALGmark2join(Client ctx, bat *r1, bat *r3, const bat *lid, const bat *rid,
-			 const bat *slid, const bat *srid, const bit *nil_matches, const lng *estimate)
+			 const bat *slid, const bat *srid, const bte *marktype, const lng *estimate)
 {
 	(void) ctx;
+	assert(*marktype == 0 || *marktype == 1);
 	return do_join(r1, NULL, r3, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL, NULL,
-				   estimate, NULL, NULL, BATmarkjoin, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.markjoin");
+				   false, false, false, false, &(bit){*marktype == 1}, NULL,
+				   NULL, NULL, estimate, NULL, NULL, BATmarkjoin, NULL, NULL,
+				   NULL, NULL, NULL, "algebra.markjoin");
 }
 
 static str
 ALGmark3join(Client ctx, bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid,
-			 const bat *slid, const bat *srid, const bit *nil_matches, const lng *estimate)
+			 const bat *slid, const bat *srid, const bte *marktype, const lng *estimate)
 {
 	(void) ctx;
+	assert(0 <= *marktype && *marktype <= 3);
 	return do_join(r1, r2, r3, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL, NULL,
-				   estimate, NULL, NULL, BATmarkjoin, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.markjoin");
-}
-
-static str
-ALGgrpmrkjoin(Client ctx, bat *r1, bat *r2, bat *r3,
-			  const bat *lid, const bat *rid,
-			  const bat *slid, const bat *srid,
-			  const bit *outer, const lng *estimate)
-{
-	(void) ctx;
-	return do_join(r1, r2, r3, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, NULL, NULL, NULL, outer,
-				   estimate, NULL, NULL, BATgrpmrkjoin, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.grpmrkjoin");
+				   false, false, false, false,
+				   *marktype <= 1 ? &(bit){*marktype == 1} : NULL, NULL, NULL,
+				   *marktype >= 2 ? &(bit){*marktype == 3} : NULL,
+				   estimate, NULL, NULL, BATmarkjoin, NULL, NULL, NULL, NULL,
+				   NULL, "algebra.markjoin");
 }
 
 static str
@@ -2106,9 +2094,8 @@ static mel_func algebra_init_funcs[] = {
  command("algebra", "outerjoin", ALGouterjoin, false, "Left outer join with candidate lists", args(2,9, batarg("",oid),batarg("",oid),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("nil_matches",bit),arg("match_one",bit),arg("estimate",lng))),
  command("algebra", "outerjoin", ALGouterjoin1, false, "Left outer join with candidate lists; only produce left output", args(1,8,batarg("",oid),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("nil_matches",bit),arg("match_one",bit),arg("estimate",lng))),
  command("algebra", "semijoin", ALGsemijoin, false, "Semi join with candidate lists", args(2,9, batarg("",oid),batarg("",oid),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("nil_matches",bit),arg("max_one",bit),arg("estimate",lng))),
- command("algebra", "markjoin", ALGmark2join, false, "Mark join with candidate lists", args(2,8, batarg("",oid),batarg("",bit),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("nil_matches", bit), arg("estimate",lng))),
- command("algebra", "markjoin", ALGmark3join, false, "Mark join with candidate lists", args(3,9, batarg("",oid),batarg("",oid),batarg("",bit),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("nil_matches", bit), arg("estimate",lng))),
- command("algebra", "grpmrkjoin", ALGgrpmrkjoin, false, "Special mark join for muti-column anti join with candidate lists", args(3,9, batarg("",oid),batarg("",oid),batarg("",bit),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("outer", bit), arg("estimate",lng))),
+ command("algebra", "markjoin", ALGmark2join, false, "Mark join with candidate lists", args(2,8, batarg("",oid),batarg("",bit),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("marktype", bte), arg("estimate",lng))),
+ command("algebra", "markjoin", ALGmark3join, false, "Mark join with candidate lists", args(3,9, batarg("",oid),batarg("",oid),batarg("",bit),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("marktype", bte), arg("estimate",lng))),
  command("algebra", "thetajoin", ALGthetajoin, false, "Theta join with candidate lists", args(2,9, batarg("",oid),batarg("",oid),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("op",int),arg("nil_matches",bit),arg("estimate",lng))),
  command("algebra", "thetajoin", ALGthetajoin1, false, "Theta join with candidate lists; only produce left output", args(1,8, batarg("",oid),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),arg("op",int),arg("nil_matches",bit),arg("estimate",lng))),
  command("algebra", "bandjoin", ALGbandjoin, false, "Band join: values in l and r match if r - c1 <[=] l <[=] r + c2", args(2,11, batarg("",oid),batarg("",oid),batargany("l",1),batargany("r",1),batarg("sl",oid),batarg("sr",oid),argany("c1",1),argany("c2",1),arg("li",bit),arg("hi",bit),arg("estimate",lng))),

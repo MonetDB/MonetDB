@@ -5086,28 +5086,16 @@ BATsemijoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr,
  * and the left input is also not NIL; otherwise the mark output is
  * NIL. */
 gdk_return
-BATmarkjoin(BAT **r1p, BAT **r2p, BAT **r3p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches,
-	    BUN estimate)
+BATmarkjoin(BAT **r1p, BAT **r2p, BAT **r3p, BAT *l, BAT *r, BAT *sl, BAT *sr,
+	    uint8_t marktype, BUN estimate)
 {
 	BATiter li = bat_iterator(l);
 	BATiter ri = bat_iterator(r);
-	gdk_return rc = leftjoin(r1p, r2p, r3p, &li, &ri, sl, sr, nil_matches, true, r2p == NULL,
-				 false, false, false, false, 0, estimate, __func__,
-				 GDK_TRACER_TEST(M_DEBUG, ALGO) ? GDKusec() : 0);
-	bat_iterator_end(&li);
-	bat_iterator_end(&ri);
-	return rc;
-}
-
-gdk_return
-BATgrpmrkjoin(BAT **r1p, BAT **r2p, BAT **r3p, BAT *l, BAT *r, BAT *sl, BAT *sr,
-	      bool outer, BUN estimate)
-{
-	BATiter li = bat_iterator(l);
-	BATiter ri = bat_iterator(r);
-	gdk_return rc = leftjoin(r1p, r2p, r3p, &li, &ri, sl, sr, false,
-				 false, false, false, false, false, false,
-				 outer ? 2 : 1, estimate, __func__,
+	gdk_return rc = leftjoin(r1p, r2p, r3p, &li, &ri, sl, sr,
+				 marktype == 1, true, r2p == NULL, false,
+				 false, false, false,
+				 marktype >= 2 ? marktype - 1 : 0, estimate,
+				 __func__,
 				 GDK_TRACER_TEST(M_DEBUG, ALGO) ? GDKusec() : 0);
 	bat_iterator_end(&li);
 	bat_iterator_end(&ri);

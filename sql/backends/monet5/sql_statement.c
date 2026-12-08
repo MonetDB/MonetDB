@@ -2349,7 +2349,7 @@ stmt_markjoin(backend *be, stmt *l, stmt *r, bool nil_matches, bool final)
 	q = pushArgument(mb, q, r->nr); /* mark info mask */
 	q = pushNilBat(mb, q);
 	q = pushNilBat(mb, q);
-	q = pushBit(mb, q, nil_matches);    /* nil matches */
+	q = pushBte(mb, q, (bte) nil_matches);    /* marktype (0 or 1) */
 	q = pushNil(mb, q, TYPE_lng);
 	pushInstruction(mb, q);
 
