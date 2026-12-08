@@ -20,63 +20,63 @@
  * The optimizers should all be equipped with debugging code
  * to easily trace their performance.
  */
-extern int isSimpleSQL(MalBlkPtr mb)
+extern bool isSimpleSQL(MalBlkPtr mb)
 	ATTR_VISIBILITY_HIDDEN;
-extern int optimizerIsApplied(MalBlkPtr mb, const char *opt)
+extern bool optimizerIsApplied(MalBlkPtr mb, const char *opt)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isUnsafeInstruction(InstrPtr q)
+extern bool isUnsafeInstruction(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isUnsafeFunction(InstrPtr q)
+extern bool isUnsafeFunction(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int safetyBarrier(InstrPtr p, InstrPtr q)
+extern bool safetyBarrier(InstrPtr p, InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int hasSameSignature(MalBlkPtr mb, InstrPtr p, InstrPtr q)
+extern bool hasSameSignature(MalBlkPtr mb, InstrPtr p, InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int hasSameArguments(MalBlkPtr mb, InstrPtr p, InstrPtr q)
+extern bool hasSameArguments(MalBlkPtr mb, InstrPtr p, InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int hasCommonResults(InstrPtr p, InstrPtr q)
+extern bool hasCommonResults(InstrPtr p, InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isUpdateInstruction(InstrPtr p)
+extern bool isUpdateInstruction(InstrPtr p)
 	ATTR_VISIBILITY_HIDDEN;
-mal_export int hasSideEffects(MalBlkPtr mb, InstrPtr p, int strict);
-extern int mayhaveSideEffects(Client cntxt, MalBlkPtr mb, InstrPtr p,
-							  int strict)
+mal_export bool hasSideEffects(MalBlkPtr mb, InstrPtr p, bool strict);
+extern bool mayhaveSideEffects(Client cntxt, MalBlkPtr mb, InstrPtr p,
+							   bool strict)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isSideEffectFree(MalBlkPtr mb)
+extern bool isSideEffectFree(MalBlkPtr mb)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isFragmentGroup(InstrPtr q)
+extern bool isFragmentGroup(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isFragmentGroup2(InstrPtr q)
+extern bool isFragmentGroup2(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isDelta(InstrPtr q)
+extern bool isDelta(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isMatJoinOp(InstrPtr q)
+extern bool isMatJoinOp(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isMatLeftJoinOp(InstrPtr q)
+extern bool isMatLeftJoinOp(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isMapOp(InstrPtr q)
+extern bool isMapOp(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isMap2Op(InstrPtr q)
+extern bool isMap2Op(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isLikeOp(InstrPtr q)
+extern bool isLikeOp(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isTopn(InstrPtr q)
+extern bool isTopn(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isSlice(InstrPtr q)
+extern bool isSlice(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isSample(InstrPtr q)
+extern bool isSample(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isOrderby(InstrPtr q)
+extern bool isOrderby(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isSelect(InstrPtr q)
+extern bool isSelect(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isSubJoin(InstrPtr q)
+extern bool isSubJoin(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isMultiplex(InstrPtr q)
+extern bool isMultiplex(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isUnion(InstrPtr q)
+extern bool isUnion(InstrPtr q)
 	ATTR_VISIBILITY_HIDDEN;
-extern int isOptimizerEnabled(MalBlkPtr mb, const char *opt)
+extern bool isOptimizerEnabled(MalBlkPtr mb, const char *opt)
 	ATTR_VISIBILITY_HIDDEN;
 
 #define MB_LARGE(mb) (mb->vtop > 2048000)

@@ -289,6 +289,89 @@ writecb(const char *msg, void *arg)
 }
 #endif
 
+enum options {
+	/* options that correspond to short options */
+	opt_CONFIG = 'c',
+	opt_DEBUG = 'd',
+	opt_READONLY = 'r',
+	opt_SET = 's',
+
+	/* options only available as long options */
+	opt_DBEXTRA = 1000,
+	opt_DBTEMP,
+	opt_DBPATH,
+	opt_DBTRACE,
+	opt_IN_MEMORY,
+	opt_SINGLE_USER,
+	opt_LOGGING,
+	opt_ALGORITHMS,
+	opt_FORCEMITO,
+	opt_HEAPS,
+	opt_IO,
+	opt_MEMORY,
+	opt_MODULES,
+	opt_PERFORMANCE,
+	opt_PROPERTIES,
+	opt_THREADS,
+	opt_TRANSACTIONS,
+	opt_LOADMODULE,
+	opt_WITHOUT_GEOM,
+	opt_PIPELINE,
+	opt_READ_PASSWORD_INITIALIZE_AND_EXIT,
+	opt_PROCESS_WAL_AND_EXIT,
+	opt_CLEAN_BBP,
+	opt_ACCEPT_THE_RISKS_RUNNING_AS_ROOT,
+	opt_VERSION,
+	opt_HELP,
+};
+
+static const struct option long_options[] = {
+	/* last field uniquely identifies option
+	 * if letter, option is equivalent to short form option */
+	{"config", required_argument, NULL, opt_CONFIG},
+	{"dbextra", required_argument, NULL, opt_DBEXTRA},
+	{"dbtemp", required_argument, NULL, opt_DBTEMP},
+	{"dbpath", required_argument, NULL, opt_DBPATH},
+	{"dbtrace", required_argument, NULL, opt_DBTRACE},
+	{"debug", optional_argument, NULL, opt_DEBUG},
+	{"in-memory", no_argument, NULL, opt_IN_MEMORY},
+	{"readonly", no_argument, NULL, opt_READONLY},
+	{"set", required_argument, NULL, opt_SET},
+	{"single-user", no_argument, NULL, opt_SINGLE_USER},
+
+	{"logging", required_argument, NULL, opt_LOGGING},
+
+	{"algorithms", no_argument, NULL, opt_ALGORITHMS},
+	{"forcemito", no_argument, NULL, opt_FORCEMITO},
+	{"heaps", no_argument, NULL, opt_HEAPS},
+	{"io", no_argument, NULL, opt_IO},
+	{"memory", no_argument, NULL, opt_MEMORY},
+	{"modules", no_argument, NULL, opt_MODULES},
+	{"performance", no_argument, NULL, opt_PERFORMANCE},
+	{"properties", no_argument, NULL, opt_PROPERTIES},
+	{"threads", no_argument, NULL, opt_THREADS},
+	{"transactions", no_argument, NULL, opt_TRANSACTIONS},
+
+	{"loadmodule", required_argument, NULL, opt_LOADMODULE},
+	{"without-geom", no_argument, NULL, opt_WITHOUT_GEOM},
+	{"pipeline", no_argument, NULL, opt_PIPELINE},
+
+	{"read-password-initialize-and-exit", no_argument, NULL,
+	 opt_READ_PASSWORD_INITIALIZE_AND_EXIT},
+	{"process-wal-and-exit", no_argument, NULL,
+	 opt_PROCESS_WAL_AND_EXIT},
+	{"clean-BBP", no_argument, NULL, opt_CLEAN_BBP},
+
+#ifdef HAVE_GETUID
+	{"accept-the-risks-running-as-root", no_argument, NULL,
+	 opt_ACCEPT_THE_RISKS_RUNNING_AS_ROOT},
+#endif
+	{"version", no_argument, NULL, opt_VERSION},
+	{"help", no_argument, NULL, opt_HELP},
+
+	{NULL, 0, NULL, 0}
+};
+
 int
 #ifdef _MSC_VER
 wmain(int argc, wchar_t **argv)
@@ -330,88 +413,6 @@ wmain(int argc, wchar_t **argv)
 	bool inmemory = false;
 	bool readpwdxit = false;
 	static const char in_memory[] = "in-memory";
-	enum options {
-		/* options that correspond to short options */
-		opt_CONFIG = 'c',
-		opt_DEBUG = 'd',
-		opt_READONLY = 'r',
-		opt_SET = 's',
-
-		/* options only available as long options */
-		opt_DBEXTRA = 1000,
-		opt_DBTEMP,
-		opt_DBPATH,
-		opt_DBTRACE,
-		opt_IN_MEMORY,
-		opt_SINGLE_USER,
-		opt_LOGGING,
-		opt_ALGORITHMS,
-		opt_FORCEMITO,
-		opt_HEAPS,
-		opt_IO,
-		opt_MEMORY,
-		opt_MODULES,
-		opt_PERFORMANCE,
-		opt_PROPERTIES,
-		opt_THREADS,
-		opt_TRANSACTIONS,
-		opt_LOADMODULE,
-		opt_WITHOUT_GEOM,
-		opt_PIPELINE,
-		opt_READ_PASSWORD_INITIALIZE_AND_EXIT,
-		opt_PROCESS_WAL_AND_EXIT,
-		opt_CLEAN_BBP,
-		opt_ACCEPT_THE_RISKS_RUNNING_AS_ROOT,
-		opt_VERSION,
-		opt_HELP,
-	};
-	static const struct option long_options[] = {
-		/* last field uniquely identifies option
-		 * if letter, option is equivalent to short form option */
-		{"config", required_argument, NULL, opt_CONFIG},
-		{"dbextra", required_argument, NULL, opt_DBEXTRA},
-		{"dbtemp", required_argument, NULL, opt_DBTEMP},
-		{"dbpath", required_argument, NULL, opt_DBPATH},
-		{"dbtrace", required_argument, NULL, opt_DBTRACE},
-		{"debug", optional_argument, NULL, opt_DEBUG},
-		{"in-memory", no_argument, NULL, opt_IN_MEMORY},
-		{"readonly", no_argument, NULL, opt_READONLY},
-		{"set", required_argument, NULL, opt_SET},
-		{"single-user", no_argument, NULL, opt_SINGLE_USER},
-
-		{"logging", required_argument, NULL, opt_LOGGING},
-
-		{"algorithms", no_argument, NULL, opt_ALGORITHMS},
-		{"forcemito", no_argument, NULL, opt_FORCEMITO},
-		{"heaps", no_argument, NULL, opt_HEAPS},
-		{"io", no_argument, NULL, opt_IO},
-		{"memory", no_argument, NULL, opt_MEMORY},
-		{"modules", no_argument, NULL, opt_MODULES},
-		{"performance", no_argument, NULL, opt_PERFORMANCE},
-		{"properties", no_argument, NULL, opt_PROPERTIES},
-		{"threads", no_argument, NULL, opt_THREADS},
-		{"transactions", no_argument, NULL, opt_TRANSACTIONS},
-
-		{"loadmodule", required_argument, NULL, opt_LOADMODULE},
-		{"without-geom", no_argument, NULL, opt_WITHOUT_GEOM},
-		{"pipeline", no_argument, NULL, opt_PIPELINE},
-
-		{"read-password-initialize-and-exit", no_argument, NULL,
-		 opt_READ_PASSWORD_INITIALIZE_AND_EXIT},
-		{"process-wal-and-exit", no_argument, NULL,
-		 opt_PROCESS_WAL_AND_EXIT},
-		{"clean-BBP", no_argument, NULL, opt_CLEAN_BBP},
-
-#ifdef HAVE_GETUID
-		{"accept-the-risks-running-as-root", no_argument, NULL,
-		 opt_ACCEPT_THE_RISKS_RUNNING_AS_ROOT},
-#endif
-		{"version", no_argument, NULL, opt_VERSION},
-		{"help", no_argument, NULL, opt_HELP},
-
-		{NULL, 0, NULL, 0}
-	};
-
 #define MAX_MODULES 32
 	const char *modules[MAX_MODULES + 1];
 	int mods = 0;

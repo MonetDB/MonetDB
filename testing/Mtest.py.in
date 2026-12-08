@@ -2860,6 +2860,8 @@ class ServerClass:
                                   query, file=self.outfile)
         except TimeoutError:
             print('timeout during checkkeys', file=self.outfile)
+        except ConnectionRefusedError:
+            print('connection refused during checkkeys', file=self.outfile)
         self.outfile.flush()
 
     def stopsessions(self):

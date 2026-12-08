@@ -731,7 +731,7 @@ PARQUETread_large(BAT **R, pqc_creader *r, int colno, Pipeline *p, int wnr)
 				throw (SQL, "parquet.read", SQLSTATE(HY002) "Error reading parquet file '%s'", err);
 			throw (SQL, "parquet.read", SQLSTATE(HY002) "Error reading parquet file");
 		}
-		h->free += ssize;
+		h->free += ssize + 8;
 		tsz += rsz;
 		while(tsz < (int64_t)sz) {
 			dict = 0;

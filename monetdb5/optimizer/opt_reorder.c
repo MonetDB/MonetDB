@@ -49,9 +49,7 @@ OPTreorderImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	InstrPtr p = NULL, *old = NULL;
 	int limit, slimit, *depth = NULL;
 	str msg = MAL_SUCCEED;
-	InstrPtr *blocks[MAXSLICES] = { 0 };
-	int top[MAXSLICES] = { 0 };
-	int barriers[MAXSLICES] = { 0 }, btop = 0, off = 0;
+	int btop = 0, off = 0;
 
 	if (MB_LARGE(mb)) {
 		goto wrapup;
@@ -63,10 +61,14 @@ OPTreorderImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	old = mb->stmt;
 
 	allocator *ta = MT_thread_getallocator();
-
 	allocator_state ta_state = ma_open(ta);
+
+	InstrPtr **blocks = ma_zalloc(ta, MAXSLICES * sizeof(InstrPtr *));
+	int *top = ma_zalloc(ta, MAXSLICES * sizeof(int));
+	int *barriers = ma_zalloc(ta, MAXSLICES * sizeof(int));
+
 	depth = (int *) ma_zalloc(ta, mb->vtop * sizeof(int));
-	if (depth == NULL || newMalBlkStmt(mb, mb->ssize) < 0) {
+	if (blocks == NULL || top == NULL || barriers == NULL || depth == NULL || newMalBlkStmt(mb, mb->ssize) < 0) {
 		ma_close(&ta_state);
 		throw(MAL, "optimizer.reorder", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
