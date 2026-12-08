@@ -30,6 +30,7 @@
 #include "bin_partition_by_slice.h"
 #include "bin_partition_by_value.h"
 #include "rel_orderby.h"
+#include "rel_nested.h"
 #include "sql_pp_statement.h"
 #include "rel_file_loader.h"
 #include "rel_proto_loader.h"
@@ -1528,99 +1529,6 @@ is_const_func(sql_subfunc *f, list *attr)
 	return false;
 }
 
-typedef struct vec_dim {
-	int index;
-	sql_subtype *t;
-	list *vals;
-} vec_dim;
-
-static vec_dim*
-vec_values(backend *be, sql_exp *exp, stmt *left, stmt *sel, vec_dim *acc, unsigned int dim)
-{
-	sql_subtype *t = exp_subtype(exp);
-	assert(t->multiset == MS_VECTOR);
-	list *vals = exp_get_values(exp);
-	if (!vals || t->multiset != MS_VECTOR)
-		return acc;
-	unsigned int i = 0;
-	for (node *n = vals->h; n; n = n->next, i++) {
-		sql_exp *e = n->data;
-		sql_subtype *t = exp_subtype(e);
-		if (t->multiset == MS_VECTOR)
-			acc = vec_values(be, e, left, sel, acc, dim);
-		else {
-			stmt *s = exp_bin(be, e, e->card <= CARD_ATOM ? NULL : left, NULL, NULL, NULL, NULL, sel, 0, 0, 0);
-			vec_dim d = acc[i];
-			if (!d.t)
-				d.t = t;
-			if (d.index < 0)
-				d.index = i;
-			if (i < dim && d.vals)
-				list_append(d.vals, s);
-			acc[i] = d;
-		}
-	}
-	return acc;
-}
-
-static stmt*
-exp2stmt_vector(backend *be, sql_exp *e, stmt *left, stmt *sel)
-{
-	sql_subtype *t = exp_subtype(e);
-	assert(t->multiset == MS_VECTOR);
-	unsigned int ndim = t->dim;
-	vec_dim *vals = ma_alloc(be->mvc->sa, sizeof(vec_dim) * ndim);
-	if (!vals)
-		return NULL;
-	for (size_t i=0; i < ndim; i++) {
-		list *l = sa_list(be->mvc->sa);
-		vals[i] = (vec_dim) {
-			.index = -1,
-			.vals = l
-		};
-	}
-	vals = vec_values(be, e, left, sel, vals, ndim);
-	list *l = sa_list(be->mvc->sa);
-	for (size_t i = 0; i < ndim; i++) {
-		vec_dim d = vals[i];
-		stmt *s = NULL;
-		assert(list_length(d.vals));
-		if (list_length(d.vals) != 1)
-			s = stmt_append_bulk(be, stmt_temp(be, d.t), d.vals);
-		else
-			s = d.vals->h->data;
-		assert(s);
-		list_append(l, s);
-	}
-	stmt *s = stmt_list(be, l);
-	s->nested = true;
-	s->subtype = *t;
-	return s;
-}
-
-static stmt*
-exp2bin_multiset(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *sel)
-{
-	assert(0);
-	return left;
-	(void)fe;
-	(void)right;
-	(void)sel;
-	list *l = sa_list(be->mvc->sa);
-	for(node *n = left->op4.lval->h; n; n = n->next) {
-		stmt *s = n->data, *ns = s;
-		while(ns->type == st_alias)
-			ns = ns->op1;
-		if (ns->type == st_list) {
-			for(node *m = ns->op4.lval->h; m; m = m->next)
-				append(l, m->data);
-		} else {
-			append(l, s);
-		}
-	}
-	return stmt_list(be, l);
-}
-
 static stmt*
 exp2bin_generator(backend *be, sql_exp *fe, list *args)
 {
@@ -1718,40 +1626,6 @@ exp2bin_proto_loader(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *se
 		topn = list_fetch(arg_list, 2);
 	list *pushdown = find_prop_and_get(fe->p, PROP_PUSHDOWN);
 	return (stmt*)pl->load(be, f, uri, arg_list, topn, pushdown);
-}
-
-static stmt *
-nested_stmts(backend *be, sql_exp *e, node **M)
-{
-	assert(is_nested(e));
-	node *m = *M;
-	list *r = sa_list(be->mvc->sa);
-	list *exps = e->f;
-
-	if (!list_empty(exps)) {
-		for (node *n = exps->h; n && m; n = n->next) {
-			sql_exp *e = n->data;
-			if (e->type == e_column && e->f) {
-				stmt *s = nested_stmts(be, e, &m);
-				s = stmt_alias(be, s, e->alias.label, exp_relname(e), exp_name(e));
-				s->subtype = *exp_subtype(e);
-				s->nested = true;
-				append(r, s);
-			} else {
-				stmt *s = m->data;
-				s = stmt_alias(be, s, e->alias.label, exp_relname(e), exp_name(e));
-				m = m->next;
-				append(r, s);
-			}
-		}
-	}
-	*M = m;
-	stmt *s = stmt_list(be, r);
-	s->nrcols = 3;
-	s->nested = true;
-	s->subtype = *exp_subtype(e);
-	s->multiset = s->subtype.multiset;
-	return s;
 }
 
 stmt *
@@ -1879,7 +1753,7 @@ exp_bin(backend *be, sql_exp *e, stmt *left, stmt *right, stmt *grp, stmt *ext, 
 		} else if (e->f) {		/* values */
 			sql_subtype *t = exp_subtype(e);
 			if (t->multiset == MS_VECTOR) {
-				s = exp2stmt_vector(be, e, left, sel);
+				s = exp2bin_vector(be, e, left, sel);
 			} else {
 				s = value_tvtree(be, e, left, sel);
 				if (!s && right)
@@ -2383,49 +2257,6 @@ exp_bin(backend *be, sql_exp *e, stmt *left, stmt *right, stmt *grp, stmt *ext, 
 	return s;
 }
 
-static stmt *
-stmt_col(backend *be, sql_column *c, stmt *del, int part)
-{
-	stmt *sc = stmt_bat(be, c, del?del->tname:NULL, RDONLY, part);
-
-	if (isTable(c->t) && c->t->access != TABLE_READONLY &&
-	   (!isNew(c) || !isNew(c->t) /* alter */) &&
-	   (c->t->persistence == SQL_PERSIST || c->t->s) /*&& !c->t->commit_action*/) {
-		stmt *u = stmt_bat(be, c, del?del->tname:NULL, RD_UPD_ID, part);
-		assert(u);
-		sc = stmt_project_delta(be, sc, u);
-		if (c->storage_type && c->storage_type[0] == 'D') {
-			stmt *v = stmt_bat(be, c, del?del->tname:NULL, RD_EXT, part);
-			sc = stmt_dict(be, sc, v);
-		} else if (c->storage_type && c->storage_type[0] == 'F') {
-			sc = stmt_for(be, sc, stmt_atom(be, atom_general(be->mvc->sa, &c->type, c->storage_type+4/*skip FOR-*/, be->client->qryctx.timezone)));
-		}
-		if (del)
-			sc = stmt_project(be, del, sc);
-	} else if (del) { /* always handle the deletes */
-		sc = stmt_project(be, del, sc);
-	}
-	return sc;
-}
-
-static stmt *
-stmt_idx(backend *be, sql_idx *i, stmt *del, int part)
-{
-	stmt *sc = stmt_idxbat(be, i, del?del->tname:NULL, RDONLY, part);
-
-	if (isTable(i->t) && i->t->access != TABLE_READONLY &&
-	   (!isNew(i) || !isNew(i->t) /* alter */) &&
-	   (i->t->persistence == SQL_PERSIST || i->t->s) /*&& !i->t->commit_action*/) {
-		stmt *u = stmt_idxbat(be, i, del?del->tname:NULL, RD_UPD_ID, part);
-		sc = stmt_project_delta(be, sc, u);
-		if (del)
-			sc = stmt_project(be, del, sc);
-	} else if (del) { /* always handle the deletes */
-		sc = stmt_project(be, del, sc);
-	}
-	return sc;
-}
-
 static int
 stmt_set_type_param(mvc *sql, sql_subtype *type, stmt *param)
 {
@@ -2596,7 +2427,7 @@ rel2bin_sql_table(backend *be, sql_table *t, list *aliases)
 	return stmt_list(be, l);
 }
 
-static node *
+node *
 find_next_sql_column(sql_table *t, node *n, const char *name)
 {
 	if (!n)
@@ -2607,76 +2438,6 @@ find_next_sql_column(sql_table *t, node *n, const char *name)
 			break;
 	}
 	return n;
-}
-
-static stmt *
-rel2bin_subtable(backend *be, sql_table *t, stmt *dels, sql_column *c, node *cn, list *exps)
-{
-	mvc *sql = be->mvc;
-	list *l = sa_list(sql->sa);
-	stmt *col = NULL;
-
-	if (c->type.multiset && (c->type.multiset != MS_VECTOR)) {
-		t = mvc_bind_table(sql, c->t->s, c->storage_type);
-		if (!t)
-			return NULL;
-		dels = stmt_tid(be, t, false);
-		cn = NULL;
-	}
-	for (node *en = exps->h; en; en = en->next) {
-		sql_exp *exp = en->data;
-		sql_alias *rname = exp_relname(exp)?exp_relname(exp):exp->l;
-		const char *oname = exp->r;
-		stmt *s = NULL;
-
-		assert(!is_func(exp->type));
-		if (oname[0] == '%' && strcmp(oname, TID) == 0) {
-			/* tid function  sql.tid(t) */
-
-			if (col)
-				s = stmt_mirror(be, col);
-			else {
-				s = dels?dels:stmt_tid(be, t, 0);
-				dels = NULL;
-			}
-		} else if (oname[0] == '%') {
-			sql_idx *i = find_sql_idx(t, oname+1);
-
-			/* do not include empty indices in the plan */
-			if ((hash_index(i->type) && list_length(i->columns) <= 1) || !idx_has_column(i->type))
-				continue;
-			s = stmt_idx(be, i, dels, dels->partition);
-		} else {
-			cn = find_next_sql_column(t, cn, oname);
-			assert(cn);
-			sql_column *c = cn->data;
-			if (exp->f && (c->type.multiset || c->type.type->composite)) {
-				s = rel2bin_subtable(be, t, dels, c, cn, exp->f);
-				if (!s)
-					return s;
-				s->nested = true;
-				if (s && s->type == st_list
-					   	&& c->type.multiset
-					   	&& (c->type.multiset != MS_VECTOR)) { /* keep rowid at the end */
-					stmt *ls = s->op4.lval->t->data;
-					stmt *ns = stmt_col(be, c, dels, dels->partition);
-					ns->subtype = ls->subtype; // TODO find correct type of rowid/msid (don't use msnr type
-					list_append(s->op4.lval, ns);
-					s->nr = ns->nr;
-					s->subtype = *exp_subtype(exp);
-					s->multiset = s->subtype.multiset;
-				} else if (s && s->type == st_list
-					   	&& (c->type.type->composite || c->type.multiset != MS_VECTOR)) {
-					s->subtype = *exp_subtype(exp);
-				}
-			} else {
-				s = stmt_col(be, c, dels, dels->partition);
-			}
-		}
-		s = stmt_alias(be, s, exp->alias.label, rname, exp_name(exp));
-		list_append(l, s);
-	}
-	return stmt_list(be, l);
 }
 
 static stmt *
@@ -2754,7 +2515,7 @@ rel2bin_basetable(backend *be, sql_rel *rel)
 			if ((hash_index(i->type) && list_length(i->columns) <= 1) || !idx_has_column(i->type))
 				continue;
 			s = (i == fi) ? col : stmt_idx(be, i, complex?dels:NULL, dels->partition);
-		} else {
+		} else { /* this case should be handle in rel_nested */
 			cn = find_next_sql_column(t, cn, oname);
 			if (!cn)
 				cn = find_next_sql_column(t, ol_first_node(t->columns), oname);

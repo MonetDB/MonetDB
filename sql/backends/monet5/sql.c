@@ -31,6 +31,7 @@
 #include "rel_select.h"
 #include "rel_physical.h"
 #include "rel_remote.h"
+#include "rel_nested.h"
 #include "mal.h"
 #include "mal_client.h"
 #include "mal_interpreter.h"

@@ -123,7 +123,8 @@ typedef struct stmt {
 	 reduce:1,		/* used to reduce number of rows (also for joins) */
 	 loop:1,		/* cond statement is looping */
 	 multiset:2,	/* id column of multiset */
-	 nested:1,		/* id column of nested */
+	 nested:1,		/* id column of nested, op1 == nested id's, op4 list of elements, ms_id [, ms_nr ] */
+	 composite:1,	/* op1 == dummy, op4 list of fields */
 	 virt:1;
 
 	struct stmt *cand;	/* optional candidate list */
@@ -162,8 +163,8 @@ extern stmt *stmt_varnr(backend *be, int nr, sql_subtype *t);
 extern stmt *stmt_table(backend *be, stmt *cols, int temp);
 extern stmt *stmt_rs_column(backend *be, stmt *result_set, int i, sql_subtype *tpe);
 
-extern stmt *stmt_bat(backend *be, sql_column *c, sql_alias *tname, int access, int partition);
-extern stmt *stmt_idxbat(backend *be, sql_idx *i, sql_alias *tname, int access, int partition);
+extern stmt *stmt_col(backend *be, sql_column *c, stmt *del, int partition);
+extern stmt *stmt_idx(backend *be, sql_idx *i, stmt *del, int partition);
 extern stmt *stmt_tid(backend *be, sql_table *t, int partition);
 
 extern stmt *stmt_claim(backend *be, sql_table *t, stmt *cnt, int sync);
@@ -295,9 +296,5 @@ extern stmt *stmt_instruction(backend *ba, InstrPtr p, stmt *s);
 extern stmt *stmt_create(allocator *sa, st_type type);
 
 sql_export InstrPtr pushPtr(MalBlkPtr mb, InstrPtr q, ptr val);
-
-typedef stmt *(*fstmt)(backend *be, stmt *op1, stmt *op2);
-extern stmt *stmt_nest(backend *be, stmt *op1, stmt *op2, fstmt call);
-extern int composite_type_resultsize(sql_subtype *t);
 
 #endif /* _SQL_STATEMENT_H_ */
