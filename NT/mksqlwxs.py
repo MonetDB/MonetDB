@@ -131,11 +131,14 @@ def main():
     print(r'    <Media Id="1" Cabinet="monetdb.cab" EmbedCab="yes"/>')
     print(r'    <Directory Id="TARGETDIR" Name="SourceDir">')
     d = sorted(os.listdir(msvc))[-1]
-    msm = '_CRT_{}.msm'.format(arch)
-    for f in sorted(os.listdir(os.path.join(msvc, d, 'MergeModules'))):
-        if msm in f:
-            fn = f
-    print(r'      <Merge Id="VCRedist" DiskId="1" Language="0" SourceFile="{}\{}\MergeModules\{}"/>'.format(msvc, d, fn))
+    msm = f'_CRT_{arch}.msm'
+    try:
+        for f in sorted(os.listdir(os.path.join(msvc, d, 'MergeModules'))):
+            if msm in f:
+                fn = f
+        print(r'      <Merge Id="VCRedist" DiskId="1" Language="0" SourceFile="{}\{}\MergeModules\{}"/>'.format(msvc, d, fn))
+    except FileNotFoundError:
+        pass
     print(r'      <Directory Id="{}">'.format(folder))
     print(r'        <Directory Id="ProgramFilesMonetDB" Name="MonetDB">')
     print(r'          <Directory Id="INSTALLDIR" Name="MonetDB">')
