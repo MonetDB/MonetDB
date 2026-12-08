@@ -95,10 +95,15 @@ bufferstream_read( bufferstream *bs, int cur)
 		bs->jmp[cur] = 0;
 	}
 	if ((bs->pos[ocur] < bs->len[ocur]) || bs->jmp[ocur]) {
+		if (bs->sz[cur] < bs->sz[ocur]) {
+			bs->sz[cur] = bs->sz[ocur];
+			bs->buf[cur] = (unsigned char*)GDKrealloc(bs->buf[cur], bs->sz[cur] + 2);
+		}
 		BUN p = bs->jmp[ocur] ? bs->jmp[ocur] : bs->pos[ocur];
 		assert(p >= 2);
 		memcpy(bs->buf[cur] + 2, bs->buf[ocur]+p, bs->len[ocur] - p + 1);
 		bs->len[cur] = 2 + bs->len[ocur] - p;
+		assert(bs->len[cur] <= bs->sz[cur]);
 		if (ocur != cur)
 			bs->len[ocur] = p;
 	}
@@ -118,6 +123,7 @@ bufferstream_read( bufferstream *bs, int cur)
 	if (!mnstr_eof(bs->s)) {
 		sz = bs->sz[cur] - bs->len[cur];
 		assert(bs->len[cur] >= 2);
+		assert(sz >= 0);
 		rd = mnstr_read( bs->s, bs->buf[cur]+bs->len[cur], 1, sz);
 	}
 	if (rd < 0)
