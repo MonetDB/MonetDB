@@ -114,7 +114,7 @@ MATnew(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 		throw(MAL, "mat.new", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
 
-	BATnegateprops(matb);
+	BATclearprops(matb);
 	int i = 0;
 	mat_t *pmat = NULL;
 	if (pid) {
@@ -134,7 +134,7 @@ MATnew(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 		mat->bat[i] = b;
 		if (!b)
 			break;
-		BATnegateprops(b);
+		BATclearprops(b);
 		if (hashsize)
 			b->pl_io = (struct pipeline_io*)ht_create(tt, (size_t)(hashsize), pmat?(hash_table*)pmat->bat[i]->pl_io:NULL, 0, false);
 	}
@@ -210,7 +210,7 @@ PARTprefixsum(Client ctx, bat *pos, const bat *gid, oid *max )
 		cnts[id[i]]++;
 	*pos = p->batCacheid;
 	BBPunfix(g->batCacheid);
-	BATnegateprops(p);
+	BATclearprops(p);
 	BBPkeepref(p);
 	return MAL_SUCCEED;
 }
@@ -248,7 +248,7 @@ PARTpartition(Client ctx, bat *pos, const bat *part, const bat *glen )
 	*pos = posb->batCacheid;
 	BBPunfix(p->batCacheid);
 	BBPunfix(g->batCacheid);
-	BATnegateprops(posb);
+	BATclearprops(posb);
 	BBPkeepref(posb);
 	return MAL_SUCCEED;
 }
@@ -467,7 +467,7 @@ MATfetch(Client ctx, bat *res, const bat *mat, const int *i )
 	assert(mt->pl_io.type == PIPELINE_IO_MAT);
 	assert(*i < mt->nr);
 	BAT *b = mt->bat[*i];
-	BATnegateprops(b);
+	BATclearprops(b);
 	BBPunfix(m->batCacheid);
 	BBPretain(*res = b->batCacheid);
 	return MAL_SUCCEED;
@@ -486,7 +486,7 @@ MATfetch_slices(Client ctx, bat *res, const bat *mat, const int *i, const int *S
 	assert(*i < mt->nr);
 	mt->bat[*i] = BATsetaccess(mt->bat[*i], BAT_READ);
 	BAT *b = mt->bat[*i];
-	BATnegateprops(b);
+	BATclearprops(b);
 	BAT *v = BATslice(b, s*mt->slicesize, (s+1)*mt->slicesize); /* later dynamic sizes */
 	BBPunfix(m->batCacheid);
 	*res = v->batCacheid;

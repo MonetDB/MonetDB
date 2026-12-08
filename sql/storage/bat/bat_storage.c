@@ -983,9 +983,9 @@ cs_bind_bat(column_storage *cs, int access, size_t cnt, bool view)
 static int
 bind_updates(sql_trans *tr, sql_column *c, BUN l, BUN h, BAT **ui, BAT **uv)
 {
-	lock_column(tr->store, c);
 	if (h == BUN_NONE)
 		h = count_col(tr, c, 0);
+	lock_column(tr->store, c);
 	sql_delta *d = col_timestamp_delta(tr, c);
 	int type = c->type.multiset?TYPE_int:c->type.type->localtype;
 
@@ -1015,9 +1015,9 @@ bind_updates(sql_trans *tr, sql_column *c, BUN l, BUN h, BAT **ui, BAT **uv)
 static int
 bind_updates_idx(sql_trans *tr, sql_idx *i, BUN l, BUN h, BAT **ui, BAT **uv)
 {
-	lock_idx(tr->store, i);
 	if (h == BUN_NONE)
 		h = count_idx(tr, i, 0);
+	lock_idx(tr->store, i);
 	sql_delta *d = idx_timestamp_delta(tr, i);
 	int type = oid_index(i->type)?TYPE_oid:TYPE_lng;
 

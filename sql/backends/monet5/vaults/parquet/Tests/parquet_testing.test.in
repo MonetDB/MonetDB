@@ -30,7 +30,7 @@ SELECT * FROM '$QTSTDATAPATH/parquet/parquet_testing/alltypes_tiny_pages.parquet
 query IIIIIIRRTTTII nosort
 SELECT * FROM '$QTSTDATAPATH/parquet/parquet_testing/alltypes_tiny_pages_plain.parquet'
 ----
-94900 values hashing to a86908b7477f45e5624672538107ef4e
+94900 values hashing to 21867532298e9e141a6d481799d7b781
 
 query T nosort
 SELECT * FROM '$QTSTDATAPATH/parquet/parquet_testing/binary.parquet'

@@ -31,6 +31,7 @@ extern stmt* stmt_selectnil(backend *be, stmt *col, stmt *sel);
 extern stmt* bin_find_smallest_column(backend *be, stmt *sub);
 extern stmt *list_find_column(backend *be, list *l, sql_alias *rname, const char *name);
 extern stmt* list_find_column_nid(backend *be, list *l, int label);
+extern node * find_next_sql_column(sql_table *t, node *n, const char *name);
 
 extern stmt *subrel_bin(backend *be, sql_rel *rel, list *refs);
 extern stmt *subrel_project( backend *be, stmt *s, list *refs, sql_rel *rel);
