@@ -344,7 +344,7 @@ DICTcompress_col(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			bp[p] = v; \
 		} \
 		BATsetcount(b, BATcount(o)); \
-		BATnegateprops(b); \
+		BATclearprops(b); \
 		b->tnil = nils; \
 		b->tnonil = !nils; \
 	} while (0)
@@ -534,7 +534,7 @@ convert_oid( BAT *o, int rt)
 		assert(0);
 	}
 	BATsetcount(b, oi.count);
-	BATnegateprops(b);
+	BATclearprops(b);
 	if (!brokenrange)
 		b->tsorted = oi.sorted;
 	b->tkey = oi.key;
@@ -635,7 +635,7 @@ DICTrenumber_intern( BAT *o, BAT *lc, BAT *rc, BUN offcnt)
 			}
 		}
 		BATsetcount(nrc, offcnt);
-		BATnegateprops(nrc);
+		BATclearprops(nrc);
 		nrc->tkey = rc->tkey;
 		if (orc != rc)
 			bat_destroy(rc);
@@ -660,7 +660,7 @@ DICTrenumber_intern( BAT *o, BAT *lc, BAT *rc, BUN offcnt)
 			op[i] = (bte) ((BUN)ip[i]==offcnt?offcnt:c[ip[i]]);
 		}
 		BATsetcount(no, cnt);
-		BATnegateprops(no);
+		BATclearprops(no);
 		no->tkey = oi.key;
 	} else if (oi.type == TYPE_sht) {
 		sht *op = Tloc(no, 0);
@@ -671,7 +671,7 @@ DICTrenumber_intern( BAT *o, BAT *lc, BAT *rc, BUN offcnt)
 			op[i] = (sht) ((BUN)ip[i]==offcnt?offcnt:c[ip[i]]);
 		}
 		BATsetcount(no, cnt);
-		BATnegateprops(no);
+		BATclearprops(no);
 		no->tkey = oi.key;
 	} else if (oi.type == TYPE_int) {
 		int *op = Tloc(no, 0);
@@ -682,7 +682,7 @@ DICTrenumber_intern( BAT *o, BAT *lc, BAT *rc, BUN offcnt)
 			op[i] = (int) ((BUN)ip[i]==offcnt?offcnt:c[ip[i]]);
 		}
 		BATsetcount(no, cnt);
-		BATnegateprops(no);
+		BATclearprops(no);
 		no->tkey = oi.key;
 	} else {
 		assert(0);
@@ -1078,7 +1078,7 @@ DICTenlarge(BAT *offsets, BUN cnt, BUN sz, int type, role_t role)
 		return NULL;
 	}
 	BATsetcount(n, cnt);
-	BATnegateprops(n);
+	BATclearprops(n);
 	n->tnil = offsets->tnil;
 	n->tnonil = offsets->tnonil;
 	n->tkey = offsets->tkey;
@@ -1140,7 +1140,7 @@ DICTrenumber(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		}
 	}
 	BATsetcount(n, cnt);
-	BATnegateprops(n);
+	BATclearprops(n);
 	n->tnil = havenil;
 	n->tnonil = !havenil;
 	if (o->ttype == TYPE_bte) {
@@ -1322,7 +1322,7 @@ DICTprepare4append(BAT **noffsets, BAT *vals, BAT *dict)
 	}
 	bat_iterator_end(&bi);
 	BATsetcount(n, sz);
-	BATnegateprops(n);
+	BATclearprops(n);
 	n->tnil = havenil;
 	n->tnonil = !havenil;
 	*noffsets = n;

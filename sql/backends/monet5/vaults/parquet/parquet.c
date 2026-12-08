@@ -905,7 +905,7 @@ PARQUETread_large(BAT **R, pqc_creader *r, int colno, Pipeline *p, int wnr)
 				throw (SQL, "parquet.read", SQLSTATE(HY002) "Error reading parquet file '%s'", err);
 			throw (SQL, "parquet.read", SQLSTATE(HY002) "Error reading parquet file");
 		}
-		h->free += ssize;
+		h->free += ssize + 8;
 		tsz += rsz;
 		while(tsz < (int64_t)sz) {
 			dict = 0;
@@ -985,7 +985,7 @@ PARQUETread_large(BAT **R, pqc_creader *r, int colno, Pipeline *p, int wnr)
 	}
 	if (sz) {
 		BATsetcount(rb, (BUN)sz);
-		BATnegateprops(rb);
+		BATclearprops(rb);
 	}
 	if (!sz && r->firstcol == colno)
 		r->done[wnr] = 1;

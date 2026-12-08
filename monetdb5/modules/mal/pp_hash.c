@@ -629,7 +629,7 @@ OAHASHhashmark_init(Client ctx, bat *res, const bat *ht_sink, const bat *payload
 		goto error;
 
 	BATsetcount(r, sz);
-	BATnegateprops(r);
+	BATclearprops(r);
 	r->tkey = FALSE;
 	r->tsorted = r->trevsorted = FALSE;
 	//*res = r->batCacheid;
@@ -790,7 +790,7 @@ OAHASHmark_nils(Client ctx, bat *res, const bat *matched, const bat *nils, const
 			}
 		}
 	}
-	BATnegateprops(m);
+	BATclearprops(m);
 	MT_lock_unset(&m->theaplock);
 	if (!err)
 		TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "oahash.build", RUNTIME_QRY_TIMEOUT));
@@ -1753,7 +1753,7 @@ OAHASHbuild(Client ctx, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 	}
 	BATsetcount(g, cnt);
 	pipeline_lock2(g);
-	BATnegateprops(g);
+	BATclearprops(g);
 	pipeline_unlock2(g);
 	gid last = ATOMIC_GET_GID(&h->last);
 	g->tmaxval = last;
@@ -1876,7 +1876,7 @@ FHASHbuild(Client ctx, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 	}
 	BATsetcount(g, cnt);
 	pipeline_lock2(g);
-	BATnegateprops(g);
+	BATclearprops(g);
 	pipeline_unlock2(g);
 	gid last = ATOMIC_GET_GID(&h->last);
 	g->tmaxval = last;
@@ -1952,7 +1952,7 @@ OAHASHadd_freq(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			pipeline_lock2(frq);
 			BATsetcount(frq, slt->tmaxval);
 			// TODO: would be nice to have a bat.new variant that initiates props
-			BATnegateprops(frq);
+			BATclearprops(frq);
 			frq->tnonil = true;
 			pipeline_unlock2(frq);
 		}
@@ -1991,7 +1991,7 @@ OAHASHadd_freq(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	BBPunfix(frq->batCacheid);
 	if (occrrence_idx) {
 		BATsetcount(res, cnt);
-		BATnegateprops(res);
+		BATclearprops(res);
 		*occrrence_idx = res->batCacheid;
 		BBPkeepref(res);
 	}
@@ -2295,8 +2295,8 @@ _OAHASHprobe1(Client ctx, bat *PRB_oid, bat *HSH_slotid, const bat *PRB_key, con
 	BBPreclaim(f);
 	BATsetcount(o, mtdcnt);
 	BATsetcount(s, mtdcnt);
-	BATnegateprops(o);
-	BATnegateprops(s);
+	BATclearprops(o);
+	BATclearprops(s);
 	o->tnonil = true;
 	s->tnonil = match?true:false;
 	o->tsorted = true;
@@ -2409,8 +2409,8 @@ FHASHprobe(Client ctx, bat *PRB_oid, bat *HSH_slotid, const bat *PRB_key, const 
 	BBPunfix(t->batCacheid);
 	BATsetcount(o, mtdcnt);
 	BATsetcount(s, mtdcnt);
-	BATnegateprops(o);
-	BATnegateprops(s);
+	BATclearprops(o);
+	BATclearprops(s);
 	o->tnonil = true;
 	s->tnonil = true;
 	o->tsorted = true;
@@ -2761,9 +2761,9 @@ _OAHASHomprobe(Client ctx, bat *PRB_oid, bat *HSH_slotid, bat *PRB_mark, const b
 	BATsetcount(o, mtdcnt);
 	BATsetcount(s, mtdcnt);
 	BATsetcount(m, mtdcnt);
-	BATnegateprops(o);
-	BATnegateprops(s);
-	BATnegateprops(m);
+	BATclearprops(o);
+	BATclearprops(s);
+	BATclearprops(m);
 	o->tnonil = true;
 	s->tnonil = false;
 	o->tsorted = true;
@@ -3086,8 +3086,8 @@ OAHASHprobe_cmbd_single(Client ctx, bat *PRB_oid, bat *HSH_slotid, const bat *PR
 	BBPreclaim(f);
 	BATsetcount(res_o, mtdcnt2);
 	BATsetcount(res_s, mtdcnt2);
-	BATnegateprops(res_o);
-	BATnegateprops(res_s);
+	BATclearprops(res_o);
+	BATclearprops(res_s);
 	res_o->tnonil = true;
 	res_s->tnonil = true;
 	res_o->tsorted = true;
@@ -3454,9 +3454,9 @@ OAHASHomprobe_cmbd(Client ctx, bat *PRB_oid, bat *HSH_slotid, bat *PRB_mark, con
 	BBPreclaim(f);
 	BATsetcount(res_o, mtdcnt2);
 	BATsetcount(res_s, mtdcnt2);
-	BATnegateprops(res_o);
-	BATnegateprops(res_s);
-	BATnegateprops(res_m);
+	BATclearprops(res_o);
+	BATclearprops(res_s);
+	BATclearprops(res_m);
 	res_o->tnonil = true;
 	//res_s->tnil = true;
 	res_o->tsorted = true;
@@ -3585,7 +3585,7 @@ OAHASHexpand(Client ctx, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 	assert(idx == ttlcnt);
 
 	BATsetcount(e, ttlcnt);
-	BATnegateprops(e);
+	BATclearprops(e);
 	e->tsorted = o->tsorted;
 	e->trevsorted = o->trevsorted;
 	*expanded = e->batCacheid;
@@ -3622,6 +3622,15 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 	BAT *o = NULL, *g = NULL, *m = NULL, *f = NULL, *h = NULL;
 	str err = NULL;
 
+	/* Possible value combinations:
+	 *
+	 * prb_oid, hsh_gid, mrk
+	 *  <oid>    <oid>    T	 => LHS_val  matches RHS_val
+	 *  <oid>     nil    nil => LHS_NULL matches RHS_*
+	 *  <oid>    <oid>   nil => LHS_val  matches RHS_NULL
+	 *  <oid>     nil     F  => LHS_val  no match
+	 */
+
 	o = BATdescriptor(*prb_oid);
 	g = BATdescriptor(*hsh_gid);
 	m = BATdescriptor(*mrk);
@@ -3650,25 +3659,28 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 	QryCtx *qry_ctx = MT_thread_get_qry_ctx();
 	qry_ctx = qry_ctx ? qry_ctx : &(QryCtx) {.endtime = 0};
 	if (selcnt && (ht->empty == 0)) {
-		/* ht->last marks the maximal possible value in ht->gids, but we need
-		 * to go over all of ht->size to find the gids. */
-		allgids = GDKzalloc((size_t)ht->last * sizeof(gid));
-		if (!allgids) {
-			err = createException(SQL, "oahash.expand", SQLSTATE(HY013) MAL_MALLOC_FAIL);
-			goto error;
-		}
-		oid *hgids = (oid*)ht->gids;
-		TIMEOUT_LOOP_IDX_DECL(i, ht->size, qry_ctx) {
-			if(hgids[i]) {
-				assert(hgids[i] < ht->last);
-				allgids[hpcnt++] = hgids[i] -1;
-			}
-		}
-
 		TIMEOUT_LOOP_IDX_DECL(i, selcnt, qry_ctx) {
-			if (is_oid_nil(gids[i]))
+			if (is_oid_nil(gids[i]) && is_bit_nil(mrks[i])) {
+				if (!allgids) {
+					/* ht->last marks the maximal possible value in ht->gids, but we need
+					 * to go over all of ht->size to find the gids.
+					 * ht->size might be large, so we only compute allgids when it's really needed
+					 */
+					allgids = GDKzalloc((size_t)ht->last * sizeof(gid));
+					if (!allgids) {
+						err = createException(SQL, "oahash.expand", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						goto error;
+					}
+					oid *hgids = (oid*)ht->gids;
+					TIMEOUT_LOOP_IDX_DECL(i, ht->size, qry_ctx) {
+						if(hgids[i]) {
+							assert(hgids[i] < ht->last);
+							allgids[hpcnt++] = hgids[i] -1;
+						}
+					}
+				}
 				xpdcnt += hpcnt;
-			else if (freq)
+			} else if (!is_oid_nil(gids[i]) && freq)
 				xpdcnt += (oid)freq[gids[i]];
 			else
 				xpdcnt++;
@@ -3701,7 +3713,7 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 		}
 	} else {
 		TIMEOUT_LOOP_IDX_DECL(i, selcnt, qry_ctx) {
-			if (is_oid_nil(gids[i])) {
+			if (is_oid_nil(gids[i]) && is_bit_nil(mrks[i])) {
 				/* expand a NULL to all of ht->gids */
 				TIMEOUT_LOOP_IDX_DECL(j, hpcnt, qry_ctx) {
 					resp[idx] = oids[i];
@@ -3709,7 +3721,7 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 					resm[idx] = mrks[i];
 					idx++;
 				}
-			} else if (freq) {
+			} else if (!is_oid_nil(gids[i]) && freq) {
 				gid frq = (gid)freq[gids[i]];
 				assert(frq);
 				int prime = hash_prime_nr[ht->bits-5];
@@ -3746,9 +3758,9 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 	BATsetcount(ep, xpdcnt);
 	BATsetcount(eh, xpdcnt);
 	BATsetcount(em, xpdcnt);
-	BATnegateprops(ep);
-	BATnegateprops(eh);
-	BATnegateprops(em);
+	BATclearprops(ep);
+	BATclearprops(eh);
+	BATclearprops(em);
 	ep->tsorted = o->tsorted;
 	ep->trevsorted = o->trevsorted;
 	*expdprb = ep->batCacheid;
@@ -3821,7 +3833,7 @@ OAHASHexpand_cart(Client ctx, bat *expanded, const bat *col, const bat *rowrepea
 	assert(idx == ttlcnt);
 
 	BATsetcount(e, ttlcnt);
-	BATnegateprops(e);
+	BATclearprops(e);
 	*expanded = e->batCacheid;
 	e->tsorted = TRUE;
 	e->trevsorted = FALSE;
@@ -3939,7 +3951,7 @@ OAHASHexplode(Client ctx, bat *fetched, const bat *slotid, const bat *frequency,
 
 	r->tseqbase = 0;
 	BATsetcount(r, fchcnt);
-	BATnegateprops(r);
+	BATclearprops(r);
 	*fetched = r->batCacheid;
 	BBPkeepref(r);
 	return MAL_SUCCEED;
@@ -4012,7 +4024,7 @@ OAHASHexplode_cart(Client ctx, bat *fetched, const bat *col, const bat *setrepea
 	BBPunfix(d->batCacheid);
 
 	BATsetcount(f, ttlcnt);
-	BATnegateprops(f);
+	BATclearprops(f);
 	*fetched = f->batCacheid;
 	BBPkeepref(f);
 	return MAL_SUCCEED;
@@ -4064,7 +4076,7 @@ OAHASHexplode_unmatched(Client ctx, bat *res, const bat *ht_sink, const bat *unm
 		goto error;
 	}
 	BATsetcount(r, ttlcnt);
-	BATnegateprops(r);
+	BATclearprops(r);
 	r->tsorted = r->trevsorted = true;
 	*res = r->batCacheid;
 	BBPkeepref(r);
@@ -4169,7 +4181,7 @@ OAHASHnth_slice(Client ctx, bat *slice, bat *ht_sink, int *slice_nr)
 			o[j++] = (oid)(h->gids[i]-1);
 	}
 	BATsetcount(r, j);
-	BATnegateprops(r);
+	BATclearprops(r);
 
 	*ht_sink = b->batCacheid;
 	*slice = r->batCacheid;
@@ -4267,7 +4279,7 @@ OAHASHhash(Client cntxt, MalBlkPtr m, MalStkPtr stk, InstrPtr p)
 	}
 	BBPreclaim(i);
 	BATsetcount(r, cnt);
-	BATnegateprops(r);
+	BATclearprops(r);
 	*rb = r->batCacheid;
 	BBPkeepref(r);
 	return MAL_SUCCEED;

@@ -641,7 +641,7 @@ onlyif pipeline
 query I nosort
 SELECT (col1, col2) NOT IN (VALUES (NULL,2)) FROM another_T ORDER BY col1
 ----
-0
+NULL
 1
 1
 1
@@ -650,7 +650,7 @@ onlyif pipeline
 query I nosort
 SELECT (col1, col2) NOT IN (SELECT 1,NULL) FROM another_T ORDER BY col1
 ----
-0
+NULL
 1
 1
 1

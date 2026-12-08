@@ -17,60 +17,59 @@
  * The instruction sent is produced with a variation of call2str
  * from the debugger.
  */
-static str
-RQcall2str(str msg, MalBlkPtr mb, InstrPtr p)
+static char *
+RQcall2str(char *buf, char *endbuf, MalBlkPtr mb, InstrPtr p)
 {
 	int k;
-	size_t len = 1;
-	str s, cv = NULL;
+	char *cv = NULL;
+	char tmpbuf[IDLENGTH];
 
-	msg[0] = '#';
-	msg[1] = 0;
+	buf = stpecpy(buf, endbuf, "#");
 	if (p->barrier)
-		strcat(msg, operatorName(p->barrier));
+		buf = stpecpy(buf, endbuf, operatorName(p->barrier));
 
 	if (p->retc > 1)
-		strcat(msg, "(");
-	len = strlen(msg);
+		buf = stpecpy(buf, endbuf, "(");
 	for (k = 0; k < p->retc; k++) {
-		getVarNameIntoBuffer(mb, getArg(p, k), msg + len);
+		buf = stpecpy(buf, endbuf,
+					  getVarNameIntoBuffer(mb, getArg(p, k), tmpbuf));
 		if (k < p->retc - 1)
-			strcat(msg, ",");
-		len = strlen(msg);
+			buf = stpecpy(buf, endbuf, ",");
 	}
 	if (p->retc > 1)
-		strcat(msg, ")");
-	snprintf(msg + len, BUFSIZ - len, ":= %s.%s(", getModuleId(p), getFunctionId(p));
-	s = strchr(msg, '(');
-	if (s) {
-		s++;
-		*s = 0;
-		len = strlen(msg);
-		allocator *ta = MT_thread_getallocator();
-		for (k = p->retc; k < p->argc; k++) {
-			VarPtr v = getVar(mb, getArg(p, k));
-			if (isVarConstant(mb, getArg(p, k))) {
-				if (v->type == TYPE_void) {
-					snprintf(msg + len, BUFSIZ - len, "nil");
-				} else {
-					allocator_state ta_state = ma_open(ta);
-					if ((cv = VALformat(ta, &v->value)) == NULL) {
-						return NULL;
-					}
-					snprintf(msg + len, BUFSIZ - len, "%s:%s", cv, ATOMname(v->type));
+		buf = stpecpy(buf, endbuf, ")");
+	buf = stpecpy(buf, endbuf, ":= ");
+	buf = stpecpy(buf, endbuf, getModuleId(p));
+	buf = stpecpy(buf, endbuf, ".");
+	buf = stpecpy(buf, endbuf, getFunctionId(p));
+	buf = stpecpy(buf, endbuf, "(");
+	allocator *ta = MT_thread_getallocator();
+	for (k = p->retc; k < p->argc; k++) {
+		VarPtr v = getVar(mb, getArg(p, k));
+		if (isVarConstant(mb, getArg(p, k))) {
+			if (v->type == TYPE_void) {
+				buf = stpecpy(buf, endbuf, "nil");
+			} else {
+				allocator_state ta_state = ma_open(ta);
+				if ((cv = VALformat(ta, &v->value)) == NULL) {
 					ma_close(&ta_state);
+					return NULL;
 				}
-
-			} else
-				getVarNameIntoBuffer(mb, getArg(p, k), msg + len);
-			if (k < p->argc - 1)
-				strcat(msg, ",");
-			len = strlen(msg);
+				buf = stpecpy(buf, endbuf, cv);
+				buf = stpecpy(buf, endbuf, ":");
+				buf = stpecpy(buf, endbuf, ATOMname(v->type));
+				ma_close(&ta_state);
+			}
+		} else {
+			buf = stpecpy(buf, endbuf,
+						  getVarNameIntoBuffer(mb, getArg(p, k), tmpbuf));
 		}
-		strcat(msg, ");");
+		if (k < p->argc - 1)
+			buf = stpecpy(buf, endbuf, ",");
 	}
-/* printf("#RQcall:%s\n",msg);*/
-	return msg;
+	buf = stpecpy(buf, endbuf, ");");
+/* printf("#RQcall:%s\n",buf);*/
+	return buf;
 }
 
 /*
@@ -147,13 +146,15 @@ RQcall2str(str msg, MalBlkPtr mb, InstrPtr p)
 		}																\
 	} while (0)
 
-#define remoteAction()							\
-	do {										\
-		s = RQcall2str(buf, mb, p);				\
-		r = pushStr(mb, r, s + 1);				\
-		pushInstruction(mb, r);					\
-		freeInstruction(mb, p);					\
-		actions++;								\
+#define remoteAction()									\
+	do {												\
+		s = RQcall2str(buf, buf + sizeof(buf), mb, p);	\
+		if (s != NULL) {								\
+			r = pushStr(mb, r, s + 1);					\
+			pushInstruction(mb, r);						\
+			freeInstruction(mb, p);						\
+			actions++;									\
+		}												\
 	} while (0)
 
 typedef struct {
@@ -226,6 +227,11 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				prepareRemote(tpe);
 				putRemoteVariables();
 				remoteAction();
+				if (s == NULL) {
+					msg = createException(MAL, "optimizer.remote",
+										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					break;
+				}
 			} else
 				pushInstruction(mb, p);
 		} else if ((getModuleId(p) == sqlRef && getFunctionId(p) == evalRef)) {
@@ -239,7 +245,12 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				getArg(p, 1) = getArg(p, 2);
 
 				prepareRemote(TYPE_void);
-				s = RQcall2str(buf, mb, p);
+				s = RQcall2str(buf, buf + sizeof(buf), mb, p);
+				if (s == NULL) {
+					msg = createException(MAL, "optimizer.remote",
+										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					break;
+				}
 				r = pushStr(mb, r, s + 1);
 				pushInstruction(mb, r);
 				freeInstruction(mb, p);
@@ -260,6 +271,11 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					prepareRemote(tpe);
 					putRemoteVariables();
 					remoteAction();
+					if (s == NULL) {
+						msg = createException(MAL, "optimizer.remote",
+											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						break;
+					}
 				}
 			} else
 				pushInstruction(mb, p);
@@ -274,6 +290,11 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					prepareRemote(TYPE_void);
 					putRemoteVariables();
 					remoteAction();
+					if (s == NULL) {
+						msg = createException(MAL, "optimizer.remote",
+											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						break;
+					}
 				}
 			} else {
 				pushInstruction(mb, p);
@@ -324,7 +345,7 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 						}
 						getArg(q, 0) = getArg(p, j);
 						q = pushArgument(mb, q, location[getArg(p, j)]);
-						snprintf(buf, BUFSIZ, "io.print(%s);",
+						snprintf(buf, sizeof(buf), "io.print(%s);",
 								 getVarNameIntoBuffer(mb, getArg(p, j), name));
 						q = pushStr(mb, q, buf);
 						pushInstruction(mb, q);
@@ -364,15 +385,21 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 						q = pushArgument(mb, q, getArg(p, j));
 						pushInstruction(mb, q);
 					}
-				s = RQcall2str(buf, mb, p);
+				s = RQcall2str(buf, buf + sizeof(buf), mb, p);
+				if (s == NULL) {
+					msg = createException(MAL, "optimizer.remote",
+										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					break;
+				}
 				pushInstruction(mb, r);
 				(void) pushStr(mb, r, s + 1);
 				for (j = 0; j < p->retc; j++)
 					location[getArg(p, j)] = remoteSite;
 				freeInstruction(mb, p);
 				actions++;
-			} else
+			} else {
 				pushInstruction(mb, p);
+			}
 		}
 	}
   bailout:

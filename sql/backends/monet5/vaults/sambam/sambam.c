@@ -59,7 +59,7 @@
 #define SAM_LOADER   2
 
 
-/* copied from monetdb5/modules/mal/tablet.c  but with calling BATnegateprops(b); */
+/* copied from monetdb5/modules/mal/tablet.c  but with calling BATclearprops(b); */
 static BAT *
 bat_create(int adt, BUN nr)
 {
@@ -73,7 +73,7 @@ bat_create(int adt, BUN nr)
 	}
 
 	/* disable all properties here */
-	BATnegateprops(b);
+	BATclearprops(b);
 	return b;
 }
 

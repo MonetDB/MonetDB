@@ -1958,7 +1958,7 @@ scan_loop_strselect(BAT *rl, BATiter *li, struct canditer *lci, const char *r,
 
 	BATsetcount(rl, BATcount(rl));
 	if (BATcount(rl) > 0) {
-		BATnegateprops(rl);
+		BATclearprops(rl);
 		rl->tsorted = true;
 		rl->tkey = true;
 		rl->tnonil = true;
@@ -2205,11 +2205,11 @@ nested_loop_strjoin(BAT *rl, BAT *rr, BATiter *li, BATiter *ri,
 	if (rr) BATsetcount(rr, BATcount(rr));
 
 	if (BATcount(rl) > 0) {
-		BATnegateprops(rl);
+		BATclearprops(rl);
 		rl->tnonil = true;
 		rl->tnil = false;
 		if (rr) {
-			BATnegateprops(rr);
+			BATclearprops(rr);
 			rr->tnonil = true;
 			rr->tnil = false;
 			rr->tsorted = ri->sorted;
@@ -2453,9 +2453,9 @@ bigram_strjoin(BAT *rl, BAT *rr, BATiter *li, BATiter *ri,
 		BATsetcount(rr, BATcount(rr));
 
 	if (BATcount(rl) > 0) {
-		BATnegateprops(rl);
+		BATclearprops(rl);
 		if (rr)
-			BATnegateprops(rr);
+			BATclearprops(rr);
 	}
 
 	ma_close(&ta_state);
@@ -2594,11 +2594,11 @@ sorted_strjoin(BAT **rl_ptr, BAT **rr_ptr, BATiter *li, BATiter *ri,
 	if (rr) BATsetcount(rr, BATcount(rr));
 
 	if (BATcount(rl) > 0) {
-		BATnegateprops(rl);
+		BATclearprops(rl);
 		rl->tnonil = true;
 		rl->tnil = false;
 		if (rr) {
-			BATnegateprops(rr);
+			BATclearprops(rr);
 			rr->tnonil = true;
 			rr->tnil = false;
 			rr->tsorted = ri->sorted;

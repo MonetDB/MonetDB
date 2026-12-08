@@ -118,7 +118,7 @@ LOCKEDAGGRsum1_(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, bool no
 			aggr(dbl,sum);
 			if (!err) {
 				pipeline_lock2(b);
-				BATnegateprops(b);
+				BATclearprops(b);
 				pipeline_unlock2(b);
 				BBPkeepref(b);
 			} else
@@ -138,7 +138,7 @@ LOCKEDAGGRsum1_(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, bool no
 			err = createException(MAL, "lockedaggr.sum", "Result is not initialized");
 		if (!err) {
 			*res = b->batCacheid;
-			BATnegateprops(b);
+			BATclearprops(b);
 			BBPkeepref(b);
 		} else if (b) {
 			BBPunfix(b->batCacheid);
@@ -223,7 +223,7 @@ LOCKEDAGGRprod(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			paggr(dbl,dbl,prod);
 			if (!err) {
 				pipeline_lock2(b);
-				BATnegateprops(b);
+				BATclearprops(b);
 				pipeline_unlock2(b);
 				//BBPkeepref(*res = b->batCacheid);
 				//leave writable
@@ -633,13 +633,13 @@ LOCKEDAGGRsum_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, bool 
 		}
 		}
 		pipeline_lock2(b);
-		BATnegateprops(b);
+		BATclearprops(b);
 		pipeline_unlock2(b);
 		pipeline_lock2(r);
-		BATnegateprops(r);
+		BATclearprops(r);
 		pipeline_unlock2(r);
 		pipeline_lock2(c);
-		BATnegateprops(c);
+		BATclearprops(c);
 		pipeline_unlock2(c);
 		BBPkeepref(b);
 		BBPkeepref(r);
@@ -657,11 +657,11 @@ LOCKEDAGGRsum_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, bool 
 		avg_aggr(dbl);
 
 		pipeline_lock2(b);
-		BATnegateprops(b);
+		BATclearprops(b);
 		pipeline_unlock2(b);
 		BBPkeepref(b);
 		pipeline_lock2(c);
-		BATnegateprops(c);
+		BATclearprops(c);
 		pipeline_unlock2(c);
 		BBPkeepref(c);
 	}
@@ -807,7 +807,7 @@ LOCKEDAGGRmin(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			vaggr(str,const char *,vmin);
 			if (!err) {
 				pipeline_lock2(b);
-				BATnegateprops(b);
+				BATclearprops(b);
 				pipeline_unlock2(b);
 				//BBPkeepref(*res = b->batCacheid);
 				//leave writable
@@ -870,7 +870,7 @@ LOCKEDAGGRmax(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			vaggr(str,const char *,vmax);
 			if (!err) {
 				pipeline_lock2(b);
-				BATnegateprops(b);
+				BATclearprops(b);
 				pipeline_unlock2(b);
 				//BBPkeepref(*res = b->batCacheid);
 				//leave writable
@@ -1158,7 +1158,7 @@ LALGunique(Client ctx, bat *rid, bat *uid, bat *bid, bat *sid, bit *Skip_nil)
 		}
 		BATsetcount(g, r);
 		pipeline_lock2(g);
-		BATnegateprops(g);
+		BATclearprops(g);
 		pipeline_unlock2(g);
 		/* props */
 		*uid = u->batCacheid;
@@ -1419,7 +1419,7 @@ LALGgroup_unique(Client ctx, bat *rid, bat *uid, bat *bid, bat *sid, bat *Gid, b
 		}
 		BATsetcount(ng, r);
 		pipeline_lock2(ng);
-		BATnegateprops(ng);
+		BATclearprops(ng);
 		pipeline_unlock2(ng);
 		/* props */
 		*uid = u->batCacheid;
@@ -1713,7 +1713,7 @@ LALGgroup(Client ctx, bat *rid, bat *uid, bat *bid)
 		}
 		BATsetcount(g, cnt);
 		pipeline_lock2(g);
-		BATnegateprops(g);
+		BATclearprops(g);
 		/* props */
 		gid last = ATOMIC_GET_GID(&h->last);
 		/* pass max id */
@@ -2005,7 +2005,7 @@ LALGderive(Client ctx, bat *rid, bat *uid, bat *Gid, bat *Ph, bat *bid)
 		}
 		BATsetcount(g, cnt);
 		pipeline_lock2(g);
-		BATnegateprops(g);
+		BATclearprops(g);
 		/* props */
 		gid last = ATOMIC_GET_GID(&h->last);
 		/* pass max id */
@@ -2212,7 +2212,7 @@ LALGconstant(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		pipeline_lock2(r);
 	if (cnt && BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	if (!private)
 		pipeline_unlock2(r);
 	//*rid = r->batCacheid;
@@ -2498,7 +2498,7 @@ LALGprojection(Client ctx, bat *rid, bat *gid, bat *bid)
 		pipeline_lock2(r);
 	if (cnt && BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	if (!private)
 		pipeline_unlock2(r);
 	*rid = r->batCacheid;
@@ -2595,7 +2595,7 @@ LALGcountstar(Client ctx, bat *rid, bat *gid, bat *pid)
 		pipeline_lock2(r);
 	if (BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	if (!private)
 		pipeline_unlock2(r);
 	*rid = r->batCacheid;
@@ -2737,7 +2737,7 @@ LALGcount(Client ctx, bat *rid, bat *gid, bat *bid, bit *nonil, bat *pid)
 		pipeline_lock2(r);
 	if (BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	if (!private)
 		pipeline_unlock2(r);
 	*rid = r->batCacheid;
@@ -2870,7 +2870,7 @@ LALGsum(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		pipeline_lock2(r);
 	if (BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	if (!private)
 		pipeline_unlock2(r);
 	*rid = r->batCacheid;
@@ -2994,7 +2994,7 @@ LALGprod(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		pipeline_lock2(r);
 	if (BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	if (!private)
 		pipeline_unlock2(r);
 	*rid = r->batCacheid;
@@ -3124,13 +3124,13 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (err) goto error;
 
 		pipeline_lock2(bn);
-		BATnegateprops(bn);
+		BATclearprops(bn);
 		pipeline_unlock2(bn);
 		pipeline_lock2(rn);
-		BATnegateprops(rn);
+		BATclearprops(rn);
 		pipeline_unlock2(rn);
 		pipeline_lock2(cn);
-		BATnegateprops(cn);
+		BATclearprops(cn);
 		pipeline_unlock2(cn);
 		if (BATcount(bn) < max) {
 			BATsetcount(bn, max);
@@ -3172,13 +3172,13 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (err) goto error;
 
 		pipeline_lock2(bn);
-		BATnegateprops(bn);
+		BATclearprops(bn);
 		pipeline_unlock2(bn);
 		pipeline_lock2(rn);
-		BATnegateprops(rn);
+		BATclearprops(rn);
 		pipeline_unlock2(rn);
 		pipeline_lock2(cn);
-		BATnegateprops(cn);
+		BATclearprops(cn);
 		pipeline_unlock2(cn);
 		if (BATcount(bn) < max) {
 			BATsetcount(bn, max);
@@ -3191,13 +3191,13 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			goto error;
 		}
 		pipeline_lock2(bn);
-		BATnegateprops(bn);
+		BATclearprops(bn);
 		pipeline_unlock2(bn);
 		pipeline_lock2(rn);
-		BATnegateprops(rn);
+		BATclearprops(rn);
 		pipeline_unlock2(rn);
 		pipeline_lock2(cn);
-		BATnegateprops(cn);
+		BATclearprops(cn);
 		pipeline_unlock2(cn);
 	} else if (pci->retc == 3 && pci->argc == 8) {
 		if (bn->batCount < max &&
@@ -3292,13 +3292,13 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (err) goto error;
 
 		pipeline_lock2(bn);
-		BATnegateprops(bn);
+		BATclearprops(bn);
 		pipeline_unlock2(bn);
 		pipeline_lock2(rn);
-		BATnegateprops(rn);
+		BATclearprops(rn);
 		pipeline_unlock2(rn);
 		pipeline_lock2(cn);
-		BATnegateprops(cn);
+		BATclearprops(cn);
 		pipeline_unlock2(cn);
 		if (BATcount(bn) < max) {
 			BATsetcount(bn, max);
@@ -3416,7 +3416,7 @@ compute_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			goto bail;
 		}
 		BATsetcount(res, n);
-		BATnegateprops(res);
+		BATclearprops(res);
 		*ravg = res->batCacheid;
 		BBPkeepref(res);
 	}
@@ -3531,13 +3531,13 @@ LALGsum_float(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (err) goto error;
 
 		pipeline_lock2(bn);
-		BATnegateprops(bn);
+		BATclearprops(bn);
 		pipeline_unlock2(bn);
 		pipeline_lock2(rn);
-		BATnegateprops(rn);
+		BATclearprops(rn);
 		pipeline_unlock2(rn);
 		pipeline_lock2(cn);
-		BATnegateprops(cn);
+		BATclearprops(cn);
 		pipeline_unlock2(cn);
 		if (BATcount(bn) < max) {
 			BATsetcount(bn, max);
@@ -3593,13 +3593,13 @@ LALGsum_float(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (err) goto error;
 
 		pipeline_lock2(bn);
-		BATnegateprops(bn);
+		BATclearprops(bn);
 		pipeline_unlock2(bn);
 		pipeline_lock2(rn);
-		BATnegateprops(rn);
+		BATclearprops(rn);
 		pipeline_unlock2(rn);
 		pipeline_lock2(cn);
-		BATnegateprops(cn);
+		BATclearprops(cn);
 		pipeline_unlock2(cn);
 		if (BATcount(bn) < max) {
 			BATsetcount(bn, max);
@@ -3692,7 +3692,7 @@ compute_sum(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			goto bail;
 		}
 		BATsetcount(res, n);
-		BATnegateprops(res);
+		BATclearprops(res);
 		*rsum = res->batCacheid;
 		BBPkeepref(res);
 	}
@@ -3969,7 +3969,7 @@ LALGmin(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 		pipeline_lock2(r);
 	if (BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	if (!private)
 		pipeline_unlock2(r);
 	*rid = r->batCacheid;
@@ -4127,7 +4127,7 @@ LALGmax(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 		pipeline_lock2(r);
 	if (BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	if (!private)
 		pipeline_unlock2(r);
 	*rid = r->batCacheid;
@@ -4265,7 +4265,7 @@ LALGnull(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 		pipeline_lock2(r);
 	if (BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	if (!private)
 		pipeline_unlock2(r);
 	*rid = r->batCacheid;
@@ -4355,7 +4355,7 @@ LALGcnull(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 	pipeline_lock2(r);
 	if (BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	pipeline_unlock2(r);
 
 	*rid = r->batCacheid;
@@ -4470,7 +4470,7 @@ IALGquantile(Client ctx, bat *rid, bat *gid, bat *bid, bte *perc)
 	BBPunfix(g->batCacheid);
 	if (BATcount(r) < max)
 		BATsetcount(r, max);
-	BATnegateprops(r);
+	BATclearprops(r);
 	*rid = r->batCacheid;
 	BBPkeepref(r);
 

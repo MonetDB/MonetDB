@@ -1123,7 +1123,7 @@ HDF5dataset(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		}
 		*getArgReference_bat(stk, pci, 0) = bats[0]->batCacheid;
 		BATsetcount(bats[0], nblocks);
-		BATnegateprops(bats[0]);
+		BATclearprops(bats[0]);
 		BBPkeepref(bats[0]);
 	} else if (st->type->localtype == TYPE_flt) {
 		flt **flts = (flt**)ma_zalloc(ta, sizeof(flt*) * pci->retc);
@@ -1158,7 +1158,7 @@ HDF5dataset(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		for(int i = 0; i < pci->retc && bats[i]; i++) {
 			*getArgReference_bat(stk, pci, i) = bats[i]->batCacheid;
 			BATsetcount(bats[i], rows);
-			BATnegateprops(bats[i]);
+			BATclearprops(bats[i]);
 			BBPkeepref(bats[i]);
 		}
 	} else {
@@ -1194,7 +1194,7 @@ HDF5dataset(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		for(int i = 0; i < pci->retc && bats[i]; i++) {
 			*getArgReference_bat(stk, pci, i) = bats[i]->batCacheid;
 			BATsetcount(bats[i], rows);
-			BATnegateprops(bats[i]);
+			BATclearprops(bats[i]);
 			BBPkeepref(bats[i]);
 		}
 	}

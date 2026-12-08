@@ -73,7 +73,7 @@ FORdecompress_(BAT *o, lng minval, int type, role_t role)
 		}
 	}
 	BATsetcount(b, cnt);
-	BATnegateprops(b);
+	BATclearprops(b);
 	return b;
 }
 
@@ -138,7 +138,7 @@ FORcompress_(BAT *b, lng min_val, lng max_val, role_t role)
 			ov[i] = (sht)(iv[i] - min_val);
 	}
 	BATsetcount(o, cnt);
-	BATnegateprops(o);
+	BATclearprops(o);
 	return o;
 }
 
