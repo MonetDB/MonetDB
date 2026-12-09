@@ -1575,7 +1575,7 @@ atom_sketchable(int type)
 }
 
 #define TSTATS_VERSION   (int32_t)1
-#define TSTATS_HEADER_SZ (2 * sizeof(int32_t))
+#define TSTATS_HEADER_SZ (3 * sizeof(int32_t))
 #define TSTATS_SZ        (TSTATS_HEADER_SZ + SKETCH_SZ)
 
 static inline bool
@@ -1592,17 +1592,24 @@ tstats_version(void *tstats)
 }
 
 static inline int32_t *
-tstats_age(void *tstats)
+tstats_enabled(void *tstats)
 {
 	assert(((Heap *)tstats)->base);
 	return (int32_t *)((Heap *)tstats)->base + 1;
+}
+
+static inline int32_t *
+tstats_age(void *tstats)
+{
+	assert(((Heap *)tstats)->base);
+	return (int32_t *)((Heap *)tstats)->base + 2;
 }
 
 static inline void *
 tstats_sketch(void *tstats)
 {
 	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base + 2;
+	return (int32_t *)((Heap *)tstats)->base + 3;
 }
 
 static inline void
@@ -1612,7 +1619,8 @@ tstats_init(void *tstats)
 	assert(sh->base);
 	memset(sh->base, 0, TSTATS_SZ);
 	*tstats_version(sh) = TSTATS_VERSION;
-	*tstats_age(sh) = -1;
+	*tstats_enabled(sh) = 1;
+	*tstats_age(sh) = 0;
 	sh->free = TSTATS_SZ;
 }
 /* tail stats and sketch end */
@@ -3572,6 +3580,7 @@ gdk_export gdk_return BATsetstrimps(BAT *b);
 
 /* Sketches exported functions */
 gdk_export gdk_return sketch_update_many(BATiter *bi, void *sketch, const void *values, size_t count);
+gdk_return sketch_update_one(BATiter *bi, void *sketch, const void *value);
 gdk_export gdk_return sketch_merge(void *dest, void *src);
 gdk_export double sketch_estimate(void *sketch);
 gdk_export gdk_return bat_sketch(BATiter *bi, struct canditer *bci, void *sketch);

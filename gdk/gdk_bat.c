@@ -925,21 +925,6 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 		memcpy(bn->theap->base, bi.base, bi.hfree);
 		bn->theap->free = bi.hfree;
 		bn->theap->dirty = true;
-		if (bn->tstats && bi.sh) {
-			assert(bn->tstats->base && bi.sh->base);
-			memcpy(bn->tstats->base, bi.sh->base, TSTATS_SZ);
-			bn->tstats->dirty = true;
-		} else if (bn->tstats) {
-			assert(bn->batRole == PERSISTENT);
-			uint8_t tmp_sk[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
-			if (bi.count && bat_sketch(&bi, NULL, tmp_sk) != GDK_SUCCEED)
-				goto bunins_failed;
-			*tstats_version(bn->tstats) = TSTATS_VERSION;
-			*tstats_age(bn->tstats) = -1;
-			memcpy(tstats_sketch(bn->tstats), tmp_sk, SKETCH_SZ);
-			bn->tstats->dirty = true;
-		}
-
 		/* make sure we use the correct capacity */
 		if (ATOMstorage(bn->ttype) == TYPE_msk)
 			bn->batCapacity = (BUN) (bn->theap->size * 8);
@@ -947,25 +932,35 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 			bn->batCapacity = (BUN) (bn->theap->size >> bn->tshift);
 		else
 			bn->batCapacity = 0;
+		if (bi.count && bn->tstats && bi.sh) {
+			void *sk_bn = tstats_sketch(bn->tstats);
+			void *sk_b = tstats_sketch(bi.sh);
+			memcpy(sk_bn, sk_b, SKETCH_SZ);
+			bn->tstats->dirty = true;
+		} else if (bi.count && bn->tstats && atom_sketchable(bi.type)) {
+			void *sk_bn = tstats_sketch(bn->tstats);
+			if (bat_sketch(&bi, NULL, sk_bn) != GDK_SUCCEED)
+				goto bunins_failed;
+			bn->tstats->dirty = true;
+		}
 	} else if (ATOMextern(tt)) {
 		/* case (4): one-by-one BUN insert (really slow) */
 		QryCtx *qry_ctx = MT_thread_get_qry_ctx();
-
+		bool sketch_handled = false;
+		if (bi.count && bn->tstats && bi.sh) {
+			void *sk_bn = tstats_sketch(bn->tstats);
+			void *sk_b = tstats_sketch(bi.sh);
+			memcpy(sk_bn, sk_b, SKETCH_SZ);
+			bn->tstats->dirty = true;
+			sketch_handled = true;
+		}
 		TIMEOUT_LOOP_IDX_DECL(p, bi.count, qry_ctx) {
 			const void *t = BUNtail(&bi, p);
 			if (bunfastapp_nocheck(bn, t) != GDK_SUCCEED)
 				goto bunins_failed;
-		}
-		if (bn->tstats && bi.count) {
-			if (bi.sh) {
-				assert(bi.sh->base);
-				memcpy(bn->tstats->base, bi.sh->base, TSTATS_SZ);
-			} else {
-				void *sk_bn = tstats_sketch(bn->tstats);
-				if (bat_sketch(&bi, NULL, sk_bn) != GDK_SUCCEED)
-					goto bunins_failed;
-			}
-			bn->tstats->dirty = true;
+			if (!sketch_handled && bn->tstats && atom_sketchable(bi.type) &&
+			    sketch_update_one(&bi, tstats_sketch(bn->tstats), t) != GDK_SUCCEED)
+				goto bunins_failed;
 		}
 		TIMEOUT_CHECK(qry_ctx, GOTO_LABEL_TIMEOUT_HANDLER(bunins_failed, qry_ctx));
 		bn->theap->dirty |= bi.count > 0;
@@ -983,6 +978,13 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 		bn->theap->free = bi.count * sizeof(oid);
 		bn->theap->dirty |= bi.count > 0;
 		algo = "materialize void";
+		/* BN can be TYPE_oid, so mark this sketch to be removed ? */
+		/* assert(bn->ttype == TYPE_void || bn->ttype == TYPE_oid); */
+		/* assert(bi.sh == NULL); */
+		/* if (bn->tstats) { */
+		/* 	*tstats_enabled(bn->tstats) = 0; */
+		/* 	bn->tstats->dirty = true; */
+		/* } */
 	} else if (ATOMstorage(bi.type) == TYPE_msk) {
 		/* convert number of bits to number of bytes,
 		 * and round the latter up to a multiple of
@@ -991,20 +993,22 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 		memcpy(Tloc(bn, 0), bi.base, bn->theap->free);
 		bn->theap->dirty |= bi.count > 0;
 		algo = "memcpy msk";
+		assert(bn->tstats == NULL && bi.sh == NULL);
 	} else {
 		/* case (4): optimized for simple array copy */
 		bn->theap->free = bi.count << bn->tshift;
 		memcpy(Tloc(bn, 0), bi.base, bn->theap->free);
 		bn->theap->dirty |= bi.count > 0;
 		algo = "memcpy heap";
-		if (bn->tstats && bi.count) {
-			if (bi.sh) {
-				memcpy(bn->tstats->base, bi.sh->base, TSTATS_SZ);
-			} else {
-				void *bn_sk = tstats_sketch(bn->tstats);
-				if (bat_sketch(&bi, NULL, bn_sk) != GDK_SUCCEED)
-					goto bunins_failed;
-			}
+		if (bi.count && bn->tstats && bi.sh) {
+			void *sk_bn = tstats_sketch(bn->tstats);
+			void *sk_b = tstats_sketch(bi.sh);
+			memcpy(sk_bn, sk_b, SKETCH_SZ);
+			bn->tstats->dirty = true;
+		} else if (bi.count && bn->tstats && atom_sketchable(bi.type)) {
+			void *sk_bn = tstats_sketch(bn->tstats);
+			if (bat_sketch(&bi, NULL, sk_bn) != GDK_SUCCEED)
+				goto bunins_failed;
 			bn->tstats->dirty = true;
 		}
 	}
@@ -1069,12 +1073,9 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 	if (!bi.key) {
 		if (bi.unique_est) {
 			bn->tunique_est = bi.unique_est;
-		} else {
-			if (bn->tstats) {
-				assert(bn->tstats->base);
-				void *sk_bn = tstats_sketch(bn->tstats);
-				bn->tunique_est = sketch_estimate(sk_bn);
-			}
+		} else if (bn->tstats) {
+			void *sk_bn = tstats_sketch(bn->tstats);
+			bn->tunique_est = sketch_estimate(sk_bn);
 		}
 	}
 	if (BATcount(bn) <= 1) {
@@ -2254,6 +2255,10 @@ BATkey(BAT *b, bool flag)
 	} else {
 		b->tnokey[0] = b->tnokey[1] = 0;
 		b->tunique_est = (double) b->batCount;
+		if (b->tstats) {
+			*tstats_enabled(b->tstats) = 0;
+			b->tstats->dirty = true;
+		}
 	}
 	gdk_return rc = GDK_SUCCEED;
 	if (flag && VIEWtparent(b)) {
