@@ -164,11 +164,14 @@ def main():
     print(r'    <Directory Id="TARGETDIR" Name="SourceDir">')
     d = sorted(os.listdir(msvc))[-1]
     msm = f'_CRT_{arch}.msm'
-    for f in sorted(os.listdir(os.path.join(msvc, d, 'MergeModules'))):
-        if msm in f:
-            fn = f
-    print(r'      <Merge Id="VCRedist" DiskId="1" Language="0"'
-          fr' SourceFile="{msvc}\{d}\MergeModules\{fn}"/>')
+    try:
+        for f in sorted(os.listdir(os.path.join(msvc, d, 'MergeModules'))):
+            if msm in f:
+                fn = f
+        print(r'      <Merge Id="VCRedist" DiskId="1" Language="0"'
+              fr' SourceFile="{msvc}\{d}\MergeModules\{fn}"/>')
+    except FileNotFoundError:
+        pass
     print(r'      <Directory Id="{}">'.format(folder))
     print(r'        <Directory Id="ProgramFilesMonetDB" Name="MonetDB">')
     print(r'          <Directory Id="INSTALLDIR" Name="MonetDB">')
@@ -203,7 +206,7 @@ def main():
                vcpkg.format(r'bin\libxml2.dll'),
                vcpkg.format(r'bin\lz4.dll'),
                vcpkg.format(r'bin\pcre2-8.dll'),
-               vcpkg.format(r'bin\z.dll')])
+               vcpkg.format(r'bin\libz.dll')])
     id = comp(debug, id, 14,
               [r'bin\mclient.pdb',
                r'bin\mserver5.pdb',
@@ -301,7 +304,7 @@ def main():
                vcpkg.format(r'lib\lz4.lib'),
                vcpkg.format(r'lib\lzma.lib'),
                vcpkg.format(r'lib\pcre2-8.lib'),
-               vcpkg.format(r'lib\z.lib')])
+               vcpkg.format(r'lib\libz.lib')])
     print(r'            </Directory>')
     print(r'            <Directory Id="share" Name="share">')
     print(r'              <Directory Id="doc" Name="doc">')

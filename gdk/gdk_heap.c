@@ -269,7 +269,7 @@ HEAPextend(Heap *h, size_t size)
 		return GDK_FAIL;
 	}
 
-	if (h->storage != STORE_MEM) {
+	if (h->storage == STORE_MMAP) {
 		char *p;
 		char path[MAXPATH];
 
