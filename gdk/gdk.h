@@ -1567,7 +1567,6 @@ atom_sketchable(int type)
 	case TYPE_void:
 	case TYPE_bit:
 	case TYPE_msk:
-	case TYPE_oid: /* needs to be sketchable */
 	case TYPE_ptr:
 	case TYPE_blob:
 		return false;
