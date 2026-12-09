@@ -138,7 +138,7 @@ def main():
                vcpkg.format(fr'bin\libssl-3{libcrypto}.dll'),
                vcpkg.format(r'bin\lz4.dll'),
                vcpkg.format(r'bin\liblzma.dll'),
-               vcpkg.format(r'bin\z.dll')])
+               vcpkg.format(r'bin\libz.dll')])
     print(r'            </Directory>')
     id = comp(features, id, 12,
               [r'share\license.rtf'])

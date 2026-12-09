@@ -1043,7 +1043,7 @@ const char groupbyRef[];
 const char groupdoneRef[];
 const char groupedfirstnRef[];
 const char growRef[];
-int hasSideEffects(MalBlkPtr mb, InstrPtr p, int strict);
+bool hasSideEffects(MalBlkPtr mb, InstrPtr p, bool strict);
 const char hgeRef[];
 const char iaggrRef[];
 const char ialgebraRef[];

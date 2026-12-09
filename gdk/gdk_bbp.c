@@ -2533,6 +2533,7 @@ new_bbpentry(FILE *fp, bat i, BUN size, BATiter *bi)
 		assert(0 <= bi->vh->farmid && bi->vh->farmid < MAXFARMS);
 		assert(BBPfarms[bi->vh->farmid].roles & (1U << PERSISTENT));
 		assert(bi->vh->role == PERSISTENT);
+		assert(!bi->vh->noelim);
 	}
 	assert(size <= bi->count || size == BUN_NONE);
 	assert(BBP_options(i) == NULL || strpbrk(BBP_options(i), "\r\n") == NULL);
