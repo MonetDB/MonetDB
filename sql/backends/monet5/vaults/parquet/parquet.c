@@ -673,7 +673,7 @@ PARQUETread_large(BAT **R, pqc_creader *r, int colno, Pipeline *p, int wnr)
 
 	BAT *rb = NULL;
 
-	if (pse->type == stringtype || pse->type == blobtype) { /* remove vector from interface */
+	if (pse->type == stringtype || pse->type == blobtype) {
 		bool plain = 0;
 		int dict = 0;
 		bool is_string = (pse->type == stringtype);
@@ -719,7 +719,8 @@ PARQUETread_large(BAT **R, pqc_creader *r, int colno, Pipeline *p, int wnr)
 		/* fill should solve initialization problems within valgrind */
 		memset(h->base, 0, h->size);
 #endif
-		rb->tascii = false; /* tobe fixed */
+		rb->tascii = false;
+		h->noelim = true;
 		size_t offset = 8;
 		if (dict >= 4 && is_string)
 			offset = h->free+8;
