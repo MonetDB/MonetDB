@@ -2019,7 +2019,7 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	BUN nl, nr;
 	/* BUN lnils = 0; */
 	BUN rnils = 0;
-	bool insert_nil;
+	bool insert_nil = false;
 	/* equal_order is set if we can scan both BATs in the same
 	 * order, so when both are sorted or both are reverse sorted
 	 * -- important to know in order to skip over values; if l is
