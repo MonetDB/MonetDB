@@ -1569,6 +1569,7 @@ atom_sketchable(int type)
 	case TYPE_msk:
 	case TYPE_oid: /* needs to be sketchable */
 	case TYPE_ptr:
+	case TYPE_blob:
 		return false;
 	}
 	return true;
