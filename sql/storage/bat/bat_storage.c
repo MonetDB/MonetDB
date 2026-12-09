@@ -3457,16 +3457,12 @@ col_stats(sql_trans *tr, sql_column *c, bool *nonil, bool *unique, double *uniqu
 					*unique = bi.key;
 					*unique_est = bi.unique_est;
 					if (*unique_est == 0 && bi.count) {
-						if (bi.sh) {
-							void *sk_b = tstats_sketch(bi.sh);
-							*unique_est = sketch_estimate(sk_b);
-						} else {
+						if (atom_sketchable(bi.type)) {
 							uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
 							if (bat_sketch(&bi, NULL, tmp_sketch) != GDK_SUCCEED)
-								*unique_est = -1;
-							else {
+								*unique_est = 0;
+							else
 								*unique_est = sketch_estimate(tmp_sketch);
-							}
 						}
 					}
 				} else if (d->cs.st == ST_DICT && (off = bind_col_no_view(tr, c, QUICK))) {
@@ -3509,14 +3505,11 @@ idx_stats(sql_trans *tr, sql_idx *i, bool *nonil, bool *unique, double *unique_e
 			if (d->cs.ucnt == 0) {
 				*unique = bi.key;
 				*unique_est = bi.unique_est;
-				if (*unique_est == 0) {
-					if (bi.sh) {
-						void *sk_b = tstats_sketch(bi.sh);
-						*unique_est = sketch_estimate(sk_b);
-					} else if (atom_sketchable(bi.type)) {
+				if (*unique_est == 0 && bi.count) {
+					if (atom_sketchable(bi.type)) {
 						uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
 						if (bat_sketch(&bi, NULL, tmp_sketch) != GDK_SUCCEED)
-							*unique_est = -1;
+							*unique_est = 0;
 						else
 							*unique_est = sketch_estimate(tmp_sketch);
 					}
