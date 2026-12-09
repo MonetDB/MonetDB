@@ -170,7 +170,7 @@ insert_string_bat(BAT *b, BATiter *ni, struct canditer *ci, bool mayshare, QryCt
 	} else if (b->ustr) {
 		MT_thread_setalgorithm("individual inserts into ustr", __func__);
 	} else if (mayshare && b->batRole == TRANSIENT &&
-		   ni->vh->storage != STORE_NOWN &&
+		   !ni->vh->noelim &&
 		   (oldcnt == 0 || b->tvheap->free <= GDK_STRHASHSIZE)) {
 		/* we can share the vheaps, so we then only need to
 		 * append the offsets; the condition is: b is empty, or
@@ -196,9 +196,10 @@ insert_string_bat(BAT *b, BATiter *ni, struct canditer *ci, bool mayshare, QryCt
 		    unshare_varsized_heap(b) != GDK_SUCCEED) {
 			return GDK_FAIL;
 		}
-		if ((oldcnt == 0 || (!GDK_ELIMDOUBLES(b->tvheap) &&
-				    !GDK_ELIMDOUBLES(ni->vh))) &&
-				    ni->b->tvheap->storage != STORE_NOWN) {
+		if ((oldcnt == 0 ||
+		     (!GDK_ELIMDOUBLES(b->tvheap) &&
+		      !GDK_ELIMDOUBLES(ni->vh))) &&
+		    !ni->vh->noelim) {
 			/* we'll consider copying the string heap completely
 			 *
 			 * we first estimate how much space the string heap
@@ -380,7 +381,7 @@ insert_string_bat(BAT *b, BATiter *ni, struct canditer *ci, bool mayshare, QryCt
 			p = canditer_next(ci) - ni->b->hseqbase;
 			off = VarHeapVal(ni->base, p, ni->width); /* the offset */
 			tp = off == 0 ? nil : ni->vh->base + off; /* the string */
-			if (ni->b->tvheap->storage != STORE_NOWN &&
+			if (!ni->vh->noelim &&
 			    b->twidth == ni->b->twidth &&
 			    off != 0 &&
 			    off < b->tvheap->free &&
