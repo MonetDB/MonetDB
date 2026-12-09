@@ -1487,6 +1487,7 @@ typedef struct {
 	bool remove;		/* remove storage file when freeing */
 	bool wasempty;		/* heap was empty when last saved/created */
 	bool hasfile;		/* .filename exists on disk */
+	bool noelim;		/* string heap is not double eliminated */
 	storage_t storage;	/* storage mode (mmap/malloc). */
 	bat parentid;		/* cache id of VIEW parent bat */
 } Heap;
@@ -2255,7 +2256,7 @@ ATOMreplaceVAR(BAT *b, var_t *dst, const void *src)
 #define GDK_STRHASHSIZE		(GDK_STRHASHTABLE * sizeof(var_t))
 #define GDK_ELIMPOWER		16	/* 64KiB is the threshold */
 #define GDK_ELIMLIMIT		(1 << GDK_ELIMPOWER) /* i.e.: ELIMBASE == 0 */
-#define GDK_ELIMDOUBLES(h)	((h)->free < GDK_ELIMLIMIT)
+#define GDK_ELIMDOUBLES(h)	(!(h)->noelim && (h)->free < GDK_ELIMLIMIT)
 #define GDK_ELIMBASE(x)		(((x) >> GDK_ELIMPOWER) << GDK_ELIMPOWER)
 #define GDK_VAROFFSET		((var_t) GDK_STRHASHSIZE)
 

@@ -266,7 +266,7 @@ end:
 }
 
 static BAT *
-string_sharing_bat(BUN cnt, const char *base)
+string_sharing_bat(BUN cnt, char *base)
 {
 	BAT *b = COLnew(0, TYPE_int, cnt, TRANSIENT);
 	Heap *hp = NULL;
@@ -285,11 +285,12 @@ string_sharing_bat(BUN cnt, const char *base)
 		.dirty = true,
 		.refs = ATOMIC_VAR_INIT(1),
 		.storage = STORE_NOWN,
+		.noelim = true,
 		.free = GDK_ELIMLIMIT,
 		.size = GDK_ELIMLIMIT,
+		.base = base,
 	};
 	strtconcat(hp->filename, sizeof(hp->filename), nme, ".theap", NULL);
-	hp->base = (char*)base;
 	b->tvheap = hp;
 	b->ttype = TYPE_str;
 	/* upgrade filename */
@@ -334,7 +335,7 @@ COPYparse_string(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	copy_init_error_handling(&errors, cntxt, r->line_count[p->wid], col_no, col_name, rows);
 	errors.r = r;
 
-	const char *start = (char*)r->bs->buf[p->wid];
+	char *start = (char *) r->bs->buf[p->wid];
 	size_t nil_offset = 0;
 	parsed_bat = string_sharing_bat(BATcount(offsets_bat), start);
 	if (!parsed_bat)

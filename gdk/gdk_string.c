@@ -93,6 +93,11 @@ strCleanHash(Heap *h, bool rebuild)
 			memset(h->base, 0, h->size);
 		return;
 	}
+	if (h->noelim) {
+		/* likely already zeros */
+		memset(h->base, 0, GDK_STRHASHSIZE);
+		return;
+	}
 
 	/* rebuild hash table for double elimination
 	 *
@@ -195,6 +200,7 @@ ustrPut(BAT *b, var_t *dst, const char *v)
 	MT_rwlock_wrlock(&ustrbat->thashlock);
 	MT_lock_set(&ustrbat->theaplock);
 	assert(ustrbat->tvkey);
+	assert(!ustrbat->tvheap->noelim);
 	if (ustrbat->thash == (Hash *) 1)
 		(void) BATcheckhash_locked(ustrbat); /* load hash table */
 
@@ -478,6 +484,7 @@ strLocate(Heap *h, const char *v)
 	off &= GDK_STRHASHMASK;
 
 	/* should only use strLocate iff fully double eliminated */
+	assert(!h->noelim);
 	assert(GDK_ELIMBASE(h->free) == 0);
 
 	/* search the linked list */
@@ -530,7 +537,7 @@ strPut(BAT *b, var_t *dst, const void *V)
 	off &= GDK_STRHASHMASK;
 	bucket = ((var_t *) h->base) + off;
 
-	if (*bucket) {
+	if (!h->noelim && *bucket) {
 		assert(*bucket < h->free);
 		/* the hash list is not empty */
 		if (*bucket < GDK_ELIMLIMIT) {
@@ -571,7 +578,7 @@ strPut(BAT *b, var_t *dst, const void *V)
 #endif
 
 	pad = GDK_VARALIGN - (h->free & (GDK_VARALIGN - 1));
-	if (GDK_ELIMBASE(h->free + pad) == 0) {	/* i.e. h->free+pad < GDK_ELIMLIMIT */
+	if (!h->noelim && GDK_ELIMBASE(h->free + pad) == 0) {	/* i.e. h->free+pad < GDK_ELIMLIMIT */
 		if (pad < sizeof(var_t)) {
 			/* make room for hash link */
 			pad += GDK_VARALIGN;
@@ -581,6 +588,10 @@ strPut(BAT *b, var_t *dst, const void *V)
 		 * (but only when padding doesn't cross duplicate
 		 * elimination boundary) */
 		pad = 0;
+	} else if (h->noelim) {
+		/* don't start at offset GDK_STRHASHSIZE since that
+		 * offset is reserved for str_nil */
+		pad = h->free == GDK_STRHASHSIZE ? sizeof(var_t) : 0;
 	}
 
 	size_t len = slen + 1;
@@ -622,7 +633,7 @@ strPut(BAT *b, var_t *dst, const void *V)
 	h->free += pad + len;
 
 	/* maintain hash table */
-	if (GDK_ELIMBASE(pos) == 0) {	/* small string heap: link the next pointer */
+	if (!h->noelim && GDK_ELIMBASE(pos) == 0) {	/* small string heap: link the next pointer */
 		/* the var_t next pointer directly precedes the
 		 * string */
 		pos -= sizeof(var_t);
@@ -630,7 +641,8 @@ strPut(BAT *b, var_t *dst, const void *V)
 	} else {
 		b->tvkey = false;	/* we no longer know for sure */
 	}
-	*bucket = (var_t) pos;	/* set bucket to the new string */
+	if (!h->noelim)
+		*bucket = (var_t) pos;	/* set bucket to the new string */
 	h->dirty = true;
 
 	if (b->tascii && !strNil(v)) {

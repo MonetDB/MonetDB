@@ -796,7 +796,7 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 		MT_lock_set(&pvb->theaplock);
 	}
 	bi = bat_iterator_nolock(b);
-	if (ATOMstorage(b->ttype) == TYPE_str && b->tvheap->free >= GDK_STRHASHSIZE && b->tvheap->storage != STORE_NOWN)
+	if (ATOMstorage(b->ttype) == TYPE_str && b->tvheap->free >= GDK_STRHASHSIZE && !b->tvheap->noelim)
 		memcpy(strhash, b->tvheap->base, GDK_STRHASHSIZE);
 
 	bat_iterator_incref(&bi);
@@ -836,7 +836,7 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 	/* check whether we need case (4); BUN-by-BUN copy (by
 	 * setting slowcopy to true) */
 	if (ATOMsize(tt) != ATOMsize(bi.type) ||
-				(bi.vh && bi.vh->storage == STORE_NOWN)) {
+	    (bi.vh && bi.vh->noelim)) {
 		/* oops, void materialization */
 		slowcopy = true;
 		mayshare = false;
@@ -872,6 +872,8 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 	if (bn == NULL) {
 		goto bunins_failed;
 	}
+	if (bi.count == 0)
+		goto do_return;
 	if (b->ustr &&
 	    mayshare) {
 		BAT *bu = BATdescriptor(b->ustr);
@@ -1081,6 +1083,7 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 		bn->tkey = true;
 		bn->tunique_est = (double) bn->batCount;
 	}
+  do_return:
 	bat_iterator_end(&bi);
 	if (!writable)
 		bn->batRestricted = BAT_READ;
@@ -2620,6 +2623,9 @@ BATassertProps(BAT *b)
 	       (BBPfarms[b->tvheap->farmid].roles & (1 << b->batRole)));
 	assert(b->tvheap == NULL ||
 	       (BBPfarms[b->tvheap->farmid].roles & (1 << b->tvheap->role)));
+	assert(b->tvheap == NULL ||
+	       !b->tvheap->noelim ||
+	       b->tvheap->role != PERSISTENT);
 
 	cmpf = ATOMcompare(b->ttype);
 	eqf = ATOMequal(b->ttype);

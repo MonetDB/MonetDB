@@ -107,11 +107,14 @@ def main():
     print(r'    <Directory Id="TARGETDIR" Name="SourceDir">')
     d = sorted(os.listdir(msvc))[-1]
     msm = f'_CRT_{arch}.msm'
-    for f in sorted(os.listdir(os.path.join(msvc, d, 'MergeModules'))):
-        if msm in f:
-            fn = f
-    print(r'      <Merge Id="VCRedist" DiskId="1" Language="0"'
-          fr' SourceFile="{msvc}\{d}\MergeModules\{fn}"/>')
+    try:
+        for f in sorted(os.listdir(os.path.join(msvc, d, 'MergeModules'))):
+            if msm in f:
+                fn = f
+        print(r'      <Merge Id="VCRedist" DiskId="1" Language="0"'
+              fr' SourceFile="{msvc}\{d}\MergeModules\{fn}"/>')
+    except FileNotFoundError:
+        pass
     print(r'      <Directory Id="{}">'.format(folder))
     print(r'        <Directory Id="ProgramFilesMonetDB" Name="MonetDB">')
     print(r'          <Directory Id="INSTALLDIR" Name="MonetDB ODBC Driver">')
@@ -135,7 +138,7 @@ def main():
                vcpkg.format(fr'bin\libssl-3{libcrypto}.dll'),
                vcpkg.format(r'bin\lz4.dll'),
                vcpkg.format(r'bin\liblzma.dll'),
-               vcpkg.format(r'bin\z.dll')])
+               vcpkg.format(r'bin\libz.dll')])
     print(r'            </Directory>')
     id = comp(features, id, 12,
               [r'share\license.rtf'])
