@@ -99,7 +99,7 @@ sketch_estimate(void *sketch)
 	do {								\
 		uint8_t bucket = HASH & SKETCH_BITS_MASK;		\
 		HASH |= SKETCH_BITS_MASK;				\
-		uint8_t clz_bucket = leading_zeroes(hash);		\
+		uint8_t clz_bucket = leading_zeroes(HASH);		\
 		assert(clz_bucket <= 58);				\
 		if (SKETCH[bucket][clz_bucket] <= 128) {		\
 			SKETCH[bucket][clz_bucket]++;			\
@@ -126,14 +126,17 @@ gdk_return
 sketch_update_many(BATiter *bi, void *sketch, const void *values, size_t count)
 {
 	uint8_t (*sk)[SKETCH_CLZ_BUCKETS] = sketch;
-	assert(sk);
+	int8_t values_t = bi->type;
+	uint8_t values_s = bi->shift;
+
+	assert(sk != NULL);
 	assert(count > 0);
+	assert(atom_sketchable(values_t));
+
 	QryCtx *qry_ctx = MT_thread_get_qry_ctx();
 	random_state_engine rse;
 	init_random_state_engine(rse, (uint64_t) GDKusec());
 
-	int8_t values_t = bi->type;
-	uint8_t values_s = bi->shift;
 	const void *atomnil = ATOMnilptr(values_t);
 	bool (*atomeq) (const void *, const void *) = ATOMequal(values_t);
 	const void *v;
@@ -156,8 +159,16 @@ sketch_update_many(BATiter *bi, void *sketch, const void *values, size_t count)
 		uint64_t hash = XXH64(v, ATOMlen(values_t, v), SKETCH_SEED);
 		SKETCH_UPDATE_ONE(sk, hash);
 	}
-
+	TIMEOUT_CHECK(qry_ctx, GOTO_LABEL_TIMEOUT_HANDLER(timeout, qry_ctx));
 	return GDK_SUCCEED;
+timeout:
+	return GDK_FAIL;
+}
+
+gdk_return
+sketch_update_one(BATiter *bi, void *sketch, const void *value)
+{
+	return sketch_update_many(bi, sketch, value, 1);
 }
 
 gdk_return
@@ -166,13 +177,10 @@ sketch_merge(void *dest, void *src)
 	uint8_t (*d)[SKETCH_CLZ_BUCKETS] = dest;
 	uint8_t (*s)[SKETCH_CLZ_BUCKETS] = src;
 	assert(d != NULL && s != NULL);
-	/* for (size_t i = 0; i < SKETCH_BUCKETS; i++) */
-	/* 	for (size_t j = 0; j < SKETCH_CLZ_BUCKETS; j++) */
-	/* 		if (s[i][j] > d[i][j]) */
-	/* 			d[i][j] = s[i][j]; */
 	for (size_t i = 0; i < SKETCH_BUCKETS; i++)
 		for (size_t j = 0; j < SKETCH_CLZ_BUCKETS; j++)
-			d[i][j] = d[i][j] + s[i][j];
+			if (s[i][j] > d[i][j])
+				d[i][j] = s[i][j];
 	return GDK_SUCCEED;
 }
 
@@ -180,6 +188,11 @@ gdk_return
 bat_sketch(BATiter *bi, struct canditer *bci, void *sketch)
 {
 	gdk_return rc = GDK_SUCCEED;
+	QryCtx *qry_ctx = MT_thread_get_qry_ctx();
+
+	assert(sketch != NULL);
+	assert(atom_sketchable(bi->type));
+
 	uint8_t (*sk)[SKETCH_CLZ_BUCKETS] = sketch;
 	BAT *b = bi->b;
 
@@ -194,15 +207,12 @@ bat_sketch(BATiter *bi, struct canditer *bci, void *sketch)
 	if (n_bci.tpe == cand_dense) {
 		rc = sketch_update_many(bi, sk, NULL, n_bci.ncand);
 	} else {
-		QryCtx *qry_ctx = MT_thread_get_qry_ctx();
 		random_state_engine rse;
 		init_random_state_engine(rse, (uint64_t) GDKusec());
-
 		int8_t values_t = bi->type;
 		oid hseq_b = b->hseqbase;
 		const void *atomnil = ATOMnilptr(values_t);
 		bool (*atomeq) (const void *, const void *) = ATOMequal(values_t);
-
 		TIMEOUT_LOOP(n_bci.ncand, qry_ctx) {
 			BUN o = canditer_next(&n_bci) - hseq_b;
 			const void *v;
@@ -212,9 +222,11 @@ bat_sketch(BATiter *bi, struct canditer *bci, void *sketch)
 			uint64_t hash = XXH64(v, ATOMlen(values_t, v), SKETCH_SEED);
 			SKETCH_UPDATE_ONE(sk, hash);
 		}
+		TIMEOUT_CHECK(qry_ctx, GOTO_LABEL_TIMEOUT_HANDLER(timeout, qry_ctx));
 	}
-
 	return rc;
+timeout:
+	return GDK_FAIL;
 }
 
 /* gdk_return */
