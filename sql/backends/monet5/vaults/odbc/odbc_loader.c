@@ -357,7 +357,7 @@ odbc_cleanup(SQLHANDLE env, SQLHANDLE dbc, SQLHANDLE stmt) {
 	}
 }
 
-/* copied from monetdb5/modules/mal/tablet.c  but with calling BATclearprops(b); */
+/* copied from monetdb5/modules/mal/tablet.c */
 static BAT *
 bat_create(int adt, BUN nr)
 {
