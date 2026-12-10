@@ -519,4 +519,56 @@ GDKmremap_debug(const char *path, int mode, void *old_address, size_t old_size, 
 
 bool file_exists(int farmid, const char *dir, const char *name, const char *ext);
 
+/* tail stats and sketch */
+static inline bool
+bat_needstats(int bat_type, int bat_role)
+{
+	return atom_sketchable(bat_type) && (bat_role == PERSISTENT);
+}
+
+static inline int32_t *
+tstats_version(void *tstats)
+{
+	assert(((Heap *)tstats)->base);
+	return (int32_t *)((Heap *)tstats)->base;
+}
+
+static inline int32_t *
+tstats_enabled(void *tstats)
+{
+	assert(((Heap *)tstats)->base);
+	return (int32_t *)((Heap *)tstats)->base + 1;
+}
+
+static inline int32_t *
+tstats_age(void *tstats)
+{
+	assert(((Heap *)tstats)->base);
+	return (int32_t *)((Heap *)tstats)->base + 2;
+}
+
+static inline void *
+tstats_sketch(void *tstats)
+{
+	assert(((Heap *)tstats)->base);
+	return (int32_t *)((Heap *)tstats)->base + 3;
+}
+
+static inline void
+tstats_init(void *tstats)
+{
+	Heap *sh = tstats;
+	assert(sh->base);
+	memset(sh->base, 0, TSTATS_SZ);
+	*tstats_version(sh) = TSTATS_VERSION;
+	*tstats_enabled(sh) = 1;
+	*tstats_age(sh) = 0;
+	sh->free = TSTATS_SZ;
+}
+
+gdk_return sketch_update_many(BATiter *bi, void *sketch, const void *values, size_t count);
+gdk_return sketch_update_one(BATiter *bi, void *sketch, const void *value);
+gdk_return sketch_merge(void *dest, void *src);
+/* tail stats and sketch end */
+
 #endif	/* _GDK_PRIVATE_H_ */

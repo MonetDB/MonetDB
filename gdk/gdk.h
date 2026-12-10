@@ -1551,7 +1551,7 @@ typedef struct pipeline_io {
 
 #define ORDERIDXOFF		3
 
-/* tail stats and sketch */ /* TODO AFTER SK M */
+/* tail stats and sketch */
 #define SKETCH_BITS        6 /* choice */
 #define SKETCH_BITS_MASK   ((1ULL << SKETCH_BITS) - 1)
 #define SKETCH_MAX_CLZ     (64 - SKETCH_BITS) /* CLZ = count leading zeros */
@@ -1577,52 +1577,6 @@ atom_sketchable(int type)
 #define TSTATS_VERSION   (int32_t)1
 #define TSTATS_HEADER_SZ (3 * sizeof(int32_t))
 #define TSTATS_SZ        (TSTATS_HEADER_SZ + SKETCH_SZ)
-
-static inline bool
-bat_needstats(int bat_type, int bat_role)
-{
-	return atom_sketchable(bat_type) && (bat_role == PERSISTENT);
-}
-
-static inline int32_t *
-tstats_version(void *tstats)
-{
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base;
-}
-
-static inline int32_t *
-tstats_enabled(void *tstats)
-{
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base + 1;
-}
-
-static inline int32_t *
-tstats_age(void *tstats)
-{
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base + 2;
-}
-
-static inline void *
-tstats_sketch(void *tstats)
-{
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base + 3;
-}
-
-static inline void
-tstats_init(void *tstats)
-{
-	Heap *sh = tstats;
-	assert(sh->base);
-	memset(sh->base, 0, TSTATS_SZ);
-	*tstats_version(sh) = TSTATS_VERSION;
-	*tstats_enabled(sh) = 1;
-	*tstats_age(sh) = 0;
-	sh->free = TSTATS_SZ;
-}
 /* tail stats and sketch end */
 
 /* assert that atom width is power of 2, i.e., width == 1<<shift */
@@ -3579,9 +3533,6 @@ gdk_export bool BAThasstrimps(BAT *b);
 gdk_export gdk_return BATsetstrimps(BAT *b);
 
 /* Sketches exported functions */
-gdk_export gdk_return sketch_update_many(BATiter *bi, void *sketch, const void *values, size_t count);
-gdk_return sketch_update_one(BATiter *bi, void *sketch, const void *value);
-gdk_export gdk_return sketch_merge(void *dest, void *src);
 gdk_export double sketch_estimate(void *sketch);
 gdk_export gdk_return bat_sketch(BATiter *bi, struct canditer *bci, void *sketch);
 
