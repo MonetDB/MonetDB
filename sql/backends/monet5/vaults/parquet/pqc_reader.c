@@ -2266,6 +2266,7 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 							char *dst = output;
 							size_t len = (size_t) (pse_get_width(r->pse) * irows);
 							memcpy(dst, ((char*)cr->data)+pos, len);
+							pos += len;
 						}
 						if (width == 2)
 							swapped = 1;
@@ -2291,6 +2292,7 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 						for(uint64_t i=0; i< irows; i++)
 							d[i] = (uint16_t)get_uint32((uint8_t*)(s+i));
 					}
+					pos += (r->pse->size/8)*irows;
 				} else if (r->pse->type == inttype && r->pse->precision == r->pse->size && r->pse->size == 96) {
 					ulng *d = output;
 					unsigned char *s = ((unsigned char*)cr->data)+pos;
@@ -2302,6 +2304,7 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 						julian_day -= 2440588;
 						*d++ = (ulng)nanoseconds + julian_day * 86400 * LL_CONSTANT(1000000);
 					}
+					pos += (r->pse->size/8)*irows;
 				} else {
 					memcpy(output, ((char*)cr->data)+pos, (size_t)(irows*(r->pse->size/8)));
 					pos += (r->pse->size/8)*irows;
@@ -2323,16 +2326,16 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 			}
 			if (cr->definition) {
 				if (r->pse->type == decimaltype && r->pse->precision) {
-					pos += pqc_add_nil(r, cr, output, output, orows, nulls, decimal_size(r->pse->precision));
+					(void)pqc_add_nil(r, cr, output, output, orows, nulls, decimal_size(r->pse->precision));
 				} else if (r->pse->type == inttype && r->pse->precision != r->pse->size) {
-					pos += pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->precision/8);
+					(void)pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->precision/8);
 				} else if (r->pse->size >= 8) {
-					pos += pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->size/8);
+					(void)pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->size/8);
 				} else if (r->pse->size) {
-					pos += pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->size);
+					(void)pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->size);
 				} else {
 					int width = dict ? *dict : 1;
-					pos += pqc_add_nil(r, cr, output, output, orows, nulls, width);
+					(void)pqc_add_nil(r, cr, output, output, orows, nulls, width);
 				}
 			}
 			cr->pos = pos;
