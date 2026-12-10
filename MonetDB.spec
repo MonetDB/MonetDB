@@ -549,13 +549,13 @@ order to use this module, mserver5 needs to be run with the option
 %defattr(-,root,root)
 %{_libdir}/monetdb5*/lib_odbc_loader.so
 
-%package htslib-loader
+%package htslib
 Summary: MonetDB loader for high-throughput sequencing data
 Group: Applications/Databases
 Requires:  %{name}-server%{?_isa} = %{version}-%{release}
 BuildRequires: pkgconfig(htslib)
 
-%description htslib-loader
+%description htslib
 MonetDB is a database management system that is developed from a
 main-memory perspective with use of a fully decomposed storage model,
 automatic index management, extensibility of data types and search
@@ -565,7 +565,7 @@ This package allows for loading of high-throughput sequencing data such
 as SAM, CRAM and BAM using the htslib library.  In order to use this
 module, mserver5 needs to be run with the option --loadmodule htslib.
 
-%files htslib-loader
+%files htslib
 %defattr(-,root,root)
 %{_libdir}/monetdb5*/lib_htslib.so
 

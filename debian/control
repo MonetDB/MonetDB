@@ -225,7 +225,7 @@ Description: MonetDB loader for high-throughput sequencing data
  accelerators.  It also has an SQL front end.
  .
  This package allows for loading of high-throughput sequencing data such
- as SAM, CRAM and BAM using the htslib library.  In order to use this
+ as SAM, CRAM and BAM using the libhts library.  In order to use this
  module, mserver5 needs to be run with the option --loadmodule htslib.
 
 Package: libmonetdb5-server-cfitsio
