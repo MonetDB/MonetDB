@@ -55,6 +55,9 @@ with tempfile.TemporaryDirectory(dir=SCRATCH_PREFIX) as tmpdir:
         with tpymonetdb.connect(database=s1.urls[0]) as con:
             with con.cursor() as c:
                 c.execute('call sys.hot_snapshot(%s, 1)', [tar_file])
+        s1out, s1err = s1.communicate()
+        sys.stdout.writelines([line for line in s1out.splitlines(keepends=True) if not line.startswith('#')])
+        sys.stderr.writelines([line for line in s1err.splitlines(keepends=True) if not line.startswith('#')])
     os.mkdir(tstdb2)
     with tarfile.open(name=tar_file) as tar:
         tar.extractall(os.path.join(dbfarm, tstdb2), filter=tar_filter)
