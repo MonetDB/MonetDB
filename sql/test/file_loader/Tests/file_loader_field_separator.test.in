@@ -137,6 +137,24 @@ Lightyear
 statement error 42000!Row 5: too few fields, expected 4 but found 2
 select * from file_loader(r'$TSTSRCDIR/cars_missing_separators.csv') as cars(id, brand, model, "year")
 
-statement error
+statement error Row 5: unterminated line at end of file
 select * from file_loader(r'$TSTSRCDIR/cars_empty_line.csv') as cars(id, brand, model, "year")
 
+# some more tests on a binary file where field delimiter is not found, so nr_fields remains 0
+statement error 42000!SELECT: file_loader function failed 'Filename extension missing'
+select * from file_loader('binary_data_file')
+
+statement error 42000!SELECT: file_loader function failed 'File not found'
+select * from file_loader('binary_data_file.csv')
+
+statement error 42000!SELECT: file_loader function failed 'Filename extension missing'
+select * from file_loader('$QTSTSRCDIR/binary_data_file')
+
+statement error 42000!SELECT: file_loader function failed 'Could not determine field delimiter. Check your data file'
+select * from file_loader('$QTSTSRCDIR/binary_data_file.csv')
+
+statement error 42000!SELECT: file_loader function failed 'Could not determine field delimiter. Check your data file'
+create table xyz as select * from file_loader('$QTSTSRCDIR/binary_data_file.csv')
+
+statement error 42S02!SELECT: no such table 'xyz'
+select * from xyz
