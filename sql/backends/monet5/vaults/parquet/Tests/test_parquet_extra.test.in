@@ -34,9 +34,9 @@ SELECT count(*) FROM '$QTSTSRCDIR/data/rle_boolean_encoding.parquet'
 query I nosort
 SELECT * FROM '$QTSTSRCDIR/data/boolean_stats.parquet'
 ----
--67
--67
--67
+NULL
+0
+1
 
 query TT nosort
 SELECT * FROM '$QTSTSRCDIR/data/varchar_stats.parquet'

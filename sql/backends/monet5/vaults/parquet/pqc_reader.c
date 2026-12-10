@@ -2039,18 +2039,21 @@ pqc_add_nil( pqc_reader_t *r, pqc_creader_t *cr, char *output, char *data, uint6
 		assert(cr->definition[cr->curdef]>=cr->cursubdef);
 	}
 	for(uint64_t i = nrows; i > 0 && cur >= 0; cur--){
-		int len = cr->definition[cur];
+		uint32_t len = cr->definition[cur];
 		len -= sdef;	/* end possition offset */
 		sdef = 0;
-		len -= osdef; /* old start offset */
-		osdef = 0;
-		assert ((uint64_t)len <= i);
-		i -= len;
+		if (len > i) {
+			len -= osdef;
+			assert(len == i);
+			i = 0;
+		} else {
+			i -= len;
+		}
 		if (def) {
 			pos -= w*len;
 			memmove(output+w*i, data+pos, len*w);
 		} else {
-			for(int j = 0; j<len; j++)
+			for(uint32_t j = 0; j<len; j++)
 				memmove(output+w*(i+j), nil, w);
 		}
 		def = !def;
@@ -2181,8 +2184,10 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 				(void)pqc_add_nil(r, cr, output, output, orows, nulls, decimal_size(r->pse->precision));
 			} else if (r->pse->type == inttype && r->pse->precision != r->pse->size) {
 				(void)pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->precision/8);
-			} else if (r->pse->size) {
+			} else if (r->pse->size >= 8) {
 				(void)pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->size/8);
+			} else if (r->pse->size) {
+				(void)pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->size);
 			} else {
 				(void)pqc_add_nil(r, cr, output, output, orows, nulls, *dict);
 			}
@@ -2208,124 +2213,128 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 					assert(0);
 					return pos;
 				}
-			} else
+			} else {
 				/* fixed types, plain encoding */
-				if (!cr->definition) {
-					if ((r->pse->size/8)*8 != r->pse->size) {
-						pos += pqc_project(output, ((char*)cr->data)+pos, nrows, r->pse->size);
-					} else if (r->pse->physical_type == PT_BYTE_ARRAY ||
-							r->pse->physical_type == PT_FIXED_LEN_BYTE_ARRAY) {
-						unsigned char *src = (unsigned char*)cr->data+pos;
-						if (r->pse->type == blobtype) {
-							if (!voutput) {
-								size_t blobsizes = 0;
-								for (uint32_t i = 0; i < nrows; i++) {
-									int len = get_uint32(src);
-									src += sizeof(int) + len;
-									blobsizes += (sizeof(size_t) + len +15)&(~15);
-								}
-								*ssize = blobsizes;
-								return 0;
-							} else {
-								assert(voutput);
-								BUN *p = output, offset = *ssize;
-								char *dst = voutput, *fdst = voutput;
-								for (uint32_t i = 0; i < nrows; i++) {
-									p[i] = offset + (dst - fdst);
-									int len = get_uint32(src);
-									src += sizeof(int);
-									size_t *n = (size_t*)dst;
-									*n = len;
-									memcpy(dst+sizeof(size_t), src, len);
-									src += len;
-									dst += (sizeof(size_t) + len+15)&(~15);
-								}
-								pos = src-(unsigned char*)cr->data;
-								*ssize = offset + (dst - fdst);
+				if ((r->pse->size/8)*8 != r->pse->size) {
+					pos += pqc_project(output, ((char*)cr->data)+pos, irows, r->pse->size);
+				} else if (r->pse->physical_type == PT_BYTE_ARRAY ||
+						r->pse->physical_type == PT_FIXED_LEN_BYTE_ARRAY) {
+					unsigned char *src = (unsigned char*)cr->data+pos;
+					if (r->pse->type == blobtype) {
+						if (!voutput) {
+							size_t blobsizes = 0;
+							for (uint32_t i = 0; i < irows; i++) {
+								int len = get_uint32(src);
+								src += sizeof(int) + len;
+								blobsizes += (sizeof(size_t) + len +15)&(~15);
 							}
-						} else if (r->pse->type == decimaltype || r->pse->type == inttype) {
-							char *dst = output;
-							int width = pse_get_width(r->pse);
-							/* FIXED ARRAY little endian len followed by big endian data,  what where they smoking */
-							if (r->pse->physical_type == PT_BYTE_ARRAY) {
-								for (uint32_t i = 0; i < nrows; i++, dst += width) {
-									int len = get_uint32(((unsigned char*)cr->data)+pos);
-									pos += 4;
-									*(uint16_t*)dst = 0;
-									int offset = width - len;
-									memcpy(dst+offset, ((char*)cr->data)+pos, len);
-									if (width == 2)
-										*(uint16_t*)dst = pqc_be_sht(*(uint16_t*)dst);
-									pos += len;
-								}
-							} else {
-								char *dst = output;
-								size_t len = (size_t) (pse_get_width(r->pse) * nrows);
-								memcpy(dst, ((char*)cr->data)+pos, len);
-							}
-							if (width == 2)
-								swapped = 1;
+							*ssize = blobsizes;
+							return 0;
 						} else {
-							pqc_set_error(r, "PT_BYTE_ARRAY|PT_FIXED_LEN_BYTE_ARRAY with wrong type %d", r->pse->type);
-							return -1;
+							assert(voutput);
+							BUN *p = output, offset = *ssize;
+							char *dst = voutput, *fdst = voutput;
+							for (uint32_t i = 0; i < irows; i++) {
+								p[i] = offset + (dst - fdst);
+								int len = get_uint32(src);
+								src += sizeof(int);
+								size_t *n = (size_t*)dst;
+								*n = len;
+								memcpy(dst+sizeof(size_t), src, len);
+								src += len;
+								dst += (sizeof(size_t) + len+15)&(~15);
+							}
+							pos = src-(unsigned char*)cr->data;
+							*ssize = offset + (dst - fdst);
 						}
-					} else if (r->pse->type == inttype && r->pse->precision != r->pse->size) {
-						/* todo add signed case */
-						if (r->pse->precision == 8 && r->pse->size == 16) {
-							uint8_t *d = output;
-							uint16_t *s = (uint16_t*)(((char*)cr->data)+pos);
-							for(uint64_t i=0; i< nrows; i++)
-								d[i] = (uint8_t)get_uint16((uint8_t*)(s+i));
-						} else if (r->pse->precision == 8 && r->pse->size == 32) {
-							uint8_t *d = output;
-							uint32_t *s = (uint32_t*)(((char*)cr->data)+pos);
-							for(uint64_t i=0; i< nrows; i++)
-								d[i] = (uint8_t)get_uint32((uint8_t*)(s+i));
-						} else if (r->pse->precision == 16 && r->pse->size == 32) {
-							uint16_t *d = output;
-							uint32_t *s = (uint32_t*)(((char*)cr->data)+pos);
-							for(uint64_t i=0; i< nrows; i++)
-								d[i] = (uint16_t)get_uint32((uint8_t*)(s+i));
+					} else if (r->pse->type == decimaltype || r->pse->type == inttype) {
+						char *dst = output;
+						int width = pse_get_width(r->pse);
+						/* FIXED ARRAY little endian len followed by big endian data,  what where they smoking */
+						if (r->pse->physical_type == PT_BYTE_ARRAY) {
+							for (uint32_t i = 0; i < irows; i++, dst += width) {
+								int len = get_uint32(((unsigned char*)cr->data)+pos);
+								pos += 4;
+								*(uint16_t*)dst = 0;
+								int offset = width - len;
+								memcpy(dst+offset, ((char*)cr->data)+pos, len);
+								if (width == 2)
+									*(uint16_t*)dst = pqc_be_sht(*(uint16_t*)dst);
+								pos += len;
+							}
+						} else {
+							char *dst = output;
+							size_t len = (size_t) (pse_get_width(r->pse) * irows);
+							memcpy(dst, ((char*)cr->data)+pos, len);
 						}
-					} else if (r->pse->type == inttype && r->pse->precision == r->pse->size && r->pse->size == 96) {
-						ulng *d = output;
-						unsigned char *s = ((unsigned char*)cr->data)+pos;
-						for(uint64_t i = 0; i < nrows; i++, s += 12) {
-							uint64_t nanoseconds = get_uint64(s);
-							uint32_t julian_day = get_uint32(s+8);
-
-							nanoseconds /= LL_CONSTANT(1000);
-							julian_day -= 2440588;
-							*d++ = (ulng)nanoseconds + julian_day * 86400 * LL_CONSTANT(1000000);
-						}
+						if (width == 2)
+							swapped = 1;
 					} else {
-						memcpy(output, ((char*)cr->data)+pos, (size_t)(nrows*(r->pse->size/8)));
-						pos += (r->pse->size/8)*nrows;
-#ifdef WORDS_BIGENDIAN
-						if (nrows && (r->pse->type == inttype || r->pse->type == floattype || r->pse->type == decimaltype)) {
-							unsigned char *s = output;
-							if (r->pse->size == 16)
-								for(uint32_t i = 0; i < nrows; i++, s+=sizeof(uint16_t))
-									*(uint16_t*)s = get_uint16(s);
-							if (r->pse->size == 32)
-								for(uint32_t i = 0; i < nrows; i++, s+=sizeof(uint32_t))
-									*(uint32_t*)s = get_uint32(s);
-							if (r->pse->size == 64)
-								for(uint32_t i = 0; i < nrows; i++, s+=sizeof(uint64_t))
-									*(uint64_t*)s = get_uint64(s);
-						}
-#endif
+						pqc_set_error(r, "PT_BYTE_ARRAY|PT_FIXED_LEN_BYTE_ARRAY with wrong type %d", r->pse->type);
+						return -1;
+					}
+				} else if (r->pse->type == inttype && r->pse->precision != r->pse->size) {
+					/* todo add signed case */
+					if (r->pse->precision == 8 && r->pse->size == 16) {
+						uint8_t *d = output;
+						uint16_t *s = (uint16_t*)(((char*)cr->data)+pos);
+						for(uint64_t i=0; i< irows; i++)
+							d[i] = (uint8_t)get_uint16((uint8_t*)(s+i));
+					} else if (r->pse->precision == 8 && r->pse->size == 32) {
+						uint8_t *d = output;
+						uint32_t *s = (uint32_t*)(((char*)cr->data)+pos);
+						for(uint64_t i=0; i< irows; i++)
+							d[i] = (uint8_t)get_uint32((uint8_t*)(s+i));
+					} else if (r->pse->precision == 16 && r->pse->size == 32) {
+						uint16_t *d = output;
+						uint32_t *s = (uint32_t*)(((char*)cr->data)+pos);
+						for(uint64_t i=0; i< irows; i++)
+							d[i] = (uint16_t)get_uint32((uint8_t*)(s+i));
+					}
+				} else if (r->pse->type == inttype && r->pse->precision == r->pse->size && r->pse->size == 96) {
+					ulng *d = output;
+					unsigned char *s = ((unsigned char*)cr->data)+pos;
+					for(uint64_t i = 0; i < irows; i++, s += 12) {
+						uint64_t nanoseconds = get_uint64(s);
+						uint32_t julian_day = get_uint32(s+8);
+
+						nanoseconds /= LL_CONSTANT(1000);
+						julian_day -= 2440588;
+						*d++ = (ulng)nanoseconds + julian_day * 86400 * LL_CONSTANT(1000000);
 					}
 				} else {
-					if (r->pse->type == inttype && r->pse->precision != r->pse->size) {
-						pos += pqc_add_nil(r, cr, output, cr->data+pos, orows, nulls, r->pse->precision/8);
-					} else if (r->pse->size) {
-						pos += pqc_add_nil(r, cr, output, cr->data+pos, orows, nulls, r->pse->size/8);
-					} else {
-						int width = dict ? *dict : 1;
-						pos += pqc_add_nil(r, cr, output, cr->data+pos, orows, nulls, width);
+					memcpy(output, ((char*)cr->data)+pos, (size_t)(irows*(r->pse->size/8)));
+					pos += (r->pse->size/8)*irows;
+#ifdef WORDS_BIGENDIAN
+					if (irows && (r->pse->type == inttype || r->pse->type == floattype || r->pse->type == decimaltype)) {
+						unsigned char *s = output;
+						if (r->pse->size == 16)
+							for(uint32_t i = 0; i < irows; i++, s+=sizeof(uint16_t))
+								*(uint16_t*)s = get_uint16(s);
+						if (r->pse->size == 32)
+							for(uint32_t i = 0; i < irows; i++, s+=sizeof(uint32_t))
+								*(uint32_t*)s = get_uint32(s);
+						if (r->pse->size == 64)
+							for(uint32_t i = 0; i < irows; i++, s+=sizeof(uint64_t))
+								*(uint64_t*)s = get_uint64(s);
 					}
+#endif
 				}
+			}
+			if (cr->definition) {
+				if (r->pse->type == decimaltype && r->pse->precision) {
+					pos += pqc_add_nil(r, cr, output, output, orows, nulls, decimal_size(r->pse->precision));
+				} else if (r->pse->type == inttype && r->pse->precision != r->pse->size) {
+					pos += pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->precision/8);
+				} else if (r->pse->size >= 8) {
+					pos += pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->size/8);
+				} else if (r->pse->size) {
+					pos += pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->size);
+				} else {
+					int width = dict ? *dict : 1;
+					pos += pqc_add_nil(r, cr, output, output, orows, nulls, width);
+				}
+			}
 			cr->pos = pos;
 		} else if (r->pse->type == stringtype) {
 			/* int32 len, string (no zero) encoding */
