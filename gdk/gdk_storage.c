@@ -775,7 +775,7 @@ BATsave_iter(BAT *b, BATiter *bi, BUN size)
 		if (bi->sh
 		    && (!bi->copiedtodisk || bi->shdirty)
 		    && err == GDK_SUCCEED)
-			err = HEAPsave(bi->sh, nme, "tstats", dosync, TSTATS_SZ, &b->theaplock);
+			err = HEAPsave(bi->sh, nme, "tsheap", dosync, SHEAP_SZ, &b->theaplock);
 	}
 
 	if (err == GDK_SUCCEED) {
@@ -791,18 +791,18 @@ BATsave_iter(BAT *b, BATiter *bi, BUN size)
 			b->tvheap->wasempty = bi->vh->wasempty;
 			b->tvheap->hasfile |= bi->vh->hasfile;
 		}
-		if (b->tstats != bi->sh) {
-			assert(b->tstats->dirty);
-			b->tstats->wasempty = bi->sh->wasempty;
-			b->tstats->hasfile |= bi->sh->hasfile;
+		if (b->tsheap != bi->sh) {
+			assert(b->tsheap->dirty);
+			b->tsheap->wasempty = bi->sh->wasempty;
+			b->tsheap->hasfile |= bi->sh->hasfile;
 		}
 		if (size != b->batCount) {
 			/* if the size doesn't match, the BAT must be dirty */
 			b->theap->dirty = true;
 			if (!b->ustr && b->tvheap)
 				b->tvheap->dirty = true;
-			if (b->tstats)
-				b->tstats->dirty = true;
+			if (b->tsheap)
+				b->tsheap->dirty = true;
 		}
 		/* there is something on disk now */
 		b->batCopiedtodisk = true;
@@ -887,16 +887,16 @@ BATload_intern(bat bid, bool lock)
 	}
 
 	/* LOAD tail stats */
-	if (b->tstats) {
-		Heap *sh = b->tstats;
+	if (b->tsheap) {
+		Heap *sh = b->tsheap;
 		sh->storage = STORE_INVALID;
 		if (b->batCount > 0) {
 			char path[MAXPATH];
 			if (GDKfilepath(path, sizeof(path), sh->farmid,
-					BATDIR, nme, "tstats") != GDK_SUCCEED)
+					BATDIR, nme, "tsheap") != GDK_SUCCEED)
 				MT_UNREACHABLE();
-			if (file_exists(b->tstats->farmid, BATDIR, nme, "tstats")) {
-				if (HEAPload(sh, nme, "tstats", false) != GDK_SUCCEED) {
+			if (file_exists(b->tsheap->farmid, BATDIR, nme, "tsheap")) {
+				if (HEAPload(sh, nme, "tsheap", false) != GDK_SUCCEED) {
 					HEAPfree(b->theap, false);
 					if (b->tvheap)
 						HEAPfree(b->tvheap, false);
@@ -904,16 +904,16 @@ BATload_intern(bat bid, bool lock)
 					return NULL;
 				}
 			} else {
-				if (HEAPalloc(sh, TSTATS_SZ, 1) != GDK_SUCCEED) {
+				if (HEAPalloc(sh, SHEAP_SZ, 1) != GDK_SUCCEED) {
 					HEAPfree(b->theap, false);
 					if (b->tvheap)
 						HEAPfree(b->tvheap, false);
 					HEAPfree(sh, false);
 					return NULL;
 				}
-				tstats_init(sh);
+				sheap_init(sh);
 				BATiter bi = bat_iterator_nolock(b);
-				if (bat_sketch(&bi, NULL, tstats_sketch(sh)) != GDK_SUCCEED) {
+				if (bat_sketch(&bi, NULL, sheap_sketch(sh)) != GDK_SUCCEED) {
 					HEAPfree(b->theap, false);
 					if (b->tvheap)
 						HEAPfree(b->tvheap, false);
@@ -922,17 +922,17 @@ BATload_intern(bat bid, bool lock)
 				}
 				sh->dirty = true;
 			}
-			void *sk_b = tstats_sketch(sh);
+			void *sk_b = sheap_sketch(sh);
 			b->tunique_est = sketch_estimate(sk_b);
 		} else {
-			if (HEAPalloc(sh, TSTATS_SZ, 1) != GDK_SUCCEED) {
+			if (HEAPalloc(sh, SHEAP_SZ, 1) != GDK_SUCCEED) {
                                 HEAPfree(b->theap, false);
 				if (b->tvheap)
 					HEAPfree(b->tvheap, false);
 				HEAPfree(sh, false);
                                 return NULL;
                         }
-			tstats_init(sh);
+			sheap_init(sh);
                 }
 	}
 
@@ -974,8 +974,8 @@ BATdelete(BAT *b)
 	if (b->tvheap && !b->ustr) {
 		HEAPfree(b->tvheap, true);
 	}
-	if (b->tstats) {
-		HEAPfree(b->tstats, true);
+	if (b->tsheap) {
+		HEAPfree(b->tsheap, true);
 	}
 	b->batCopiedtodisk = false;
 }

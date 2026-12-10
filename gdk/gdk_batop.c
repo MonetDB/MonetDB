@@ -1156,11 +1156,11 @@ BATappend2(BAT *b, BAT *n, BAT *s, bool force, bool mayshare)
 		hlocked = false;
 	}
 
-	if (b->tstats) {
+	if (b->tsheap) {
 		MT_lock_set(&b->theaplock);
-		void *sk_b = tstats_sketch(b->tstats);
-		if (n->tstats) {
-			void *sk_n = tstats_sketch(n->tstats);
+		void *sk_b = sheap_sketch(b->tsheap);
+		if (n->tsheap) {
+			void *sk_n = sheap_sketch(n->tsheap);
 			if (BATcount(b) == 0)
 				memcpy(sk_b, sk_n, SKETCH_SZ);
 			else if (sketch_merge(sk_b, sk_n) != GDK_SUCCEED)
@@ -1169,13 +1169,13 @@ BATappend2(BAT *b, BAT *n, BAT *s, bool force, bool mayshare)
 			if (bat_sketch(&ni, &ci, sk_b) != GDK_SUCCEED)
 				goto bailout;
 		} else if (ni.type == TYPE_void && b->tkey) {
-			*tstats_enabled(b->tstats) = 0;
+			*sheap_enabled(b->tsheap) = 0;
 		} else if (ni.type == TYPE_void && !b->tkey) {
 			MT_UNREACHABLE();
 		} else {
 			MT_UNREACHABLE();
 		}
-		b->tstats->dirty = true;
+		b->tsheap->dirty = true;
 		b->tunique_est = sketch_estimate(sk_b);
 		MT_lock_unset(&b->theaplock);
 	}

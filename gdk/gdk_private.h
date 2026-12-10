@@ -527,43 +527,43 @@ bat_needstats(int bat_type, int bat_role)
 }
 
 static inline int32_t *
-tstats_version(void *tstats)
+sheap_version(void *sheap)
 {
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base;
+	assert(((Heap *)sheap)->base);
+	return (int32_t *)((Heap *)sheap)->base;
 }
 
 static inline int32_t *
-tstats_enabled(void *tstats)
+sheap_enabled(void *sheap)
 {
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base + 1;
+	assert(((Heap *)sheap)->base);
+	return (int32_t *)((Heap *)sheap)->base + 1;
 }
 
 static inline int32_t *
-tstats_age(void *tstats)
+sheap_age(void *sheap)
 {
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base + 2;
+	assert(((Heap *)sheap)->base);
+	return (int32_t *)((Heap *)sheap)->base + 2;
 }
 
 static inline void *
-tstats_sketch(void *tstats)
+sheap_sketch(void *sheap)
 {
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base + 3;
+	assert(((Heap *)sheap)->base);
+	return (int32_t *)((Heap *)sheap)->base + 3;
 }
 
 static inline void
-tstats_init(void *tstats)
+sheap_init(void *sheap)
 {
-	Heap *sh = tstats;
+	Heap *sh = sheap;
 	assert(sh->base);
-	memset(sh->base, 0, TSTATS_SZ);
-	*tstats_version(sh) = TSTATS_VERSION;
-	*tstats_enabled(sh) = 1;
-	*tstats_age(sh) = 0;
-	sh->free = TSTATS_SZ;
+	memset(sh->base, 0, SHEAP_SZ);
+	*sheap_version(sh) = SHEAP_VERSION;
+	*sheap_enabled(sh) = 1;
+	*sheap_age(sh) = 0;
+	sh->free = SHEAP_SZ;
 }
 
 gdk_return sketch_update_many(BATiter *bi, void *sketch, const void *values, size_t count);

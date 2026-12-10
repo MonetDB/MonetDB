@@ -1551,7 +1551,7 @@ typedef struct pipeline_io {
 
 #define ORDERIDXOFF		3
 
-/* tail stats and sketch */
+/* tail stats heap and sketch */
 #define SKETCH_BITS        6 /* choice */
 #define SKETCH_BITS_MASK   ((1ULL << SKETCH_BITS) - 1)
 #define SKETCH_MAX_CLZ     (64 - SKETCH_BITS) /* CLZ = count leading zeros */
@@ -1574,10 +1574,10 @@ atom_sketchable(int type)
 	return true;
 }
 
-#define TSTATS_VERSION   (int32_t)1
-#define TSTATS_HEADER_SZ (3 * sizeof(int32_t))
-#define TSTATS_SZ        (TSTATS_HEADER_SZ + SKETCH_SZ)
-/* tail stats and sketch end */
+#define SHEAP_VERSION   (int32_t)1
+#define SHEAP_HEADER_SZ (3 * sizeof(int32_t))
+#define SHEAP_SZ        (SHEAP_HEADER_SZ + SKETCH_SZ)
+/* tail stats heap and sketch end */
 
 /* assert that atom width is power of 2, i.e., width == 1<<shift */
 #define assert_shift_width(shift,width)				\
@@ -1654,7 +1654,7 @@ typedef struct BAT {
 	Heap *theap;		/* space for the column. */
 	BUN tbaseoff;		/* offset in heap->base (in whole items) */
 	Heap *tvheap;		/* space for the varsized data. */
-	Heap *tstats;		/* on dsk tail stats, e.g., counting sketch */
+	Heap *tsheap;		/* disk tail stats heap, e.g., counting sketch */
 	Hash *thash;		/* hash table */
 #ifdef HAVE_RTREE
 	RTree *trtree;		/* rtree geometric index */
@@ -2406,7 +2406,7 @@ bat_iterator_nolock(BAT *b)
 				: NULL,
 			.baseoff = b->tbaseoff,
 			.vh = b->tvheap,
-			.sh = b->tstats,
+			.sh = b->tsheap,
 			.count = b->batCount,
 			.width = b->twidth,
 			.shift = b->tshift,
@@ -2448,9 +2448,9 @@ bat_iterator_nolock(BAT *b)
 				b->tvheap->parentid == b->batCacheid &&
 				b->tvheap->dirty,
 			/* also, if there is no stats heap, it's not dirty */
-			.shdirty = b->tstats &&
-				b->tstats->parentid == b->batCacheid &&
-				b->tstats->dirty,
+			.shdirty = b->tsheap &&
+				b->tsheap->parentid == b->batCacheid &&
+				b->tsheap->dirty,
 			.copiedtodisk = b->batCopiedtodisk,
 			.transient = b->batTransient,
 			.restricted = b->batRestricted,
