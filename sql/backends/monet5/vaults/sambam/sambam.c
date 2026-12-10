@@ -59,7 +59,7 @@
 #define SAM_LOADER   2
 
 
-/* copied from monetdb5/modules/mal/tablet.c  but with calling BATclearprops(b); */
+/* copied from monetdb5/modules/mal/tablet.c */
 static BAT *
 bat_create(int adt, BUN nr)
 {
@@ -178,7 +178,7 @@ sam_query(int caller, mvc *sql, sql_subfunc *f, char *filename, list *res_exps, 
 	char * errmsg = NULL;
 
 	if (!(bamdata = bam_init1())) {
-		errmsg = "baminit1() failed to allocate memory";
+		errmsg = "bam_init1() failed to allocate memory";
 		goto end;
 	}
 
@@ -199,7 +199,7 @@ sam_query(int caller, mvc *sql, sql_subfunc *f, char *filename, list *res_exps, 
 	}
 
 	/* Alignment data section in a sam/bam/cram file defines 11 mandatory columns:
-		Ref: https://samtools.github.io/hts-specs/SAMv1.pdf  secction 1.4
+		Ref: https://samtools.github.io/hts-specs/SAMv1.pdf  section 1.4
 		Col Field Type Regexp/Range Brief description
 		1 QNAME String [!-?A-~]{1,254} Query template NAME
 		2 FLAG Int [0, 2^16 − 1] bitwise FLAG
@@ -215,7 +215,7 @@ sam_query(int caller, mvc *sql, sql_subfunc *f, char *filename, list *res_exps, 
 		and 2 optional columns:
 		12 SAM_AUX String
 		13 SAM_RGAUX String
-		Ref: https://samtools.github.io/hts-specs/SAMv1.pdf  secction 1.5
+		Ref: https://samtools.github.io/hts-specs/SAMv1.pdf  section 1.5
 	 */
 
 	/* when called from sam_relation() */
@@ -372,7 +372,7 @@ sam_query(int caller, mvc *sql, sql_subfunc *f, char *filename, list *res_exps, 
 			}
 			if (gdkret == GDK_SUCCEED) {
 				/* optional field: sam_aux  TAG:TYPE:VALUE
-					Ref: https://samtools.github.io/hts-specs/SAMv1.pdf  secction 1.5
+					Ref: https://samtools.github.io/hts-specs/SAMv1.pdf  section 1.5
 					Ref: https://github.com/samtools/htslib/blob/1.24/samples/dump_aux.c
 				 */
 				pos = 0;

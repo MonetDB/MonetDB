@@ -976,7 +976,7 @@ numToStr(allocator *ma, char **dst, size_t *len, const void *src,
 			*--p = '-';
 	}
 	size_t sz = strlen(p);
-	atommem(sz);
+	atommem(sz + 1);
 	strcpy(*dst, p);
 	return (ssize_t) sz;
 }
