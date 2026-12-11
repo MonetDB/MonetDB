@@ -1663,7 +1663,7 @@ scanner(YYSTYPE * yylval, void *parm, bool log)
 			}
 		}
 		yylval->sval = uescape_xform(sval, uescape);
-		if (yylval->sval == NULL && token == -STRING) {
+		if (yylval->sval == NULL) {
 			sqlformaterror(c, SQLSTATE(22019) "%s", "Bad Unicode string");
 			return LEX_ERROR;
 		}

@@ -1463,7 +1463,7 @@ BATappend_or_update(BAT *b, BAT *p, const oid *positions, BAT *n,
 		for (BUN i = 0; i < ni.count; i++) {
 			oid updid;
 			if (positions) {
-				updid = autoincr ? pos++ : *positions++;
+				updid = autoincr ? pos++ : positions[i];
 			} else {
 				updid = fetchtoid(p, i);
 			}
@@ -1506,7 +1506,7 @@ BATappend_or_update(BAT *b, BAT *p, const oid *positions, BAT *n,
 							j = ni.count - i;
 						} else {
 							for (j = 1; j < ni.count - i; j++)
-								if (positions[j] != updid + j)
+								if (positions[i + j] != updid + j)
 									break;
 						}
 					} else {
@@ -1720,7 +1720,7 @@ BATappend_or_update(BAT *b, BAT *p, const oid *positions, BAT *n,
 		for (BUN i = 0; i < ni.count; i++) {
 			oid updid;
 			if (positions) {
-				updid = autoincr ? pos++ : *positions++;
+				updid = autoincr ? pos++ : positions[i];
 			} else {
 				updid = fetchtoid(p, i);
 			}
@@ -1890,7 +1890,7 @@ BATappend_or_update(BAT *b, BAT *p, const oid *positions, BAT *n,
 			oid updid;
 			if (positions) {
 				/* assert(!autoincr) */
-				updid = *positions++;
+				updid = positions[i];
 			} else {
 				updid = fetchtoid(p, i);
 			}
@@ -1929,7 +1929,7 @@ BATappend_or_update(BAT *b, BAT *p, const oid *positions, BAT *n,
 					BUN j = 1;
 					if (positions) {
 						for (j = 1; j < ni.count - i; j++) {
-							if (positions[j - 1] != updid + j)
+							if (positions[i + j] != updid + j)
 								break;
 						}
 					} else {
