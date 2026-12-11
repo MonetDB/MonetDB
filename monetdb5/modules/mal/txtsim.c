@@ -674,7 +674,7 @@ TXTSIMminjarowinkler(Client ctx, bit *res, const char *const *x, const char *con
 	if (msg != MAL_SUCCEED)
 		throw(MAL, "txt.minjarowinkler", OPERATION_FAILED);
 
-	*res = (s > *threshold);
+	*res = (s >= *threshold);
 	return MAL_SUCCEED;
 }
 
