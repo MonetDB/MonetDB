@@ -449,6 +449,9 @@ csv_relation(mvc *sql, sql_subfunc *f, char *filename, list *res_exps, char *tna
 	int nr_fields = 0;
 	char q = detect_quote(buf);
 	char d = detect_delimiter(buf, q, &nr_fields);
+	if (d == ' ' && nr_fields == 0)
+		return "Could not determine field delimiter. Check your data file";
+
 	csv_type *types = detect_types(buf, d, q, nr_fields, &has_header);
 
 	if (!tname)
@@ -479,12 +482,12 @@ csv_relation(mvc *sql, sql_subfunc *f, char *filename, list *res_exps, char *tna
 				list_append(res_exps, ne);
 			} else {
 				GDKfree(types);
-				return sa_message(sql->sa, "csv" "type %s not found\n", st);
+				return sa_message(sql->sa, "csv type %s not found\n", st);
 			}
 		} else {
 			/* shouldn't be possible, we fallback to strings */
 			GDKfree(types);
-			return sa_message(sql->sa, "csv" "type unknown\n");
+			return sa_message(sql->sa, "csv type unknown\n");
 		}
 	}
 	if (p)
