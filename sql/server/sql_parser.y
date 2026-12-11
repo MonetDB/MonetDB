@@ -63,10 +63,12 @@ makeAtomNode(mvc *m, const char* type, const char* val, unsigned int digits, uns
 #define MAX_DEC_DIGITS 38
 #define MAX_HEX_DIGITS 32
 #define MAX_OCT_DIGITS 64 /* TODO */
+#define MAX_BIN_DIGITS 128
 #else
 #define MAX_DEC_DIGITS 18
 #define MAX_HEX_DIGITS 16
 #define MAX_OCT_DIGITS 32 /* TODO */
+#define MAX_BIN_DIGITS 64
 #endif
 
 static inline int
@@ -5856,7 +5858,7 @@ literal:
 			/* skip leading '0' */
 			while (i < len && binary[i] == '0')
 				i++;
-			if (len - i < MAX_OCT_DIGITS || (len - i == MAX_OCT_DIGITS && binary[i] < '2'))
+			if (len - i < MAX_BIN_DIGITS || (len - i == MAX_BIN_DIGITS && binary[i] < '2'))
 				while (err == 0 && i < len) {
 					if (binary[i] == '_') {
 						i++;
