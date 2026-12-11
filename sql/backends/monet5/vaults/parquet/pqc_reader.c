@@ -22,6 +22,8 @@
 #include "gdk_time.h"
 #include "sql_mem.h"
 
+#define ALIGN(val) (((val)+15)&~15)
+
 #ifdef HAVE_SNAPPY
 #include <snappy-c.h>
 #endif
@@ -502,7 +504,7 @@ blob_read_dict( pqc_creader_t *cr, uint32_t num_values)
 
 		data += len + sizeof(int);
 		hsz += len + sizeof(size_t);
-		hsz = (hsz +15)&(~15);
+		hsz = ALIGN(hsz);
 	}
 	hsz+=16;
 	if (num_values < 1)
@@ -510,11 +512,11 @@ blob_read_dict( pqc_creader_t *cr, uint32_t num_values)
 	if (num_values > 100000 || hsz > 2000000)
 		return -1;
 	/* make one array to simplify memory management */
-	char *mem = NEW_ARRAY(char, (sizeof(char*) * num_values + sizeof(int) * num_values) + hsz);
+	char *mem = NEW_ARRAY(char, ALIGN((sizeof(char*) * num_values + sizeof(int) * num_values) + hsz));
 	if (!mem)
 		return -1;
 	char **rc = (char**)mem;
-	char *buf = mem + (((sizeof(char*) * num_values + sizeof(int) * num_values)+15)&(~15)), *obuf = buf;
+	char *buf = mem + ALIGN(sizeof(char*) * num_values + sizeof(int) * num_values), *obuf = buf;
 	int *offsets = (int*)(mem + sizeof(char*) * num_values);
 	data = (uint8_t*)cr->dict;
 	for (i=0; i<num_values; i++) {
@@ -526,7 +528,7 @@ blob_read_dict( pqc_creader_t *cr, uint32_t num_values)
 		memcpy(b->data, data, len);
 		offsets[i] = (int) (buf - obuf);
 		rc[i] = buf;
-		buf += (sizeof(size_t)+len+15)&(~15);
+		buf += ALIGN(sizeof(size_t)+len);
 		data += len;
 	}
 	if (cr->dict_allocated)
@@ -1404,7 +1406,7 @@ pqc_dict_lookup( pqc_reader_t *r, pqc_creader_t *cr, void *output, void *voutput
 		}
 	} else if (r->pse->precision == 0 && dict) { /* offsets */
 		if (r->pse->type == blobtype)
-			memcpy(voutput, cr->dict + ((cr->dict_num_values * (sizeof(char*)+sizeof(int)) +15)&(~15)), dictsize);
+			memcpy(voutput, cr->dict + ALIGN(cr->dict_num_values * (sizeof(char*)+sizeof(int))), dictsize);
 		else
 			memcpy(voutput, cr->dict + cr->dict_num_values * (sizeof(char*)+sizeof(int)), dictsize);
 		if (*dict == 1) {
@@ -2226,7 +2228,7 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 							for (uint32_t i = 0; i < irows; i++) {
 								int len = get_uint32(src);
 								src += sizeof(int) + len;
-								blobsizes += (sizeof(size_t) + len +15)&(~15);
+								blobsizes += ALIGN(sizeof(size_t) + len);
 							}
 							*ssize = blobsizes;
 							return 0;
@@ -2242,7 +2244,7 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 								*n = len;
 								memcpy(dst+sizeof(size_t), src, len);
 								src += len;
-								dst += (sizeof(size_t) + len+15)&(~15);
+								dst += ALIGN(sizeof(size_t) + len);
 							}
 							pos = src-(unsigned char*)cr->data;
 							*ssize = offset + (dst - fdst);

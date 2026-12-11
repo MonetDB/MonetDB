@@ -50,23 +50,34 @@ SELECT * FROM '$QTSTSRCDIR/data/signed_stats.parquet'
 NULL	NULL	NULL	NULL
 127	32767	2147483647	9223372036854775807
 
+onlyif has-hugeint
 query IIII nosort
 SELECT * FROM '$QTSTSRCDIR/data/unsigned_stats.parquet'
 ----
 0	0	0	0
 255	65535	4294967295	18446744073709551615
 
+skipif has-hugeint
+statement error HY002!Error reading parquet file 'unsigned value overflow'
+SELECT * FROM '$QTSTSRCDIR/data/unsigned_stats.parquet'
+
+onlyif has-hugeint
 query DDDD nosort
 SELECT * FROM '$QTSTSRCDIR/data/decimal_stats.parquet'
 ----
 -362.4	20342.212	722294970888.43762	-999999999999999999999999999999999.99999
 387.9	-3564.997	-1719030509.15827	999999999999999999999999999999999.99999
 
+skipif has-hugeint
+statement error HY002!Error reading parquet file, type missing '5'
+SELECT * FROM '$QTSTSRCDIR/data/decimal_stats.parquet'
+
 query ITT nosort
 SELECT count(*), min(fruit), max(fruit) FROM (SELECT * FROM '$QTSTSRCDIR/data/delta_length_byte_array.parquet') AS t(fruit)
 ----
 1000	apple_banana_mango0	apple_banana_mango99856
 
+onlyif has-hugeint
 query TTTT nosort
 SELECT * FROM '$QTSTSRCDIR/data/decimals.parquet'
 ----

@@ -367,9 +367,11 @@ pqc_find_localtype(const pqc_schema_element *pse)
 			}
 			if (pse->precision == 96)
 				return TYPE_timestamp;
-#ifdef HAVE_HGE
 			if (pse->size == 128)
+#ifdef HAVE_HGE
 				return TYPE_hge;
+#else
+				return -1;
 #endif
 			break;
 		case floattype:
@@ -398,9 +400,11 @@ pqc_find_localtype(const pqc_schema_element *pse)
 					return TYPE_int;
 				if (pse->precision <= 18)
 					return TYPE_lng;
-#ifdef HAVE_HGE
 				if (pse->precision <= 38)
+#ifdef HAVE_HGE
 					return TYPE_hge;
+#else
+					return -1;
 #endif
 			}
 			if (pse->size == 32)
@@ -662,6 +666,8 @@ PARQUETread_large(BAT **R, pqc_creader *r, int colno, Pipeline *p, int wnr)
 	const pqc_schema_element *pse = r->fmd->elements+colno+1;
 	int localtype = pqc_find_localtype(pse);
 
+	if (localtype < 0)
+		throw (SQL, "parquet.read", SQLSTATE(HY002) "Error reading parquet file, type missing '%d'", pse->type);
 	if (!r->c[pse->ccnr]) {
 		pipeline_lock(p);
 		if (!r->c[pse->ccnr])
