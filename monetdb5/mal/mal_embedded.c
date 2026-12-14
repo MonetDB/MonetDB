@@ -190,7 +190,6 @@ malEmbeddedReset(void)			//remove extra modules and set to non-initialized again
 	mal_module_reset();
 	mal_atom_reset();
 
-	memset((char *) monet_cwd, 0, sizeof(monet_cwd));
 	mal_namespace_reset();
 	GDKreset(0);				// terminate all other threads
 	embeddedinitialized = false;
