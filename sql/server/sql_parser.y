@@ -6322,7 +6322,7 @@ interval_expression:
 			$$ = NULL;
 			if ( (tpe = parse_interval_qualifier( m, $3, &sk, &ek, &sp, &ep )) < 0){
 				yyerror(m, "incorrect interval");
-				YYABORT;
+				YYERROR;
 			} else {
 				int d = inttype2digits(sk, ek);
 				if (tpe == 0){
@@ -6336,7 +6336,7 @@ interval_expression:
 			if (!r || (tpe = parse_interval( m, 1, $2, sk, ek, sp, ep, &i)) < 0) {
 				yyerror(m, "incorrect interval");
 				$$ = NULL;
-				YYABORT;
+				YYERROR;
 			} else {
 				/* count the number of digits in the input */
 /*

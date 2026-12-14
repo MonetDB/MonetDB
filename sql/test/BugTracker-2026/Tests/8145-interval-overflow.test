@@ -1,0 +1,19 @@
+query T nosort
+SELECT INTERVAL '2147483647' MONTH AS interval_max
+----
+2147483647
+
+statement error
+SELECT INTERVAL '--18945599805' YEAR AS interval_double_sign
+
+statement error
+SELECT INTERVAL -'-18945599805' YEAR AS interval_double_sign
+
+statement error
+SELECT INTERVAL '--1' YEAR
+
+query T nosort
+SELECT INTERVAL -'-1' YEAR
+----
+12
+
