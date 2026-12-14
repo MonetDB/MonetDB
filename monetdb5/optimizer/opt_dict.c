@@ -78,7 +78,7 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (p == NULL)
 			continue;			/* left behind by others? */
 		if (p->retc == 1 && getModuleId(p) == dictRef
-			&& getFunctionId(p) == decompressRef) {
+		    && getFunctionId(p) == decompressRef) {
 			/* remember we have encountered a dict decompress function */
 			k = getArg(p, 0);
 			varisdict[k] = getArg(p, 1);
@@ -93,14 +93,14 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			k = getArg(p, j);
 			if (varisdict[k]) {	/* maybe we could delay this usage */
 				if (getModuleId(p) == algebraRef
-					&& getFunctionId(p) == projectionRef) {
+				    && getFunctionId(p) == projectionRef) {
 					/* projection(cand, col) with col = dict.decompress(o,u)
 					 * v1 = projection(cand, o)
 					 * dict.decompress(v1, u) */
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.dict",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					int tpe = getVarType(mb, varisdict[k]);
@@ -116,7 +116,7 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = true;
 					break;
 				} else if (p->argc == 2 && p->retc == 1
-						   && p->barrier == ASSIGNsymbol) {
+					   && p->barrier == ASSIGNsymbol) {
 					/* a = b */
 					int l = getArg(p, 0);
 					varisdict[l] = varisdict[k];
@@ -127,13 +127,13 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = true;
 					break;
 				} else if (getModuleId(p) == algebraRef
-						   && getFunctionId(p) == subsliceRef) {
+					   && getFunctionId(p) == subsliceRef) {
 					/* pos = subslice(col, l, h) with col = dict.decompress(o,u)
 					 * pos = subslice(o, l, h) */
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.dict",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, j) = varisdict[k];
@@ -143,15 +143,15 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = true;
 					break;
 				} else if ((getModuleId(p) == batRef
-							&& getFunctionId(p) == mirrorRef)
-						   || (getModuleId(p) == batcalcRef
-							   && getFunctionId(p) == identityRef)) {
+					    && getFunctionId(p) == mirrorRef)
+					   || (getModuleId(p) == batcalcRef
+					       && getFunctionId(p) == identityRef)) {
 					/* id = mirror/identity(col) with col = dict.decompress(o,u)
 					 * id = mirror/identity(o) */
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.dict",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, j) = varisdict[k];
@@ -165,8 +165,8 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 						InstrPtr r = newInstructionArgs(mb, dictRef, thetaselectRef, 6);
 						if (r == NULL) {
 							msg = createException(MAL, "optimizer.dict",
-												  SQLSTATE(HY013)
-												  MAL_MALLOC_FAIL);
+									      SQLSTATE(HY013)
+									      MAL_MALLOC_FAIL);
 							break;
 						}
 
@@ -182,8 +182,8 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 						InstrPtr r = newInstructionArgs(mb, dictRef, selectRef, 10);
 						if (r == NULL) {
 							msg = createException(MAL, "optimizer.dict",
-												  SQLSTATE(HY013)
-												  MAL_MALLOC_FAIL);
+									      SQLSTATE(HY013)
+									      MAL_MALLOC_FAIL);
 							break;
 						}
 
@@ -213,8 +213,8 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 							freeInstruction(mb, s);
 							freeInstruction(mb, t);
 							msg = createException(MAL, "optimizer.dict",
-												  SQLSTATE(HY013)
-												  MAL_MALLOC_FAIL);
+									      SQLSTATE(HY013)
+									      MAL_MALLOC_FAIL);
 							break;
 						}
 
@@ -247,10 +247,10 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = true;
 					break;
 				} else if (j == 2 && p->argc > j + 1
-						   && getModuleId(p) == algebraRef
-						   && getFunctionId(p) == joinRef
-						   && varisdict[getArg(p, j + 1)]
-						   && vardictvalue[k] == vardictvalue[getArg(p, j + 1)]) {
+					   && getModuleId(p) == algebraRef
+					   && getFunctionId(p) == joinRef
+					   && varisdict[getArg(p, j + 1)]
+					   && vardictvalue[k] == vardictvalue[getArg(p, j + 1)]) {
 					/* (r1, r2) = join(col1, col2, cand1, cand2, ...) with
 					 *              col1 = dict.decompress(o1,u1), col2 = dict.decompress(o2,u2)
 					 *              iff u1 == u2
@@ -259,7 +259,7 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.dict",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, j + 0) = varisdict[k];
@@ -270,10 +270,10 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = true;
 					break;
 				} else if (j == 2 && p->argc > j + 1
-						   && getModuleId(p) == algebraRef
-						   && getFunctionId(p) == joinRef
-						   && varisdict[getArg(p, j + 1)]
-						   && vardictvalue[k] != vardictvalue[getArg(p, j + 1)]) {
+					   && getModuleId(p) == algebraRef
+					   && getFunctionId(p) == joinRef
+					   && varisdict[getArg(p, j + 1)]
+					   && vardictvalue[k] != vardictvalue[getArg(p, j + 1)]) {
 					/* (r1, r2) = join(col1, col2, cand1, cand2, ...) with
 					 *              col1 = dict.decompress(o1,u1), col2 = dict.decompress(o2,u2)
 					 * (r1, r2) = dict.join(o1, u1, o2, u2, cand1, cand2, ...) */
@@ -281,7 +281,7 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr r = newInstructionArgs(mb, dictRef, joinRef, 10);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.dict",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					assert(p->argc == 8);
@@ -301,14 +301,14 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = true;
 					break;
 				} else if ((isMapOp(p) || isMap2Op(p))
-						   && allConstExcept(mb, p, j)) {
+					   && allConstExcept(mb, p, j)) {
 					/* batcalc.-(1, col) with col = dict.decompress(o,u)
 					 * v1 = batcalc.-(1, u)
 					 * dict.decompress(o, v1) */
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.dict",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					int tpe = getVarType(mb, getArg(p, 0));
@@ -326,11 +326,11 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = true;
 					break;
 				} else if (p->retc == 3 && /* for now keep pipeline group intact TODO */
-						   getModuleId(p) == groupRef
-						   && (getFunctionId(p) == subgroupRef
-							   || getFunctionId(p) == subgroupdoneRef
-							   || getFunctionId(p) == groupRef
-							   || getFunctionId(p) == groupdoneRef)) {
+					   getModuleId(p) == groupRef
+					   && (getFunctionId(p) == subgroupRef
+					       || getFunctionId(p) == subgroupdoneRef
+					       || getFunctionId(p) == groupRef
+					       || getFunctionId(p) == groupdoneRef)) {
 					/* group.group[done](col) | group.subgroup[done](col, grp) with col = dict.decompress(o,u)
 					 * v1 = group.group[done](o) | group.subgroup[done](o, grp) */
 					int input = varisdict[k];
@@ -345,15 +345,15 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 							freeInstruction(mb, r);
 							freeInstruction(mb, s);
 							msg = createException(MAL, "optimizer.dict",
-												  SQLSTATE(HY013)
-												  MAL_MALLOC_FAIL);
+									      SQLSTATE(HY013)
+									      MAL_MALLOC_FAIL);
 							break;
 						}
 						/* dynamic type problem ie could be bte or sht, use same type as input dict */
 						getArg(r, 0) = newTmpVariable(mb, tpe);
 						r = pushReturn(mb, r,
-									   newTmpVariable(mb,
-													  getArgType(mb, p, j)));
+							       newTmpVariable(mb,
+									      getArgType(mb, p, j)));
 						r = pushArgument(mb, r, vardictvalue[k]);
 						pushInstruction(mb, r);
 
@@ -368,7 +368,7 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.dict",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, j) = input;
@@ -383,7 +383,7 @@ OPTdictImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr r = newInstructionArgs(mb, dictRef, decompressRef, 3);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.dict",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, 0) = newTmpVariable(mb, tpe);

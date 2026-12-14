@@ -19,7 +19,7 @@
  * information between successive calls.
  *
  * The routines below are linked with the kernel by default
-*/
+ */
 #include "monetdb_config.h"
 #include "mal_scenario.h"
 #include "optimizer.h"
@@ -36,9 +36,9 @@ optimizer_epilogue(Client ctx, void *ret)
 	return MAL_SUCCEED;
 }
 
-#define optwrapper_pattern(NAME, DESC) \
+#define optwrapper_pattern(NAME, DESC)					\
 	pattern("optimizer", NAME, OPTwrapper, false, "", args(1,1, arg("",str))), \
-	pattern("optimizer", NAME, OPTwrapper, false, DESC, args(1,3, arg("",str),arg("mod",str),arg("fcn",str)))
+		pattern("optimizer", NAME, OPTwrapper, false, DESC, args(1,3, arg("",str),arg("mod",str),arg("fcn",str)))
 
 
 #include "mel.h"
@@ -50,7 +50,7 @@ static mel_func optimizer_init_funcs[] = {
 	optwrapper_pattern("constants", "Duplicate constant removal optimizer"),
 	optwrapper_pattern("profiler", "Collect properties for the profiler"),
 	optwrapper_pattern("costModel",
-					   "Estimate the cost of a relational expression"),
+			   "Estimate the cost of a relational expression"),
 	optwrapper_pattern("dataflow", "Dataflow bracket code injection"),
 	optwrapper_pattern("deadcode", "Dead code optimizer"),
 	optwrapper_pattern("emptybind", "Evaluate empty set expressions"),
@@ -65,18 +65,18 @@ static mel_func optimizer_init_funcs[] = {
 	optwrapper_pattern("nomitosispipe", "Fast compound optimizer pipe without mitosis"),
 	optwrapper_pattern("wrapper", "Fake optimizer"),
 	command("optimizer", "epilogue", optimizer_epilogue, false,
-			"release the resources held by the optimizer module",
-			args(1, 1, arg("", void))),
+		"release the resources held by the optimizer module",
+		args(1, 1, arg("", void))),
 	optwrapper_pattern("inline", "Expand inline functions"),
 	optwrapper_pattern("projectionpath", "Join path constructor"),
 	optwrapper_pattern("mergetable", "Resolve the multi-table definitions"),
 	optwrapper_pattern("mitosis",
-					   "Modify the plan to exploit parallel processing on multiple cores"),
+			   "Modify the plan to exploit parallel processing on multiple cores"),
 	optwrapper_pattern("multiplex", "Compiler for multiplexed instructions"),
 	optwrapper_pattern("matpack", "Unroll the mat.pack operation"),
 	optwrapper_pattern("reduce", "Reduce the stack space claims"),
 	optwrapper_pattern("remap",
-					   "Remapping function calls to a their multiplex variant"),
+			   "Remapping function calls to a their multiplex variant"),
 	optwrapper_pattern("remoteQueries", "Resolve the multi-table definitions"),
 	optwrapper_pattern("reorder", "Reorder by dataflow dependencies"),
 	optwrapper_pattern("pushselect", "Push selects down projections"),

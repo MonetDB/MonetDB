@@ -640,5 +640,9 @@ class server(Popen):
             if time.time() > starttime + 30:
                 self.kill()
                 self.wait()
+                if stderr == PIPE:
+                    sys.stderr.write(self.stderr.read())
+                if stdout == PIPE:
+                    sys.stdout.write(self.stdout.read())
                 raise TimeoutExpired(cmd, 30)
             time.sleep(0.1)

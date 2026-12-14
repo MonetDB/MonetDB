@@ -173,12 +173,12 @@ OPTinlineImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				/*
 				 * Check if the function definition is tagged as being inlined.
 				 */
-			if (sig->token == FUNCTIONsymbol && q->blk->inlineProp
-					&& isCorrectInline(q->blk)) {
-				(void) inlineMALblock(ctx, mb, i, q->blk);
-				i--;
-				actions++;
-			}
+				if (sig->token == FUNCTIONsymbol && q->blk->inlineProp
+				    && isCorrectInline(q->blk)) {
+					(void) inlineMALblock(ctx, mb, i, q->blk);
+					i--;
+					actions++;
+				}
 		}
 	}
 

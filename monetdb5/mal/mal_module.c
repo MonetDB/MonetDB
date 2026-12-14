@@ -46,13 +46,13 @@ findFunctionImplementation(const char *cname)
 					do {
 						if (s->kind != FUNCTIONsymbol) {
 							if (s->func && s->func->cname &&
-								strcmp(s->func->cname, cname) == 0)
+							    strcmp(s->func->cname, cname) == 0)
 								return s->func->imp;
 						} else {
 							if (s->def &&
-								strcmp(s->def->binding, cname) == 0 &&
-								s->def->stmt &&s->def->stmt[0] &&
-								s->def->stmt[0]->fcn) {
+							    strcmp(s->def->binding, cname) == 0 &&
+							    s->def->stmt &&s->def->stmt[0] &&
+							    s->def->stmt[0]->fcn) {
 								assert(0);
 								return s->def->stmt[0]->fcn;
 							}
@@ -104,7 +104,7 @@ dumpModules(stream *out)
 			while (n) {
 				if (n == s)
 					mnstr_printf(out,
-								 "ASSERTION error, double occurrence of symbol in symbol table\n");
+						     "ASSERTION error, double occurrence of symbol in symbol table\n");
 				n = n->link;
 			}
 			s = s->link;

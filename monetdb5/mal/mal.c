@@ -54,7 +54,7 @@ mal_version(void)
 
 int
 mal_init(const char *const *modules, bool embedded, const char *initpasswd,
-		 const char *caller_revision)
+	 const char *caller_revision)
 {
 /* Any error encountered here terminates the process
  * with a message sent to stderr
@@ -69,9 +69,9 @@ mal_init(const char *const *modules, bool embedded, const char *initpasswd,
 	sscanf(version, "%d.%d.%d", &maj, &min, &patch);
 	if (maj != GDK_VERSION_MAJOR || min < GDK_VERSION_MINOR) {
 		TRC_CRITICAL(MAL_SERVER,
-					 "Linked GDK library not compatible with the one this was compiled with\n");
+			     "Linked GDK library not compatible with the one this was compiled with\n");
 		TRC_CRITICAL(MAL_SERVER, "Linked version: %s, compiled version: %s\n",
-					 version, GDK_VERSION);
+			     version, GDK_VERSION);
 		return -1;
 	}
 
@@ -79,8 +79,8 @@ mal_init(const char *const *modules, bool embedded, const char *initpasswd,
 		const char *p = mercurial_revision();
 		if (p && strcmp(p, caller_revision) != 0) {
 			TRC_CRITICAL(MAL_SERVER,
-						 "incompatible versions: caller is %s, MAL is %s\n",
-						 caller_revision, p);
+				     "incompatible versions: caller is %s, MAL is %s\n",
+				     caller_revision, p);
 			return -1;
 		}
 	}

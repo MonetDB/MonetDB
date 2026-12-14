@@ -95,7 +95,7 @@ getMemoryClaim(MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, int i, int flag)
 		MT_rwlock_rdunlock(&b->thashlock);
 		/* We should also consider the ordered index size */
 		t = b->torderidx
-				&& b->torderidx != (Heap *) 1 ? (lng) b->torderidx->free : 0;
+			&& b->torderidx != (Heap *) 1 ? (lng) b->torderidx->free : 0;
 		if (t > itotal)
 			itotal = t;
 		//total = total > (lng)(MEMORY_THRESHOLD ) ? (lng)(MEMORY_THRESHOLD ) : total;
@@ -113,7 +113,7 @@ getMemoryClaim(MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, int i, int flag)
  */
 bool
 MALadmission_claim(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-				   lng argclaim)
+		   lng argclaim)
 {
 	(void) pci;
 
@@ -123,7 +123,7 @@ MALadmission_claim(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	 * of parallelism for a single dataflow graph.
 	 */
 	if (cntxt->workerlimit > 0
-		&& (int) ATOMIC_GET(&cntxt->workers) >= cntxt->workerlimit)
+	    && (int) ATOMIC_GET(&cntxt->workers) >= cntxt->workerlimit)
 		return false;
 
 	if (argclaim == 0)
@@ -142,8 +142,8 @@ MALadmission_claim(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 		 * but make sure there is at least one worker thread active */
 		if (cntxt->memorylimit) {
 			if (argclaim + stk->memory >
-				(lng) cntxt->memorylimit * LL_CONSTANT(1048576)
-				&& ATOMIC_GET(&cntxt->workers) > 0) {
+			    (lng) cntxt->memorylimit * LL_CONSTANT(1048576)
+			    && ATOMIC_GET(&cntxt->workers) > 0) {
 				MT_lock_unset(&admissionLock);
 				return false;
 			}
@@ -164,7 +164,7 @@ MALadmission_claim(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 
 void
 MALadmission_release(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					 lng argclaim)
+		     lng argclaim)
 {
 	/* release memory claimed before */
 	(void) cntxt;

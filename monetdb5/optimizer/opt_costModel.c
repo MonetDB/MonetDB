@@ -14,15 +14,15 @@
 /*
  * The cost formula are repetitive
  */
-#define newRows(W,X,Y,Z)										\
-	do {														\
-		c1 = getRowCnt(mb, getArg(p,W));						\
-		c2 = getRowCnt(mb, getArg(p,X));						\
+#define newRows(W,X,Y,Z)						\
+	do {								\
+		c1 = getRowCnt(mb, getArg(p,W));			\
+		c2 = getRowCnt(mb, getArg(p,X));			\
 		/* just to ensure that rowcnt was/is never set to -1 */	\
-		if (c1 == (BUN) -1 || c2 == (BUN) -1					\
-			|| c1 == BUN_NONE || c2 == BUN_NONE)				\
-			continue;											\
-		setRowCnt(mb, getArg(p,Z), (Y));						\
+		if (c1 == (BUN) -1 || c2 == (BUN) -1			\
+		    || c1 == BUN_NONE || c2 == BUN_NONE)		\
+			continue;					\
+		setRowCnt(mb, getArg(p,Z), (Y));			\
 	} while (0)
 
 /*
@@ -53,22 +53,22 @@ OPTcostModelImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p
 		p = getInstrPtr(mb, i);
 		if (getModuleId(p) == algebraRef) {
 			if (getFunctionId(p) == selectRef
-				|| getFunctionId(p) == thetaselectRef) {
+			    || getFunctionId(p) == thetaselectRef) {
 				newRows(1, 2, (c1 > 2 ? c2 / 2 + 1 : c1 / 2 + 1), 0);
 			} else if (getFunctionId(p) == selectNotNilRef
-					   || getFunctionId(p) == sortRef
-					   || getFunctionId(p) == projectRef) {
+				   || getFunctionId(p) == sortRef
+				   || getFunctionId(p) == projectRef) {
 				newRows(1, 1, c1, 0);
 			} else if (getFunctionId(p) == joinRef
-					   || getFunctionId(p) == projectionRef
-					   || getFunctionId(p) == bandjoinRef
-					   || getFunctionId(p) == projectionpathRef) {
+				   || getFunctionId(p) == projectionRef
+				   || getFunctionId(p) == bandjoinRef
+				   || getFunctionId(p) == projectionpathRef) {
 				/* assume 1-1 joins */
 				newRows(1, 2, (c1 < c2 ? c1 : c2), 0);
 			} else if (getFunctionId(p) == crossproductRef) {
 				newRows(1, 2,
-						((log((double) c1) + log((double) c2) >
-						  log(INT_MAX) ? INT_MAX : c1 * c2 + 1)), 0);
+					((log((double) c1) + log((double) c2) >
+					  log(INT_MAX) ? INT_MAX : c1 * c2 + 1)), 0);
 				/* log sets errno if it cannot compute the log. This will then screw with code that checks errno */
 				if (errno == ERANGE || errno == EDOM) {
 					errno = 0;
@@ -127,7 +127,7 @@ OPTcostModelImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p
 			}
 		} else if (getModuleId(p) == aggrRef) {
 			if (getFunctionId(p) == sumRef || getFunctionId(p) == minRef
-				|| getFunctionId(p) == maxRef || getFunctionId(p) == avgRef) {
+			    || getFunctionId(p) == maxRef || getFunctionId(p) == avgRef) {
 				newRows(1, 1, (c1 != 0 ? c1 : 1), 0);
 			} else if (getFunctionId(p) == countRef) {
 				newRows(1, 1, 1, 0);

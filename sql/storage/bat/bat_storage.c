@@ -3462,15 +3462,14 @@ col_stats(sql_trans *tr, sql_column *c, bool *nonil, bool *unique, double *uniqu
 					*unique_est = bi.unique_est;
 					if (*unique_est == 0 && bi.count) {
 						if (bi.sh) {
-							void *sk_b = tstats_sketch(bi.sh);
-							*unique_est = sketch_estimate(sk_b);
-						} else {
+							*unique_est = sketch_estimate(sheap_sketch(bi.sh));
+							/* MT_UNREACHABLE(); IDEALLY*/
+						} else if (atom_sketchable(bi.type)) {
 							uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
 							if (bat_sketch(&bi, NULL, tmp_sketch) != GDK_SUCCEED)
-								*unique_est = -1;
-							else {
+								*unique_est = 0;
+							else
 								*unique_est = sketch_estimate(tmp_sketch);
-							}
 						}
 					}
 				} else if (d->cs.st == ST_DICT && (off = bind_col_no_view(tr, c, QUICK))) {
@@ -3513,14 +3512,14 @@ idx_stats(sql_trans *tr, sql_idx *i, bool *nonil, bool *unique, double *unique_e
 			if (d->cs.ucnt == 0) {
 				*unique = bi.key;
 				*unique_est = bi.unique_est;
-				if (*unique_est == 0) {
+				if (*unique_est == 0 && bi.count) {
 					if (bi.sh) {
-						void *sk_b = tstats_sketch(bi.sh);
-						*unique_est = sketch_estimate(sk_b);
+						*unique_est = sketch_estimate(sheap_sketch(bi.sh));
+						/* MT_UNREACHABLE(); IDEALLY*/
 					} else if (atom_sketchable(bi.type)) {
 						uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
 						if (bat_sketch(&bi, NULL, tmp_sketch) != GDK_SUCCEED)
-							*unique_est = -1;
+							*unique_est = 0;
 						else
 							*unique_est = sketch_estimate(tmp_sketch);
 					}
@@ -4125,21 +4124,31 @@ log_segment(sql_trans *tr, segment *s, sqlid id, size_t total)
 static int
 log_segments(sql_trans *tr, segments *segs, sql_table *t)
 {
-	size_t total = 0;
+	size_t total = 0, dtotal = 0;
 	/* log segments */
 	lock_table(tr->store, t);
+	BAT *b = quick_descriptor(((storage *) ATOMIC_PTR_GET(&t->data))->cs.bid);
+	BUN tcnt = b ? b->batCount : 0;
 	for (segment *seg = segs->h; seg; seg=ATOMIC_PTR_GET(&seg->next)) {
 		if (seg->ts == tr->tid && seg->end-seg->start &&
-			(ATOMIC_PTR_GET(&seg->next) || !seg->deleted || seg->ts != seg->oldts))
-			total += seg->end-seg->start;
+			(ATOMIC_PTR_GET(&seg->next) || !seg->deleted || seg->ts != seg->oldts)) {
+			if (seg->deleted && seg->start >= tcnt)
+				dtotal += seg->end - seg->start;
+			else {
+				total += dtotal + seg->end - seg->start;
+				dtotal = 0;
+			}
+		}
 	}
-	for (segment *seg = segs->h; seg; seg=ATOMIC_PTR_GET(&seg->next)) {
+	dtotal = 0;
+	for (segment *seg = segs->h; seg && dtotal < total; seg=ATOMIC_PTR_GET(&seg->next)) {
 		unlock_table(tr->store, t);
 		if (seg->ts == tr->tid && seg->end-seg->start &&
 			(ATOMIC_PTR_GET(&seg->next) || !seg->deleted || seg->ts != seg->oldts)) {
 			if (log_segment(tr, seg, t->base.id, total) != LOG_OK) {
 				return LOG_ERR;
 			}
+			dtotal += seg->end - seg->start;
 		}
 		lock_table(tr->store, t);
 	}

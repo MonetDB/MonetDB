@@ -32,7 +32,7 @@ RQcall2str(char *buf, char *endbuf, MalBlkPtr mb, InstrPtr p)
 		buf = stpecpy(buf, endbuf, "(");
 	for (k = 0; k < p->retc; k++) {
 		buf = stpecpy(buf, endbuf,
-					  getVarNameIntoBuffer(mb, getArg(p, k), tmpbuf));
+			      getVarNameIntoBuffer(mb, getArg(p, k), tmpbuf));
 		if (k < p->retc - 1)
 			buf = stpecpy(buf, endbuf, ",");
 	}
@@ -62,7 +62,7 @@ RQcall2str(char *buf, char *endbuf, MalBlkPtr mb, InstrPtr p)
 			}
 		} else {
 			buf = stpecpy(buf, endbuf,
-						  getVarNameIntoBuffer(mb, getArg(p, k), tmpbuf));
+				      getVarNameIntoBuffer(mb, getArg(p, k), tmpbuf));
 		}
 		if (k < p->argc - 1)
 			buf = stpecpy(buf, endbuf, ",");
@@ -83,78 +83,78 @@ RQcall2str(char *buf, char *endbuf, MalBlkPtr mb, InstrPtr p)
  * A pitfall is to create multiple connections with
  * their isolated runtime environment.
  */
-#define lookupServer(X)													\
-	do {																\
-		/* lookup the server connection */								\
-		if (location[getArg(p, 0)] == 0) {								\
-			db = 0;														\
-			if (isVarConstant(mb, getArg(p, X)))						\
-				db = getVarConstant(mb, getArg(p, X)).val.sval;			\
-			for (k = 0; k < dbtop; k++)									\
-				if (strcmp(db, dbalias[k].dbname) == 0)					\
-					break;												\
-																		\
-			if (k == dbtop) {											\
-				r = newInstruction(mb, mapiRef, lookupRef);				\
-				if (r == NULL) {										\
-					msg = createException(MAL, "optimizer.remote",		\
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL); \
-					goto bailout;										\
-				}														\
-				j = getArg(r, 0) = newTmpVariable(mb, TYPE_int);		\
-				r = pushArgument(mb, r, getArg(p, X));					\
-				pushInstruction(mb, r);									\
-				dbalias[dbtop].dbhdl = j;								\
-				dbalias[dbtop++].dbname = db;							\
-				if (dbtop == 127)										\
-					dbtop--;											\
-			} else														\
-				j = dbalias[k].dbhdl;									\
-			location[getArg(p, 0)] = j;									\
-		} else															\
-			j = location[getArg(p, 0)];									\
+#define lookupServer(X)							\
+	do {								\
+		/* lookup the server connection */			\
+		if (location[getArg(p, 0)] == 0) {			\
+			db = 0;						\
+			if (isVarConstant(mb, getArg(p, X)))		\
+				db = getVarConstant(mb, getArg(p, X)).val.sval;	\
+			for (k = 0; k < dbtop; k++)			\
+				if (strcmp(db, dbalias[k].dbname) == 0)	\
+					break;				\
+									\
+			if (k == dbtop) {				\
+				r = newInstruction(mb, mapiRef, lookupRef); \
+				if (r == NULL) {			\
+					msg = createException(MAL, "optimizer.remote", \
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL); \
+					goto bailout;			\
+				}					\
+				j = getArg(r, 0) = newTmpVariable(mb, TYPE_int); \
+				r = pushArgument(mb, r, getArg(p, X));	\
+				pushInstruction(mb, r);			\
+				dbalias[dbtop].dbhdl = j;		\
+				dbalias[dbtop++].dbname = db;		\
+				if (dbtop == 127)			\
+					dbtop--;			\
+			} else						\
+				j = dbalias[k].dbhdl;			\
+			location[getArg(p, 0)] = j;			\
+		} else							\
+			j = location[getArg(p, 0)];			\
 	} while (0)
 
-#define prepareRemote(X)											\
-	do {															\
-		r = newInstruction(mb, mapiRef, rpcRef);					\
-		if (r == NULL) {											\
-			msg = createException(MAL, "optimizer.remote",			\
-								  SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-			goto bailout;											\
-		}															\
-		getArg(r, 0) = newTmpVariable(mb, X);						\
-		r = pushArgument(mb, r, j);									\
+#define prepareRemote(X)						\
+	do {								\
+		r = newInstruction(mb, mapiRef, rpcRef);		\
+		if (r == NULL) {					\
+			msg = createException(MAL, "optimizer.remote",	\
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
+			goto bailout;					\
+		}							\
+		getArg(r, 0) = newTmpVariable(mb, X);			\
+		r = pushArgument(mb, r, j);				\
 	} while (0)
 
-#define putRemoteVariables()											\
-	do {																\
-		for (j = p->retc; j < p->argc; j++) {							\
+#define putRemoteVariables()						\
+	do {								\
+		for (j = p->retc; j < p->argc; j++) {			\
 			if (location[getArg(p, j)] == 0 && !isVarConstant(mb, getArg(p, j))) { \
-				q = newInstruction(mb, mapiRef, putRef);					\
-				if (q == NULL) {										\
-					freeInstruction(mb, r);									\
+				q = newInstruction(mb, mapiRef, putRef); \
+				if (q == NULL) {			\
+					freeInstruction(mb, r);		\
 					msg = createException(MAL, "optimizer.remote", SQLSTATE(HY013) MAL_MALLOC_FAIL); \
-					break;												\
-				}														\
-				getArg(q, 0) = newTmpVariable(mb, TYPE_void);			\
-				q = pushArgument(mb, q, location[getArg(p, j)]);		\
-				q = pushStr(mb, q, getVarNameIntoBuffer(mb, getArg(p, j), name));		\
-				q = pushArgument(mb, q, getArg(p, j));					\
-				pushInstruction(mb, q);									\
-			}															\
-		}																\
+					break;				\
+				}					\
+				getArg(q, 0) = newTmpVariable(mb, TYPE_void); \
+				q = pushArgument(mb, q, location[getArg(p, j)]); \
+				q = pushStr(mb, q, getVarNameIntoBuffer(mb, getArg(p, j), name)); \
+				q = pushArgument(mb, q, getArg(p, j));	\
+				pushInstruction(mb, q);			\
+			}						\
+		}							\
 	} while (0)
 
-#define remoteAction()									\
-	do {												\
+#define remoteAction()						\
+	do {							\
 		s = RQcall2str(buf, buf + sizeof(buf), mb, p);	\
-		if (s != NULL) {								\
-			r = pushStr(mb, r, s + 1);					\
-			pushInstruction(mb, r);						\
-			freeInstruction(mb, p);						\
-			actions++;									\
-		}												\
+		if (s != NULL) {				\
+			r = pushStr(mb, r, s + 1);		\
+			pushInstruction(mb, r);			\
+			freeInstruction(mb, p);			\
+			actions++;				\
+		}						\
 	} while (0)
 
 typedef struct {
@@ -164,7 +164,7 @@ typedef struct {
 
 str
 OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-							   InstrPtr pci)
+			       InstrPtr pci)
 {
 	InstrPtr p, q, r, *old;
 	int i, j, k, cnt, limit, slimit, actions = 0;
@@ -229,7 +229,7 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				remoteAction();
 				if (s == NULL) {
 					msg = createException(MAL, "optimizer.remote",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 			} else
@@ -248,7 +248,7 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				s = RQcall2str(buf, buf + sizeof(buf), mb, p);
 				if (s == NULL) {
 					msg = createException(MAL, "optimizer.remote",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				r = pushStr(mb, r, s + 1);
@@ -273,7 +273,7 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					remoteAction();
 					if (s == NULL) {
 						msg = createException(MAL, "optimizer.remote",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 				}
@@ -292,7 +292,7 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					remoteAction();
 					if (s == NULL) {
 						msg = createException(MAL, "optimizer.remote",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 				}
@@ -320,16 +320,16 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 						collectFirst = true;
 				}
 			if (getModuleId(p) == ioRef
-				|| (getModuleId(p) == sqlRef
-					&& (getFunctionId(p) == resultSetRef
-						|| getFunctionId(p) == rsColumnRef)))
+			    || (getModuleId(p) == sqlRef
+				&& (getFunctionId(p) == resultSetRef
+				    || getFunctionId(p) == rsColumnRef)))
 				collectFirst = true;
 
 			/* local BATs are not shipped */
 			if (remoteSite && !collectFirst)
 				for (j = p->retc; j < p->argc; j++)
 					if (location[getArg(p, j)] == 0
-						&& isaBatType(getVarType(mb, getArg(p, j))))
+					    && isaBatType(getVarType(mb, getArg(p, j))))
 						collectFirst = true;
 
 			if (collectFirst) {
@@ -339,14 +339,14 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 						q = newInstruction(0, mapiRef, rpcRef);
 						if (q == NULL) {
 							msg = createException(MAL, "optimizer.remote",
-												  SQLSTATE(HY013)
-												  MAL_MALLOC_FAIL);
+									      SQLSTATE(HY013)
+									      MAL_MALLOC_FAIL);
 							break;
 						}
 						getArg(q, 0) = getArg(p, j);
 						q = pushArgument(mb, q, location[getArg(p, j)]);
 						snprintf(buf, sizeof(buf), "io.print(%s);",
-								 getVarNameIntoBuffer(mb, getArg(p, j), name));
+							 getVarNameIntoBuffer(mb, getArg(p, j), name));
 						q = pushStr(mb, q, buf);
 						pushInstruction(mb, q);
 					}
@@ -362,7 +362,7 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				r = newInstruction(mb, mapiRef, rpcRef);
 				if (r == NULL) {
 					msg = createException(MAL, "optimizer.remote",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				getArg(r, 0) = newTmpVariable(mb, TYPE_void);
@@ -370,13 +370,13 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 				for (j = p->retc; j < p->argc; j++)
 					if (location[getArg(p, j)] == 0
-						&& !isVarConstant(mb, getArg(p, j))) {
+					    && !isVarConstant(mb, getArg(p, j))) {
 						q = newInstruction(0, mapiRef, putRef);
 						if (q == NULL) {
 							freeInstruction(mb, r);
 							msg = createException(MAL, "optimizer.remote",
-												  SQLSTATE(HY013)
-												  MAL_MALLOC_FAIL);
+									      SQLSTATE(HY013)
+									      MAL_MALLOC_FAIL);
 							break;
 						}
 						getArg(q, 0) = newTmpVariable(mb, TYPE_void);
@@ -388,7 +388,7 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				s = RQcall2str(buf, buf + sizeof(buf), mb, p);
 				if (s == NULL) {
 					msg = createException(MAL, "optimizer.remote",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				pushInstruction(mb, r);

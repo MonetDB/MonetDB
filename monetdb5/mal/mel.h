@@ -98,8 +98,8 @@ typedef struct ATTR_DESIGNATED_INIT mel_func_arg {
 
 /* var arg of arguments of type mel_func_arg */
 int melFunction(bool command, const char *mod, const char *fcn, MALfcn imp,
-				const char *fname, bool unsafe, const char *comment, int retc,
-				int argc, ...);
+		const char *fname, bool unsafe, const char *comment, int retc,
+		int argc, ...);
 
 #ifdef SPECS
 typedef struct ATTR_DESIGNATED_INIT mal_spec {

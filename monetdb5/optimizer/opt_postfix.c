@@ -19,7 +19,7 @@
 #define isCandidateList(M,P,I) ((M)->var[getArg(P,I)].id[0]== 'C')
 str
 OPTpostfixImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						 InstrPtr pci)
+			 InstrPtr pci)
 {
 	int i, slimit, actions = 0;
 	str msg = MAL_SUCCEED;
@@ -36,9 +36,9 @@ OPTpostfixImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		p = getInstrPtr(mb, i);
 		if (getModuleId(p) == algebraRef && p->retc == 2) {
 			if (getFunctionId(p) == leftjoinRef ||	/*getFunctionId(p) == outerjoinRef || */
-				getFunctionId(p) == bandjoinRef
-				|| getFunctionId(p) == rangejoinRef
-				|| getFunctionId(p) == likejoinRef) {
+			    getFunctionId(p) == bandjoinRef
+			    || getFunctionId(p) == rangejoinRef
+			    || getFunctionId(p) == likejoinRef) {
 				if (getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
 					delArgument(p, p->retc - 1);
 					typeChecker(cntxt->usermodule, mb, p, i, TRUE);
@@ -46,18 +46,18 @@ OPTpostfixImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					continue;
 				}
 			} else if (getFunctionId(p) == semijoinRef
-					   || getFunctionId(p) == joinRef
-					   || getFunctionId(p) == thetajoinRef
-					   || /*getFunctionId(p) == outerjoinRef || */
-					   getFunctionId(p) == crossproductRef) {
+				   || getFunctionId(p) == joinRef
+				   || getFunctionId(p) == thetajoinRef
+				   || /*getFunctionId(p) == outerjoinRef || */
+				   getFunctionId(p) == crossproductRef) {
 				int is_first_ret_not_used = getVarEolife(mb, getArg(p, p->retc - 2)) == i;
 				int is_second_ret_not_used = getVarEolife(mb, getArg(p, p->retc - 1)) == i;
 
 				if (getFunctionId(p) == semijoinRef
-					&&
-					((is_first_ret_not_used
-					  && getVarConstant(mb, getArg(p, 7)).val.btval != 1 /*not single */ )
-					 || is_second_ret_not_used)) {
+				    &&
+				    ((is_first_ret_not_used
+				      && getVarConstant(mb, getArg(p, 7)).val.btval != 1 /*not single */ )
+				     || is_second_ret_not_used)) {
 					/* Can't swap arguments on single semijoins */
 					if (is_first_ret_not_used) {
 						/* semijoin with just the right output is a join */
@@ -76,8 +76,8 @@ OPTpostfixImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					}
 
 					delArgument(p,
-								is_second_ret_not_used ? p->retc - 1 : p->retc -
-								2);
+						    is_second_ret_not_used ? p->retc - 1 : p->retc -
+						    2);
 					typeChecker(cntxt->usermodule, mb, p, i, TRUE);
 					actions++;
 					continue;
@@ -87,11 +87,11 @@ OPTpostfixImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					actions++;
 					continue;
 				} else if (is_first_ret_not_used &&
-						   (getFunctionId(p) == joinRef
-							|| (getFunctionId(p) == thetajoinRef
-								&& isVarConstant(mb, getArg(p, 6)))
-							|| (getFunctionId(p) == crossproductRef
-								&& getVarConstant(mb, getArg(p, 4)).val.btval != 1 /*not single */ ))) {
+					   (getFunctionId(p) == joinRef
+					    || (getFunctionId(p) == thetajoinRef
+						&& isVarConstant(mb, getArg(p, 6)))
+					    || (getFunctionId(p) == crossproductRef
+						&& getVarConstant(mb, getArg(p, 4)).val.btval != 1 /*not single */ ))) {
 					/* Can't swap arguments on single cross products */
 					/* swap join inputs */
 					getArg(p, 2) ^= getArg(p, 3);
@@ -135,28 +135,28 @@ OPTpostfixImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		}
 /* POSTFIX ACTION FOR THE EXTENT CASE  */
 		if (getModuleId(p) == groupRef && getFunctionId(p) == groupRef
-			&& getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
+		    && getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
 			delArgument(p, p->retc - 1);
 			typeChecker(cntxt->usermodule, mb, p, i, TRUE);
 			actions++;
 			continue;
 		}
 		if (getModuleId(p) == groupRef && getFunctionId(p) == subgroupRef
-			&& getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
+		    && getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
 			delArgument(p, p->retc - 1);
 			typeChecker(cntxt->usermodule, mb, p, i, TRUE);
 			actions++;
 			continue;
 		}
 		if (getModuleId(p) == groupRef && getFunctionId(p) == subgroupdoneRef
-			&& getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
+		    && getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
 			delArgument(p, p->retc - 1);
 			typeChecker(cntxt->usermodule, mb, p, i, TRUE);
 			actions++;
 			continue;
 		}
 		if (getModuleId(p) == groupRef && getFunctionId(p) == groupdoneRef
-			&& getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
+		    && getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
 			delArgument(p, p->retc - 1);
 			typeChecker(cntxt->usermodule, mb, p, i, TRUE);
 			actions++;
@@ -164,12 +164,12 @@ OPTpostfixImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		}
 /* POSTFIX ACTION FOR SORT, could be dropping the last two */
 		if (getModuleId(p) == algebraRef && getFunctionId(p) == sortRef
-			&& getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
+		    && getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
 			delArgument(p, p->retc - 1);
 			typeChecker(cntxt->usermodule, mb, p, i, TRUE);
 			actions++;
 			if (getModuleId(p) == algebraRef && getFunctionId(p) == sortRef
-				&& getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
+			    && getVarEolife(mb, getArg(p, p->retc - 1)) == i) {
 				delArgument(p, p->retc - 1);
 				typeChecker(cntxt->usermodule, mb, p, i, TRUE);
 				actions++;
@@ -179,11 +179,11 @@ OPTpostfixImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	}
 	/* Defense line against incorrect plans */
 	//if (actions) {
-		// msg = chkTypes(cntxt->usermodule, mb, FALSE);
-		// if (!msg)
-		//      msg = chkFlow(mb);
-		// if (!msg)
-		//      msg = chkDeclarations(mb);
+	// msg = chkTypes(cntxt->usermodule, mb, FALSE);
+	// if (!msg)
+	//      msg = chkFlow(mb);
+	// if (!msg)
+	//      msg = chkDeclarations(mb);
 	//}
 	/* keep actions taken as a fake argument */
 	(void) pushInt(mb, pci, actions);

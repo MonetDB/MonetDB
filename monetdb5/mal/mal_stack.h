@@ -20,9 +20,9 @@ mal_export void clearStack(MalStkPtr s);
 mal_export void freeStack(MalStkPtr stk);
 
 #define getStkRecord(S,P,I) &(S)->stk[(P)->argv[I]]
-#define getStkValue(S,P,I)  ( getStkType(S,P,I)== TYPE_str? \
-					getStkRecord(S,P,I)->val.sval :\
-					getStkRecord(S,P,I)->val.pval )
+#define getStkValue(S,P,I)  ( getStkType(S,P,I)== TYPE_str?	\
+			      getStkRecord(S,P,I)->val.sval :	\
+			      getStkRecord(S,P,I)->val.pval )
 #define getStkType(S,P,I)   (S)->stk[(P)->argv[I]].vtype
 #define setStkType(S,P,I,T) (S)->stk[(P)->argv[I]].vtype = T
 #endif /* _MAL_STACK_H_ */

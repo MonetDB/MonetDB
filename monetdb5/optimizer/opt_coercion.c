@@ -43,8 +43,8 @@ coercionOptimizerCalcStep(Client ctx, MalBlkPtr mb, int i, Coercion *coerce)
 	if (getModuleId(p) != batcalcRef || getFunctionId(p) == 0)
 		return;
 	if ((getFunctionId(p) != plusRef && getFunctionId(p) != minusRef
-		 && getFunctionId(p) != mulRef && getFunctionId(p) != divRef
-		 && getFunctionId(p) != modRef) || p->argc != 3)
+	     && getFunctionId(p) != mulRef && getFunctionId(p) != divRef
+	     && getFunctionId(p) != modRef) || p->argc != 3)
 		return;
 
 	a = getBatType(getVarType(mb, getArg(p, 1)));
@@ -91,7 +91,7 @@ coercionOptimizerAggrStep(Client ctx, MalBlkPtr mb, int i, Coercion *coerce)
 
 str
 OPTcoercionImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-						  InstrPtr pci)
+			  InstrPtr pci)
 {
 	int i, k, t;
 	InstrPtr p;
@@ -118,15 +118,15 @@ OPTcoercionImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
  */
 #ifdef HAVE_HGE
 		if (getModuleId(p) == batcalcRef
-			&& getFunctionId(p) == hgeRef
-			&& p->retc == 1 && p->argc == 5 && isVarConstant(mb, getArg(p, 1))
-			&& getArgType(mb, p, 1) == TYPE_int
-			&& isVarConstant(mb, getArg(p, 3))
-			&& getArgType(mb, p, 3) == TYPE_int
-			&& isVarConstant(mb, getArg(p, 4))
-			&& getArgType(mb, p, 4) == TYPE_int
-			/* from-scale == to-scale, i.e., no scale change */
-			&& *(int *) getVarValue(mb, getArg(p, 1)) == *(int *) getVarValue(mb, getArg (p, 4)))
+		    && getFunctionId(p) == hgeRef
+		    && p->retc == 1 && p->argc == 5 && isVarConstant(mb, getArg(p, 1))
+		    && getArgType(mb, p, 1) == TYPE_int
+		    && isVarConstant(mb, getArg(p, 3))
+		    && getArgType(mb, p, 3) == TYPE_int
+		    && isVarConstant(mb, getArg(p, 4))
+		    && getArgType(mb, p, 4) == TYPE_int
+/* from-scale == to-scale, i.e., no scale change */
+		    && *(int *) getVarValue(mb, getArg(p, 1)) == *(int *) getVarValue(mb, getArg (p, 4)))
 		{
 			k = getArg(p, 0);
 			coerce[k].pc = i;
@@ -136,13 +136,13 @@ OPTcoercionImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 #endif
 		if (getModuleId(p) == batcalcRef
-			&& getFunctionId(p) == dblRef
-			&& p->retc == 1
-			&& (p->argc == 2
-				|| (p->argc == 3 && isVarConstant(mb, getArg(p, 1))
-					&& getArgType(mb, p, 1) == TYPE_int
-					//to-scale == 0, i.e., no scale change
-					&& *(int *) getVarValue(mb, getArg(p, 1)) == 0))) {
+		    && getFunctionId(p) == dblRef
+		    && p->retc == 1
+		    && (p->argc == 2
+			|| (p->argc == 3 && isVarConstant(mb, getArg(p, 1))
+			    && getArgType(mb, p, 1) == TYPE_int
+//to-scale == 0, i.e., no scale change
+			    && *(int *) getVarValue(mb, getArg(p, 1)) == 0))) {
 			k = getArg(p, 0);
 			coerce[k].pc = i;
 			coerce[k].totype = TYPE_dbl;
@@ -154,7 +154,7 @@ OPTcoercionImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		if (getModuleId(p) == calcRef && p->argc == 2) {
 			t = getVarType(mb, getArg(p, 1));
 			if (getVarType(mb, getArg(p, 0)) == t
-				&& strcmp(getFunctionId(p), ATOMname(t)) == 0) {
+			    && strcmp(getFunctionId(p), ATOMname(t)) == 0) {
 				/* turn it into an assignment */
 				clrFunction(p);
 				actions++;
@@ -175,7 +175,7 @@ OPTcoercionImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		if (!msg)
 			msg = chkDeclarations(mb);
 	}
-wrapup:
+  wrapup:
 	/* keep actions taken as a fake argument */
 	(void) pushInt(mb, pci, actions);
 	return msg;

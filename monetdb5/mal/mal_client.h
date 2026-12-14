@@ -45,7 +45,7 @@ typedef struct CLIENT_INPUT {
 } ClientInput;
 
 typedef str (*init_client)(struct CLIENT *, const char *, const char *,
-						   const char *);
+			   const char *);
 typedef str (*exit_client)(struct CLIENT *);
 typedef void (*engine_fptr)(struct CLIENT *);
 
@@ -195,7 +195,7 @@ mal_export void MCcloseClient(Client c);
 mal_export str MCsuspendClient(int id);
 mal_export str MCawakeClient(int id);
 mal_export int MCpushClientInput(Client c, bstream *new_input, int listing,
-								 const char *prompt);
+				 const char *prompt);
 mal_export int MCvalid(Client c);
 mal_export void MCsetClientInfo(Client c, const char *property, const char *value);
 

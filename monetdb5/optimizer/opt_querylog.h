@@ -17,6 +17,6 @@
 #include "mal_function.h"
 
 extern str OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-									 InstrPtr pci);
+				     InstrPtr pci);
 
 #endif

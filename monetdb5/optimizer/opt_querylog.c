@@ -52,7 +52,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 	defineQuery = copyInstruction(mb, defineQuery);
 	if (defineQuery == NULL) {
 		msg = createException(MAL, "optimizer.querylog",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -67,7 +67,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 	if (q == NULL) {
 		freeInstruction(mb, defineQuery);
 		msg = createException(MAL, "optimizer.querylog",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	name = getArg(q, 0) = newVariable(mb, "name", 4, TYPE_str);
@@ -77,7 +77,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 	if (q == NULL) {
 		freeInstruction(mb, defineQuery);
 		msg = createException(MAL, "optimizer.querylog",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	start = getArg(q, 0) = newVariable(mb, "start", 5, TYPE_timestamp);
@@ -88,7 +88,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 	q = newStmtArgs(mb, sqlRef, "argRecord", old[0]->argc);
 	if (q == NULL) {
 		msg = createException(MAL, "optimizer.querylog",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	for (argc = 1; argc < old[0]->argc; argc++)
@@ -101,7 +101,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 	q = newStmt(mb, alarmRef, "usec");
 	if (q == NULL) {
 		msg = createException(MAL, "optimizer.querylog",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	pushInstruction(mb, q);
@@ -114,7 +114,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 	q = newStmt(mb, profilerRef, "cpustats");
 	if (q == NULL) {
 		msg = createException(MAL, "optimizer.querylog",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	q->retc = q->argc = 0;
@@ -127,7 +127,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 	q = newAssignment(mb);
 	if (q == NULL) {
 		msg = createException(MAL, "optimizer.querylog",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	tuples = getArg(q, 0) = newVariable(mb, "tuples", 6, TYPE_lng);
@@ -138,20 +138,20 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 		p = old[i];
 
 		if (getModuleId(p) == sqlRef
-			&& (strcmp(getFunctionId(p), "exportValue") == 0
-				|| strcmp(getFunctionId(p), "exportResult") == 0)) {
+		    && (strcmp(getFunctionId(p), "exportValue") == 0
+			|| strcmp(getFunctionId(p), "exportResult") == 0)) {
 
 			q = newStmt(mb, alarmRef, "usec");
 			if (q == NULL) {
 				msg = createException(MAL, "optimizer.querylog",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			pushInstruction(mb, q);
 			r = newStmt(mb, calcRef, minusRef);
 			if (r == NULL) {
 				msg = createException(MAL, "optimizer.querylog",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			r = pushArgument(mb, r, getArg(q, 0));
@@ -162,7 +162,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 			q = newStmt(mb, alarmRef, "usec");
 			if (q == NULL) {
 				msg = createException(MAL, "optimizer.querylog",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			rtime = getArg(q, 0) = newVariable(mb, "rtime", 5, TYPE_lng);
@@ -171,11 +171,11 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 			continue;
 		}
 		if (getModuleId(p) == sqlRef && getFunctionId(p) == resultSetRef
-			&& isaBatType(getVarType(mb, getArg(p, 3)))) {
+		    && isaBatType(getVarType(mb, getArg(p, 3)))) {
 			q = newStmt(mb, aggrRef, countRef);
 			if (q == NULL) {
 				msg = createException(MAL, "optimizer.querylog",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			getArg(q, 0) = tuples;
@@ -189,14 +189,14 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 				q = newStmt(mb, alarmRef, "usec");
 				if (q == NULL) {
 					msg = createException(MAL, "optimizer.querylog",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				pushInstruction(mb, q);
 				r = newStmt(mb, calcRef, minusRef);
 				if (r == NULL) {
 					msg = createException(MAL, "optimizer.querylog",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				r = pushArgument(mb, r, getArg(q, 0));
@@ -206,7 +206,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 				q = newStmt(mb, alarmRef, "usec");
 				if (q == NULL) {
 					msg = createException(MAL, "optimizer.querylog",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				rtime = getArg(q, 0) = newVariable(mb, "rtime", 5, TYPE_lng);
@@ -215,14 +215,14 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 			q = newStmt(mb, alarmRef, "usec");
 			if (q == NULL) {
 				msg = createException(MAL, "optimizer.querylog",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			pushInstruction(mb, q);
 			r = newStmt(mb, calcRef, minusRef);
 			if (r == NULL) {
 				msg = createException(MAL, "optimizer.querylog",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			r = pushArgument(mb, r, getArg(q, 0));
@@ -235,7 +235,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 			q = newStmt(mb, mtimeRef, "current_timestamp");
 			if (q == NULL) {
 				msg = createException(MAL, "optimizer.querylog",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			finish = getArg(q, 0) = newVariable(mb, "finish", 6, TYPE_any);
@@ -244,7 +244,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 			q = newStmt(mb, profilerRef, "cpuload");
 			if (q == NULL) {
 				msg = createException(MAL, "optimizer.querylog",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			load = newVariable(mb, "load", 4, TYPE_int);
@@ -261,7 +261,7 @@ OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pc
 			q = newStmtArgs(mb, querylogRef, "call", 9);
 			if (q == NULL) {
 				msg = createException(MAL, "optimizer.querylog",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			q = pushArgument(mb, q, start);

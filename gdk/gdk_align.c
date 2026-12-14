@@ -190,7 +190,7 @@ VIEWcreate(oid seq, BAT *b, BUN l, BUN h)
 	bn->theap = bi.h;
 	bn->tbaseoff = bi.baseoff;
 	bn->tvheap = bi.vh;
-	bn->tstats = bi.sh;
+	bn->tsheap = bi.sh;
 
 	tp = VIEWtparent(b);
 	if (tp == 0 && b->ttype != TYPE_void)
@@ -209,8 +209,8 @@ VIEWcreate(oid seq, BAT *b, BUN l, BUN h)
 	BBPretain(bn->theap->parentid);
 	if (bn->tvheap)
 		BBPretain(bn->tvheap->parentid);
-	if (bn->tstats)
-		BBPretain(bn->tstats->parentid);
+	if (bn->tsheap)
+		BBPretain(bn->tsheap->parentid);
 	if (bn->ustr)
 		BBPfix(bn->ustr);
 	TRC_DEBUG(ALGO, ALGOBATFMT " " BUNFMT "," BUNFMT " -> " ALGOBATFMT "\n",

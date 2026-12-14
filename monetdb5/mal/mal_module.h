@@ -32,7 +32,7 @@ mal_export void insertSymbol(Module scope, Symbol prg);
 mal_export void deleteSymbol(Module scope, Symbol prg);
 mal_export Module findModule(Module scope, const char *name);
 mal_export Symbol findSymbol(Module usermodule, const char *mod,
-							 const char *fcn);
+			     const char *fcn);
 mal_export Symbol findSymbolInModule(Module v, const char *fcn);
 mal_export void getModuleList(allocator *ma, Module **out, int *length);
 mal_export void dumpModules(stream *out);

@@ -97,7 +97,7 @@ no_updates(InstrPtr *old, int *vars, int oldv, int newv)
 
 str
 OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-							InstrPtr pci)
+			    InstrPtr pci)
 {
 	int i, j, limit, slimit, actions = 0, *vars, *nvars = NULL,
 		*slices = NULL, push_down_delta = 0, nr_topn = 0, nr_likes = 0,
@@ -139,8 +139,8 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 
 		if (getModuleId(p) == algebraRef
-			&& ((!no_mito && getFunctionId(p) == intersectRef)
-				|| getFunctionId(p) == differenceRef)) {
+		    && ((!no_mito && getFunctionId(p) == intersectRef)
+			|| getFunctionId(p) == differenceRef)) {
 			goto wrapup;
 		}
 
@@ -154,8 +154,8 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			push_down_delta++;
 
 		if ((getModuleId(p) == sqlRef && getFunctionId(p) == deltaRef)
-			|| (no_mito && getModuleId(p) == matRef
-				&& getFunctionId(p) == packRef && p->argc == (p->retc + 2)))
+		    || (no_mito && getModuleId(p) == matRef
+			&& getFunctionId(p) == packRef && p->argc == (p->retc + 2)))
 			push_down_delta++;
 
 		if ( /* DISABLES CODE */ (0) && getModuleId(p) == sqlRef && getFunctionId(p) == tidRef) {	/* rewrite equal table ids */
@@ -166,14 +166,14 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				int Qsname = getArg(q, 2), Qtname = getArg(q, 3);
 
 				if (no_updates(old, vars, getArg(q, 1), getArg(p, 1))
-					&& ((sname == Qsname && tname == Qtname)
-						|| ( /* DISABLES CODE */ (0)
-							&& strcmp(getVarConstant(mb, sname).val.sval,
-									  getVarConstant(mb, Qsname).val.sval) == 0
-							&&
-							strcmp(getVarConstant(mb, tname).val.sval,
-								   getVarConstant(mb,
-												  Qtname).val.sval) == 0))) {
+				    && ((sname == Qsname && tname == Qtname)
+					|| ( /* DISABLES CODE */ (0)
+								 && strcmp(getVarConstant(mb, sname).val.sval,
+									   getVarConstant(mb, Qsname).val.sval) == 0
+								 &&
+								 strcmp(getVarConstant(mb, tname).val.sval,
+									getVarConstant(mb,
+										       Qtname).val.sval) == 0))) {
 					clrFunction(p);
 					p->retc = 1;
 					p->argc = 2;
@@ -184,15 +184,15 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 		lastbat = lastbat_arg(mb, p);
 		if (isSelect(p) && p->retc == 1 &&
-			/* no cand list */ getArgType(mb, p,
-										  lastbat) != newBatType(TYPE_oid)) {
+ /* no cand list */ getArgType(mb, p,
+			       lastbat) != newBatType(TYPE_oid)) {
 			int i1 = getArg(p, 1), tid = 0;
 			InstrPtr q = old[vars[i1]];
 
 			/* find the table ids */
 			while (!tid) {
 				if (getModuleId(q) == algebraRef
-					&& getFunctionId(q) == projectionRef) {
+				    && getFunctionId(q) == projectionRef) {
 					int i1 = getArg(q, 1);
 					InstrPtr s = old[vars[i1]];
 
@@ -202,16 +202,16 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 						int i1 = getArg(s, 1);
 						InstrPtr s = old[vars[i1]];
 						if (getModuleId(s) == sqlRef
-							&& getFunctionId(s) == tidRef)
+						    && getFunctionId(s) == tidRef)
 							tid = getArg(q, 1);
 					}
 					break;
 				} else if (isMapOp(q) && q->retc == 1 && q->argc >= 2
-						   && isaBatType(getArgType(mb, q, 1))) {
+					   && isaBatType(getArgType(mb, q, 1))) {
 					int i1 = getArg(q, 1);
 					q = old[vars[i1]];
 				} else if (isMapOp(q) && q->retc == 1 && q->argc >= 3
-						   && isaBatType(getArgType(mb, q, 2))) {
+					   && isaBatType(getArgType(mb, q, 2))) {
 					int i2 = getArg(q, 2);
 					q = old[vars[i2]];
 				} else {
@@ -224,14 +224,14 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 		/* left hand side */
 		if ((ATOMIC_GET(&GDKdebug) & PUSHCANDMASK) && isMatJoinOp(p)
-			&& p->retc == 2) {
+		    && p->retc == 2) {
 			int i1 = getArg(p, 2), tid = 0;
 			InstrPtr q = old[vars[i1]];
 
 			/* find the table ids */
 			while (!tid) {
 				if (getModuleId(q) == algebraRef
-					&& getFunctionId(q) == projectionRef) {
+				    && getFunctionId(q) == projectionRef) {
 					int i1 = getArg(q, 1);
 					InstrPtr s = old[vars[i1]];
 
@@ -239,11 +239,11 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 						tid = getArg(q, 1);
 					break;
 				} else if (isMapOp(q) && q->argc >= 2
-						   && isaBatType(getArgType(mb, q, 1))) {
+					   && isaBatType(getArgType(mb, q, 1))) {
 					int i1 = getArg(q, 1);
 					q = old[vars[i1]];
 				} else if (isMapOp(q) && q->argc >= 3
-						   && isaBatType(getArgType(mb, q, 2))) {
+					   && isaBatType(getArgType(mb, q, 2))) {
 					int i2 = getArg(q, 2);
 					q = old[vars[i2]];
 				} else {
@@ -256,14 +256,14 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 		/* right hand side */
 		if ((ATOMIC_GET(&GDKdebug) & PUSHCANDMASK) && isMatJoinOp(p)
-			&& p->retc == 2) {
+		    && p->retc == 2) {
 			int i1 = getArg(p, 3), tid = 0;
 			InstrPtr q = old[vars[i1]];
 
 			/* find the table ids */
 			while (!tid) {
 				if (getModuleId(q) == algebraRef
-					&& getFunctionId(q) == projectionRef) {
+				    && getFunctionId(q) == projectionRef) {
 					int i1 = getArg(q, 1);
 					InstrPtr s = old[vars[i1]];
 
@@ -271,11 +271,11 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 						tid = getArg(q, 1);
 					break;
 				} else if (isMapOp(q) && q->argc >= 2
-						   && isaBatType(getArgType(mb, q, 1))) {
+					   && isaBatType(getArgType(mb, q, 1))) {
 					int i1 = getArg(q, 1);
 					q = old[vars[i1]];
 				} else if (isMapOp(q) && q->argc >= 3
-						   && isaBatType(getArgType(mb, q, 2))) {
+					   && isaBatType(getArgType(mb, q, 2))) {
 					int i2 = getArg(q, 2);
 					q = old[vars[i2]];
 				} else {
@@ -300,18 +300,18 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 			/* rewrite batalgebra.like + [theta]select -> likeselect */
 			if (getModuleId(p) == algebraRef && p->retc == 1
-				&& (getFunctionId(p) == selectRef
-					|| getFunctionId(p) == thetaselectRef)) {
+			    && (getFunctionId(p) == selectRef
+				|| getFunctionId(p) == thetaselectRef)) {
 				int var = getArg(p, 1);
 				InstrPtr q = mb->stmt[vars[var]];	/* BEWARE: the optimizer may not add or remove statements ! */
 
 				if (q && isLikeOp(q) && !isaBatType(getArgType(mb, q, 2)) &&
-					isVarConstant(mb, getArg(q, 2)) &&	/* pattern is a value */
-					isVarConstant(mb, getArg(q, 3)) &&	/* escape is a value */
-					isVarConstant(mb, getArg(q, 4)) &&	/* isensitive flag is a value */
-					getArg(q, 0) == getArg(p, 1)
-					/* the output variable from batalgebra.like is the input one for [theta]select */
-				   ) {
+				    isVarConstant(mb, getArg(q, 2)) &&	/* pattern is a value */
+				    isVarConstant(mb, getArg(q, 3)) &&	/* escape is a value */
+				    isVarConstant(mb, getArg(q, 4)) &&	/* isensitive flag is a value */
+				    getArg(q, 0) == getArg(p, 1)
+/* the output variable from batalgebra.like is the input one for [theta]select */
+					) {
 					int has_cand = (getArgType(mb, p, 2) == newBatType(TYPE_oid)),
 						offset = 0, anti = (getFunctionId(q)[0] == 'n');
 					bit ignore_case = *(bit *) getVarValue(mb, getArg(q, 4)),
@@ -319,31 +319,31 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 					/* TODO at the moment we cannot convert if the select statement has NULL semantics
 					   we can convert it into VAL is NULL or PATTERN is NULL or ESCAPE is NULL
-					 */
+					*/
 					if (getFunctionId(p) == selectRef
-						&& isVarConstant(mb, getArg(p, 2 + has_cand))
-						&& isVarConstant(mb, getArg(p, 3 + has_cand))
-						&& isVarConstant(mb, getArg(p, 4 + has_cand))
-						&& isVarConstant(mb, getArg(p, 5 + has_cand))
-						&& isVarConstant(mb, getArg(p, 6 + has_cand))
-						&& (p->argc < (has_cand ? 9 : 8)
-							|| isVarConstant(mb, getArg(p, 7 + has_cand)))) {
+					    && isVarConstant(mb, getArg(p, 2 + has_cand))
+					    && isVarConstant(mb, getArg(p, 3 + has_cand))
+					    && isVarConstant(mb, getArg(p, 4 + has_cand))
+					    && isVarConstant(mb, getArg(p, 5 + has_cand))
+					    && isVarConstant(mb, getArg(p, 6 + has_cand))
+					    && (p->argc < (has_cand ? 9 : 8)
+						|| isVarConstant(mb, getArg(p, 7 + has_cand)))) {
 						bit low = *(bit *) getVarValue(mb,
-													   getArg(p, 2 + has_cand)),
+									       getArg(p, 2 + has_cand)),
 							high = *(bit *) getVarValue(mb,
-														getArg(p, 3 + has_cand));
+										    getArg(p, 3 + has_cand));
 						bit li = *(bit *) getVarValue(mb,
-													  getArg(p, 4 + has_cand)),
+									      getArg(p, 4 + has_cand)),
 							hi = *(bit *) getVarValue(mb,
-													  getArg(p, 5 + has_cand));
+										  getArg(p, 5 + has_cand));
 						bit santi = *(bit *) getVarValue(mb,
-														 getArg(p, 6 + has_cand));
+										 getArg(p, 6 + has_cand));
 						bit sunknown = (p->argc == (has_cand ? 9 : 8)) ? 0 : *(bit *) getVarValue(mb, getArg(p, 7 + has_cand));
 
 						/* semantic or not symmetric cases, it cannot be converted */
 						if (is_bit_nil(low) || is_bit_nil(li)
-							|| is_bit_nil(santi) || low != high || li != hi
-							|| sunknown)
+						    || is_bit_nil(santi) || low != high || li != hi
+						    || sunknown)
 							selectok = FALSE;
 
 						/* there are no negative candidate lists so on = false situations swap anti flag */
@@ -354,8 +354,8 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 						if (santi)
 							anti = !anti;
 					} else if (getFunctionId(p) == thetaselectRef
-							   && isVarConstant(mb, getArg(p, 3))
-							   && isVarConstant(mb, getArg(p, 4))) {
+						   && isVarConstant(mb, getArg(p, 3))
+						   && isVarConstant(mb, getArg(p, 4))) {
 						bit truth_value = *(bit *) getVarValue(mb, getArg(p, 3));
 						str comparison = (str) getVarValue(mb, getArg(p, 4));
 
@@ -376,8 +376,8 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 						InstrPtr r = newInstruction(mb, algebraRef, likeselectRef);
 						if (r == NULL) {
 							msg = createException(MAL, "optimizer.pushselect",
-												  SQLSTATE(HY013)
-												  MAL_MALLOC_FAIL);
+									      SQLSTATE(HY013)
+									      MAL_MALLOC_FAIL);
 							break;
 						}
 						getArg(r, 0) = getArg(p, 0);
@@ -393,7 +393,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 							r = pushArgument(mb, r, getArg(q, a));
 						if (r->argc < (4 + offset))
 							r = pushStr(mb, r,
-										(str) getVarValue(mb, getArg(q, 3)));
+								    (str) getVarValue(mb, getArg(q, 3)));
 						if (r->argc < (5 + offset))
 							r = pushBit(mb, r, ignore_case);
 						if (r->argc < (6 + offset))
@@ -431,7 +431,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	rslices = (bool *) ma_zalloc(ta, sizeof(bool) * mb->vtop);
 	oclean = (bool *) ma_zalloc(ta, sizeof(bool) * mb->vtop);
 	if (!nvars || !slices || !rslices || !oclean ||
-		newMalBlkStmt(mb, mb->stop + (5 * push_down_delta) + (2 * nr_topn)) < 0) {
+	    newMalBlkStmt(mb, mb->stop + (5 * push_down_delta) + (2 * nr_topn)) < 0) {
 		mb->stmt = old;
 		goto wrapup;
 	}
@@ -451,14 +451,14 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			int var = getArg(p, 1);
 			InstrPtr q = old[vars[var]];
 			if (q && getModuleId(q) == sqlRef
-				&& getFunctionId(q) == projectdeltaRef) {
+			    && getFunctionId(q) == projectdeltaRef) {
 				InstrPtr r = copyInstruction(mb, p);
 				InstrPtr s = copyInstruction(mb, q);
 				if (r == NULL || s == NULL) {
 					freeInstruction(mb, r);
 					freeInstruction(mb, s);
 					msg = createException(MAL, "optimizer.pushselect",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 
@@ -488,7 +488,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		 * l = projection(s, ntids); => l = s;
 		 */
 		else if (getModuleId(p) == algebraRef
-				 && getFunctionId(p) == projectionRef) {
+			 && getFunctionId(p) == projectionRef) {
 			int var = getArg(p, 1);
 			InstrPtr r = old[vars[var]], q;
 
@@ -499,18 +499,18 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					InstrPtr s = old[vars[col]], u = NULL;
 
 					if (s && getModuleId(s) == algebraRef
-						&& getFunctionId(s) == projectRef) {
+					    && getFunctionId(s) == projectRef) {
 						col = getArg(s, 1);
 						u = s;
 						s = old[vars[col]];
 					}
 					if (s && getModuleId(s) == sqlRef
-						&& getFunctionId(s) == projectdeltaRef) {
+					    && getFunctionId(s) == projectdeltaRef) {
 						InstrPtr t = copyInstruction(mb, s);
 						if (t == NULL) {
 							msg = createException(MAL, "optimizer.pushselect",
-												  SQLSTATE(HY013)
-												  MAL_MALLOC_FAIL);
+									      SQLSTATE(HY013)
+									      MAL_MALLOC_FAIL);
 							break;
 						}
 
@@ -521,9 +521,9 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 						if (u) {	/* add again */
 							if ((t = copyInstruction(mb, u)) == NULL) {
 								msg = createException(MAL,
-													  "optimizer.pushselect",
-													  SQLSTATE(HY013)
-													  MAL_MALLOC_FAIL);
+										      "optimizer.pushselect",
+										      SQLSTATE(HY013)
+										      MAL_MALLOC_FAIL);
 								break;
 							}
 							getArg(t, 1) = nvars[getArg(t, 1)];
@@ -534,7 +534,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				q = newAssignment(mb);
 				if (q == NULL) {
 					msg = createException(MAL, "optimizer.pushselect",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				getArg(q, 0) = getArg(p, 0);
@@ -582,7 +582,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				q = old[vars[var]];
 			}
 			if (no_mito && q && getModuleId(q) == matRef
-				&& getFunctionId(q) == packRef && q->argc == (q->retc + 2)) {
+			    && getFunctionId(q) == packRef && q->argc == (q->retc + 2)) {
 				InstrPtr r = copyInstruction(mb, p);
 				InstrPtr t = copyInstruction(mb, p);
 
@@ -590,7 +590,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					freeInstruction(mb, r);
 					freeInstruction(mb, t);
 					msg = createException(MAL, "optimizer.pushselect",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				getArg(r, 0) = newTmpVariable(mb, newBatType(TYPE_oid));
@@ -606,7 +606,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				InstrPtr u = copyInstruction(mb, q);	/* pack result */
 				if (u == NULL) {
 					msg = createException(MAL, "optimizer.pushselect",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				getArg(u, 0) = getArg(p, 0);
@@ -617,7 +617,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				oclean[i] = true;
 				continue;
 			} else if (q && getModuleId(q) == sqlRef
-					   && getFunctionId(q) == deltaRef) {
+				   && getFunctionId(q) == deltaRef) {
 				InstrPtr r = copyInstruction(mb, p);
 				InstrPtr s = copyInstruction(mb, p);
 				InstrPtr u = copyInstruction(mb, q);
@@ -627,7 +627,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					freeInstruction(mb, s);
 					freeInstruction(mb, u);
 					msg = createException(MAL, "optimizer.pushselect",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				getArg(r, 0) = newTmpVariable(mb, newBatType(TYPE_oid));
@@ -662,16 +662,16 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				continue;
 			}
 		} else if (getModuleId(p) == algebraRef
-				   && getFunctionId(p) == projectionRef) {
+			   && getFunctionId(p) == projectionRef) {
 			int id = getArg(p, 1);
 			InstrPtr s = old[vars[id]];
 			int var = getArg(p, 2);
 			InstrPtr q = old[vars[var]];
 
 			if (no_mito && getModuleId(q) == matRef
-				&& getFunctionId(q) == packRef && q->argc == 3
-				&& getModuleId(s) == matRef && getFunctionId(s) == packRef
-				&& s->argc == 3) {
+			    && getFunctionId(q) == packRef && q->argc == 3
+			    && getModuleId(s) == matRef && getFunctionId(s) == packRef
+			    && s->argc == 3) {
 				InstrPtr r = copyInstruction(mb, p);
 				InstrPtr t = copyInstruction(mb, p);
 
@@ -679,7 +679,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					freeInstruction(mb, r);
 					freeInstruction(mb, t);
 					msg = createException(MAL, "optimizer.pushselect",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				getArg(r, 0) = newTmpVariable(mb, getArgType(mb, p, 0));
@@ -697,7 +697,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				InstrPtr u = copyInstruction(mb, q);	/* pack result */
 				if (u == NULL) {
 					msg = createException(MAL, "optimizer.pushselect",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				getArg(u, 0) = getArg(p, 0);
@@ -708,11 +708,11 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				oclean[i] = true;
 				continue;
 			} else if (getModuleId(q) == sqlRef && getFunctionId(q) == deltaRef
-					   && q->argc == 4) {
+				   && q->argc == 4) {
 				q = copyInstruction(mb, q);
 				if (q == NULL) {
 					msg = createException(MAL, "optimizer.pushselect",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				setFunctionId(q, projectdeltaRef);
@@ -747,7 +747,7 @@ OPTpushselectImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					freeInstruction(mb, s);
 					freeInstruction(mb, u);
 					msg = createException(MAL, "optimizer.pushselect",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				getArg(r, 0) = newTmpVariable(mb, newBatType(TYPE_oid));

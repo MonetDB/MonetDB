@@ -15,7 +15,7 @@
 
 str
 OPTdeadcodeImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-						  InstrPtr pci)
+			  InstrPtr pci)
 {
 	int i, k, se, limit, slimit;
 	InstrPtr p = 0, *old = NULL;
@@ -67,8 +67,8 @@ OPTdeadcodeImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			if (varused[getArg(p, 1)] > 1)
 				varused[getArg(p, 0)]++;	// force keeping it
 		} else if (hasSideEffects(mb, p, FALSE) || !isLinearFlow(p)
-				   || (p->retc == 1 && mb->unsafeProp)
-				   || p->barrier /* ==side-effect */ ) {
+			   || (p->retc == 1 && mb->unsafeProp)
+			   || p->barrier /* ==side-effect */ ) {
 			varused[getArg(p, 0)]++;	// force keeping it
 			continue;
 		}

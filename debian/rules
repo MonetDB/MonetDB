@@ -33,6 +33,7 @@ override_dh_auto_configure:
 	-DWITH_BZ2=ON \
 	-DWITH_CMOCKA=OFF \
 	-DWITH_CURL=ON \
+	-DWITH_HTSLIB=ON \
 	-DWITH_LZ4=ON \
 	-DWITH_LZMA=ON \
 	-DWITH_OPENSSL=ON \

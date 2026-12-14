@@ -182,7 +182,7 @@ resizeMalBlk(MalBlkPtr mb, int elements)
 		} else {
 			mb->stmt = ostmt;	/* reinstate old pointer */
 			mb->errors = createMalException(mb, 0, TYPE,
-											SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			return -1;
 		}
 	}
@@ -326,7 +326,7 @@ copyMalBlk(MalBlkPtr old)
  */
 InstrPtr
 newInstructionArgs(MalBlkPtr mb, const char *modnme, const char *fcnnme,
-				   int args)
+		   int args)
 {
 	InstrPtr p;
 
@@ -339,7 +339,7 @@ newInstructionArgs(MalBlkPtr mb, const char *modnme, const char *fcnnme,
 	if (p == NULL) {
 		if (mb)
 			mb->errors = createMalException(mb, 0, TYPE,
-											SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		return NULL;
 	}
 	*p = (InstrRecord) {
@@ -786,9 +786,9 @@ fndConstant(MalBlkPtr mb, const ValRecord *cst, int depth)
 		VarPtr v = getVar(mb, i);
 		if (v->constant) {
 			if (v && v->type == cst->vtype &&
-					v->value.len == cst->len &&
-					isaBatType(v->type) == cst->bat &&
-					ATOMeq(cst->vtype, VALptr(&v->value), p))
+			    v->value.len == cst->len &&
+			    isaBatType(v->type) == cst->bat &&
+			    ATOMeq(cst->vtype, VALptr(&v->value), p))
 				return i;
 		}
 	}
@@ -837,11 +837,11 @@ defConstant(MalBlkPtr mb, int type, ValPtr cst)
 			tt = getTypeName(mb->ma, type);
 			if (ft && tt)
 				mb->errors = createMalException(mb, 0, TYPE,
-												"constant coercion error from %s to %s",
-												ft, tt);
+								"constant coercion error from %s to %s",
+								ft, tt);
 			else
 				mb->errors = createMalException(mb, 0, TYPE,
-												"constant coercion error");
+								"constant coercion error");
 			VALclear(cst);		/* it could contain allocated space */
 			return -1;
 		} else {
@@ -885,7 +885,7 @@ extendInstruction(MalBlkPtr mb, InstrPtr p)
 		pn = (InstrPtr) MA_RENEW_ARRAY(mb->instr_allocator, char, p, space + MAXARG * sizeof(p->argv[0]), space);
 		if (pn == NULL) {		/* In the exceptional case we can not allocate more space * then we show an exception, mark the block as erroneous * and leave the instruction as is. */
 			mb->errors = createMalException(mb, 0, TYPE,
-											SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			return p;
 		}
 		memset(((char *) pn) + space, 0, MAXARG * sizeof(pn->argv[0]));

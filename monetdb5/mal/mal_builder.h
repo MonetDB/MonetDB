@@ -16,7 +16,7 @@
 
 mal_export InstrPtr newStmt(MalBlkPtr mb, const char *module, const char *name);
 mal_export InstrPtr newStmtArgs(MalBlkPtr mb, const char *module,
-								const char *name, int args);
+				const char *name, int args);
 mal_export InstrPtr newAssignment(MalBlkPtr mb);
 mal_export InstrPtr newAssignmentArgs(MalBlkPtr mb, int args);
 mal_export InstrPtr newComment(MalBlkPtr mb, const char *val);
@@ -26,7 +26,7 @@ mal_export InstrPtr newExitStmt(MalBlkPtr mb, const char *nme);
 mal_export InstrPtr newReturnStmt(MalBlkPtr mb);
 mal_export InstrPtr newFcnCall(MalBlkPtr mb, const char *mod, const char *fcn);
 mal_export InstrPtr newFcnCallArgs(MalBlkPtr mb, const char *mod,
-								   const char *fcn, int args);
+				   const char *fcn, int args);
 mal_export InstrPtr pushEndInstruction(MalBlkPtr mb);
 
 /* all the below push* functions (and also pushArgument) return NULL

@@ -1565,7 +1565,7 @@ typedef struct pipeline_io {
 
 #define ORDERIDXOFF		3
 
-/* tail stats and sketch */ /* TODO AFTER SK M */
+/* tail stats heap and sketch */
 #define SKETCH_BITS        6 /* choice */
 #define SKETCH_BITS_MASK   ((1ULL << SKETCH_BITS) - 1)
 #define SKETCH_MAX_CLZ     (64 - SKETCH_BITS) /* CLZ = count leading zeros */
@@ -1581,55 +1581,24 @@ atom_sketchable(int type)
 	case TYPE_void:
 	case TYPE_bit:
 	case TYPE_msk:
-	case TYPE_oid: /* needs to be sketchable */
 	case TYPE_ptr:
+	case TYPE_blob:
 		return false;
 	}
 	return true;
 }
 
-#define TSTATS_VERSION   (int32_t)1
-#define TSTATS_HEADER_SZ (2 * sizeof(int32_t))
-#define TSTATS_SZ        (TSTATS_HEADER_SZ + SKETCH_SZ)
-
-static inline bool
-bat_needstats(int bat_type, int bat_role)
-{
-	return atom_sketchable(bat_type) && (bat_role == PERSISTENT);
-}
-
-static inline int32_t *
-tstats_version(void *tstats)
-{
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base;
-}
-
-static inline int32_t *
-tstats_age(void *tstats)
-{
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base + 1;
-}
-
 static inline void *
-tstats_sketch(void *tstats)
+sheap_sketch(void *sheap)
 {
-	assert(((Heap *)tstats)->base);
-	return (int32_t *)((Heap *)tstats)->base + 2;
+	assert(((Heap *)sheap)->base);
+	return (int32_t *)((Heap *)sheap)->base + 3;
 }
 
-static inline void
-tstats_init(void *tstats)
-{
-	Heap *sh = tstats;
-	assert(sh->base);
-	memset(sh->base, 0, TSTATS_SZ);
-	*tstats_version(sh) = TSTATS_VERSION;
-	*tstats_age(sh) = -1;
-	sh->free = TSTATS_SZ;
-}
-/* tail stats and sketch end */
+#define SHEAP_VERSION   (int32_t)1
+#define SHEAP_HEADER_SZ (3 * sizeof(int32_t))
+#define SHEAP_SZ        (SHEAP_HEADER_SZ + SKETCH_SZ)
+/* tail stats heap and sketch end */
 
 /* assert that atom width is power of 2, i.e., width == 1<<shift */
 #define assert_shift_width(shift,width)				\
@@ -1706,7 +1675,7 @@ typedef struct BAT {
 	Heap *theap;		/* space for the column. */
 	BUN tbaseoff;		/* offset in heap->base (in whole items) */
 	Heap *tvheap;		/* space for the varsized data. */
-	Heap *tstats;		/* on dsk tail stats, e.g., counting sketch */
+	Heap *tsheap;		/* disk tail stats heap, e.g., counting sketch */
 	Hash *thash;		/* hash table */
 #ifdef HAVE_RTREE
 	RTree *trtree;		/* rtree geometric index */
@@ -2458,7 +2427,7 @@ bat_iterator_nolock(BAT *b)
 				: NULL,
 			.baseoff = b->tbaseoff,
 			.vh = b->tvheap,
-			.sh = b->tstats,
+			.sh = b->tsheap,
 			.count = b->batCount,
 			.width = b->twidth,
 			.shift = b->tshift,
@@ -2500,9 +2469,9 @@ bat_iterator_nolock(BAT *b)
 				b->tvheap->parentid == b->batCacheid &&
 				b->tvheap->dirty,
 			/* also, if there is no stats heap, it's not dirty */
-			.shdirty = b->tstats &&
-				b->tstats->parentid == b->batCacheid &&
-				b->tstats->dirty,
+			.shdirty = b->tsheap &&
+				b->tsheap->parentid == b->batCacheid &&
+				b->tsheap->dirty,
 			.copiedtodisk = b->batCopiedtodisk,
 			.transient = b->batTransient,
 			.restricted = b->batRestricted,
@@ -3585,8 +3554,6 @@ gdk_export bool BAThasstrimps(BAT *b);
 gdk_export gdk_return BATsetstrimps(BAT *b);
 
 /* Sketches exported functions */
-gdk_export gdk_return sketch_update_many(BATiter *bi, void *sketch, const void *values, size_t count);
-gdk_export gdk_return sketch_merge(void *dest, void *src);
 gdk_export double sketch_estimate(void *sketch);
 gdk_export gdk_return bat_sketch(BATiter *bi, struct canditer *bci, void *sketch);
 

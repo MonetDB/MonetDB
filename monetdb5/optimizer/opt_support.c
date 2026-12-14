@@ -8,8 +8,8 @@
  * For copyright information, see the file debian/copyright.
  */
 
- /* (c) M. Kersten
-  */
+/* (c) M. Kersten
+ */
 #include "monetdb_config.h"
 #include "opt_support.h"
 #include "mal_interpreter.h"
@@ -30,7 +30,7 @@ optimizerIsApplied(MalBlkPtr mb, const char *opt)
 	for (i = mb->stop; i < mb->ssize; i++) {
 		p = getInstrPtr(mb, i);
 		if (p && getModuleId(p) == optimizerRef && p->token == REMsymbol
-			&& getFunctionId(p) == opt)
+		    && getFunctionId(p) == opt)
 			return true;
 	}
 	return false;
@@ -51,7 +51,7 @@ isOptimizerEnabled(MalBlkPtr mb, const char *opt)
 		if (q->token == ENDsymbol)
 			break;
 		if (q->token != REMsymbol && getModuleId(q) == optimizerRef
-			&& getFunctionId(q) == opt)
+		    && getFunctionId(q) == opt)
 			return true;
 	}
 	return false;
@@ -104,11 +104,11 @@ hasSameArguments(MalBlkPtr mb, InstrPtr p, InstrPtr q)
 	for (k = p->argc - 1; k >= p->retc; k--)
 		if (q->argv[k] != p->argv[k]) {
 			if (isVarConstant(mb, getArg(p, k))
-				&& isVarConstant(mb, getArg(q, k))) {
+			    && isVarConstant(mb, getArg(q, k))) {
 				w = getVar(mb, getArg(p, k));
 				u = getVar(mb, getArg(q, k));
 				if (w->value.vtype == u->value.vtype
-					&& ATOMeq(w->value.vtype, VALptr(&w->value), VALptr(&u->value)))
+				    && ATOMeq(w->value.vtype, VALptr(&w->value), VALptr(&u->value)))
 					continue;
 			}
 			return false;
@@ -228,15 +228,15 @@ inline bool
 isUpdateInstruction(InstrPtr p)
 {
 	if (getModuleId(p) == sqlRef &&
-		(getFunctionId(p) == appendRef || getFunctionId(p) == updateRef
-		 || getFunctionId(p) == deleteRef || getFunctionId(p) == claimRef
-		 || getFunctionId(p) == growRef || getFunctionId(p) == clear_tableRef
-		 || getFunctionId(p) == setVariableRef || getFunctionId(p) == dependRef
-		 || getFunctionId(p) == predicateRef))
+	    (getFunctionId(p) == appendRef || getFunctionId(p) == updateRef
+	     || getFunctionId(p) == deleteRef || getFunctionId(p) == claimRef
+	     || getFunctionId(p) == growRef || getFunctionId(p) == clear_tableRef
+	     || getFunctionId(p) == setVariableRef || getFunctionId(p) == dependRef
+	     || getFunctionId(p) == predicateRef))
 		return true;
 	if (getModuleId(p) == batRef
-		&& (getFunctionId(p) == appendRef || getFunctionId(p) == replaceRef
-			|| getFunctionId(p) == deleteRef))
+	    && (getFunctionId(p) == appendRef || getFunctionId(p) == replaceRef
+		|| getFunctionId(p) == deleteRef))
 		return true;
 	return false;
 }
@@ -267,22 +267,22 @@ hasSideEffects(MalBlkPtr mb, InstrPtr p, bool strict)
 		return true;
 
 	if ((getModuleId(p) == batRef || getModuleId(p) == sqlRef)
-		&& (getFunctionId(p) == setAccessRef || getFunctionId(p) == singleRef))
+	    && (getFunctionId(p) == setAccessRef || getFunctionId(p) == singleRef))
 		return true;
 
 	if (getModuleId(p) == malRef && getFunctionId(p) == multiplexRef)
 		return false;
 
 	if (getModuleId(p) == ioRef ||
-		getModuleId(p) == streamsRef ||
-		getModuleId(p) == bstreamRef ||
-		getModuleId(p) == mdbRef ||
-		getModuleId(p) == malRef ||
-		getModuleId(p) == remapRef ||
-		getModuleId(p) == optimizerRef ||
-		getModuleId(p) == lockRef ||
-		getModuleId(p) == semaRef ||
-		getModuleId(p) == alarmRef)
+	    getModuleId(p) == streamsRef ||
+	    getModuleId(p) == bstreamRef ||
+	    getModuleId(p) == mdbRef ||
+	    getModuleId(p) == malRef ||
+	    getModuleId(p) == remapRef ||
+	    getModuleId(p) == optimizerRef ||
+	    getModuleId(p) == lockRef ||
+	    getModuleId(p) == semaRef ||
+	    getModuleId(p) == alarmRef)
 		return true;
 
 	if (getModuleId(p) == sqlcatalogRef)
@@ -385,14 +385,14 @@ isOrderDepenent(InstrPtr p)
 	if (getModuleId(p) != batsqlRef)
 		return false;
 	if (getFunctionId(p) == diffRef || getFunctionId(p) == window_boundRef
-		/*|| getFunctionId(p) == row_numberRef*/ || getFunctionId(p) == rankRef
-		|| getFunctionId(p) == dense_rankRef
-		|| getFunctionId(p) == percent_rankRef
-		|| getFunctionId(p) == cume_distRef || getFunctionId(p) == ntileRef
-		|| getFunctionId(p) == first_valueRef
-		|| getFunctionId(p) == last_valueRef || getFunctionId(p) == nth_valueRef
-		|| getFunctionId(p) == lagRef || getFunctionId(p) == leadRef
-		|| getFunctionId(p) == corrRef)
+/*|| getFunctionId(p) == row_numberRef*/ || getFunctionId(p) == rankRef
+	    || getFunctionId(p) == dense_rankRef
+	    || getFunctionId(p) == percent_rankRef
+	    || getFunctionId(p) == cume_distRef || getFunctionId(p) == ntileRef
+	    || getFunctionId(p) == first_valueRef
+	    || getFunctionId(p) == last_valueRef || getFunctionId(p) == nth_valueRef
+	    || getFunctionId(p) == lagRef || getFunctionId(p) == leadRef
+	    || getFunctionId(p) == corrRef)
 		return true;
 	return false;
 }
@@ -403,12 +403,12 @@ isMapOp(InstrPtr p)
 	if (isUnsafeFunction(p))
 		return false;
 	return getModuleId(p)
-			&& ((getModuleId(p) == malRef && getFunctionId(p) == multiplexRef)
-				|| (getModuleId(p) == malRef && getFunctionId(p) == manifoldRef)
-				|| (getModuleId(p) == batcalcRef)
-				|| (getModuleId(p) != batcalcRef && getModuleId(p) != batRef
-					&& strncmp(getModuleId(p), "bat", 3) == 0)
-				|| (getModuleId(p) == batmkeyRef)) && !isOrderDepenent(p);
+		&& ((getModuleId(p) == malRef && getFunctionId(p) == multiplexRef)
+		    || (getModuleId(p) == malRef && getFunctionId(p) == manifoldRef)
+		    || (getModuleId(p) == batcalcRef)
+		    || (getModuleId(p) != batcalcRef && getModuleId(p) != batRef
+			&& strncmp(getModuleId(p), "bat", 3) == 0)
+		    || (getModuleId(p) == batmkeyRef)) && !isOrderDepenent(p);
 }
 
 inline bool
@@ -417,37 +417,37 @@ isMap2Op(InstrPtr p)
 	if (isUnsafeFunction(p))
 		return false;
 	return getModuleId(p)
-			&& ((getModuleId(p) == malRef && getFunctionId(p) == multiplexRef)
-				|| (getModuleId(p) == malRef && getFunctionId(p) == manifoldRef)
-				|| (getModuleId(p) == batsqlRef && getFunctionId(p) == row_numberRef)
-				|| (getModuleId(p) == batcalcRef)
-				|| (getModuleId(p) != batcalcRef && getModuleId(p) != batRef
-					&& strncmp(getModuleId(p), "bat", 3) == 0)
-				|| (getModuleId(p) == batmkeyRef)) && !isOrderDepenent(p);
+		&& ((getModuleId(p) == malRef && getFunctionId(p) == multiplexRef)
+		    || (getModuleId(p) == malRef && getFunctionId(p) == manifoldRef)
+		    || (getModuleId(p) == batsqlRef && getFunctionId(p) == row_numberRef)
+		    || (getModuleId(p) == batcalcRef)
+		    || (getModuleId(p) != batcalcRef && getModuleId(p) != batRef
+			&& strncmp(getModuleId(p), "bat", 3) == 0)
+		    || (getModuleId(p) == batmkeyRef)) && !isOrderDepenent(p);
 }
 
 inline bool
 isLikeOp(InstrPtr p)
 {
 	return (getModuleId(p) == batalgebraRef
-			&& (getFunctionId(p) == likeRef
-				|| getFunctionId(p) == not_likeRef));
+		&& (getFunctionId(p) == likeRef
+		    || getFunctionId(p) == not_likeRef));
 }
 
 inline bool
 isTopn(InstrPtr p)
 {
 	return ((getFunctionId(p) && strcmp(getFunctionId(p), "bond") == 0) ||
-	       (getModuleId(p) == algebraRef && getFunctionId(p) == firstnRef)
-			|| isSlice(p));
+		(getModuleId(p) == algebraRef && getFunctionId(p) == firstnRef)
+		|| isSlice(p));
 }
 
 inline bool
 isSlice(InstrPtr p)
 {
 	return (getModuleId(p) == algebraRef
-			&& (getFunctionId(p) == subsliceRef
-				|| getFunctionId(p) == sliceRef));
+		&& (getFunctionId(p) == subsliceRef
+		    || getFunctionId(p) == sliceRef));
 }
 
 bool
@@ -466,11 +466,11 @@ inline bool
 isMatJoinOp(InstrPtr p)
 {
 	return (isSubJoin(p)
-			|| (getModuleId(p) == algebraRef
-				&& (getFunctionId(p) == crossproductRef || getFunctionId(p) == joinRef
-					|| getFunctionId(p) == thetajoinRef
-					|| getFunctionId(p) == bandjoinRef
-					|| getFunctionId(p) == rangejoinRef)
+		|| (getModuleId(p) == algebraRef
+		    && (getFunctionId(p) == crossproductRef || getFunctionId(p) == joinRef
+			|| getFunctionId(p) == thetajoinRef
+			|| getFunctionId(p) == bandjoinRef
+			|| getFunctionId(p) == rangejoinRef)
 			));
 }
 
@@ -478,19 +478,19 @@ inline bool
 isMatLeftJoinOp(InstrPtr p)
 {
 	return (getModuleId(p) == algebraRef
-			&& (getFunctionId(p) == leftjoinRef
-				|| getFunctionId(p) == outerjoinRef
-				|| getFunctionId(p) == markjoinRef));
+		&& (getFunctionId(p) == leftjoinRef
+		    || getFunctionId(p) == outerjoinRef
+		    || getFunctionId(p) == markjoinRef));
 }
 
 inline bool
 isDelta(InstrPtr p)
 {
 	return (getModuleId(p) == sqlRef
-			&& (getFunctionId(p) == deltaRef
-				|| getFunctionId(p) == projectdeltaRef
-				|| getFunctionId(p) == subdeltaRef)
-			);
+		&& (getFunctionId(p) == deltaRef
+		    || getFunctionId(p) == projectdeltaRef
+		    || getFunctionId(p) == subdeltaRef)
+		);
 }
 
 bool
@@ -499,10 +499,10 @@ isFragmentGroup2(InstrPtr p)
 	if (getModuleId(p) == batRef && getFunctionId(p) == replaceRef)
 		return true;
 	return (getModuleId(p) == algebraRef && (getFunctionId(p) == projectionRef))
-			|| (getModuleId(p) == batRef
-				&& (getFunctionId(p) == mergecandRef
-					|| getFunctionId(p) == intersectcandRef
-					|| getFunctionId(p) == diffcandRef)
+		|| (getModuleId(p) == batRef
+		    && (getFunctionId(p) == mergecandRef
+			|| getFunctionId(p) == intersectcandRef
+			|| getFunctionId(p) == diffcandRef)
 			);
 }
 
@@ -528,22 +528,22 @@ inline bool
 isMultiplex(InstrPtr p)
 {
 	return ((getModuleId(p) == malRef || getModuleId(p) == batmalRef)
-			&& getFunctionId(p) == multiplexRef);
+		&& getFunctionId(p) == multiplexRef);
 }
 
 inline bool
 isUnion(InstrPtr p)
 {
 	return ((getModuleId(p) == malRef || getModuleId(p) == batmalRef)
-			&& getFunctionId(p) == multiplexRef) ||
-		   (getModuleId(p) == sqlRef && getFunctionId(p) == unionfuncRef);
+		&& getFunctionId(p) == multiplexRef) ||
+		(getModuleId(p) == sqlRef && getFunctionId(p) == unionfuncRef);
 }
 
 bool
 isFragmentGroup(InstrPtr p)
 {
 	return (getModuleId(p) == algebraRef
-			&& (getFunctionId(p) == projectRef
-				|| getFunctionId(p) == selectNotNilRef)) || isSelect(p)
-			|| (getModuleId(p) == batRef && (getFunctionId(p) == mirrorRef));
+		&& (getFunctionId(p) == projectRef
+		    || getFunctionId(p) == selectNotNilRef)) || isSelect(p)
+		|| (getModuleId(p) == batRef && (getFunctionId(p) == mirrorRef));
 }
