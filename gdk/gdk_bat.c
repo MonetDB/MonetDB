@@ -570,7 +570,7 @@ BATclear(BAT *b, bool force)
 	}
 
 	if (b->tsheap) {
-		memset(sheap_sketch(b->tsheap), 0, SKETCH_SZ);
+		sheap_init(b->tsheap);
 		b->tsheap->dirty = true;
 	}
 
