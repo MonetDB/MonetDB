@@ -1574,6 +1574,13 @@ atom_sketchable(int type)
 	return true;
 }
 
+static inline void *
+sheap_sketch(void *sheap)
+{
+	assert(((Heap *)sheap)->base);
+	return (int32_t *)((Heap *)sheap)->base + 3;
+}
+
 #define SHEAP_VERSION   (int32_t)1
 #define SHEAP_HEADER_SZ (3 * sizeof(int32_t))
 #define SHEAP_SZ        (SHEAP_HEADER_SZ + SKETCH_SZ)

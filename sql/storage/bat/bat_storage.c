@@ -3457,7 +3457,10 @@ col_stats(sql_trans *tr, sql_column *c, bool *nonil, bool *unique, double *uniqu
 					*unique = bi.key;
 					*unique_est = bi.unique_est;
 					if (*unique_est == 0 && bi.count) {
-						if (atom_sketchable(bi.type)) {
+						if (bi.sh) {
+							*unique_est = sketch_estimate(sheap_sketch(bi.sh));
+							/* MT_UNREACHABLE(); IDEALLY*/
+						} else if (atom_sketchable(bi.type)) {
 							uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
 							if (bat_sketch(&bi, NULL, tmp_sketch) != GDK_SUCCEED)
 								*unique_est = 0;
@@ -3506,7 +3509,10 @@ idx_stats(sql_trans *tr, sql_idx *i, bool *nonil, bool *unique, double *unique_e
 				*unique = bi.key;
 				*unique_est = bi.unique_est;
 				if (*unique_est == 0 && bi.count) {
-					if (atom_sketchable(bi.type)) {
+					if (bi.sh) {
+						*unique_est = sketch_estimate(sheap_sketch(bi.sh));
+						/* MT_UNREACHABLE(); IDEALLY*/
+					} else if (atom_sketchable(bi.type)) {
 						uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
 						if (bat_sketch(&bi, NULL, tmp_sketch) != GDK_SUCCEED)
 							*unique_est = 0;

@@ -547,13 +547,6 @@ sheap_age(void *sheap)
 	return (int32_t *)((Heap *)sheap)->base + 2;
 }
 
-static inline void *
-sheap_sketch(void *sheap)
-{
-	assert(((Heap *)sheap)->base);
-	return (int32_t *)((Heap *)sheap)->base + 3;
-}
-
 static inline void
 sheap_init(void *sheap)
 {
