@@ -1,3 +1,12 @@
+/*
+ * SPDX-License-Identifier: MPL-2.0
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0.  If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ *
+ * For copyright information, see the file debian/copyright.
+ */
 
 typedef struct bond_collection {
 	BAT **dims;        /* array of dimension BATs (not owned, just referenced) */
@@ -85,8 +94,8 @@ bond_upper_bound(bond_collection *bc, const BOND_ELEM_T *query_vals, BUN k)
 
 static char*
 bond_search_fast(bond_collection *bc, const BOND_ELEM_T *query_vals,
-			BUN k, int *dim_order, BAT *cands,
-		   	BAT **oid_result, BAT **dist_result)
+		 BUN k, int *dim_order, BAT *cands,
+		 BAT **oid_result, BAT **dist_result)
 {
 	if (cands || !bc || !query_vals || k == 0 || !oid_result || !dist_result || !dim_order)
 		throw(MAL, "vss.bond_search", "invalid arguments");
@@ -115,13 +124,13 @@ bond_search_fast(bond_collection *bc, const BOND_ELEM_T *query_vals,
 			BOND_ELEM_T qd = query_vals[o];
 			const BOND_ELEM_T *col = (const BOND_ELEM_T *) (bc->dimsp[o]+z);
 
-	//		lng T0 = GDKusec();
+			//		lng T0 = GDKusec();
 			for (i=0; i < sz; i++) {
 				dbl diff = col[i] - qd;
 				td[i] += diff * diff;
 				cur_pruned += (td[i] > bc->kth_upper);
 			}
-	//		Tdists += GDKusec() - T0;
+			//		Tdists += GDKusec() - T0;
 			//printf("partial dists chunk " BUNFMT " " BUNFMT " d=%zu t=" LLFMT "\n", j, sz, (size_t)d,  GDKusec() - T0);
 		}
 		for (; d < bc->ndims && sz; d++) {
@@ -130,12 +139,12 @@ bond_search_fast(bond_collection *bc, const BOND_ELEM_T *query_vals,
 			BOND_ELEM_T qd = query_vals[o];
 			const BOND_ELEM_T *col = (const BOND_ELEM_T *) (bc->dimsp[o]+z);
 
-	//		lng T0 = GDKusec();
+			//		lng T0 = GDKusec();
 			for (i=0; i < sz; i++) {
 				dbl diff = col[tc[i]] - qd;
 				td[i] += diff * diff;
 			}
-	//		Tdists += GDKusec() - T0;
+			//		Tdists += GDKusec() - T0;
 			//printf("partial dists chunk " BUNFMT " " BUNFMT " d=%zu t=" LLFMT "\n", j, sz, (size_t)d,  GDKusec() - T0);
 			if ((d&mask) != mask)
 				continue;
@@ -143,7 +152,7 @@ bond_search_fast(bond_collection *bc, const BOND_ELEM_T *query_vals,
 			mask = step - 1;
 
 			/* prune */
-	//		T0 = GDKusec();
+			//		T0 = GDKusec();
 			BUN write_pos = 0;
 			for (BUN read_pos = 0; read_pos < sz; read_pos++) {
 				if (td[read_pos] <= bc->kth_upper) {
@@ -154,15 +163,15 @@ bond_search_fast(bond_collection *bc, const BOND_ELEM_T *query_vals,
 			}
 			pruned += sz - write_pos;
 			sz = write_pos;
-	//		Tprune += GDKusec() - T0;
+			//		Tprune += GDKusec() - T0;
 			//printf("prune " BUNFMT " d=%zu " "t=" LLFMT "\n",  sz, (size_t)d,  GDKusec() - T0);
 		}
 
-	//	T0 = GDKusec();
+		//	T0 = GDKusec();
 		for(BUN i = 0; i<sz; i++)
 			tc[i] += z;
 		bc->kth_upper = topn_merge(bc->candidates, bc->dists, bc->tc, bc->td, sz, k);
-	//	Ttopn += GDKusec() - T0;
+		//	Ttopn += GDKusec() - T0;
 		//printf("topn chnkd " BUNFMT " t=" LLFMT " %F\n", j, GDKusec() - T0, bc->kth_upper);
 	}
 	(void)pruned;
@@ -173,28 +182,28 @@ bond_search_fast(bond_collection *bc, const BOND_ELEM_T *query_vals,
 	//T0 = GDKusec();
 	oid base = bc->dims[0]->hseqbase;
 	BAT *koids = COLnew(0, TYPE_oid, k, TRANSIENT);
-    BAT *kdist = COLnew(0, TYPE_dbl, k, TRANSIENT);
+	BAT *kdist = COLnew(0, TYPE_dbl, k, TRANSIENT);
 	// Final top k
 	{
 		BUN write_pos = 0;
 		for (; write_pos < k; write_pos++) {
-				*(oid*) Tloc(koids, write_pos) = bc->candidates[write_pos] + base;
-				*(dbl*) Tloc(kdist, write_pos) = bc->dists[write_pos];
+			*(oid*) Tloc(koids, write_pos) = bc->candidates[write_pos] + base;
+			*(dbl*) Tloc(kdist, write_pos) = bc->dists[write_pos];
 		}
 		k = write_pos;
 	}
 	// Set result BAT properties
 	BATsetcount(koids, k);
-    koids->tsorted = false;
-    koids->trevsorted = false;
+	koids->tsorted = false;
+	koids->trevsorted = false;
 	koids->tnonil = true;
-    koids->tkey = true;
+	koids->tkey = true;
 
 	BATsetcount(kdist, k);
 	kdist->tsorted = false;
-    kdist->trevsorted = false;
-    //kdist->tnonil = true;
-    kdist->tkey = false;
+	kdist->trevsorted = false;
+	//kdist->tnonil = true;
+	kdist->tkey = false;
 	//printf("final top k " LLFMT "\n", GDKusec() - T0);
 
 	//BATprint(GDKstdout, koids);
