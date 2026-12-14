@@ -56,8 +56,8 @@ OPTaliasesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		p = getInstrPtr(mb, i);
 		mb->stmt[k++] = p;
 		if (OPTisAlias(p) && getLastUpdate(mb, getArg(p, 0)) == i
-			&& getBeginScope(mb, getArg(p, 0)) == i
-			&& getLastUpdate(mb, getArg(p, 1)) <= i) {
+		    && getBeginScope(mb, getArg(p, 0)) == i
+		    && getLastUpdate(mb, getArg(p, 1)) <= i) {
 			alias[getArg(p, 0)] = alias[getArg(p, 1)];
 			freeInstruction(mb, p);
 			actions++;

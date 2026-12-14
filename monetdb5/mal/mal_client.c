@@ -78,7 +78,7 @@ MCinit(void)
 		maxclients = 64;
 		if (GDKsetenv("max_clients", "64") != GDK_SUCCEED) {
 			TRC_CRITICAL(MAL_SERVER,
-						 "Initialization failed: " MAL_MALLOC_FAIL "\n");
+				     "Initialization failed: " MAL_MALLOC_FAIL "\n");
 			return false;
 		}
 	}
@@ -87,7 +87,7 @@ MCinit(void)
 	mal_clients = GDKzalloc(sizeof(ClientRec) * MAL_MAXCLIENTS);
 	if (mal_clients == NULL) {
 		TRC_CRITICAL(MAL_SERVER,
-					 "Initialization failed: " MAL_MALLOC_FAIL "\n");
+			     "Initialization failed: " MAL_MALLOC_FAIL "\n");
 		return false;
 	}
 	for (int i = 0; i < MAL_MAXCLIENTS; i++) {
@@ -470,7 +470,7 @@ MCactiveClients(void)
 
 	MT_lock_set(&mal_contextLock);
 	for (Client cntxt = mal_clients; cntxt < mal_clients + MAL_MAXCLIENTS;
-		 cntxt++) {
+	     cntxt++) {
 		active += (cntxt->idle == 0 && cntxt->mode == RUNCLIENT);
 	}
 	MT_lock_unset(&mal_contextLock);
@@ -521,8 +521,8 @@ MCreadClient(Client c)
 	bstream *in = c->fdin;
 
 	while (in->pos < in->len &&
-		   (isspace((unsigned char) (in->buf[in->pos])) ||
-			in->buf[in->pos] == ';' || !in->buf[in->pos]))
+	       (isspace((unsigned char) (in->buf[in->pos])) ||
+		in->buf[in->pos] == ';' || !in->buf[in->pos]))
 		in->pos++;
 
 	if (in->pos >= in->len || in->mode) {
@@ -599,44 +599,44 @@ MCsetClientInfo(Client c, const char *property, const char *value)
 	int discriminant = toupper(property[6]);
 
 	switch (discriminant) {
-		case 'H':
-			if (strcasecmp(property, "ClientHostname") == 0) {
-				c->client_hostname = value ? ma_strdup(c->ma, value) : NULL;
-			}
-			break;
-		case 'A':
-			if (strcasecmp(property, "ApplicationName") == 0) {
-				c->client_application = value ? ma_strdup(c->ma, value) : NULL;
-			}
-			break;
-		case 'L':
-			if (strcasecmp(property, "ClientLibrary") == 0) {
-				c->client_library = value ? ma_strdup(c->ma, value) : NULL;
-			}
-			break;
-		case 'R':
-			if (strcasecmp(property, "ClientRemark") == 0) {
-				c->client_remark = value ? ma_strdup(c->ma, value) : NULL;
-			}
-			break;
-		case 'P':
-			if (strcasecmp(property, "ClientPid") == 0) {
-				if (value == NULL) {
+	case 'H':
+		if (strcasecmp(property, "ClientHostname") == 0) {
+			c->client_hostname = value ? ma_strdup(c->ma, value) : NULL;
+		}
+		break;
+	case 'A':
+		if (strcasecmp(property, "ApplicationName") == 0) {
+			c->client_application = value ? ma_strdup(c->ma, value) : NULL;
+		}
+		break;
+	case 'L':
+		if (strcasecmp(property, "ClientLibrary") == 0) {
+			c->client_library = value ? ma_strdup(c->ma, value) : NULL;
+		}
+		break;
+	case 'R':
+		if (strcasecmp(property, "ClientRemark") == 0) {
+			c->client_remark = value ? ma_strdup(c->ma, value) : NULL;
+		}
+		break;
+	case 'P':
+		if (strcasecmp(property, "ClientPid") == 0) {
+			if (value == NULL) {
+				c->client_pid = 0;
+			} else {
+				char *end;
+				long n = strtol(value, &end, 10);
+				if (*value && !*end)
+					c->client_pid = n;
+				else {
+					// Can't parse the value as an integer. To keep setting
+					// client info infallible we just set it to NULL.
 					c->client_pid = 0;
-				} else {
-					char *end;
-					long n = strtol(value, &end, 10);
-					if (*value && !*end)
-						c->client_pid = n;
-					else {
-						// Can't parse the value as an integer. To keep setting
-						// client info infallible we just set it to NULL.
-						c->client_pid = 0;
-					}
 				}
 			}
-			break;
-		default:
-			break;
+		}
+		break;
+	default:
+		break;
 	}
 }

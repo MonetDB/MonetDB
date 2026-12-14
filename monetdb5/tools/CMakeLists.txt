@@ -10,9 +10,7 @@
 
 set(MONETDB5_OBJECTS
   $<TARGET_OBJECTS:mal>
-  $<TARGET_OBJECTS:atoms>
-  $<TARGET_OBJECTS:malmodules>
-  $<TARGET_OBJECTS:kernel>
+  $<TARGET_OBJECTS:modules>
   $<TARGET_OBJECTS:optimizer>)
 
 if(MONETDB_STATIC)

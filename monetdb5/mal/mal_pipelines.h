@@ -49,6 +49,6 @@ mal_export str runMALpipelines(Client cntxt, MalBlkPtr mb, int startpc, int stop
 
 mal_export int pipeline_pass_token(Pipeline *p, int channel, int id); /* pass the token to the worker id+1 */
 mal_export int pipeline_get_token(Pipeline *p, int channel, int id, bool *done); /* wait for token addressed to id, done flag could change and
-																			ends waiting */
+										    ends waiting */
 
 #endif /*  _MAL_PIPELINES_H*/

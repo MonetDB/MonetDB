@@ -51,9 +51,9 @@ mal_export lng MALdebug;
 mal_export char monet_cwd[FILENAME_MAX];
 
 /*
-   See gdk/gdk.h for the definition of all debug masks.
-   See `man mserver5` or tools/mserver/mserver5.1
-   for a documentation of all debug options.
+  See gdk/gdk.h for the definition of all debug masks.
+  See `man mserver5` or tools/mserver/mserver5.1
+  for a documentation of all debug options.
 */
 #define GRPthreads (THRDMASK | PARMASK)
 #define GRPmemory (ALLOCMASK )
@@ -69,7 +69,7 @@ mal_export char monet_cwd[FILENAME_MAX];
 mal_export MT_Lock mal_contextLock;
 
 mal_export int mal_init(const char *const *modules, bool embedded,
-						const char *initpasswd, const char *caller_revision);
+			const char *initpasswd, const char *caller_revision);
 mal_export _Noreturn void mal_exit(int status);
 mal_export void mal_reset(void);
 mal_export const char *mal_version(void)
@@ -143,7 +143,7 @@ typedef struct VARRECORD {
 typedef struct INSTR {
 	bte token;					/* instruction type */
 	bte barrier;				/* flow of control modifier takes:
-								   BARRIER, LEAVE, REDO, EXIT, CATCH, RAISE */
+						   BARRIER, LEAVE, REDO, EXIT, CATCH, RAISE */
 	uint16_t polymorphic:3,		/* complex type analysis */
 		varargs:2,				/* variable number of arguments */
 		inlineProp:1,			/* inline property */
@@ -177,7 +177,7 @@ typedef struct MALBLK {
 	InstrPtr *stmt;				/* Instruction location */
 
 	bool inlineProp:1,			/* inline property */
-	 unsafeProp:1;				/* unsafe property */
+		unsafeProp:1;				/* unsafe property */
 
 	str errors;					/* left over errors */
 	int maxarg;					/* keep track on the maximal arguments used */
@@ -205,7 +205,7 @@ typedef struct MALSTK {
 	int stkdepth;				/* to protect against runtime stack overflow */
 	int calldepth;				/* to protect against runtime stack overflow */
 	bool keepAlive:1,			/* do not garbage collect when set */
-	 keepTmps:1;				/* also do not garbage collect tmps (needed for interactive debugging only) */
+		keepTmps:1;				/* also do not garbage collect tmps (needed for interactive debugging only) */
 	/*
 	 * Parallel processing is mostly driven by dataflow, but within this context
 	 * there may be different schemes to take instructions into execution.

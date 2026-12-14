@@ -1446,7 +1446,7 @@ snapshot_bats(stream *plan, BAT *bats_to_omit, const char *db_dir)
 		b = (BAT) {
 			.theap = &h,
 			.tvheap = &vh,
-			.tstats = &sh,
+			.tsheap = &sh,
 		};
 		char filename[sizeof(BBP_physical(0))];
 		char batname[129];
@@ -1479,8 +1479,8 @@ snapshot_bats(stream *plan, BAT *bats_to_omit, const char *db_dir)
 			continue;
 		}
 
-		if (b.tstats) {
-			r = snapshot_heap(plan, db_dir, b.batCacheid, filename, "tstats", b.tstats->free);
+		if (b.tsheap) {
+			r = snapshot_heap(plan, db_dir, b.batCacheid, filename, "tsheap", b.tsheap->free);
 			if (r != GDK_SUCCEED)
 				goto end;
 		}

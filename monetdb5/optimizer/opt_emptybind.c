@@ -22,23 +22,23 @@
 #include "opt_deadcode.h"
 #include "mal_builder.h"
 
-#define emptyresult(I)							\
-	do {										\
+#define emptyresult(I)					\
+	do {						\
 		int tpe = getVarType(mb, getArg(p, I));	\
-		clrFunction(p);							\
-		setModuleId(p, batRef);					\
-		setFunctionId(p, newRef);				\
-		p->argc = p->retc;						\
+		clrFunction(p);				\
+		setModuleId(p, batRef);			\
+		setFunctionId(p, newRef);		\
+		p->argc = p->retc;			\
 		p = pushType(mb, p, getBatType(tpe));	\
-		setVarType(mb, getArg(p, 0), tpe);		\
-		setVarFixed(mb, getArg(p, 0));			\
-		empty[getArg(p, 0)]= i;					\
+		setVarType(mb, getArg(p, 0), tpe);	\
+		setVarFixed(mb, getArg(p, 0));		\
+		empty[getArg(p, 0)]= i;			\
 	} while (0)
 
 
 str
 OPTemptybindImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-						   InstrPtr pci)
+			   InstrPtr pci)
 {
 	int i, j, actions = 0, extras = 0;
 	int *empty = NULL;
@@ -57,8 +57,8 @@ OPTemptybindImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	for (i = 0; i < mb->stop; i++) {
 		p = getInstrPtr(mb, i);
 		if (getModuleId(p) == sqlRef
-			&& (getFunctionId(p) == emptybindRef
-				|| getFunctionId(p) == emptybindidxRef))
+		    && (getFunctionId(p) == emptybindRef
+			|| getFunctionId(p) == emptybindidxRef))
 			extras += p->argc;
 	}
 	if (extras == 0) {
@@ -124,11 +124,11 @@ OPTemptybindImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				size_t osz = esize;
 				esize += 256;
 				updated = MA_RENEW_ARRAY(ta, InstrPtr, updated,
-									 esize, osz);
+							 esize, osz);
 				if (updated == NULL) {
 					updated = tmp;
 					msg = createException(MAL, "optimizer.emptybind",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto wrapup;
 				}
 			}
@@ -155,7 +155,7 @@ OPTemptybindImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					int c = getFunctionId(q) == claimRef;	/* claim has 2 results */
 					int cl = getFunctionId(q) == clear_tableRef;	/* clear table has no mvc dependency */
 					if (strcmp(getVarConstant(mb, getArg(q, 2 - cl + c)).val.sval, sch) == 0
-						&& strcmp(getVarConstant(mb, getArg(q, 3 - cl + c)).val.sval, tbl) == 0) {
+					    && strcmp(getVarConstant(mb, getArg(q, 3 - cl + c)).val.sval, tbl) == 0) {
 						empty[getArg(p, 0)] = 0;
 						if (p->retc == 2) {
 							empty[getArg(p, 1)] = 0;
@@ -189,10 +189,10 @@ OPTemptybindImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			for (j = 0; j < etop; j++) {
 				q = updated[j];
 				if (q && getModuleId(q) == sqlRef
-					&& (getFunctionId(q) == appendRef
-						|| getFunctionId(q) == updateRef)) {
+				    && (getFunctionId(q) == appendRef
+					|| getFunctionId(q) == updateRef)) {
 					if (strcmp(getVarConstant(mb, getArg(q, 2)).val.sval, sch) == 0
-						&& strcmp(getVarConstant(mb, getArg(q, 3)).val.sval, tbl) == 0) {
+					    && strcmp(getVarConstant(mb, getArg(q, 3)).val.sval, tbl) == 0) {
 						empty[getArg(p, 0)] = 0;
 						if (p->retc == 2) {
 							empty[getArg(p, 1)] = 0;
@@ -202,7 +202,7 @@ OPTemptybindImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				}
 				if (q && getModuleId(q) == sqlcatalogRef) {
 					if (strcmp(getVarConstant(mb, getArg(q, 2)).val.sval, sch)
-						== 0) {
+					    == 0) {
 						empty[getArg(p, 0)] = 0;
 						break;
 					}
@@ -212,7 +212,7 @@ OPTemptybindImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 		// delta operations without updates can be replaced by an assignment
 		if (getModuleId(p) == sqlRef && getFunctionId(p) == deltaRef
-			&& p->argc == 4) {
+		    && p->argc == 4) {
 			if (empty[getArg(p, 2)] && empty[getArg(p, 3)]) {
 				actions++;
 				clrFunction(p);
@@ -241,8 +241,8 @@ OPTemptybindImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			}
 		}
 		if ((getModuleId(p) == algebraRef || getModuleId(p) == dictRef)
-			&& (getFunctionId(p) == thetaselectRef
-				|| getFunctionId(p) == selectRef)) {
+		    && (getFunctionId(p) == thetaselectRef
+			|| getFunctionId(p) == selectRef)) {
 			if (empty[getArg(p, 1)] || empty[getArg(p, 2)]) {
 				actions++;
 				emptyresult(0);
@@ -256,7 +256,7 @@ OPTemptybindImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 		if (getModuleId(p) == dictRef) {
 			if (getFunctionId(p) == decompressRef
-				&& (empty[getArg(p, 1)] || empty[getArg(p, 2)])) {
+			    && (empty[getArg(p, 1)] || empty[getArg(p, 2)])) {
 				actions++;
 				emptyresult(0);
 			}
@@ -266,12 +266,12 @@ OPTemptybindImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			}
 		}
 		if (getModuleId(p) == batmkeyRef
-			|| getModuleId(p) == batstrRef
-			|| getModuleId(p) == batmtimeRef
-			|| getModuleId(p) == batmmathRef
-			|| getModuleId(p) == batcalcRef
-			|| (getModuleId(p) == algebraRef
-				&& getFunctionId(p) == projectionpathRef)) {
+		    || getModuleId(p) == batstrRef
+		    || getModuleId(p) == batmtimeRef
+		    || getModuleId(p) == batmmathRef
+		    || getModuleId(p) == batcalcRef
+		    || (getModuleId(p) == algebraRef
+			&& getFunctionId(p) == projectionpathRef)) {
 			for (int j = p->retc; j < p->argc; j++) {
 				if (empty[getArg(p, j)]) {
 					actions++;

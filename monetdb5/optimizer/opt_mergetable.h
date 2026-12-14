@@ -15,6 +15,6 @@
 #include "mal_builder.h"
 
 extern str OPTmergetableImplementation(Client cntxt, MalBlkPtr mb,
-									   MalStkPtr stk, InstrPtr p);
+				       MalStkPtr stk, InstrPtr p);
 
 #endif

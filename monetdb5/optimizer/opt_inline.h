@@ -15,6 +15,6 @@
 
 extern int inlineMALblock(Client cntxt, MalBlkPtr mb, int pc, MalBlkPtr mc);
 extern str OPTinlineImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-								   InstrPtr p);
+				   InstrPtr p);
 
 #endif

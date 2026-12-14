@@ -45,7 +45,7 @@ static bool embeddedinitialized = false;
 
 str
 malEmbeddedBoot(int workerlimit, int memorylimit, int querytimeout,
-				int sessiontimeout, bool with_mapi_server)
+		int sessiontimeout, bool with_mapi_server)
 {
 	Client c;
 	QryCtx *qc_old;
@@ -68,8 +68,8 @@ malEmbeddedBoot(int workerlimit, int memorylimit, int querytimeout,
 		} else {
 			if ((secretf = MT_fopen(GDKgetenv("monet_vault_key"), "r")) == NULL) {
 				throw(MAL, "malEmbeddedBoot",
-					  "unable to open vault_key_file %s: %s\n",
-					  GDKgetenv("monet_vault_key"), strerror(errno));
+				      "unable to open vault_key_file %s: %s\n",
+				      GDKgetenv("monet_vault_key"), strerror(errno));
 			}
 			len = fread(secret, 1, sizeof(secret) - 1, secretf);
 			fclose(secretf);
@@ -79,8 +79,8 @@ malEmbeddedBoot(int workerlimit, int memorylimit, int querytimeout,
 				throw(MAL, "malEmbeddedBoot", "vault key has zero-length!\n");
 			} else if (len < 5) {
 				throw(MAL, "malEmbeddedBoot",
-					  "#warning: your vault key is too short "
-					  "(%zu), enlarge your vault key!\n", len);
+				      "#warning: your vault key is too short "
+				      "(%zu), enlarge your vault key!\n", len);
 			}
 		}
 		if ((msg = AUTHunlockVault(secret)) != MAL_SUCCEED) {

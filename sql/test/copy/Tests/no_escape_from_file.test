@@ -1,0 +1,99 @@
+
+-- This version of this test loads the data FROM files ON CLIENT.
+-- See no_escape_from_file.test for a version that loads it FROM STDIN.
+
+statement ok
+START TRANSACTION
+
+statement ok
+CREATE TABLE IF NOT EXISTS json_data (id INT, jdata JSON)
+
+statement ok
+COPY 4 RECORDS INTO json_data FROM 'no_escape1.csv' ON CLIENT DELIMITERS E',',E'\n'
+
+statement ok
+COPY 4 RECORDS INTO json_data FROM 'no_escape2.csv' ON CLIENT DELIMITERS E',',E'\n' NO ESCAPE
+
+query IT rowsort
+SELECT * FROM json_data
+----
+1
+"\""
+2
+"\\"
+3
+NULL
+4
+"\n"
+5
+"\""
+6
+"\\"
+7
+NULL
+8
+"\n"
+
+statement ok
+ROLLBACK
+
+statement ok
+START TRANSACTION
+
+statement ok
+CREATE TABLE IF NOT EXISTS str_data (id INT, bdata TEXT)
+
+statement ok
+COPY 6 RECORDS INTO str_data FROM 'no_escape3.csv' ON CLIENT DELIMITERS E',',E'\n'
+
+statement ok
+COPY 5 RECORDS INTO str_data FROM 'no_escape4.csv' ON CLIENT DELIMITERS E',',E'\n' NO ESCAPE
+
+query IT rowsort
+SELECT * FROM str_data
+----
+11
+(empty)
+12
+NULL
+13
+A12B
+14
+\
+15
+a@b
+16
+a,b
+21
+(empty)
+22
+NULL
+23
+A12B
+24
+\\
+25
+a\nb
+
+
+statement ok
+CALL sys.clearrejects();
+
+-- Fails because with NO ESCAPE the second comma introduces a third field
+statement error
+COPY 1 RECORDS INTO str_data FROM 'no_escape5.csv' ON CLIENT DELIMITERS E',',E'\n' NO ESCAPE
+
+statement ok
+ROLLBACK
+
+query II
+SELECT rowid, (message LIKE 'Leftover data %' OR message LIKE '%too many fields%') FROM sys.rejects()
+----
+1
+1
+
+statement ok
+CALL sys.clearrejects();
+
+
+

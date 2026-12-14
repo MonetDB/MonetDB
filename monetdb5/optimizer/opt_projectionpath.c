@@ -17,7 +17,7 @@
 
 str
 OPTprojectionpathImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-								InstrPtr pci)
+				InstrPtr pci)
 {
 	int i, j, k, actions = 0, maxprefixlength = 0;
 	int *pc = NULL;
@@ -37,8 +37,8 @@ OPTprojectionpathImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	for (i = 0; i < mb->stop; i++) {
 		p = getInstrPtr(mb, i);
 		if (getModuleId(p) == algebraRef
-			&& ((getFunctionId(p) == projectionRef && p->argc == 3)
-				|| getFunctionId(p) == projectionpathRef)) {
+		    && ((getFunctionId(p) == projectionRef && p->argc == 3)
+			|| getFunctionId(p) == projectionpathRef)) {
 			break;
 		}
 	}
@@ -79,17 +79,17 @@ OPTprojectionpathImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	for (i = 0; i < limit; i++) {
 		p = old[i];
 		if (getModuleId(p) == algebraRef && getFunctionId(p) == projectionRef
-			&& p->argc == 3) {
+		    && p->argc == 3) {
 			/*
 			 * Try to expand its argument list with what we have found so far.
 			 */
 			int args = p->retc;
 			for (j = p->retc; j < p->argc; j++) {
 				if (pc[getArg(p, j)]
-					&& (r = getInstrPtr(mb, pc[getArg(p, j)])) != NULL
-					&& varcnt[getArg(p, j)] <= 1 && getModuleId(r) == algebraRef
-					&& (getFunctionId(r) == projectionRef
-						|| getFunctionId(r) == projectionpathRef))
+				    && (r = getInstrPtr(mb, pc[getArg(p, j)])) != NULL
+				    && varcnt[getArg(p, j)] <= 1 && getModuleId(r) == algebraRef
+				    && (getFunctionId(r) == projectionRef
+					|| getFunctionId(r) == projectionpathRef))
 					args += r->argc - r->retc;
 				else
 					args++;
@@ -100,7 +100,7 @@ OPTprojectionpathImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			}
 			if ((q = copyInstructionArgs(mb, p, args)) == NULL) {
 				msg = createException(MAL, "optimizer.projectionpath",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto wrapupall;
 			}
 
@@ -116,8 +116,8 @@ OPTprojectionpathImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				/* inject the complete sub-path */
 				if (getFunctionId(p) == projectionRef) {
 					if (r && getModuleId(r) == algebraRef
-						&& ((getFunctionId(r) == projectionRef && r->argc == 3)
-							|| getFunctionId(r) == projectionpathRef)) {
+					    && ((getFunctionId(r) == projectionRef && r->argc == 3)
+						|| getFunctionId(r) == projectionpathRef)) {
 						for (k = r->retc; k < r->argc; k++)
 							q = pushArgument(mb, q, getArg(r, k));
 					} else
@@ -135,7 +135,7 @@ OPTprojectionpathImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			 */
 			for (j = 1; j < q->argc - 1; j++)
 				if (getBatType(getArgType(mb, q, j)) != TYPE_oid
-					&& getBatType(getArgType(mb, q, j)) != TYPE_void) {
+				    && getBatType(getArgType(mb, q, j)) != TYPE_void) {
 					/* don't use the candidate list */
 					freeInstruction(mb, q);
 					goto wrapup;
@@ -143,7 +143,7 @@ OPTprojectionpathImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 			/* fix the type */
 			setVarType(mb, getArg(q, 0),
-					   newBatType(getBatType(getArgType(mb, q, q->argc - 1))));
+				   newBatType(getBatType(getArgType(mb, q, q->argc - 1))));
 			if (getFunctionId(q) == projectionRef)
 				setFunctionId(q, projectionpathRef);
 			q->typeresolved = false;
@@ -155,11 +155,11 @@ OPTprojectionpathImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				maxprefixlength = p->argc;
 			actions++;
 		}
-  wrapup:
+	  wrapup:
 		pushInstruction(mb, p);
 		if (getModuleId(p) == algebraRef
-				&& (getFunctionId(p) == projectionRef
-					|| getFunctionId(p) == projectionpathRef)) {
+		    && (getFunctionId(p) == projectionRef
+			|| getFunctionId(p) == projectionpathRef)) {
 			for (j = 0; j < p->retc; j++)
 				pc[getArg(p, j)] = mb->stop - 1;
 		}

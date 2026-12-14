@@ -40,7 +40,7 @@ extern bool isUpdateInstruction(InstrPtr p)
 	ATTR_VISIBILITY_HIDDEN;
 mal_export bool hasSideEffects(MalBlkPtr mb, InstrPtr p, bool strict);
 extern bool mayhaveSideEffects(Client cntxt, MalBlkPtr mb, InstrPtr p,
-							   bool strict)
+			       bool strict)
 	ATTR_VISIBILITY_HIDDEN;
 extern bool isSideEffectFree(MalBlkPtr mb)
 	ATTR_VISIBILITY_HIDDEN;

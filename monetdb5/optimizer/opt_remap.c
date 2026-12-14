@@ -36,7 +36,7 @@ pushNilAt(MalBlkPtr mb, InstrPtr p, int pos)
 
 static int
 OPTremapDirect(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, int idx,
-			   Module scope)
+	       Module scope)
 {
 	str mod, fcn;
 	char buf[1024];
@@ -79,20 +79,20 @@ OPTremapDirect(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, int idx,
 	for (i = pci->retc + 2 + plus_one; i < pci->argc; i++)
 		p = pushArgument(mb, p, getArg(pci, i));
 	if (p->retc == 1 &&
-		((bufName == batcalcRef
-		  && (fcnName == mulRef
-			  || fcnName == divRef
-			  || fcnName == plusRef
-			  || fcnName == minusRef
-			  || fcnName == modRef))
-		 || bufName == batmtimeRef
-		 || bufName == batstrRef)) {
+	    ((bufName == batcalcRef
+	      && (fcnName == mulRef
+		  || fcnName == divRef
+		  || fcnName == plusRef
+		  || fcnName == minusRef
+		  || fcnName == modRef))
+	     || bufName == batmtimeRef
+	     || bufName == batstrRef)) {
 		if (p->argc == 3 &&
-			/* these two filter out unary batcalc.- with a candidate list */
-			getBatType(getArgType(mb, p, 1)) != TYPE_oid
-			&& (getBatType(getArgType(mb, p, 2)) != TYPE_oid
-				&& !(isVarConstant(mb, getArg(p, 2))
-					 && isaBatType(getArgType(mb, p, 2) )))) {
+/* these two filter out unary batcalc.- with a candidate list */
+		    getBatType(getArgType(mb, p, 1)) != TYPE_oid
+		    && (getBatType(getArgType(mb, p, 2)) != TYPE_oid
+			&& !(isVarConstant(mb, getArg(p, 2))
+			     && isaBatType(getArgType(mb, p, 2) )))) {
 			/* add candidate lists */
 			if (isaBatType(getArgType(mb, p, 1)))
 				p = pushNilBat(mb, p);
@@ -161,7 +161,7 @@ OPTmultiplexInline(Client ctx, MalBlkPtr mb, InstrPtr p, int pc)
 	Symbol s = findSymbolInModule(getModule(putName(mod)), putName(fcn));
 
 	if (s == NULL || !isSideEffectFree(s->def)
-		|| getInstrPtr(s->def, 0)->retc != p->retc) {
+	    || getInstrPtr(s->def, 0)->retc != p->retc) {
 		return 0;
 	}
 	/*
@@ -186,7 +186,7 @@ OPTmultiplexInline(Client ctx, MalBlkPtr mb, InstrPtr p, int pc)
 
 	for (i = 3; i < p->argc; i++) {
 		if (!isaBatType(getArgType(mq, sig, i - 2))
-			&& isaBatType(getArgType(mb, p, i))) {
+		    && isaBatType(getArgType(mb, p, i))) {
 
 			if (getBatType(getArgType(mb, p, i)) != getArgType(mq, sig, i - 2)) {
 				goto terminateMX;
@@ -212,7 +212,7 @@ OPTmultiplexInline(Client ctx, MalBlkPtr mb, InstrPtr p, int pc)
 			if (upgrade[getArg(q, j)]) {
 				for (k = 0; k < q->retc; k++) {
 					setVarType(mq, getArg(q, j),
-							   newBatType(getArgType(mq, q, j)));
+						   newBatType(getArgType(mq, q, j)));
 					/* for typing */
 					clrVarFixed(mq, getArg(q, k));
 					if (!upgrade[getArg(q, k)]) {
@@ -225,13 +225,13 @@ OPTmultiplexInline(Client ctx, MalBlkPtr mb, InstrPtr p, int pc)
 			}
 		/* nil:type -> nil:bat[:oid,:type] */
 		if (!getModuleId(q) && q->token == ASSIGNsymbol && q->argc == 2
-			&& isVarConstant(mq, getArg(q, 1)) && upgrade[getArg(q, 0)]
-			&& getArgType(mq, q, 0) == TYPE_void
-			&& !isaBatType(getArgType(mq, q, 1))) {
+		    && isVarConstant(mq, getArg(q, 1)) && upgrade[getArg(q, 0)]
+		    && getArgType(mq, q, 0) == TYPE_void
+		    && !isaBatType(getArgType(mq, q, 1))) {
 			/* handle nil assignment */
 			if (ATOMeq(getArgGDKType(mq, q, 1),
-					   VALptr(&getVar(mq, getArg(q, 1))->value),
-					   ATOMnilptr(getArgType(mq, q, 1)))) {
+				   VALptr(&getVar(mq, getArg(q, 1))->value),
+				   ATOMnilptr(getArgType(mq, q, 1)))) {
 				ValRecord cst;
 				int tpe = getArgType(mq, q, 1);
 
@@ -270,42 +270,42 @@ OPTmultiplexInline(Client ctx, MalBlkPtr mb, InstrPtr p, int pc)
 		for (j = 0; j < q->argc; j++)
 			if (upgrade[getArg(q, j)]) {
 				if (blockStart(q) || q->barrier == REDOsymbol
-					|| q->barrier == LEAVEsymbol)
+				    || q->barrier == LEAVEsymbol)
 					goto terminateMX;
 				if (getModuleId(q)) {
 					snprintf(buf, sizeof(buf), "bat%s", getModuleId(q));
 					setModuleId(q, putName(buf));
 					q->typeresolved = false;
 					if (q->retc == 1 &&
-						((getModuleId(q) == batcalcRef
-						  && (   getFunctionId(q) == mulRef
-							   || getFunctionId(q) == divRef
-							   || getFunctionId(q) == plusRef
-							   || getFunctionId(q) == minusRef
-							   || getFunctionId(q) == modRef
-						       || (q->argc > 3 && (
+					    ((getModuleId(q) == batcalcRef
+					      && (   getFunctionId(q) == mulRef
+						     || getFunctionId(q) == divRef
+						     || getFunctionId(q) == plusRef
+						     || getFunctionId(q) == minusRef
+						     || getFunctionId(q) == modRef
+						     || (q->argc > 3 && (
 							         getFunctionId(q) == intRef
-							      || getFunctionId(q) == lngRef
-							      || getFunctionId(q) == hgeRef))
-							 ))
-						 || getModuleId(q) == batmtimeRef
-						 || getModuleId(q) == batstrRef)) {
+								 || getFunctionId(q) == lngRef
+								 || getFunctionId(q) == hgeRef))
+						      ))
+					     || getModuleId(q) == batmtimeRef
+					     || getModuleId(q) == batstrRef)) {
 						if (q->argc == 3 &&
-							/* these two filter out unary batcalc.- with a candidate list */
-							getBatType(getArgType(mq, q, 1)) != TYPE_oid
-							&& getBatType(getArgType(mq, q, 2)) != TYPE_oid) {
+/* these two filter out unary batcalc.- with a candidate list */
+						    getBatType(getArgType(mq, q, 1)) != TYPE_oid
+						    && getBatType(getArgType(mq, q, 2)) != TYPE_oid) {
 							/* add candidate lists */
 							if (isaBatType(getArgType(mq, q, 1)))
 								q = pushNilBat(mq, q);
 							if (isaBatType(getArgType(mq, q, 2)))
 								q = pushNilBat(mq, q);
 						} else if (q->argc == 4
-								   && getBatType(getArgType(mq, q, 3)) == TYPE_bit
-								   /* these two filter out unary
-								    * batcalc.- with a candidate
-								    * list */
-								   && getBatType(getArgType(mq, q, 1)) != TYPE_oid
-								   && getBatType(getArgType(mq, q, 2)) != TYPE_oid) {
+							   && getBatType(getArgType(mq, q, 3)) == TYPE_bit
+			      /* these two filter out unary
+			       * batcalc.- with a candidate
+			       * list */
+							   && getBatType(getArgType(mq, q, 1)) != TYPE_oid
+							   && getBatType(getArgType(mq, q, 2)) != TYPE_oid) {
 							int a = getArg(q, 3);
 							q->argc--;
 							/* add candidate lists */
@@ -331,7 +331,7 @@ OPTmultiplexInline(Client ctx, MalBlkPtr mb, InstrPtr p, int pc)
 				}
 				/* handle simple upgraded assignments as well */
 				if (q->token == ASSIGNsymbol && q->argc == 2
-					&& !(isaBatType(getArgType(mq, q, 1)))) {
+				    && !(isaBatType(getArgType(mq, q, 1)))) {
 					setModuleId(q, algebraRef);
 					setFunctionId(q, projectRef);
 					q = pushArgument(mq, q, getArg(q, 1));
@@ -349,7 +349,7 @@ OPTmultiplexInline(Client ctx, MalBlkPtr mb, InstrPtr p, int pc)
 
 
 	if (mq->errors) {
-  terminateMX:
+	  terminateMX:
 
 		ma_close(&ta_state);
 		freeMalBlk(mq);
@@ -394,7 +394,7 @@ static const struct {
 
 static int
 OPTremapSwitched(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-				 int idx, Module scope)
+		 int idx, Module scope)
 {
 	char *fcn;
 	int r, i;
@@ -402,9 +402,9 @@ OPTremapSwitched(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	(void) scope;
 
 	if (!isMultiplex(pci) && getArgType(mb, pci, pci->retc) != TYPE_lng
-		&& !isVarConstant(mb, getArg(pci, 1))
-		&& !isVarConstant(mb, getArg(pci, 2))
-		&& !isVarConstant(mb, getArg(pci, 4)) && pci->argc != 5)
+	    && !isVarConstant(mb, getArg(pci, 1))
+	    && !isVarConstant(mb, getArg(pci, 2))
+	    && !isVarConstant(mb, getArg(pci, 4)) && pci->argc != 5)
 		return 0;
 	fcn = VALget(&getVar(mb, getArg(pci, 2))->value);
 	for (i = 0; OperatorMap[i].src; i++)
@@ -444,8 +444,8 @@ OPTremapImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	for (i = 0; i < mb->stop; i++) {
 		p = getInstrPtr(mb, i);
 		if (isMultiplex(p)
-			|| (p->argc == 4 && getModuleId(p) == aggrRef
-				&& getFunctionId(p) == avgRef)) {
+		    || (p->argc == 4 && getModuleId(p) == aggrRef
+			&& getFunctionId(p) == avgRef)) {
 			break;
 		}
 	}
@@ -480,28 +480,28 @@ OPTremapImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					actions++;
 				}
 			} else if (OPTremapDirect(ctx, mb, stk, p, i, scope)
-					   || OPTremapSwitched(ctx, mb, stk, p, i, scope)) {
+				   || OPTremapSwitched(ctx, mb, stk, p, i, scope)) {
 				freeInstruction(mb, p);
 				actions++;
 			} else {
 				pushInstruction(mb, p);
 			}
 		} else if (0 && p->argc == 4 && getModuleId(p) == aggrRef
-				   && getFunctionId(p) == avgRef) {
+			   && getFunctionId(p) == avgRef) {
 			/* group aggr.avg -> aggr.sum/aggr.count */
 			InstrPtr sum, avg, t, iszero;
 			InstrPtr cnt;
 			sum = copyInstruction(mb, p);
 			if (sum == NULL) {
 				msg = createException(MAL, "optimizer.remap",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			cnt = copyInstruction(mb, p);
 			if (cnt == NULL) {
 				freeInstruction(mb, sum);
 				msg = createException(MAL, "optimizer.remap",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			setFunctionId(sum, sumRef);
@@ -514,7 +514,7 @@ OPTremapImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			t = newInstruction(mb, batcalcRef, eqRef);
 			if (t == NULL) {
 				msg = createException(MAL, "optimizer.remap",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			getArg(t, 0) = newTmpVariable(mb, newBatType(TYPE_bit));
@@ -526,7 +526,7 @@ OPTremapImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			t = newInstruction(mb, batcalcRef, dblRef);
 			if (t == NULL) {
 				msg = createException(MAL, "optimizer.remap",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			getArg(t, 0) = newTmpVariable(mb, getArgType(mb, p, 0));
@@ -537,7 +537,7 @@ OPTremapImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			t = newInstruction(mb, batcalcRef, ifthenelseRef);
 			if (t == NULL) {
 				msg = createException(MAL, "optimizer.remap",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			getArg(t, 0) = newTmpVariable(mb, getArgType(mb, p, 0));
@@ -550,7 +550,7 @@ OPTremapImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			t = newInstruction(mb, batcalcRef, dblRef);
 			if (t == NULL) {
 				msg = createException(MAL, "optimizer.remap",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			getArg(t, 0) = newTmpVariable(mb, getArgType(mb, p, 0));
@@ -561,7 +561,7 @@ OPTremapImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			avg = newInstruction(mb, batcalcRef, divRef);
 			if (avg == NULL) {
 				msg = createException(MAL, "optimizer.remap",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			getArg(avg, 0) = getArg(p, 0);

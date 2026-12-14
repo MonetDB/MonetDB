@@ -13,6 +13,6 @@
 #include "opt_support.h"
 
 extern str OPTdataflowImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-									 InstrPtr p);
+				     InstrPtr p);
 
 #endif

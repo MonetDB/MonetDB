@@ -26,7 +26,7 @@
 
 str
 OPTgarbageCollectorImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-								  InstrPtr pci)
+				  InstrPtr pci)
 {
 	int i, limit;
 	InstrPtr p;
@@ -44,7 +44,7 @@ OPTgarbageCollectorImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	p = NULL;
 	for (i = 0; i < limit; i++)
 		if (mb->stmt[i] && getModuleId(mb->stmt[i]) == querylogRef
-			&& getFunctionId(mb->stmt[i]) == defineRef) {
+		    && getFunctionId(mb->stmt[i]) == defineRef) {
 			p = getInstrPtr(mb, i);
 			break;
 		}
@@ -71,7 +71,7 @@ OPTgarbageCollectorImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	/* A good MAL plan should end with an END instruction */
 	if (p && p->token != ENDsymbol) {
 		throw(MAL, "optimizer.garbagecollector",
-			  SQLSTATE(42000) "Incorrect MAL plan encountered");
+		      SQLSTATE(42000) "Incorrect MAL plan encountered");
 	}
 	/* move sanity check to other optimizer */
 	getInstrPtr(mb, 0)->gc = true;

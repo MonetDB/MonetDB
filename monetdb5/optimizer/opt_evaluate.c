@@ -19,10 +19,10 @@ OPTallConstant(Client ctx, MalBlkPtr mb, InstrPtr p)
 	(void) ctx;
 
 	if (p->token != ASSIGNsymbol
-		&& getModuleId(p) != calcRef
-		&& getModuleId(p) != strRef
-		&& getModuleId(p) != mtimeRef
-		&& getModuleId(p) != mmathRef)
+	    && getModuleId(p) != calcRef
+	    && getModuleId(p) != strRef
+	    && getModuleId(p) != mtimeRef
+	    && getModuleId(p) != mmathRef)
 		return false;
 	if (getModuleId(p) == mmathRef && strcmp(getFunctionId(p), "rand") == 0)
 		return false;
@@ -84,8 +84,8 @@ OPTremoveUnusedBlocks(Client ctx, MalBlkPtr mb)
 				continue;
 			}
 			if (p->argc == 2 && blockStart(p) && block < 0
-				&& isVarConstant(mb, getArg(p, 1))
-				&& getArgType(mb, p, 1) == TYPE_bit) {
+			    && isVarConstant(mb, getArg(p, 1))
+			    && getArgType(mb, p, 1) == TYPE_bit) {
 				if (getVarConstant(mb, getArg(p, 1)).val.btval == 0) {
 					block = getArg(p, 0);
 					skip++;
@@ -93,7 +93,7 @@ OPTremoveUnusedBlocks(Client ctx, MalBlkPtr mb)
 				}
 				// Try to remove the barrier statement itself (when true).
 				if (getVarConstant(mb, getArg(p, 1)).val.btval == 1
-					&& OPTsimpleflow(mb, i)) {
+				    && OPTsimpleflow(mb, i)) {
 					block = getArg(p, 0);
 					skip = 0;
 					action++;
@@ -102,8 +102,8 @@ OPTremoveUnusedBlocks(Client ctx, MalBlkPtr mb)
 					continue;
 				}
 			} else if (p->argc == 2 && blockStart(p) && block >= 0 && skip == 0
-					   && isVarConstant(mb, getArg(p, 1))
-					   && getArgType(mb, p, 1) == TYPE_bit && multipass == 0)
+				   && isVarConstant(mb, getArg(p, 1))
+				   && getArgType(mb, p, 1) == TYPE_bit && multipass == 0)
 				multipass++;
 			if (skip) {
 				freeInstruction(mb, p);
@@ -122,7 +122,7 @@ OPTremoveUnusedBlocks(Client ctx, MalBlkPtr mb)
 
 str
 OPTevaluateImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-						  InstrPtr pci)
+			  InstrPtr pci)
 {
 	InstrPtr p;
 	int i, k, limit, *alias = 0, barrier;
@@ -170,20 +170,20 @@ OPTevaluateImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		// we limit ourselves to evaluation of the first assignment only.
 		assert(getArg(p, 0) >= 0);
 		use = assigned[getArg(p, 0)] == 1 && !(p->argc == p->retc
-											   && blockExit(p));
+						       && blockExit(p));
 		for (k = p->retc; k < p->argc; k++)
 			if (alias[getArg(p, k)])
 				getArg(p, k) = alias[getArg(p, k)];
 		/* be aware that you only assign once to a variable */
 		if (use && p->retc == 1 && getFunctionId(p)
-			&& OPTallConstant(ctx, mb, p) && !isUnsafeFunction(p)) {
+		    && OPTallConstant(ctx, mb, p) && !isUnsafeFunction(p)) {
 			barrier = p->barrier;
 			p->barrier = 0;
 			if (env == NULL) {
 				env = prepareMALstack(mb->ma, mb, 2 * mb->vsize);
 				if (!env) {
 					msg = createException(MAL, "optimizer.evaluate",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					p->barrier = barrier;
 					goto wrapup;
 				}
@@ -199,7 +199,7 @@ OPTevaluateImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				cst.vtype = 0;
 				if (VALcopy(mb->ma, &cst, &env->stk[getArg(p, 0)]) == NULL) {
 					msg = createException(MAL, "optimizer.evaluate",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto wrapup;
 				}
 				/* You may not overwrite constants.  They may be used by
@@ -209,9 +209,9 @@ OPTevaluateImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					getArg(p, 1) = nvar;
 				if (nvar >= env->stktop) {
 					if (VALcopy(mb->ma, &env->stk[getArg(p, 1)],
-								&getVarConstant(mb, getArg(p, 1))) == NULL) {
+						    &getVarConstant(mb, getArg(p, 1))) == NULL) {
 						msg = createException(MAL, "optimizer.evaluate",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						goto wrapup;
 					}
 					env->stktop = getArg(p, 1) + 1;

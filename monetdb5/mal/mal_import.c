@@ -24,7 +24,7 @@
  *
  * Every IMPORT statement denotes a possible dynamic load library.
  * Make sure it is loaded as well.
-*/
+ */
 
 #include "monetdb_config.h"
 #include "mal_import.h"
@@ -85,7 +85,7 @@ malOpenSource(str file)
  * where an intermediate file is used to pass commands around.
  * Since the parser needs access to the complete block, we first have
  * to find out how long the input is.
-*/
+ */
 static str
 malLoadScript(str name, bstream **fdin)
 {
@@ -96,7 +96,7 @@ malLoadScript(str name, bstream **fdin)
 	if (fd == NULL || mnstr_errnr(fd) == MNSTR_OPEN_ERROR) {
 		close_stream(fd);
 		throw(MAL, "malInclude", "could not open file: %s: %s", name,
-			  mnstr_peek_error(NULL));
+		      mnstr_peek_error(NULL));
 	}
 	sz = getFileSize(fd);
 	if (sz > (1 << 29)) {
@@ -123,33 +123,33 @@ malLoadScript(str name, bstream **fdin)
  * The script being read may contain errors, such as non-balanced
  * brackets as indicated by blkmode.
  * It should be reset before continuing.
-*/
-#define restoreClient1 \
-	if (c->fdin)  \
-		bstream_destroy(c->fdin); \
-	c->fdin = oldfdin;  \
-	c->qryctx.bs = oldfdin;  \
-	c->yycur = oldyycur;  \
-	c->listing = oldlisting; \
-	c->mode = oldmode; \
-	c->blkmode = oldblkmode; \
-	c->bak = oldbak; \
-	c->srcFile = oldsrcFile; \
-	c->prompt = oldprompt; \
+ */
+#define restoreClient1				\
+	if (c->fdin)				\
+		bstream_destroy(c->fdin);	\
+	c->fdin = oldfdin;			\
+	c->qryctx.bs = oldfdin;			\
+	c->yycur = oldyycur;			\
+	c->listing = oldlisting;		\
+	c->mode = oldmode;			\
+	c->blkmode = oldblkmode;		\
+	c->bak = oldbak;			\
+	c->srcFile = oldsrcFile;		\
+	c->prompt = oldprompt;			\
 	c->promptlength = strlen(c->prompt);
-#define restoreClient2 \
-	assert(c->glb == 0 || c->glb == oldglb); /* detect leak */ \
-	c->glb = oldglb; \
-	c->usermodule = oldusermodule; \
-	c->curmodule = oldcurmodule; \
+#define restoreClient2							\
+	assert(c->glb == 0 || c->glb == oldglb); /* detect leak */	\
+	c->glb = oldglb;						\
+	c->usermodule = oldusermodule;					\
+	c->curmodule = oldcurmodule;					\
 	c->curprg = oldprg;
-#define restoreClient \
-	restoreClient1 \
+#define restoreClient				\
+	restoreClient1				\
 	restoreClient2
 
 str
 malIncludeString(Client c, const char *name, str mal, int listing,
-				 MALfcn address)
+		 MALfcn address)
 {
 	str msg = MAL_SUCCEED;
 
