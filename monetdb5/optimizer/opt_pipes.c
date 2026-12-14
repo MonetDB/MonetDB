@@ -108,19 +108,19 @@ validatePipe(struct pipeline *pipe)
 		throw(MAL, "optimizer.validate", SQLSTATE(42000) "missing optimizers");
 
 	if (strcmp(pipe->def[0], "defaultpipe") == 0
-		|| strcmp(pipe->def[0], "minimalpipe") == 0)
+	    || strcmp(pipe->def[0], "minimalpipe") == 0)
 		return MAL_SUCCEED;
 
 	if (strcmp(pipe->def[0], "inline") != 0)
 		throw(MAL, "optimizer.validate",
-			  SQLSTATE(42000) "'inline' should be the first\n");
+		      SQLSTATE(42000) "'inline' should be the first\n");
 
 	for (int i = 0; pipe->def[i]; i++) {
 		const char *fname = pipe->def[i];
 		if (garbage)
 			throw(MAL, "optimizer.validate",
-				  SQLSTATE(42000)
-				  "'garbageCollector' should be used as the last one\n");
+			      SQLSTATE(42000)
+			      "'garbageCollector' should be used as the last one\n");
 		if (strcmp(fname, "deadcode") == 0)
 			deadcode = true;
 		else if (strcmp(fname, "remap") == 0)
@@ -130,14 +130,14 @@ validatePipe(struct pipeline *pipe)
 		else if (strcmp(fname, "mergetable") == 0) {
 			if (!mitosis)
 				throw(MAL, "optimizer.validate",
-					  SQLSTATE(42000) "'mergetable' requires 'mitosis'\n");
+				      SQLSTATE(42000) "'mergetable' requires 'mitosis'\n");
 			mergetable = true;
 		} else if (strcmp(fname, "matpack") == 0 && !mergetable)
 			throw(MAL, "optimizer.validate",
-				  SQLSTATE(42000) "'matpack' requires 'mergetable'\n");
+			      SQLSTATE(42000) "'matpack' requires 'mergetable'\n");
 		else if (strcmp(fname, "reorder") == 0 && !mitosis)
 			throw(MAL, "optimizer.validate",
-				  SQLSTATE(42000) "'reorder' requires 'mitosis'\n");
+			      SQLSTATE(42000) "'reorder' requires 'mitosis'\n");
 		else if (strcmp(fname, "multiplex") == 0)
 			multiplex = true;
 		else if (strcmp(fname, "generator") == 0)
@@ -148,25 +148,25 @@ validatePipe(struct pipeline *pipe)
 
 	if (mitosis && !mergetable)
 		throw(MAL, "optimizer.validate",
-			  SQLSTATE(42000) "'mitosis' needs 'mergetable'\n");
+		      SQLSTATE(42000) "'mitosis' needs 'mergetable'\n");
 
 	/* several optimizer should be used */
 	if (!multiplex)
 		throw(MAL, "optimizer.validate",
-			  SQLSTATE(42000) "'multiplex' should be used\n");
+		      SQLSTATE(42000) "'multiplex' should be used\n");
 	if (!deadcode)
 		throw(MAL, "optimizer.validate",
-			  SQLSTATE(42000) "'deadcode' should be used at least once\n");
+		      SQLSTATE(42000) "'deadcode' should be used at least once\n");
 	if (!garbage)
 		throw(MAL, "optimizer.validate",
-			  SQLSTATE(42000)
-			  "'garbageCollector' should be used as the last one\n");
+		      SQLSTATE(42000)
+		      "'garbageCollector' should be used as the last one\n");
 	if (!remap)
 		throw(MAL, "optimizer.validate",
-			  SQLSTATE(42000) "'remap' should be used\n");
+		      SQLSTATE(42000) "'remap' should be used\n");
 	if (!generator)
 		throw(MAL, "optimizer.validate",
-			  SQLSTATE(42000) "'generator' should be used\n");
+		      SQLSTATE(42000) "'generator' should be used\n");
 
 	return MAL_SUCCEED;
 }
@@ -189,12 +189,12 @@ addPipeDefinition(Client cntxt, const char *name, const char *pipe)
 	if (i == MAXOPTPIPES) {
 		MT_lock_unset(&pipeLock);
 		throw(MAL, "optimizer.addPipeDefinition",
-			  SQLSTATE(HY013) "Out of slots");
+		      SQLSTATE(HY013) "Out of slots");
 	}
 	if (pipes[i].name && pipes[i].builtin) {
 		MT_lock_unset(&pipeLock);
 		throw(MAL, "optimizer.addPipeDefinition",
-			  SQLSTATE(42000) "No overwrite of built in allowed");
+		      SQLSTATE(42000) "No overwrite of built in allowed");
 	}
 
 	/* save old value */
@@ -220,7 +220,7 @@ addPipeDefinition(Client cntxt, const char *name, const char *pipe)
 			q++;
 		if (*q == '.') {
 			msg = createException(MAL, "optimizer.addPipeDefinition",
-								  SQLSTATE(42000) "Bad pipeline definition");
+					      SQLSTATE(42000) "Bad pipeline definition");
 			goto bailout;
 		}
 		if (q > pipe) {
@@ -290,7 +290,7 @@ getPipeCatalog(Client ctx, bat *nme, bat *def, bat *stat)
 		BBPreclaim(bs);
 		ma_close(&ta_state);
 		throw(MAL, "optimizer.getpipeDefinition",
-			  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
 
 	for (i = 0; i < MAXOPTPIPES && pipes[i].name; i++) {
@@ -306,7 +306,7 @@ getPipeCatalog(Client ctx, bat *nme, bat *def, bat *stat)
 				BBPreclaim(bs);
 				ma_close(&ta_state);
 				throw(MAL, "optimizer.getpipeDefinition",
-					  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 		}
 		char *p = buf;
@@ -316,15 +316,15 @@ getPipeCatalog(Client ctx, bat *nme, bat *def, bat *stat)
 			p = stpcpy(p, "();");
 		}
 		if (BUNappend(b, pipes[i].name, false) != GDK_SUCCEED
-			|| BUNappend(bn, buf, false) != GDK_SUCCEED
-			|| BUNappend(bs, pipes[i].builtin ? "stable" : "experimental",
-						 false) != GDK_SUCCEED) {
+		    || BUNappend(bn, buf, false) != GDK_SUCCEED
+		    || BUNappend(bs, pipes[i].builtin ? "stable" : "experimental",
+				 false) != GDK_SUCCEED) {
 			BBPreclaim(b);
 			BBPreclaim(bn);
 			BBPreclaim(bs);
 			ma_close(&ta_state);
 			throw(MAL, "optimizer.getpipeDefinition",
-				  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+			      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		}
 	}
 	ma_close(&ta_state);
@@ -361,13 +361,13 @@ addOptimizerPipe(Client cntxt, MalBlkPtr mb, const char *name)
 
 	if (i == MAXOPTPIPES || pipes[i].name == NULL)
 		throw(MAL, "optimizer.addOptimizerPipe",
-			  SQLSTATE(22023) "Unknown optimizer");
+		      SQLSTATE(22023) "Unknown optimizer");
 
 	for (j = 0; pipes[i].def[j]; j++) {
 		p = newFcnCall(mb, optimizerRef, pipes[i].def[j]);
 		if (p == NULL)
 			throw(MAL, "optimizer.addOptimizerPipe",
-				  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+			      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		p->fcn = (MALfcn) OPTwrapper;
 		p->token = PATcall;
 		pushInstruction(mb, p);

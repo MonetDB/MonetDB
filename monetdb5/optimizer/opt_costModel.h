@@ -16,6 +16,6 @@
 #include "opt_support.h"
 
 extern str OPTcostModelImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-									  InstrPtr pci);
+				      InstrPtr pci);
 
 #endif /* _OPT_COSTMODEL_H_ */

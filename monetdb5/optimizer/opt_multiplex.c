@@ -50,10 +50,10 @@ OPTexpandMultiplex(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		tt = getBatType(getArgType(mb, pci, i));
 		if (tt == TYPE_any)
 			throw(MAL, "optimizer.multiplex",
-				  SQLSTATE(HY002) "Target tail type is missing");
+			      SQLSTATE(HY002) "Target tail type is missing");
 		if (isAnyExpression(getArgType(mb, pci, i)))
 			throw(MAL, "optimizer.multiplex",
-				  SQLSTATE(HY002) "Target type is missing");
+			      SQLSTATE(HY002) "Target type is missing");
 	}
 	int plus_one = getArgType(mb, pci, pci->retc) == TYPE_lng ? 1 : 0;
 	mod = VALget(&getVar(mb, getArg(pci, pci->retc + plus_one))->value);
@@ -67,8 +67,8 @@ OPTexpandMultiplex(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	TRC_INFO_IF(MAL_OPTIMIZER) {
 		char *ps = instruction2str(mb, stk, pci, LIST_MAL_DEBUG);
 		TRC_INFO_ENDIF(MAL_OPTIMIZER,
-					   "To speedup %s.%s a bulk operator implementation is needed%s%s\n",
-					   mod, fcn, ps ? " for " : "", ps ? ps : "");
+			       "To speedup %s.%s a bulk operator implementation is needed%s%s\n",
+			       mod, fcn, ps ? " for " : "", ps ? ps : "");
 	}
 #endif
 
@@ -88,7 +88,7 @@ OPTexpandMultiplex(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			}
 	if (i == pci->argc)
 		throw(MAL, "optimizer.multiplex",
-			  SQLSTATE(HY002) "Iterator BAT type is missing");
+		      SQLSTATE(HY002) "Iterator BAT type is missing");
 
 	/*
 	 * Beware, the operator constant (arg=1) is passed along as well,
@@ -260,7 +260,7 @@ OPTmultiplexSimple(Client ctx, MalBlkPtr mb)
 
 str
 OPTmultiplexImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-						   InstrPtr pci)
+			   InstrPtr pci)
 {
 	InstrPtr *old = 0, p;
 	int i, limit, slimit, actions = 0;

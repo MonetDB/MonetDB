@@ -102,10 +102,10 @@ logadd(struct logbuf *logbuf, const char *fmt, ...)
 			logbuf->logbuffer = ma_alloc(logbuf->ma, logbuf->logcap);
 		else {
 			alloc_buff = ma_realloc(logbuf->ma, logbuf->logbuffer,
-									logbuf->logcap, oldcap);
+						logbuf->logcap, oldcap);
 			if (alloc_buff == NULL) {
 				TRC_ERROR(MAL_SERVER,
-						  "Profiler JSON buffer reallocation failure\n");
+					  "Profiler JSON buffer reallocation failure\n");
 				return false;
 			}
 			logbuf->logbuffer = alloc_buff;
@@ -113,12 +113,12 @@ logadd(struct logbuf *logbuf, const char *fmt, ...)
 	}
 	if ((size_t) tmp_len < sizeof(tmp_buff)) {
 		logbuf->loglen += strtcpy(logbuf->logbuffer + logbuf->loglen,
-								  tmp_buff,
-								  logbuf->logcap - logbuf->loglen);
+					  tmp_buff,
+					  logbuf->logcap - logbuf->loglen);
 	} else {
 		va_start(va, fmt);
 		logbuf->loglen += vsnprintf(logbuf->logbuffer + logbuf->loglen,
-									logbuf->logcap - logbuf->loglen, fmt, va);
+					    logbuf->logcap - logbuf->loglen, fmt, va);
 		va_end(va);
 	}
 	return true;
@@ -140,41 +140,41 @@ static str phase_descriptions[] = {
 
 static str
 prepareMalEvent(allocator *ma, Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-				InstrPtr pci, lng clk, lng ticks)
+		InstrPtr pci, lng clk, lng ticks)
 {
 	struct logbuf logbuf = {.ma = ma};
 	uint64_t mclk;
 	const char *algo = MT_thread_getalgorithm();
 
 	mclk = (uint64_t) clk - ((uint64_t) startup_time.tv_sec * 1000000 -
-							 (uint64_t) startup_time.tv_usec);
+				 (uint64_t) startup_time.tv_usec);
 	/* make profile event tuple  */
 	if (!logadd(&logbuf, "{"	// fill in later with the event counter
-				"\"sessionid\":\"%d\""
-				",\"clk\":%" PRIu64 ""
-				",\"thread\":%zu"
-				",\"phase\":\"%s\""
-				",\"pc\":%d"
-				",\"tag\":" OIDFMT,
-				cntxt->idx,
-				mclk,
-				MT_getpid(),
-				phase_descriptions[MAL_ENGINE],
-				mb ? getPC(mb, pci) : 0, stk ? stk->tag : 0))
+		    "\"sessionid\":\"%d\""
+		    ",\"clk\":%" PRIu64 ""
+		    ",\"thread\":%zu"
+		    ",\"phase\":\"%s\""
+		    ",\"pc\":%d"
+		    ",\"tag\":" OIDFMT,
+		    cntxt->idx,
+		    mclk,
+		    MT_getpid(),
+		    phase_descriptions[MAL_ENGINE],
+		    mb ? getPC(mb, pci) : 0, stk ? stk->tag : 0))
 		goto cleanup_and_exit;
 	if (pci->modname
-		&& !logadd(&logbuf, ",\"module\":\"%s\"",
-				   pci->modname ? pci->modname : ""))
+	    && !logadd(&logbuf, ",\"module\":\"%s\"",
+		       pci->modname ? pci->modname : ""))
 		goto cleanup_and_exit;
 	if (pci->fcnname
-		&& !logadd(&logbuf, ",\"function\":\"%s\"",
-				   pci->fcnname ? pci->fcnname : ""))
+	    && !logadd(&logbuf, ",\"function\":\"%s\"",
+		       pci->fcnname ? pci->fcnname : ""))
 		goto cleanup_and_exit;
 	if (pci->barrier
-		&& !logadd(&logbuf, ",\"barrier\":\"%s\"", operatorName(pci->barrier)))
+	    && !logadd(&logbuf, ",\"barrier\":\"%s\"", operatorName(pci->barrier)))
 		goto cleanup_and_exit;
 	if ((pci->token < FCNcall || pci->token > PATcall) &&
-		!logadd(&logbuf, ",\"operator\":\"%s\"", operatorName(pci->token)))
+	    !logadd(&logbuf, ",\"operator\":\"%s\"", operatorName(pci->token)))
 		goto cleanup_and_exit;
 	if (!logadd(&logbuf, ",\"usec\":" LLFMT, ticks))
 		goto cleanup_and_exit;
@@ -233,14 +233,14 @@ getCPULoad(char cpuload[BUFSIZ])
 			while (*s && isspace((unsigned char) *s))
 				s++;
 			i = sscanf(s, LLSCN " " LLSCN " " LLSCN " " LLSCN " " LLSCN, &user,
-					   &nice, &system, &idle, &iowait);
+				   &nice, &system, &idle, &iowait);
 			if (i == 5) {
 				newload = (user - corestat[cpu].user + nice - corestat[cpu].nice +
-						   system - corestat[cpu].system);
+					   system - corestat[cpu].system);
 				if (newload)
 					corestat[cpu].load = (double) newload / (newload + idle -
-															 corestat[cpu].idle + iowait -
-															 corestat[cpu].iowait);
+										 corestat[cpu].idle + iowait -
+										 corestat[cpu].iowait);
 				corestat[cpu].user = user;
 				corestat[cpu].nice = nice;
 				corestat[cpu].system = system;
@@ -263,7 +263,7 @@ getCPULoad(char cpuload[BUFSIZ])
 	len += snprintf(cpuload, BUFSIZ, "[");
 	for (cpu = 0; cpuload && cpu < LASTCPU && corestat[cpu].user; cpu++) {
 		len += snprintf(cpuload + len, BUFSIZ - len, "%s%.2f", (cpu ? "," : ""),
-						corestat[cpu].load);
+				corestat[cpu].load);
 	}
 	(void) snprintf(cpuload + len, BUFSIZ - len, "]");
 	return 0;
@@ -324,7 +324,7 @@ initTrace(Client cntxt)
 	cntxt->profstmt = TRACEcreate(TYPE_str);
 	cntxt->profevents = TRACEcreate(TYPE_str);
 	if (cntxt->profticks == NULL || cntxt->profstmt == NULL
-		|| cntxt->profevents == NULL)
+	    || cntxt->profevents == NULL)
 		_cleanupProfiler(cntxt);
 }
 
@@ -340,11 +340,11 @@ TRACEtable(Client cntxt, BAT **r)
 		r[2] = COLnew(0, TYPE_str, 0, TRANSIENT);
 	} else {
 		r[0] = COLcopy(cntxt->profticks, cntxt->profticks->ttype, false,
-					   TRANSIENT);
+			       TRANSIENT);
 		r[1] = COLcopy(cntxt->profstmt, cntxt->profstmt->ttype, false,
-					   TRANSIENT);
+			       TRANSIENT);
 		r[2] = COLcopy(cntxt->profevents, cntxt->profevents->ttype, false,
-					   TRANSIENT);
+			       TRANSIENT);
 	}
 	if (r[0] == NULL || r[1] == NULL || r[2] == NULL) {
 		BBPreclaim(r[0]);
@@ -368,7 +368,7 @@ clearTrace(Client cntxt)
 
 void
 sqlProfilerEvent(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-				 lng clk, lng ticks)
+		 lng clk, lng ticks)
 {
 	str stmt, c, ev;
 
@@ -382,7 +382,7 @@ sqlProfilerEvent(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	/* unclear why we needed this. OLD?
 	   while (c && *c && (isspace((unsigned char)*c) || *c == '!'))
 	   c++;
-	 */
+	*/
 
 	allocator *ta = MT_thread_getallocator();
 	allocator_state ta_state = ma_open(ta);
@@ -396,8 +396,8 @@ sqlProfilerEvent(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 		return;
 	}
 	if (BUNappend(cntxt->profticks, &ticks, false) != GDK_SUCCEED ||
-		BUNappend(cntxt->profstmt, c, false) != GDK_SUCCEED ||
-		BUNappend(cntxt->profevents, ev ? ev : str_nil, false) != GDK_SUCCEED) {
+	    BUNappend(cntxt->profstmt, c, false) != GDK_SUCCEED ||
+	    BUNappend(cntxt->profevents, ev ? ev : str_nil, false) != GDK_SUCCEED) {
 		/* stop profiling if an error occurred */
 		cntxt->sqlprofiler = false;
 	}

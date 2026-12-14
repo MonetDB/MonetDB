@@ -90,9 +90,9 @@ getAddress(const char *modname, const char *fcnname)
 	 */
 	for (idx = 0; idx < lastfile; idx++)
 		if (idx != prev &&		/* skip already searched module */
-			filesLoaded[idx].handle &&
-			strcmp(filesLoaded[idx].modname, modname) == 0 &&
-			(idx == 0 || filesLoaded[idx].handle != filesLoaded[0].handle)) {
+		    filesLoaded[idx].handle &&
+		    strcmp(filesLoaded[idx].modname, modname) == 0 &&
+		    (idx == 0 || filesLoaded[idx].handle != filesLoaded[0].handle)) {
 			adr = (MALfcn) dlsym(filesLoaded[idx].handle, fcnname);
 			if (adr != NULL) {
 				prev = idx;
@@ -109,7 +109,7 @@ getAddress(const char *modname, const char *fcnname)
 
 	/* first should be monetdb5 */
 	assert(strcmp(filesLoaded[0].modname, "monetdb5") == 0
-		   || strcmp(filesLoaded[0].modname, "embedded") == 0);
+	       || strcmp(filesLoaded[0].modname, "embedded") == 0);
 	adr = (MALfcn) dlsym(filesLoaded[0].handle, fcnname);
 	if (adr != NULL) {
 		prev = 0;
@@ -162,7 +162,7 @@ loadLibrary(const char *filename, int flag)
 
 	for (idx = 0; idx < lastfile; idx++)
 		if (filesLoaded[idx].modname &&
-			strcmp(filesLoaded[idx].modname, filename) == 0)
+		    strcmp(filesLoaded[idx].modname, filename) == 0)
 			/* already loaded */
 			return MAL_SUCCEED;
 
@@ -187,7 +187,7 @@ loadLibrary(const char *filename, int flag)
 			len = snprintf(nme, sizeof(nme), "%s%s%s", SO_PREFIX, s, SO_EXT);
 		if (len == -1 || len >= FILENAME_MAX)
 			throw(LOADER, "loadLibrary",
-				  RUNTIME_LOAD_ERROR "Library filename path is too large");
+			      RUNTIME_LOAD_ERROR "Library filename path is too large");
 
 #ifdef __APPLE__
 		handle = mdlopen(is_monetdb5 ? NULL : nme, RTLD_NOW | RTLD_GLOBAL);
@@ -205,7 +205,7 @@ loadLibrary(const char *filename, int flag)
 				TRC_INFO_ENDIF(MAL_LOADER, "Module %s loaded\n", filename);
 			else
 				TRC_INFO_ENDIF(MAL_LOADER, "Module %s loaded from %s\n",
-							   filename, nme);
+					       filename, nme);
 		}
 	}
 
@@ -218,61 +218,61 @@ loadLibrary(const char *filename, int flag)
 
 		if (is_mod)
 			len = snprintf(nme, sizeof(nme), "%.*s%c%s_%s%s",
-						   (int) (p - mod_path), mod_path, DIR_SEP, SO_PREFIX,
-						   s, SO_EXT);
+				       (int) (p - mod_path), mod_path, DIR_SEP, SO_PREFIX,
+				       s, SO_EXT);
 		else
 			len = snprintf(nme, sizeof(nme), "%.*s%c%s%s%s",
-						   (int) (p - mod_path), mod_path, DIR_SEP, SO_PREFIX,
-						   s, SO_EXT);
+				       (int) (p - mod_path), mod_path, DIR_SEP, SO_PREFIX,
+				       s, SO_EXT);
 		if (len == -1 || len >= FILENAME_MAX)
 			throw(LOADER, "loadLibrary",
-				  RUNTIME_LOAD_ERROR "Library filename path is too large");
+			      RUNTIME_LOAD_ERROR "Library filename path is too large");
 		handle = dlopen(nme, mode);
 		if (handle == NULL && fileexists(nme))
 			throw(LOADER, "loadLibrary",
-				  RUNTIME_LOAD_ERROR
-				  " failed to open library %s (from within file '%s'): %s", s,
-				  nme, dlerror());
+			      RUNTIME_LOAD_ERROR
+			      " failed to open library %s (from within file '%s'): %s", s,
+			      nme, dlerror());
 		if (handle == NULL && strcmp(SO_EXT, ".so") != /* DISABLES CODE */ (0)) {
 			/* try .so */
 			if (is_mod)
 				len = snprintf(nme, sizeof(nme), "%.*s%c%s_%s.so",
-							   (int) (p - mod_path), mod_path, DIR_SEP,
-							   SO_PREFIX, s);
+					       (int) (p - mod_path), mod_path, DIR_SEP,
+					       SO_PREFIX, s);
 			else
 				len = snprintf(nme, sizeof(nme), "%.*s%c%s%s.so",
-							   (int) (p - mod_path), mod_path, DIR_SEP,
-							   SO_PREFIX, s);
+					       (int) (p - mod_path), mod_path, DIR_SEP,
+					       SO_PREFIX, s);
 			if (len == -1 || len >= FILENAME_MAX)
 				throw(LOADER, "loadLibrary",
-					  RUNTIME_LOAD_ERROR "Library filename path is too large");
+				      RUNTIME_LOAD_ERROR "Library filename path is too large");
 			handle = dlopen(nme, mode);
 			if (handle == NULL && fileexists(nme))
 				throw(LOADER, "loadLibrary",
-					  RUNTIME_LOAD_ERROR
-					  " failed to open library %s (from within file '%s'): %s",
-					  s, nme, dlerror());
+				      RUNTIME_LOAD_ERROR
+				      " failed to open library %s (from within file '%s'): %s",
+				      s, nme, dlerror());
 		}
 #ifdef __APPLE__
 		if (handle == NULL && strcmp(SO_EXT, ".bundle") != 0) {
 			/* try .bundle */
 			if (is_mod)
 				len = snprintf(nme, sizeof(nme), "%.*s%c%s_%s.bundle",
-							   (int) (p - mod_path), mod_path, DIR_SEP,
-							   SO_PREFIX, s);
+					       (int) (p - mod_path), mod_path, DIR_SEP,
+					       SO_PREFIX, s);
 			else
 				len = snprintf(nme, sizeof(nme), "%.*s%c%s%s.bundle",
-							   (int) (p - mod_path), mod_path, DIR_SEP,
-							   SO_PREFIX, s);
+					       (int) (p - mod_path), mod_path, DIR_SEP,
+					       SO_PREFIX, s);
 			if (len == -1 || len >= FILENAME_MAX)
 				throw(LOADER, "loadLibrary",
-					  RUNTIME_LOAD_ERROR "Library filename path is too large");
+				      RUNTIME_LOAD_ERROR "Library filename path is too large");
 			handle = dlopen(nme, mode);
 			if (handle == NULL && fileexists(nme))
 				throw(LOADER, "loadLibrary",
-					  RUNTIME_LOAD_ERROR
-					  " failed to open library %s (from within file '%s'): %s",
-					  s, nme, dlerror());
+				      RUNTIME_LOAD_ERROR
+				      " failed to open library %s (from within file '%s'): %s",
+				      s, nme, dlerror());
 		}
 #endif
 		if (handle)
@@ -302,15 +302,15 @@ loadLibrary(const char *filename, int flag)
 		for (const char * const *p = optional; *p; p++) {
 			if (strcmp(filename, *p) == 0) {
 				TRC_INFO(MAL_LOADER, "Optional module %s not loaded\n",
-						 filename);
+					 filename);
 				return MAL_SUCCEED;
 			}
 		}
 		if (!is_monetdb5 && strcmp(filename, "sql") != 0)
 			throw(LOADER, "loadLibrary",
-				  RUNTIME_LOAD_ERROR
-				  " could not locate library %s (from within file '%s'): %s", s,
-				  filename, dlerror());
+			      RUNTIME_LOAD_ERROR
+			      " could not locate library %s (from within file '%s'): %s", s,
+			      filename, dlerror());
 	}
 
 	MT_lock_set(&mal_contextLock);
@@ -319,7 +319,7 @@ loadLibrary(const char *filename, int flag)
 		if (handle)
 			dlclose(handle);
 		throw(MAL, "mal.linker",
-			  "loadModule internal error, too many modules loaded");
+		      "loadModule internal error, too many modules loaded");
 	} else {
 		filesLoaded[lastfile].modname = GDKstrdup(filename);
 		if (filesLoaded[lastfile].modname == NULL) {
@@ -327,7 +327,7 @@ loadLibrary(const char *filename, int flag)
 			if (handle)
 				dlclose(handle);
 			throw(LOADER, "loadLibrary",
-				  RUNTIME_LOAD_ERROR " could not allocate space");
+			      RUNTIME_LOAD_ERROR " could not allocate space");
 		}
 		filesLoaded[lastfile].fullname = GDKstrdup(handle ? nme : "");
 		if (filesLoaded[lastfile].fullname == NULL) {
@@ -336,7 +336,7 @@ loadLibrary(const char *filename, int flag)
 			if (handle)
 				dlclose(handle);
 			throw(LOADER, "loadLibrary",
-				  RUNTIME_LOAD_ERROR " could not allocate space");
+			      RUNTIME_LOAD_ERROR " could not allocate space");
 		}
 		filesLoaded[lastfile].handle = handle ? handle : filesLoaded[0].handle;
 		lastfile++;
@@ -408,7 +408,7 @@ locate_file(allocator *ma, const char *basename, const char *ext)
 		 * extension, and separator fit into fullname, so we don't need
 		 * to do any extra checks */
 		snprintf(fullname, PATH_MAX, "%.*s%s%s%s",
-				 (int) i, mod_path, DIR_SEP_STR, basename, ext);
+			 (int) i, mod_path, DIR_SEP_STR, basename, ext);
 		if ((fd = MT_open(fullname, O_RDONLY | O_CLOEXEC)) >= 0) {
 			close(fd);
 			return fullname;

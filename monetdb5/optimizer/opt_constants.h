@@ -14,6 +14,6 @@
 #include "mal_exception.h"
 
 extern str OPTconstantsImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-									  InstrPtr p);
+				      InstrPtr p);
 
 #endif

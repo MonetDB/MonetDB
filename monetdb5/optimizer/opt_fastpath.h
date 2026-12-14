@@ -14,8 +14,8 @@
 #include "mal_instruction.h"
 
 extern str OPTminimalpipeImplementation(Client cntxt, MalBlkPtr mb,
-										MalStkPtr stk, InstrPtr p);
+					MalStkPtr stk, InstrPtr p);
 extern str OPTdefaultpipeImplementation(Client cntxt, MalBlkPtr mb,
-										MalStkPtr stk, InstrPtr p);
+					MalStkPtr stk, InstrPtr p);
 
 #endif

@@ -42,17 +42,17 @@
 #include "optimizer_private.h"
 #include "mal_interpreter.h"
 
-#define optcall(OPT)													\
-	do {																\
-		if ((msg = OPT(cntxt, mb, stk, pci)) != MAL_SUCCEED)			\
-			goto bailout;												\
-		actions += *(int*)getVarValue(mb, getArg(pci, pci->argc - 1));	\
+#define optcall(OPT)							\
+	do {								\
+		if ((msg = OPT(cntxt, mb, stk, pci)) != MAL_SUCCEED)	\
+			goto bailout;					\
+		actions += *(int*)getVarValue(mb, getArg(pci, pci->argc - 1)); \
 		delArgument(pci, pci->argc - 1); /* keep number of argc low, so 'pci' is not reallocated */ \
 	} while (0)
 
 str
 OPTminimalpipeImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-							 InstrPtr pci)
+			     InstrPtr pci)
 {
 	str msg = MAL_SUCCEED;
 	bool generator = false, multiplex = true;
@@ -94,7 +94,7 @@ OPTminimalpipeImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 
 str
 OPTdefaultpipeImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-							 InstrPtr pci)
+			     InstrPtr pci)
 {
 	str msg = MAL_SUCCEED;
 	bool generator = false, multiplex = false;

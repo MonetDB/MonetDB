@@ -25,14 +25,14 @@
 #define MAX_DELAYS 1000			/* never wait more then 2000 ms */
 
 extern bool MALadmission_claim(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-							   InstrPtr pci, lng argclaim);
+			       InstrPtr pci, lng argclaim);
 extern void MALadmission_release(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-								 InstrPtr pci, lng argclaim);
+				 InstrPtr pci, lng argclaim);
 
 #define FAIRNESS_THRESHOLD (MAX_DELAYS * DELAYUNIT)
 
 extern lng getMemoryClaim(MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, int i,
-						  int flag);
+			  int flag);
 #endif
 
 #endif /*  _MAL_RESOURCE_H */

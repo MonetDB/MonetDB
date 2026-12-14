@@ -34,20 +34,20 @@ enum malexception {
 
 #define MAL_SUCCEED ((str) 0)	/* no error */
 
-#define throw \
+#define throw					\
 	return createException
-#define rethrow(FCN, TMP, PRV) \
+#define rethrow(FCN, TMP, PRV)						\
 	do { if ((TMP = (PRV)) != MAL_SUCCEED) return(TMP); } while(0)
 
 mal_export str createException(enum malexception, const char *,
-							   _Printf_format_string_ const char *, ...)
+			       _Printf_format_string_ const char *, ...)
 	ATTR_MALLOC
 	ATTR_FORMAT(__printf__, 3, 4)
 	ATTR_RETURNS_NONNULL;
 /*FIXmal_export str createMalException(MalBlkPtr mb, int pc, enum malexception type, const char *prev, const char *format, ...);*/
 mal_export str createMalException(MalBlkPtr, int, enum malexception,
-								  _Printf_format_string_ const char *,
-								  ...)
+				  _Printf_format_string_ const char *,
+				  ...)
 	ATTR_MALLOC
 	ATTR_FORMAT(__printf__, 4, 5)
 	ATTR_RETURNS_NONNULL;

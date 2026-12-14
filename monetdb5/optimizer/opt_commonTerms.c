@@ -11,10 +11,10 @@
 #include "monetdb_config.h"
 #include "opt_commonTerms.h"
 #include "mal_exception.h"
- /*
-  * Caveat. A lot of time was lost due to constants that are indistinguisable
-  * at the surface level.  It requires the constant optimizer to be ran first.
-  */
+/*
+ * Caveat. A lot of time was lost due to constants that are indistinguisable
+ * at the surface level.  It requires the constant optimizer to be ran first.
+ */
 
 /* The key for finding common terms is that they share variables.
  * Therefore we skip all constants, except for a constant only situation.
@@ -22,7 +22,7 @@
 
 /*
  * Speed up simple insert operations by skipping the common terms.
-*/
+ */
 
 ATTR_PURE
 static int
@@ -39,7 +39,7 @@ hashInstruction(const MalBlkRecord *mb, const InstrRecord *p)
 
 str
 OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-							 InstrPtr pci)
+			     InstrPtr pci)
 {
 	int i, j, k, barrier = 0, bailout = 0;
 	InstrPtr p, q;
@@ -83,13 +83,13 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	hash = (int *) ma_zalloc(ta, sizeof(int) * mb->vtop);
 	if (alias == NULL || list == NULL || hash == NULL) {
 		msg = createException(MAL, "optimizer.commonTerms",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto wrapup;
 	}
 
 	if (newMalBlkStmt(mb, mb->ssize) < 0) {
 		msg = createException(MAL, "optimizer.commonTerms",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		old = NULL;
 		goto wrapup;
 	}
@@ -112,7 +112,7 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		 * because the impact of the block can affect the common code eliminated.
 		 */
 		barrier |= (p->barrier == BARRIERsymbol || p->barrier == CATCHsymbol
-					|| p->barrier == RETURNsymbol);
+			    || p->barrier == RETURNsymbol);
 		/*
 		 * Also block further optimization when you have seen an assert().
 		 * This works particularly for SQL, because it is not easy to track
@@ -123,7 +123,7 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		barrier |= getFunctionId(p) == assertRef;
 		if (barrier || p->token == ASSIGNsymbol) {
 			TRC_DEBUG(MAL_OPTIMIZER, "Skipped[%d]: %d %d\n", i, barrier,
-					  p->retc == p->argc);
+				  p->retc == p->argc);
 			pushInstruction(mb, p);
 			old[i] = NULL;
 			break;
@@ -131,7 +131,7 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 		/* when we enter a barrier block, we should ditch all previous instructions from consideration */
 		if (p->barrier == BARRIERsymbol || p->barrier == CATCHsymbol
-			|| p->barrier == RETURNsymbol) {
+		    || p->barrier == RETURNsymbol) {
 			memset(list, 0, sizeof(int) * mb->stop);
 			memset(hash, 0, sizeof(int) * mb->vtop);
 		}
@@ -140,7 +140,7 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		 * unclear where the results comes from (e.g. clock()) */
 		if (mayhaveSideEffects(ctx, mb, p, TRUE) || p->argc == p->retc) {
 			TRC_DEBUG(MAL_OPTIMIZER, "Skipped[%d] side-effect: %d\n", i,
-					  p->retc == p->argc);
+				  p->retc == p->argc);
 			pushInstruction(mb, p);
 			old[i] = NULL;
 			continue;
@@ -163,7 +163,7 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		h = hashInstruction(mb, p);
 
 		TRC_DEBUG(MAL_OPTIMIZER, "Candidate[%d] look at list[%d] => %d\n", i, h,
-				  hash[h]);
+			  hash[h]);
 		traceInstruction(mb, 0, p, LIST_MAL_ALL);
 
 		if (h < 0) {
@@ -176,16 +176,16 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		/* Look into the hash structure for matching instructions */
 		for (j = hash[h]; j > 0 && bailout-- > 0; j = list[j]) {
 			if ((q = getInstrPtr(mb, j))
-				&& getFunctionId(q) == getFunctionId(p)
-				&& getModuleId(q) == getModuleId(p)) {
+			    && getFunctionId(q) == getFunctionId(p)
+			    && getModuleId(q) == getModuleId(p)) {
 				TRC_DEBUG(MAL_OPTIMIZER,
-						  "Candidate[%d->%d] %d %d :%d %d %d=%d %d %d %d\n", j,
-						  list[j], hasSameSignature(mb, p, q),
-						  hasSameArguments(mb, p, q), q->token != ASSIGNsymbol,
-						  list[getArg(q, q->argc - 1)], i, !hasCommonResults(p,
-																			 q),
-						  !isUnsafeFunction(q), !isUpdateInstruction(q),
-						  isLinearFlow(q));
+					  "Candidate[%d->%d] %d %d :%d %d %d=%d %d %d %d\n", j,
+					  list[j], hasSameSignature(mb, p, q),
+					  hasSameArguments(mb, p, q), q->token != ASSIGNsymbol,
+					  list[getArg(q, q->argc - 1)], i, !hasCommonResults(p,
+											     q),
+					  !isUnsafeFunction(q), !isUpdateInstruction(q),
+					  isLinearFlow(q));
 				traceInstruction(mb, 0, q, LIST_MAL_ALL);
 
 				/*
@@ -194,11 +194,11 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				 * be assigned their value before instruction p.
 				 */
 				if (hasSameArguments(mb, p, q)
-					&& hasSameSignature(mb, p, q)
-					&& !hasCommonResults(p, q)
-					&& !isUnsafeFunction(q)
-					&& !isUpdateInstruction(q)
-					&& isLinearFlow(q)) {
+				    && hasSameSignature(mb, p, q)
+				    && !hasCommonResults(p, q)
+				    && !isUnsafeFunction(q)
+				    && !isUpdateInstruction(q)
+				    && isLinearFlow(q)) {
 					if (safetyBarrier(p, q)) {
 						TRC_DEBUG(MAL_OPTIMIZER, "Safety barrier reached\n");
 						break;
@@ -213,7 +213,7 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					}
 
 					TRC_DEBUG(MAL_OPTIMIZER, "Modified expression %d -> %d ",
-							  getArg(p, 0), getArg(p, 1));
+						  getArg(p, 0), getArg(p, 1));
 					traceInstruction(mb, 0, p, LIST_MAL_ALL);
 
 					actions++;
@@ -221,8 +221,8 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				}
 			} else if (isUpdateInstruction(p)) {
 				TRC_DEBUG(MAL_OPTIMIZER, "Skipped: %d %d\n",
-						  mayhaveSideEffects(ctx, mb, q, TRUE),
-						  isUpdateInstruction(p));
+					  mayhaveSideEffects(ctx, mb, q, TRUE),
+					  isUpdateInstruction(p));
 				traceInstruction(mb, 0, q, LIST_MAL_ALL);
 			}
 		}
@@ -234,13 +234,13 @@ OPTcommonTermsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 		/* update the hash structure with another candidate for reuse */
 		TRC_DEBUG(MAL_OPTIMIZER,
-				  "Update hash[%d] - look at arg '%d' hash '%d' list '%d'\n", i,
-				  getArg(p, p->argc - 1), h, hash[h]);
+			  "Update hash[%d] - look at arg '%d' hash '%d' list '%d'\n", i,
+			  getArg(p, p->argc - 1), h, hash[h]);
 		traceInstruction(mb, 0, p, LIST_MAL_ALL);
 
 		if (!mayhaveSideEffects(ctx, mb, p, TRUE) && p->argc != p->retc
-			&& isLinearFlow(p) && !isUnsafeFunction(p)
-			&& !isUpdateInstruction(p)) {
+		    && isLinearFlow(p) && !isUnsafeFunction(p)
+		    && !isUpdateInstruction(p)) {
 			list[i] = hash[h];
 			hash[h] = i;
 			pushInstruction(mb, p);

@@ -34,7 +34,7 @@ newAssignmentArgs(MalBlkPtr mb, int args)
 	if (k < 0) {
 		// construct an exception message to be passed to upper layers using ->errors
 		str msg = createException(MAL, "newAssignment",
-								  "Can not allocate variable");
+					  "Can not allocate variable");
 		addMalException(mb, msg);
 		freeInstruction(mb, q);
 		return NULL;
@@ -71,7 +71,7 @@ newStmtArgs(MalBlkPtr mb, const char *module, const char *name, int args)
 	setDestVar(q, newTmpVariable(mb, TYPE_any));
 	if (getDestVar(q) < 0) {
 		str msg = createException(MAL, "newStmtArgs",
-								  "Can not allocate variable");
+					  "Can not allocate variable");
 		addMalException(mb, msg);
 		freeInstruction(mb, q);
 		return NULL;
@@ -154,7 +154,7 @@ newCatchStmt(MalBlkPtr mb, const char *nme)
 		i = newVariable(mb, nme, strlen(nme), TYPE_str);
 		if (i < 0) {
 			str msg = createException(MAL, "newCatchStmt",
-									  "Can not allocate variable");
+						  "Can not allocate variable");
 			addMalException(mb, msg);
 			freeInstruction(mb, q);
 			return NULL;
@@ -177,7 +177,7 @@ newRaiseStmt(MalBlkPtr mb, const char *nme)
 		i = newVariable(mb, nme, strlen(nme), TYPE_str);
 		if (i < 0) {
 			str msg = createException(MAL, "newRaiseStmt",
-									  "Can not allocate variable");
+						  "Can not allocate variable");
 			addMalException(mb, msg);
 			freeInstruction(mb, q);
 			return NULL;
@@ -200,7 +200,7 @@ newExitStmt(MalBlkPtr mb, const char *nme)
 		i = newVariable(mb, nme, strlen(nme), TYPE_str);
 		if (i < 0) {
 			str msg = createException(MAL, "newExitStmt",
-									  "Can not allocate variable");
+						  "Can not allocate variable");
 			addMalException(mb, msg);
 			freeInstruction(mb, q);
 			return NULL;
@@ -481,7 +481,7 @@ pushStr(MalBlkPtr mb, InstrPtr q, const char *Val)
 		return q;
 	if (VALinit(mb->ma, &cst, TYPE_str, Val) == NULL) {
 		str msg = createException(MAL, "pushStr",
-								  "Can not allocate string variable");
+					  "Can not allocate string variable");
 		addMalException(mb, msg);
 	} else {
 		_t = defConstant(mb, TYPE_str, &cst);
@@ -533,7 +533,7 @@ pushNil(MalBlkPtr mb, InstrPtr q, int tpe)
 		} else {
 			if (VALinit(mb->ma, &cst, tpe, ATOMnilptr(tpe)) == NULL) {
 				str msg = createException(MAL, "pushNil",
-										  "Can not allocate nil variable");
+							  "Can not allocate nil variable");
 				addMalException(mb, msg);
 			}
 		}
@@ -579,7 +579,7 @@ pushNilType(MalBlkPtr mb, InstrPtr q, char *tpe)
 	idx = getAtomIndex(tpe, strlen(tpe), TYPE_any);
 	if (idx < 0 || idx >= GDKatomcnt || idx >= MAXATOMS) {
 		msg = createException(MAL, "pushNilType",
-							  "Can not allocate type variable");
+				      "Can not allocate type variable");
 	} else {
 		ValRecord cst = { .vtype = TYPE_void, .val.oval = oid_nil };
 

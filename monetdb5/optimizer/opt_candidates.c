@@ -40,12 +40,12 @@ OPTcandidatesImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 				setVarCList(mb, getArg(p, 0));
 		} else if (getModuleId(p) == algebraRef) {
 			if (getFunctionId(p) == selectRef
-				|| getFunctionId(p) == thetaselectRef)
+			    || getFunctionId(p) == thetaselectRef)
 				setVarCList(mb, getArg(p, 0));
 			else if (getFunctionId(p) == likeselectRef)
 				setVarCList(mb, getArg(p, 0));
 			else if (getFunctionId(p) == intersectRef
-					 || getFunctionId(p) == differenceRef)
+				 || getFunctionId(p) == differenceRef)
 				setVarCList(mb, getArg(p, 0));
 			else if (getFunctionId(p) == uniqueRef)
 				setVarCList(mb, getArg(p, 0));
@@ -54,27 +54,27 @@ OPTcandidatesImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 			else if (getFunctionId(p) == subsliceRef)
 				setVarCList(mb, getArg(p, 0));
 			else if (getFunctionId(p) == projectionRef
-					 && isVarCList(mb, getArg(p, p->retc + 0))
-					 && isVarCList(mb, getArg(p, p->retc + 1)))
+				 && isVarCList(mb, getArg(p, p->retc + 0))
+				 && isVarCList(mb, getArg(p, p->retc + 1)))
 				setVarCList(mb, getArg(p, 0));
 		} else if (getModuleId(p) == generatorRef) {
 			if (getFunctionId(p) == selectRef
-				|| getFunctionId(p) == thetaselectRef)
+			    || getFunctionId(p) == thetaselectRef)
 				setVarCList(mb, getArg(p, 0));
 		} else if (getModuleId(p) == sampleRef) {
 			if (getFunctionId(p) == subuniformRef)
 				setVarCList(mb, getArg(p, 0));
 		} else if (getModuleId(p) == groupRef && p->retc > 1) {
 			if (getFunctionId(p) == subgroupRef
-				|| getFunctionId(p) == subgroupdoneRef
-				|| getFunctionId(p) == groupRef
-				|| getFunctionId(p) == groupdoneRef)
+			    || getFunctionId(p) == subgroupdoneRef
+			    || getFunctionId(p) == groupRef
+			    || getFunctionId(p) == groupdoneRef)
 				setVarCList(mb, getArg(p, 1));
 		} else if (getModuleId(p) == batRef) {
 			if (getFunctionId(p) == mergecandRef
-				|| getFunctionId(p) == intersectcandRef
-				|| getFunctionId(p) == diffcandRef
-				|| getFunctionId(p) == mirrorRef)
+			    || getFunctionId(p) == intersectcandRef
+			    || getFunctionId(p) == diffcandRef
+			    || getFunctionId(p) == mirrorRef)
 				setVarCList(mb, getArg(p, 0));
 		}
 	}
@@ -87,7 +87,7 @@ OPTcandidatesImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr 
 	// if( ms== MAL_SUCCEED)
 	//      msg = chkDeclarations(mb);
 	/* keep actions taken as a fake argument */
-wrapup:
+  wrapup:
 	(void) pushInt(mb, pci, 1);
 	return msg;
 }

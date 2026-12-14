@@ -822,9 +822,8 @@ BATappend2(BAT *b, BAT *n, BAT *s, bool force, bool mayshare)
 	bool (*atomeq) (const void *, const void *) = ATOMequal(b->ttype);
 	bool hlocked = false;
 
-	if (b == NULL || n == NULL || BATcount(n) == 0) {
+	if (b == NULL || n == NULL || BATcount(n) == 0)
 		return GDK_SUCCEED;
-	}
 
 	BATiter ni = bat_iterator(n);
 	canditer_init_bi(&ci, &ni, s);
@@ -1165,26 +1164,26 @@ BATappend2(BAT *b, BAT *n, BAT *s, bool force, bool mayshare)
 		hlocked = false;
 	}
 
-	if (b->tstats) {
-		assert(b->batRole == PERSISTENT);
+	if (b->tsheap) {
 		MT_lock_set(&b->theaplock);
-		void *sk_b = tstats_sketch(b->tstats);
-		if (n->tstats) {
-			void *sk_n = tstats_sketch(n->tstats);
-			if (BATcount(b) == ci.ncand) /* b was empty */
+		void *sk_b = sheap_sketch(b->tsheap);
+		if (n->tsheap) {
+			void *sk_n = sheap_sketch(n->tsheap);
+			if (BATcount(b) == 0)
 				memcpy(sk_b, sk_n, SKETCH_SZ);
 			else if (sketch_merge(sk_b, sk_n) != GDK_SUCCEED)
-				MT_UNREACHABLE(); /* sketch_merge cannot fail */
-		} else {
-			uint8_t tmp_sketch[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
-			if (bat_sketch(&ni, &ci, tmp_sketch) != GDK_SUCCEED)
+				MT_UNREACHABLE();
+		} else if (atom_sketchable(ni.type)) {
+			if (bat_sketch(&ni, &ci, sk_b) != GDK_SUCCEED)
 				goto bailout;
-			if (BATcount(b) == ci.ncand) /* b was empty */
-				memcpy(sk_b, tmp_sketch, SKETCH_SZ);
-			else if (sketch_merge(sk_b, tmp_sketch) != GDK_SUCCEED)
-				MT_UNREACHABLE(); /* sketch_merge cannot fail */
+		} else if (ni.type == TYPE_void && b->tkey) {
+			*sheap_enabled(b->tsheap) = 0;
+		} else if (ni.type == TYPE_void && !b->tkey) {
+			MT_UNREACHABLE();
+		} else {
+			MT_UNREACHABLE();
 		}
-		b->tstats->dirty = true;
+		b->tsheap->dirty = true;
 		b->tunique_est = sketch_estimate(sk_b);
 		MT_lock_unset(&b->theaplock);
 	}
@@ -1473,7 +1472,7 @@ BATappend_or_update(BAT *b, BAT *p, const oid *positions, BAT *n,
 		for (BUN i = 0; i < ni.count; i++) {
 			oid updid;
 			if (positions) {
-				updid = autoincr ? pos++ : *positions++;
+				updid = autoincr ? pos++ : positions[i];
 			} else {
 				updid = fetchtoid(p, i);
 			}
@@ -1516,7 +1515,7 @@ BATappend_or_update(BAT *b, BAT *p, const oid *positions, BAT *n,
 							j = ni.count - i;
 						} else {
 							for (j = 1; j < ni.count - i; j++)
-								if (positions[j] != updid + j)
+								if (positions[i + j] != updid + j)
 									break;
 						}
 					} else {
@@ -1732,7 +1731,7 @@ BATappend_or_update(BAT *b, BAT *p, const oid *positions, BAT *n,
 		for (BUN i = 0; i < ni.count; i++) {
 			oid updid;
 			if (positions) {
-				updid = autoincr ? pos++ : *positions++;
+				updid = autoincr ? pos++ : positions[i];
 			} else {
 				updid = fetchtoid(p, i);
 			}
@@ -1904,7 +1903,7 @@ BATappend_or_update(BAT *b, BAT *p, const oid *positions, BAT *n,
 			oid updid;
 			if (positions) {
 				/* assert(!autoincr) */
-				updid = *positions++;
+				updid = positions[i];
 			} else {
 				updid = fetchtoid(p, i);
 			}
@@ -1943,7 +1942,7 @@ BATappend_or_update(BAT *b, BAT *p, const oid *positions, BAT *n,
 					BUN j = 1;
 					if (positions) {
 						for (j = 1; j < ni.count - i; j++) {
-							if (positions[j - 1] != updid + j)
+							if (positions[i + j] != updid + j)
 								break;
 						}
 					} else {

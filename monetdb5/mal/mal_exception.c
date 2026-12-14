@@ -17,23 +17,23 @@
 #include "mal_private.h"
 
 static const char *exceptionNames[] = {
-/* 0 */ "MALException",
-/* 1 */ "IllegalArgumentException",
-/* 2 */ "OutOfBoundsException",
-/* 3 */ "IOException",
-/* 4 */ "InvalidCredentialsException",
-/* 5 */ "OptimizerException",
-/* 6 */ "StackOverflowException",
-/* 7 */ "SyntaxException",
-/* 8 */ "TypeException",
-/* 9 */ "LoaderException",
-/*10 */ "ParseException",
-/*11 */ "ArithmeticException",
-/*12 */ "PermissionDeniedException",
-/*13 */ "SQLException",
-/*14 */ "RemoteException",
-/*15 */ "Deprecated operation",
-	 /*EOE*/ NULL
+	/* 0 */ "MALException",
+	/* 1 */ "IllegalArgumentException",
+	/* 2 */ "OutOfBoundsException",
+	/* 3 */ "IOException",
+	/* 4 */ "InvalidCredentialsException",
+	/* 5 */ "OptimizerException",
+	/* 6 */ "StackOverflowException",
+	/* 7 */ "SyntaxException",
+	/* 8 */ "TypeException",
+	/* 9 */ "LoaderException",
+	/*10 */ "ParseException",
+	/*11 */ "ArithmeticException",
+	/*12 */ "PermissionDeniedException",
+	/*13 */ "SQLException",
+	/*14 */ "RemoteException",
+	/*15 */ "Deprecated operation",
+	/*EOE*/ NULL
 };
 
 bool
@@ -82,7 +82,7 @@ ATTR_FORMAT(__printf__, 3, 0)
 ATTR_RETURNS_NONNULL
 static str
 createExceptionInternal(enum malexception type, const char *fcn,
-						_Printf_format_string_ const char *format, va_list ap)
+			_Printf_format_string_ const char *format, va_list ap)
 {
 	size_t msglen;
 	int len;
@@ -132,32 +132,32 @@ createExceptionInternal(enum malexception type, const char *fcn,
  */
 str
 createException(enum malexception type, const char *fcn, const char *format,
-				...)
+		...)
 {
 	va_list ap;
 	str ret = NULL, localGDKerrbuf = GDKerrbuf;
 	const char *p;
 
 	if (localGDKerrbuf &&
-		(p = strstr(format, MAL_MALLOC_FAIL)) != NULL &&
-		p[strlen(MAL_MALLOC_FAIL)] != ':' &&
-		(strncmp(localGDKerrbuf, "GDKmalloc", 9) == 0 ||
-		 strncmp(localGDKerrbuf, "GDKrealloc", 10) == 0 ||
-		 strncmp(localGDKerrbuf, "GDKzalloc", 9) == 0 ||
-		 strncmp(localGDKerrbuf, "GDKstrdup", 9) == 0 ||
-		 strncmp(localGDKerrbuf, "allocating too much virtual address space",
-				 41) == 0)) {
+	    (p = strstr(format, MAL_MALLOC_FAIL)) != NULL &&
+	    p[strlen(MAL_MALLOC_FAIL)] != ':' &&
+	    (strncmp(localGDKerrbuf, "GDKmalloc", 9) == 0 ||
+	     strncmp(localGDKerrbuf, "GDKrealloc", 10) == 0 ||
+	     strncmp(localGDKerrbuf, "GDKzalloc", 9) == 0 ||
+	     strncmp(localGDKerrbuf, "GDKstrdup", 9) == 0 ||
+	     strncmp(localGDKerrbuf, "allocating too much virtual address space",
+		     41) == 0)) {
 		/* override errors when the underlying error is memory
 		 * exhaustion, but include whatever it is that the GDK level
 		 * reported */
 		ret = createException(type, fcn, SQLSTATE(HY013) MAL_MALLOC_FAIL ": %s",
-							  localGDKerrbuf);
+				      localGDKerrbuf);
 		GDKclrerr();
 		assert(ret);
 		return ret;
 	}
 	if (localGDKerrbuf && localGDKerrbuf[0]
-		&& strcmp(format, GDK_EXCEPTION) == 0) {
+	    && strcmp(format, GDK_EXCEPTION) == 0) {
 		/* for GDK errors, report the underlying error */
 		char *p = localGDKerrbuf;
 		if (strncmp(p, GDKERROR, strlen(GDKERROR)) == 0) {
@@ -170,7 +170,7 @@ createException(enum malexception type, const char *fcn, const char *format,
 		}
 		if (ret == NULL)
 			ret = createException(type, fcn, "GDK reported%s: %s",
-								  strstr(p, EXITING_MSG) ? "" : " error", p);
+					      strstr(p, EXITING_MSG) ? "" : " error", p);
 		GDKclrerr();
 		assert(ret);
 		return ret;
@@ -193,7 +193,7 @@ ATTR_FORMAT(__printf__, 5, 0)
 ATTR_RETURNS_NONNULL
 static str
 createMalExceptionInternal(MalBlkPtr mb, int pc, enum malexception type,
-						   const char *prev, _Printf_format_string_ const char *format, va_list ap)
+			   const char *prev, _Printf_format_string_ const char *format, va_list ap)
 {
 	bool addnl = false;
 	const char *s = getInstrPtr(mb, 0) ? getModName(mb) : "unknown";
@@ -209,12 +209,12 @@ createMalExceptionInternal(MalBlkPtr mb, int pc, enum malexception type,
 			msglen++;
 		}
 		msglen += snprintf(NULL, 0, "!%s:%s.%s[%d]:",
-						   exceptionNames[type], s, fcn, pc);
+				   exceptionNames[type], s, fcn, pc);
 	} else if (type == SYNTAX) {
 		msglen = strlen(exceptionNames[type]) + 1;
 	} else {
 		msglen = snprintf(NULL, 0, "%s:%s.%s[%d]:",
-						  exceptionNames[type], s, fcn, pc);
+				  exceptionNames[type], s, fcn, pc);
 	}
 	va_list ap2;
 	va_copy(ap2, ap);
@@ -226,13 +226,13 @@ createMalExceptionInternal(MalBlkPtr mb, int pc, enum malexception type,
 		/* the calls below succeed: the arguments have already been checked */
 		if (prev) {
 			(void) snprintf(msg, msglen + 1, "%s%s!%s:%s.%s[%d]:",
-							prev, addnl ? "\n" : "",
-							exceptionNames[type], s, fcn, pc);
+					prev, addnl ? "\n" : "",
+					exceptionNames[type], s, fcn, pc);
 		} else if (type == SYNTAX) {
 			(void) strtconcat(msg, msglen + 1, exceptionNames[type], ":", NULL);
 		} else {
 			(void) snprintf(msg, msglen + 1, "%s:%s.%s[%d]:",
-							exceptionNames[type], s, fcn, pc);
+					exceptionNames[type], s, fcn, pc);
 		}
 		if (len > 0)
 			(void) vsnprintf(msg + msglen, len + 1, format, ap2);
@@ -254,7 +254,7 @@ createMalExceptionInternal(MalBlkPtr mb, int pc, enum malexception type,
  */
 str
 createMalException(MalBlkPtr mb, int pc, enum malexception type,
-				   const char *format, ...)
+		   const char *format, ...)
 {
 	va_list ap;
 	str ret;
@@ -286,7 +286,7 @@ getExceptionType(const char *exception)
 
 	for (i = MAL; exceptionNames[i] != NULL; i++) {
 		if (strncmp(exceptionNames[i], exception, len) == 0 &&
-			exceptionNames[i][len] == '\0') {
+		    exceptionNames[i][len] == '\0') {
 			ret = i;
 			break;
 		}
@@ -310,7 +310,7 @@ getExceptionPlace(allocator *ma, const char *exception)
 	for (i = MAL; exceptionNames[i] != NULL; i++) {
 		l = strlen(exceptionNames[i]);
 		if (strncmp(exceptionNames[i], exception, l) == 0 &&
-			exception[l] == ':') {
+		    exception[l] == ':') {
 			s = exception + l + 1;
 			if ((t = strchr(s, ':')) != NULL) {
 				return ma_strndup(ma, s, t - s);
@@ -334,7 +334,7 @@ getExceptionMessageAndState(const char *exception)
 	for (i = MAL; exceptionNames[i] != NULL; i++) {
 		l = strlen(exceptionNames[i]);
 		if (strncmp(exceptionNames[i], exception, l) == 0 &&
-			exception[l] == ':') {
+		    exception[l] == ':') {
 			s = exception + l + 1;
 			if ((t = strpbrk(s, ":\n")) != NULL && *t == ':')
 				return (str) (t + 1);
@@ -352,15 +352,15 @@ getExceptionMessage(const char *exception)
 	char *msg = getExceptionMessageAndState(exception);
 
 	if (strlen(msg) > 6 && msg[5] == '!' &&
-		(isdigit((unsigned char) msg[0]) ||
-		 (msg[0] >= 'A' && msg[0] <= 'Z')) &&
-		(isdigit((unsigned char) msg[1]) ||
-		 (msg[1] >= 'A' && msg[1] <= 'Z')) &&
-		(isdigit((unsigned char) msg[2]) ||
-		 (msg[2] >= 'A' && msg[2] <= 'Z')) &&
-		(isdigit((unsigned char) msg[3]) ||
-		 (msg[3] >= 'A' && msg[3] <= 'Z')) &&
-		(isdigit((unsigned char) msg[4]) || (msg[4] >= 'A' && msg[4] <= 'Z')))
+	    (isdigit((unsigned char) msg[0]) ||
+	     (msg[0] >= 'A' && msg[0] <= 'Z')) &&
+	    (isdigit((unsigned char) msg[1]) ||
+	     (msg[1] >= 'A' && msg[1] <= 'Z')) &&
+	    (isdigit((unsigned char) msg[2]) ||
+	     (msg[2] >= 'A' && msg[2] <= 'Z')) &&
+	    (isdigit((unsigned char) msg[3]) ||
+	     (msg[3] >= 'A' && msg[3] <= 'Z')) &&
+	    (isdigit((unsigned char) msg[4]) || (msg[4] >= 'A' && msg[4] <= 'Z')))
 		msg += 6;
 	return msg;
 }

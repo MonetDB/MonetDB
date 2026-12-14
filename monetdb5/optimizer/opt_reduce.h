@@ -14,6 +14,6 @@
 #include "mal_instruction.h"
 
 extern str OPTreduceImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-								   InstrPtr p);
+				   InstrPtr p);
 
 #endif

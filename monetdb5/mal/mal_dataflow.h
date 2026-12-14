@@ -19,8 +19,8 @@
 #include "mal_client.h"
 
 extern str runMALdataflow(Client cntxt, MalBlkPtr mb, int startpc, int stoppc,
-						  MalStkPtr stk);
+			  MalStkPtr stk);
 extern str deblockdataflow(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						   InstrPtr pci);
+			   InstrPtr pci);
 
 #endif /*  _MAL_DATAFLOW_H */

@@ -216,8 +216,8 @@ MSresetStack(Client cntxt, MalBlkPtr mb, MalStkPtr glb)
 }
 
 /* The symbol table be become filled with constant values to be garbage collected
-* The signature is always left behind.
-*/
+ * The signature is always left behind.
+ */
 
 void
 MSresetVariables(MalBlkPtr mb)
@@ -390,9 +390,9 @@ MALoptimizer(Client c)
 		return MAL_SUCCEED;
 	msg = optimizeMALBlock(c, c->curprg->def);
 	/*
-	   if( msg == MAL_SUCCEED)
-	   msg = OPTmultiplexSimple(c, c->curprg->def);
-	 */
+	  if( msg == MAL_SUCCEED)
+	  msg = OPTmultiplexSimple(c, c->curprg->def);
+	*/
 	return msg;
 }
 
@@ -411,9 +411,9 @@ MALengine_(Client c)
 			return msg;
 	} while (c->blkmode);
 	/*
-	   if (c->blkmode)
-	   return MAL_SUCCEED;
-	 */
+	  if (c->blkmode)
+	  return MAL_SUCCEED;
+	*/
 	if ((msg = MALoptimizer(c)) != MAL_SUCCEED)
 		return msg;
 	prg = c->curprg;
@@ -516,7 +516,7 @@ optimizeMALBlock(Client cntxt, MalBlkPtr mb)
 	mb->optimize = 0;
 	if (mb->errors)
 		throw(MAL, "optimizer.MALoptimizer",
-			  SQLSTATE(42000) "Start with inconsistent MAL plan");
+		      SQLSTATE(42000) "Start with inconsistent MAL plan");
 
 	// strong defense line, assure that MAL plan is initially correct
 	if (mb->errors == 0 && mb->stop > 1) {
@@ -553,7 +553,7 @@ optimizeMALBlock(Client cntxt, MalBlkPtr mb)
 				if (place) {
 					nmsg = ma_strdup(ma, getExceptionMessageAndState(msg));
 					nmsg = createException(getExceptionType(msg), place, "%s",
-										   nmsg);
+							       nmsg);
 				}
 				ma_close(&ma_state);
 				if (nmsg) {
@@ -564,7 +564,7 @@ optimizeMALBlock(Client cntxt, MalBlkPtr mb)
 			if (cntxt->mode == FINISHCLIENT) {
 				mb->optimize = GDKusec() - clk;
 				throw(MAL, "optimizeMALBlock",
-					  SQLSTATE(42000) "prematurely stopped client");
+				      SQLSTATE(42000) "prematurely stopped client");
 			}
 			/* the MAL block may have changed */
 			pc += mb->stop - oldstop - 1;
@@ -579,7 +579,7 @@ optimizeMALBlock(Client cntxt, MalBlkPtr mb)
 		p = newStmt(mb, optimizerRef, totalRef);
 		if (p == NULL) {
 			throw(MAL, "optimizer.MALoptimizer",
-				  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+			      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		}
 		p->token = REMsymbol;
 		p = pushInt(mb, p, actions);

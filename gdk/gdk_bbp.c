@@ -605,9 +605,9 @@ heapinit(BAT *b, const char *buf,
 		b->tvheap = NULL;
 	}
 	if (atom_sketchable(b->ttype)) {
-		*b->tstats = (Heap) {
-			.free = TSTATS_SZ,
-			.size = TSTATS_SZ,
+		*b->tsheap = (Heap) {
+			.free = SHEAP_SZ,
+			.size = SHEAP_SZ,
 			.base = NULL,
 			.farmid = BBPselectfarm(PERSISTENT, b->ttype, sketchheap),
 			.role = PERSISTENT,
@@ -616,10 +616,10 @@ heapinit(BAT *b, const char *buf,
 			.storage = STORE_INVALID,
 			.parentid = b->batCacheid,
 		};
-		strtconcat(b->tstats->filename, sizeof(b->tstats->filename),
-			   filename, ".tstats", NULL);
+		strtconcat(b->tsheap->filename, sizeof(b->tsheap->filename),
+			   filename, ".tsheap", NULL);
 	} else {
-		b->tstats = NULL;
+		b->tsheap = NULL;
 	}
 	return n;
 }
@@ -778,7 +778,7 @@ BBPreadEntries(FILE *fp, unsigned bbpversion, int lineno
 		b = (BAT) {
 			.theap = &h,
 			.tvheap = &vh,
-			.tstats = &sh
+			.tsheap = &sh
 		};
 		char *options;
 		char headname[129];
@@ -867,9 +867,9 @@ BBPreadEntries(FILE *fp, unsigned bbpversion, int lineno
 			bn->tvheap = vhn;
 			ATOMIC_INIT(&bn->tvheap->refs, 1);
 		}
-		if (b.tstats) {
+		if (b.tsheap) {
 			Heap *shn;
-			assert(b.tstats == &sh);
+			assert(b.tsheap == &sh);
 			if ((shn = GDKmalloc(sizeof(Heap))) == NULL) {
 				GDKfree(hn);
 				GDKfree(vhn);
@@ -878,8 +878,8 @@ BBPreadEntries(FILE *fp, unsigned bbpversion, int lineno
 				goto bailout;
 			}
 			*shn = sh;
-			bn->tstats = shn;
-			ATOMIC_INIT(&bn->tstats->refs, 1);
+			bn->tsheap = shn;
+			ATOMIC_INIT(&bn->tsheap->refs, 1);
 		}
 
 		char name[MT_NAME_LEN];
@@ -3734,10 +3734,10 @@ BBPdestroy(BAT *b)
 	if (b->theap) {
 		HEAPdecref(b->theap, tp == 0);
 		b->theap = NULL;
-		if (b->tstats) {
-			HEAPdecref(b->tstats,
-				   b->tstats->parentid == b->batCacheid);
-			b->tstats = NULL;
+		if (b->tsheap) {
+			HEAPdecref(b->tsheap,
+				   b->tsheap->parentid == b->batCacheid);
+			b->tsheap = NULL;
 		}
 		if (tp != 0)
 			BBPrelease(tp);
@@ -4151,7 +4151,7 @@ BBPcheckBBPdir(void)
 		b = (BAT) {
 			.theap = &h,
 			.tvheap = &vh,
-			.tstats = &sh
+			.tsheap = &sh
 		};
 		char filename[sizeof(BBP_physical(0))];
 		char batname[129];
@@ -4291,8 +4291,8 @@ BBPsync(int cnt, const bat *restrict subcommit, const BUN *restrict sizes, lng l
 					TRC_DEBUG(IO, "moved %s.theap from %s to %s\n",
 						  fname, BAKDIR, SUBDIR);
 				if (atom_sketchable(b->ttype) &&
-				    GDKmove(0, BAKDIR, fname, "tstats", SUBDIR, fname, "tstats", false) == GDK_SUCCEED)
-					TRC_DEBUG(IO, "moved %s.tstats from %s to %s\n",
+				    GDKmove(0, BAKDIR, fname, "tsheap", SUBDIR, fname, "tsheap", false) == GDK_SUCCEED)
+					TRC_DEBUG(IO, "moved %s.tsheap from %s to %s\n",
 						  fname, BAKDIR, SUBDIR);
 			}
 		}
@@ -4805,11 +4805,11 @@ BBPdiskscan(const char *parent, size_t baseoff)
 			} else if (strncmp(p + 1, "theap", 5) == 0) {
 				BAT *b = getdesc(bid);
 				delete = (b == NULL || !b->tvheap || !b->batCopiedtodisk || b->tvheap->free == 0);
-			} else if (strncmp(p + 1, "tstats", 7) == 0) {
+			} else if (strncmp(p + 1, "tsheap", 7) == 0) {
 				BAT *b = getdesc(bid);
-				delete = (b == NULL || b->tstats == NULL || !b->batCopiedtodisk || b->tstats->free == 0);
+				delete = (b == NULL || b->tsheap == NULL || !b->batCopiedtodisk || b->tsheap->free == 0);
 				if (!delete)
-					b->tstats->hasfile = true;
+					b->tsheap->hasfile = true;
 			} else if (strncmp(p + 1, "thashl", 6) == 0 ||
 				   strncmp(p + 1, "thashb", 6) == 0) {
 				BAT *b = getdesc(bid);

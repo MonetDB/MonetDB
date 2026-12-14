@@ -196,7 +196,7 @@ BATcreatedesc(oid hseq, int tt, bool heapnames, role_t role, uint32_t width)
 		.batRestricted = BAT_WRITE,
 		.theap = h,
 		.tvheap = vh,
-		.tstats = sh,
+		.tsheap = sh,
 		.creator_tid = MT_getpid(),
 		.qc = role == TRANSIENT ? MT_thread_get_qry_ctx() : NULL,
 	};
@@ -211,11 +211,11 @@ BATcreatedesc(oid hseq, int tt, bool heapnames, role_t role, uint32_t width)
 				   sizeof(bn->tvheap->filename),
 				   nme, ".theap", NULL);
 		}
-		if (bn->tstats) {
-			bn->tstats->parentid = bn->batCacheid;
-			strtconcat(bn->tstats->filename,
-				   sizeof(bn->tstats->filename),
-				   nme, ".tstats", NULL);
+		if (bn->tsheap) {
+			bn->tsheap->parentid = bn->batCacheid;
+			strtconcat(bn->tsheap->filename,
+				   sizeof(bn->tsheap->filename),
+				   nme, ".tsheap", NULL);
 		}
 	}
 	char name[MT_NAME_LEN];
@@ -358,14 +358,14 @@ COLnew2(oid hseq, int tt, BUN cap, role_t role, uint32_t width)
 		goto bailout;
 	}
 
-	if (bn->tstats) {
-		if (HEAPalloc(bn->tstats, TSTATS_SZ, 1) != GDK_SUCCEED) {
+	if (bn->tsheap) {
+		if (HEAPalloc(bn->tsheap, SHEAP_SZ, 1) != GDK_SUCCEED) {
 			HEAPfree(bn->theap, true);
 			if (bn->tvheap)
 				HEAPfree(bn->tvheap, true);
 			goto bailout;
 		}
-		tstats_init(bn->tstats);
+		sheap_init(bn->tsheap);
 	}
 
 	BBPcacheit(bn, true);
@@ -569,9 +569,9 @@ BATclear(BAT *b, bool force)
 		}
 	}
 
-	if (b->tstats) {
-		memset(tstats_sketch(b->tstats), 0, SKETCH_SZ);
-		b->tstats->dirty = true;
+	if (b->tsheap) {
+		sheap_init(b->tsheap);
+		b->tsheap->dirty = true;
 	}
 
 	b->batInserted = 0;
@@ -648,15 +648,15 @@ BATfree(BAT *b)
 	/* wait until there are no other references to the heap; a
 	 * reference is possible in e.g. BBPsync that uses a
 	 * bat_iterator directly on the BBP_desc, i.e. without fix */
-	while (b->tstats && (ATOMIC_GET(&b->tstats->refs) & HEAPREFS) > 1) {
+	while (b->tsheap && (ATOMIC_GET(&b->tsheap->refs) & HEAPREFS) > 1) {
 		MT_lock_unset(&b->theaplock);
 		MT_sleep_ms(1);
 		MT_lock_set(&b->theaplock);
 	}
-	if (b->tstats) {
-		assert((ATOMIC_GET(&b->tstats->refs) & HEAPREFS) == 1);
-		assert(b->tstats->parentid == b->batCacheid);
-		HEAPfree(b->tstats, false);
+	if (b->tsheap) {
+		assert((ATOMIC_GET(&b->tsheap->refs) & HEAPREFS) == 1);
+		assert(b->tsheap->parentid == b->batCacheid);
+		HEAPfree(b->tsheap, false);
 	}
 	MT_lock_unset(&b->theaplock);
 }
@@ -675,8 +675,8 @@ BATdestroy(BAT *b)
 	if (b->theap) {
 		GDKfree(b->theap);
 	}
-	if (b->tstats) {
-		GDKfree(b->tstats);
+	if (b->tsheap) {
+		GDKfree(b->tsheap);
 	}
 	if (b->oldtail) {
 		ATOMIC_AND(&b->oldtail->refs, ~DELAYEDREMOVE);
@@ -925,21 +925,6 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 		memcpy(bn->theap->base, bi.base, bi.hfree);
 		bn->theap->free = bi.hfree;
 		bn->theap->dirty = true;
-		if (bn->tstats && bi.sh) {
-			assert(bn->tstats->base && bi.sh->base);
-			memcpy(bn->tstats->base, bi.sh->base, TSTATS_SZ);
-			bn->tstats->dirty = true;
-		} else if (bn->tstats) {
-			assert(bn->batRole == PERSISTENT);
-			uint8_t tmp_sk[SKETCH_BUCKETS][SKETCH_CLZ_BUCKETS] = {0};
-			if (bi.count && bat_sketch(&bi, NULL, tmp_sk) != GDK_SUCCEED)
-				goto bunins_failed;
-			*tstats_version(bn->tstats) = TSTATS_VERSION;
-			*tstats_age(bn->tstats) = -1;
-			memcpy(tstats_sketch(bn->tstats), tmp_sk, SKETCH_SZ);
-			bn->tstats->dirty = true;
-		}
-
 		/* make sure we use the correct capacity */
 		if (ATOMstorage(bn->ttype) == TYPE_msk)
 			bn->batCapacity = (BUN) (bn->theap->size * 8);
@@ -947,25 +932,35 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 			bn->batCapacity = (BUN) (bn->theap->size >> bn->tshift);
 		else
 			bn->batCapacity = 0;
+		if (bi.count && bn->tsheap && bi.sh) {
+			void *sk_bn = sheap_sketch(bn->tsheap);
+			void *sk_b = sheap_sketch(bi.sh);
+			memcpy(sk_bn, sk_b, SKETCH_SZ);
+			bn->tsheap->dirty = true;
+		} else if (bi.count && bn->tsheap && atom_sketchable(bi.type)) {
+			void *sk_bn = sheap_sketch(bn->tsheap);
+			if (bat_sketch(&bi, NULL, sk_bn) != GDK_SUCCEED)
+				goto bunins_failed;
+			bn->tsheap->dirty = true;
+		}
 	} else if (ATOMextern(tt)) {
 		/* case (4): one-by-one BUN insert (really slow) */
 		QryCtx *qry_ctx = MT_thread_get_qry_ctx();
-
+		bool sketch_handled = false;
+		if (bi.count && bn->tsheap && bi.sh) {
+			void *sk_bn = sheap_sketch(bn->tsheap);
+			void *sk_b = sheap_sketch(bi.sh);
+			memcpy(sk_bn, sk_b, SKETCH_SZ);
+			bn->tsheap->dirty = true;
+			sketch_handled = true;
+		}
 		TIMEOUT_LOOP_IDX_DECL(p, bi.count, qry_ctx) {
 			const void *t = BUNtail(&bi, p);
 			if (bunfastapp_nocheck(bn, t) != GDK_SUCCEED)
 				goto bunins_failed;
-		}
-		if (bn->tstats && bi.count) {
-			if (bi.sh) {
-				assert(bi.sh->base);
-				memcpy(bn->tstats->base, bi.sh->base, TSTATS_SZ);
-			} else {
-				void *sk_bn = tstats_sketch(bn->tstats);
-				if (bat_sketch(&bi, NULL, sk_bn) != GDK_SUCCEED)
-					goto bunins_failed;
-			}
-			bn->tstats->dirty = true;
+			if (!sketch_handled && bn->tsheap && atom_sketchable(bi.type) &&
+			    sketch_update_one(&bi, sheap_sketch(bn->tsheap), t) != GDK_SUCCEED)
+				goto bunins_failed;
 		}
 		TIMEOUT_CHECK(qry_ctx, GOTO_LABEL_TIMEOUT_HANDLER(bunins_failed, qry_ctx));
 		bn->theap->dirty |= bi.count > 0;
@@ -983,6 +978,13 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 		bn->theap->free = bi.count * sizeof(oid);
 		bn->theap->dirty |= bi.count > 0;
 		algo = "materialize void";
+		/* BN can be TYPE_oid, so mark this sketch to be removed ? */
+		/* assert(bn->ttype == TYPE_void || bn->ttype == TYPE_oid); */
+		/* assert(bi.sh == NULL); */
+		/* if (bn->tsheap) { */
+		/* 	*sheap_enabled(bn->tsheap) = 0; */
+		/* 	bn->tsheap->dirty = true; */
+		/* } */
 	} else if (ATOMstorage(bi.type) == TYPE_msk) {
 		/* convert number of bits to number of bytes,
 		 * and round the latter up to a multiple of
@@ -991,21 +993,23 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 		memcpy(Tloc(bn, 0), bi.base, bn->theap->free);
 		bn->theap->dirty |= bi.count > 0;
 		algo = "memcpy msk";
+		assert(bn->tsheap == NULL && bi.sh == NULL);
 	} else {
 		/* case (4): optimized for simple array copy */
 		bn->theap->free = bi.count << bn->tshift;
 		memcpy(Tloc(bn, 0), bi.base, bn->theap->free);
 		bn->theap->dirty |= bi.count > 0;
 		algo = "memcpy heap";
-		if (bn->tstats && bi.count) {
-			if (bi.sh) {
-				memcpy(bn->tstats->base, bi.sh->base, TSTATS_SZ);
-			} else {
-				void *bn_sk = tstats_sketch(bn->tstats);
-				if (bat_sketch(&bi, NULL, bn_sk) != GDK_SUCCEED)
-					goto bunins_failed;
-			}
-			bn->tstats->dirty = true;
+		if (bi.count && bn->tsheap && bi.sh) {
+			void *sk_bn = sheap_sketch(bn->tsheap);
+			void *sk_b = sheap_sketch(bi.sh);
+			memcpy(sk_bn, sk_b, SKETCH_SZ);
+			bn->tsheap->dirty = true;
+		} else if (bi.count && bn->tsheap && atom_sketchable(bi.type)) {
+			void *sk_bn = sheap_sketch(bn->tsheap);
+			if (bat_sketch(&bi, NULL, sk_bn) != GDK_SUCCEED)
+				goto bunins_failed;
+			bn->tsheap->dirty = true;
 		}
 	}
 	/* copy all properties (size+other) from the source bat */
@@ -1069,12 +1073,9 @@ COLcopy2(BAT *b, int tt, bool writable, bool mayshare, role_t role)
 	if (!bi.key) {
 		if (bi.unique_est) {
 			bn->tunique_est = bi.unique_est;
-		} else {
-			if (bn->tstats) {
-				assert(bn->tstats->base);
-				void *sk_bn = tstats_sketch(bn->tstats);
-				bn->tunique_est = sketch_estimate(sk_bn);
-			}
+		} else if (bn->tsheap) {
+			void *sk_bn = sheap_sketch(bn->tsheap);
+			bn->tunique_est = sketch_estimate(sk_bn);
 		}
 	}
 	if (BATcount(bn) <= 1) {
@@ -1294,15 +1295,15 @@ BUNappendmulti(BAT *b, const void *values, BUN count, bool force)
 				}
 				nunique = b->thash ? b->thash->nunique : 0;
 			}
-			if (b->tstats) {
+			if (b->tsheap) {
 				MT_lock_set(&b->theaplock);
-				void *sk_b = tstats_sketch(b->tstats);
+				void *sk_b = sheap_sketch(b->tsheap);
 				if (sketch_update_many(&bi, sk_b, values, count) != GDK_SUCCEED) {
 					MT_rwlock_wrunlock(&b->thashlock);
 					MT_lock_unset(&b->theaplock);
 					return GDK_FAIL;
 				}
-				b->tstats->dirty = true;
+				b->tsheap->dirty = true;
 				MT_lock_unset(&b->theaplock);
 			}
 		} else if (ATOMstorage(b->ttype) == TYPE_msk) {
@@ -1353,15 +1354,15 @@ BUNappendmulti(BAT *b, const void *values, BUN count, bool force)
 				p++;
 			}
 			nunique = b->thash ? b->thash->nunique : 0;
-			if (b->tstats) {
+			if (b->tsheap) {
 				MT_lock_set(&b->theaplock);
-				void *sk_b = tstats_sketch(b->tstats);
+				void *sk_b = sheap_sketch(b->tsheap);
 				if (sketch_update_many(&bi, sk_b, values, count) != GDK_SUCCEED) {
 					MT_rwlock_wrunlock(&b->thashlock);
 					MT_lock_unset(&b->theaplock);
 					return GDK_FAIL;
 				}
-				b->tstats->dirty = true;
+				b->tsheap->dirty = true;
 				MT_lock_unset(&b->theaplock);
 			}
 		}
@@ -1543,8 +1544,8 @@ BUNappendmulti(BAT *b, const void *values, BUN count, bool force)
 	BATsetcount(b, p);
 	if (nunique != 0) {
 		b->tunique_est = (double) nunique;
-	} else if (b->tstats) {
-		void *sk_b = tstats_sketch(b->tstats);
+	} else if (b->tsheap) {
+		void *sk_b = sheap_sketch(b->tsheap);
 		b->tunique_est = sketch_estimate(sk_b);
 	}
 	MT_lock_unset(&b->theaplock);
@@ -1978,8 +1979,8 @@ BUNinplacemulti(BAT *b, const oid *positions, const void *values, BUN count, boo
 	b->theap->dirty = true;
 	if (b->tvheap)
 		b->tvheap->dirty = true;
-	if (b->tstats)
-		b->tstats->dirty = true;
+	if (b->tsheap)
+		b->tsheap->dirty = true;
 	MT_lock_unset(&b->theaplock);
 
 	return GDK_SUCCEED;
@@ -2287,6 +2288,10 @@ BATkey(BAT *b, bool flag)
 	} else {
 		b->tnokey[0] = b->tnokey[1] = 0;
 		b->tunique_est = (double) b->batCount;
+		if (b->tsheap) {
+			*sheap_enabled(b->tsheap) = 0;
+			b->tsheap->dirty = true;
+		}
 	}
 	gdk_return rc = GDK_SUCCEED;
 	if (flag && VIEWtparent(b)) {

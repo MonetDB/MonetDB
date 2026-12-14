@@ -1,3 +1,7 @@
+
+-- This version of this test loads the data FROM STDIN.
+-- See no_escape_from_file.test for a version that loads it from a file.
+
 statement ok
 START TRANSACTION
 
@@ -50,47 +54,71 @@ statement ok
 CREATE TABLE IF NOT EXISTS str_data (id INT, bdata TEXT)
 
 statement ok
-COPY 5 RECORDS INTO str_data FROM STDIN DELIMITERS E',',E'\n'
+COPY 6 RECORDS INTO str_data FROM STDIN DELIMITERS E',',E'\n'
 <COPY_INTO_DATA>
-1,
-2,NULL
-3,A12B
-4,\\
-5,a\nb
+11,
+12,NULL
+13,A12B
+14,\\
+15,a\nb
+16,a\,b
 
 statement ok
 COPY 5 RECORDS INTO str_data FROM STDIN DELIMITERS E',',E'\n' NO ESCAPE
 <COPY_INTO_DATA>
-6,
-7,NULL
-8,A12B
-9,\\
-10,a\nb
+21,
+22,NULL
+23,A12B
+24,\\
+25,a\nb
 
 query IT rowsort
 SELECT * FROM str_data
 ----
-1
+11
 (empty)
-10
-a\nb
-2
+12
 NULL
-3
+13
 A12B
-4
+14
 \
-5
+15
 a@b
-6
+16
+a,b
+21
 (empty)
-7
+22
 NULL
-8
+23
 A12B
-9
+24
 \\
+25
+a\nb
+
+
+statement ok
+CALL sys.clearrejects();
+
+-- Fails because with NO ESCAPE the second comma introduces a third field
+statement error
+COPY 1 RECORDS INTO str_data FROM STDIN DELIMITERS E',',E'\n' NO ESCAPE
+<COPY_INTO_DATA>
+31,a\,b
 
 statement ok
 ROLLBACK
+
+query II
+SELECT rowid, (message LIKE 'Leftover data %' OR message LIKE '%too many fields%') FROM sys.rejects()
+----
+1
+1
+
+statement ok
+CALL sys.clearrejects();
+
+
 

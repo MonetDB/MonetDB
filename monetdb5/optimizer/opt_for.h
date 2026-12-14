@@ -16,6 +16,6 @@
 #include "mal_function.h"
 
 extern str OPTforImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-								InstrPtr pci);
+				InstrPtr pci);
 
 #endif

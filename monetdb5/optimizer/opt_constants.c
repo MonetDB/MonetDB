@@ -17,7 +17,7 @@
  */
 /* We should not look at constants in simple, side-effect functions, because
  * they can not be removed later on.
-*/
+ */
 /*
  * We have to keep an alias table to reorganize the program
  * after the variable stack has changed.
@@ -32,7 +32,7 @@
 
 str
 OPTconstantsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-						   InstrPtr pci)
+			   InstrPtr pci)
 {
 	int i, j, k = 1, n = 0, fnd = 0, actions = 0, limit = 0;
 	int *alias = NULL, *index = NULL, *cand = NULL;
@@ -52,7 +52,7 @@ OPTconstantsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 	if (alias == NULL || cst == NULL || index == NULL || cand == NULL) {
 		msg = createException(MAL, "optimizer.constants",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto wrapup;
 	}
 
@@ -73,7 +73,7 @@ OPTconstantsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			j = getArg(q, k);
 			if (cand[j] == 0) {
 				cand[j] = isVarConstant(mb, j) && isVarFixed(mb, j)
-						&& getVarType(mb, j) != TYPE_ptr;
+					&& getVarType(mb, j) != TYPE_ptr;
 			}
 		}
 	}
@@ -89,10 +89,10 @@ OPTconstantsImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				for (k = n - 1; k >= 0 && k > limit; k--) {
 					y = cst[k];
 					if (x->type == y->type && x->rowcnt == y->rowcnt
-						&& x->value.vtype == y->value.vtype
-						&& (x->value.vtype == TYPE_any
+					    && x->value.vtype == y->value.vtype
+					    && (x->value.vtype == TYPE_any
 						|| ATOMeq(x->value.vtype, VALptr(&x->value),
-								  VALptr(&y->value)))) {
+							  VALptr(&y->value)))) {
 
 						/* reuse a constant */
 						alias[i] = index[k];

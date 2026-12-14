@@ -13,6 +13,6 @@
 #include "opt_support.h"
 
 extern str OPTgarbageCollectorImplementation(Client cntxt, MalBlkPtr mb,
-											 MalStkPtr stk, InstrPtr pci);
+					     MalStkPtr stk, InstrPtr pci);
 
 #endif

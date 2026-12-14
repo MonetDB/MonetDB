@@ -52,7 +52,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	for (i = 0; i < limit; i++) {
 		p = mb->stmt[i];
 		if (p && p->retc == 1 && getModuleId(p) == forRef
-			&& getFunctionId(p) == decompressRef) {
+		    && getFunctionId(p) == decompressRef) {
 			break;
 		}
 	}
@@ -77,7 +77,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (p == 0)
 			continue;			//left behind by others?
 		if (p->retc == 1 && getModuleId(p) == forRef
-			&& getFunctionId(p) == decompressRef) {
+		    && getFunctionId(p) == decompressRef) {
 			// remember we have encountered a for decompress function
 			k = getArg(p, 0);
 			varisfor[k] = getArg(p, 1);
@@ -90,14 +90,14 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			k = getArg(p, j);
 			if (varisfor[k]) {	// maybe we could delay this usage
 				if (getModuleId(p) == algebraRef
-					&& getFunctionId(p) == projectionRef) {
+				    && getFunctionId(p) == projectionRef) {
 					/* projection(cand, col) with col = for.decompress(o,min_val)
 					 * v1 = projection(cand, o)
 					 * for.decompress(v1, min_val) */
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					int tpe = getVarType(mb, varisfor[k]);
@@ -111,7 +111,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = 1;
 					break;
 				} else if (p->argc == 2 && p->retc == 1
-						   && p->barrier == ASSIGNsymbol) {
+					   && p->barrier == ASSIGNsymbol) {
 					/* a = b */
 					int l = getArg(p, 0);
 					varisfor[l] = varisfor[k];
@@ -120,13 +120,13 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = 1;
 					break;
 				} else if (getModuleId(p) == algebraRef
-						   && getFunctionId(p) == subsliceRef) {
+					   && getFunctionId(p) == subsliceRef) {
 					/* pos = subslice(col, l, h) with col = for.decompress(o,min_val)
 					 * pos = subslice(o, l, h) */
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, j) = varisfor[k];
@@ -135,15 +135,15 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = 1;
 					break;
 				} else if ((getModuleId(p) == batRef
-							&& getFunctionId(p) == mirrorRef)
-						   || (getModuleId(p) == batcalcRef
-							   && getFunctionId(p) == identityRef)) {
+					    && getFunctionId(p) == mirrorRef)
+					   || (getModuleId(p) == batcalcRef
+					       && getFunctionId(p) == identityRef)) {
 					/* id = mirror/identity(col) with col = for.decompress(o,min_val)
 					 * id = mirror/identity(o) */
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, j) = varisfor[k];
@@ -162,7 +162,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr q = newInstructionArgs(mb, calcRef, minusRef, 3);
 					if (q == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					int tpe = getVarType(mb, getArg(p, 3));
@@ -179,7 +179,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 						r = newInstructionArgs(mb, calcRef, putName("sht"), 2);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, 0) = newTmpVariable(mb, tpe);
@@ -189,7 +189,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					q = copyInstruction(mb, p);
 					if (q == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(q, j) = varisfor[k];
@@ -204,7 +204,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr r = newInstructionArgs(mb, dictRef, selectRef, 10);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 
@@ -232,7 +232,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, j) = vardictvalue[k];
@@ -244,7 +244,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr s = newInstructionArgs(mb, dictRef, putName("convert"), 3);
 					if (s == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(s, 0) = newTmpVariable(mb, tpe);
@@ -254,7 +254,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr t = newInstructionArgs(mb, algebraRef, intersectRef, 9);
 					if (t == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(t, 0) = getArg(p, 0);
@@ -271,10 +271,10 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					break;
 #endif
 				} else if ((isMapOp(p) || isMap2Op(p))
-						   && (getFunctionId(p) == plusRef
-							   || getFunctionId(p) == minusRef) && p->argc > 2
-						   && getBatType(getArgType(mb, p, 2)) != TYPE_oid
-						   && allConstExcept(mb, p, j)) {
+					   && (getFunctionId(p) == plusRef
+					       || getFunctionId(p) == minusRef) && p->argc > 2
+					   && getBatType(getArgType(mb, p, 2)) != TYPE_oid
+					   && allConstExcept(mb, p, j)) {
 					/* filter out unary batcalc.- with and without a candidate list */
 					/* batcalc.-(1, col) with col = for.decompress(o,min_val)
 					 * v1 = calc.-(1, min_val)
@@ -283,7 +283,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr r = newInstructionArgs(mb, calcRef, getFunctionId(p), 3);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					int tpe = getBatType(getVarType(mb, getArg(p, 0)));
@@ -301,17 +301,17 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					done = 1;
 					break;
 				} else if (getModuleId(p) == groupRef
-						   && (getFunctionId(p) == subgroupRef
-							   || getFunctionId(p) == subgroupdoneRef
-							   || getFunctionId(p) == groupRef
-							   || getFunctionId(p) == groupdoneRef)) {
+					   && (getFunctionId(p) == subgroupRef
+					       || getFunctionId(p) == subgroupdoneRef
+					       || getFunctionId(p) == groupRef
+					       || getFunctionId(p) == groupdoneRef)) {
 					/* group.group[done](col) | group.subgroup[done](col, grp) with col = for.decompress(o,min_val)
 					 * v1 = group.group[done](o) | group.subgroup[done](o, grp) */
 					int input = varisfor[k];
 					InstrPtr r = copyInstruction(mb, p);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, j) = input;
@@ -325,7 +325,7 @@ OPTforImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					InstrPtr r = newInstructionArgs(mb, forRef, decompressRef, 3);
 					if (r == NULL) {
 						msg = createException(MAL, "optimizer.for",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					}
 					getArg(r, 0) = newTmpVariable(mb, tpe);

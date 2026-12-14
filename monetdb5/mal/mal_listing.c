@@ -10,7 +10,7 @@
 
 /*
  * (author) M. Kersten 2015
-*/
+ */
 
 #include "monetdb_config.h"
 #include "mal_instruction.h"
@@ -31,7 +31,7 @@
  * to leave information on the signature behind.
  *
  * The protection against overflow is not tight.
-*/
+ */
 #define advance(X,B,L)  while(*(X) && B+L>X)(X)++;
 
 /* Copy string in src to *dstp which has *lenp space available and
@@ -70,7 +70,7 @@ renderTerm(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int idx, int flg, char *buf,
 
 	// show the name when required or is used
 	if ((flg & LIST_MAL_NAME) && !isVarConstant(mb, varid)
-		&& !isVarTypedef(mb, varid)) {
+	    && !isVarTypedef(mb, varid)) {
 		(void) getVarNameIntoBuffer(mb, varid, bufend);
 		bufend += strlen(bufend);
 		nameused = 1;
@@ -84,7 +84,7 @@ renderTerm(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int idx, int flg, char *buf,
 		if (isVarConstant(mb, varid)) {
 			val = &getVarConstant(mb, varid);
 			showtype = getVarType(mb, varid) != TYPE_str
-					&& getVarType(mb, varid) != TYPE_bit;
+				&& getVarType(mb, varid) != TYPE_bit;
 		} else {
 			assert(stk != NULL);
 			val = &stk->stk[varid];
@@ -103,8 +103,8 @@ renderTerm(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int idx, int flg, char *buf,
 				isaBatType(getVarType(mb, varid));
 		} else {
 			if (!isaBatType(getVarType(mb, varid))
-				&& getBatType(getVarType(mb, varid)) >= TYPE_date
-				&& getBatType(getVarType(mb, varid)) != TYPE_str) {
+			    && getBatType(getVarType(mb, varid)) >= TYPE_date
+			    && getBatType(getVarType(mb, varid)) != TYPE_str) {
 				closequote = true;
 				bufend = stpcpy(bufend, "\"");
 			}
@@ -129,7 +129,7 @@ renderTerm(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int idx, int flg, char *buf,
 				(isaBatType(getVarType(mb, varid)) && idx < p->retc);
 
 			if (stk && isaBatType(getVarType(mb, varid))
-				&& stk->stk[varid].val.bval) {
+			    && stk->stk[varid].val.bval) {
 				BAT *d = BBPquickdesc(stk->stk[varid].val.bval);
 				if (d)
 					bufend += snprintf(bufend, (buf + max_len) - bufend, "[" BUNFMT "]", BATcount(d));
@@ -141,7 +141,7 @@ renderTerm(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int idx, int flg, char *buf,
 	// show the type when required or frozen by the user
 	// special care should be taken with constants, they may have been casted
 	if ((flg & LIST_MAL_TYPE) || (idx < p->retc) || isVarTypedef(mb, varid)
-		|| showtype) {
+	    || showtype) {
 		tpe = getTypeName(mb->ma, getVarType(mb, varid));
 		if (tpe) {
 			strtconcat(bufend, (buf + max_len) - bufend, ":", tpe, NULL);
@@ -150,9 +150,9 @@ renderTerm(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int idx, int flg, char *buf,
 }
 
 /*
-It receives the space to store the definition
-The MAL profiler dumps some performance data at the
-beginning of each line.
+  It receives the space to store the definition
+  The MAL profiler dumps some performance data at the
+  beginning of each line.
 */
 
 str
@@ -166,10 +166,10 @@ cfcnDefinition(Symbol s, str base, size_t len)
 	if (f->unsafe && !copystring(&t, "unsafe ", &len))
 		return base;
 	if (!copystring(&t, operatorName(s->kind), &len) ||
-		!copystring(&t, " ", &len) ||
-		!copystring(&t, f->mod ? f->mod : userRef, &len) ||
-		!copystring(&t, ".", &len) ||
-		!copystring(&t, f->fcn, &len) || !copystring(&t, "(", &len))
+	    !copystring(&t, " ", &len) ||
+	    !copystring(&t, f->mod ? f->mod : userRef, &len) ||
+	    !copystring(&t, ".", &len) ||
+	    !copystring(&t, f->fcn, &len) || !copystring(&t, "(", &len))
 		return base;
 
 	char var[16];
@@ -236,7 +236,7 @@ cfcnDefinition(Symbol s, str base, size_t len)
 					if (snprintf(var, sizeof(var), "any_%d", f->args[i].nr ) >= 16 || !copystring(&t, var, &len))
 						return base;
 				} else if (!copystring(&t, "any", &len))
-				return base;
+					return base;
 			}
 			if ((f->args[i].isbat || f->args[i].opt == 1) && !copystring(&t, "]", &len))
 				return base;
@@ -267,16 +267,16 @@ fcnDefinition(MalBlkPtr mb, InstrPtr p, str t, int flg, str base, size_t len)
 	if (mb->unsafeProp && !copystring(&t, "unsafe ", &len))
 		return base;
 	if (!copystring(&t, operatorName(p->token), &len) ||
-		!copystring(&t, " ", &len) ||
-		!copystring(&t, getModuleId(p) ? getModuleId(p) : userRef, &len) ||
-		!copystring(&t, ".", &len) ||
-		!copystring(&t, getFunctionId(p), &len) || !copystring(&t, "(", &len))
+	    !copystring(&t, " ", &len) ||
+	    !copystring(&t, getModuleId(p) ? getModuleId(p) : userRef, &len) ||
+	    !copystring(&t, ".", &len) ||
+	    !copystring(&t, getFunctionId(p), &len) || !copystring(&t, "(", &len))
 		return base;
 
 	for (i = p->retc; i < p->argc; i++) {
 		renderTerm(mb, 0, p, i,
-				   (LIST_MAL_NAME | LIST_MAL_TYPE | LIST_MAL_PROPS),
-				   arg, sizeof(arg));
+			   (LIST_MAL_NAME | LIST_MAL_TYPE | LIST_MAL_PROPS),
+			   arg, sizeof(arg));
 		if (!copystring(&t, arg, &len))
 			return base;
 		if (i < p->argc - 1 && !copystring(&t, ", ", &len))
@@ -301,8 +301,8 @@ fcnDefinition(MalBlkPtr mb, InstrPtr p, str t, int flg, str base, size_t len)
 			return base;
 		for (i = 0; i < p->retc; i++) {
 			renderTerm(mb, 0, p, i,
-					   (LIST_MAL_NAME | LIST_MAL_TYPE | LIST_MAL_PROPS),
-					   arg, sizeof(arg));
+				   (LIST_MAL_NAME | LIST_MAL_TYPE | LIST_MAL_PROPS),
+				   arg, sizeof(arg));
 			if (!copystring(&t, arg, &len))
 				return base;
 			if (i < p->retc - 1 && !copystring(&t, ", ", &len))
@@ -317,7 +317,7 @@ fcnDefinition(MalBlkPtr mb, InstrPtr p, str t, int flg, str base, size_t len)
 	if ((flg & LIST_MAL_NOCFUNC) == 0) {
 		if (mb->binding[0]) {
 			if (!copystring(&t, " address ", &len) ||
-				!copystring(&t, mb->binding, &len))
+			    !copystring(&t, mb->binding, &len))
 				return base;
 		}
 		(void) copystring(&t, ";", &len);
@@ -328,8 +328,8 @@ fcnDefinition(MalBlkPtr mb, InstrPtr p, str t, int flg, str base, size_t len)
 		if (p->token == REMsymbol) {
 		} else {
 			snprintf(extra, sizeof(extra), "\t#[%d] (" BUNFMT ") %s ", getPC(mb, p),
-					 getRowCnt(mb, getArg(p, 0)),
-					 (p->blk ? p->blk->binding : ""));
+				 getRowCnt(mb, getArg(p, 0)),
+				 (p->blk ? p->blk->binding : ""));
 			if (!copystring(&t, extra, &len))
 				return base;
 			for (j = 0; j < p->retc; j++) {
@@ -357,7 +357,7 @@ fcnDefinition(MalBlkPtr mb, InstrPtr p, str t, int flg, str base, size_t len)
 
 static str
 fmtRemark(MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, str t, int flg, str base,
-		  size_t len)
+	  size_t len)
 {
 	char aux[128];
 
@@ -384,9 +384,9 @@ fmtRemark(MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, str t, int flg, str base,
 				return base;
 		}
 	} else if (getVar(mb, getArg(pci, 0))->value.val.sval &&
-			   getVar(mb, getArg(pci, 0))->value.len > 0 &&
-			   !copystring(&t, getVar(mb, getArg(pci, 0))->value.val.sval,
-						   &len))
+		   getVar(mb, getArg(pci, 0))->value.len > 0 &&
+		   !copystring(&t, getVar(mb, getArg(pci, 0))->value.val.sval,
+			       &len))
 		return base;
 
 	return base;
@@ -455,12 +455,12 @@ instruction2str(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
 	}
 	*t = 0;
 	if (p->token == REMsymbol
-		&& !(getModuleId(p) == querylogRef && getFunctionId(p) == defineRef)) {
+	    && !(getModuleId(p) == querylogRef && getFunctionId(p) == defineRef)) {
 		/* do nothing */
 	} else if (p->barrier) {
 		if (p->barrier == LEAVEsymbol ||
-			p->barrier == REDOsymbol ||
-			p->barrier == RETURNsymbol || p->barrier == RAISEsymbol) {
+		    p->barrier == REDOsymbol ||
+		    p->barrier == RETURNsymbol || p->barrier == RAISEsymbol) {
 			if (!copystring(&t, "  ", &len))
 				return base;
 		}
@@ -488,7 +488,7 @@ instruction2str(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
 
 		 if (i == p->retc)
 		 break;
-		 */
+		*/
 
 		/* display multi-assignment list */
 		if (p->retc > 1 && !copystring(&t, "(", &len))
@@ -514,9 +514,9 @@ instruction2str(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
 		break;
 	case ENDsymbol:
 		if (!copystring(&t, "end ", &len) ||
-			!copystring(&t, getModuleId(getInstrPtr(mb, 0)), &len) ||
-			!copystring(&t, ".", &len) ||
-			!copystring(&t, getFunctionId(getInstrPtr(mb, 0)), &len))
+		    !copystring(&t, getModuleId(getInstrPtr(mb, 0)), &len) ||
+		    !copystring(&t, ".", &len) ||
+		    !copystring(&t, getFunctionId(getInstrPtr(mb, 0)), &len))
 			return base;
 		break;
 	case COMMANDsymbol:
@@ -524,7 +524,7 @@ instruction2str(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
 	case PATTERNsymbol:
 		if (flg & LIST_MAL_VALUE) {
 			if (!copystring(&t, operatorName(p->token), &len) ||
-				!copystring(&t, " ", &len))
+			    !copystring(&t, " ", &len))
 				return base;
 		}
 		return fcnDefinition(mb, p, t, flg, base, len + (t - base));
@@ -545,7 +545,7 @@ instruction2str(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
 	}
 	if (getFunctionId(p)) {
 		if (!copystring(&t, getFunctionId(p), &len) ||
-			!copystring(&t, "(", &len))
+		    !copystring(&t, "(", &len))
 			return base;
 	} else if (p->argc > p->retc + 1) {
 		if (!copystring(&t, "(", &len))
@@ -555,7 +555,7 @@ instruction2str(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
 		char arg[256];
 		renderTerm(mb, stk, p, i, flg, arg, sizeof(arg));
 		if (!copystring(&t, arg, &len))
-				return base;
+			return base;
 		if (i < p->argc - 1 && !copystring(&t, ", ", &len))
 			return base;
 	}
@@ -573,8 +573,8 @@ instruction2str(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
 		if (p->token == REMsymbol) {
 		} else {
 			snprintf(extra, sizeof(extra), "\t#[%d] (" BUNFMT ") %s ", p->pc,
-					 getRowCnt(mb, getArg(p, 0)),
-					 (p->blk ? p->blk->binding : ""));
+				 getRowCnt(mb, getArg(p, 0)),
+				 (p->blk ? p->blk->binding : ""));
 			if (!copystring(&t, extra, &len))
 				return base;
 			for (j = 0; j < p->retc; j++) {
@@ -633,12 +633,12 @@ mal2str(MalBlkPtr mb, int first, int last)
 	for (i = first; i < last; i++) {
 		if (i == 0)
 			txt[i] = instruction2str(mb, 0, getInstrPtr(mb, i),
-									 LIST_MAL_NAME | LIST_MAL_TYPE |
-									 LIST_MAL_PROPS);
+						 LIST_MAL_NAME | LIST_MAL_TYPE |
+						 LIST_MAL_PROPS);
 		else
 			txt[i] = instruction2str(mb, 0, getInstrPtr(mb, i),
-									 LIST_MAL_CALL | LIST_MAL_PROPS |
-									 LIST_MAL_REMOTE);
+						 LIST_MAL_CALL | LIST_MAL_PROPS |
+						 LIST_MAL_REMOTE);
 
 		if (txt[i])
 			totlen += len[i] = strlen(txt[i]);
@@ -691,7 +691,7 @@ traceInstruction(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
 		/* ps[strlen(ps)-1] = 0; remove '\n' */
 		if (ps) {
 			TRC_DEBUG_ENDIF(MAL_OPTIMIZER, "%s%s\n",
-							(flg & LIST_MAL_MAPI ? "=" : ""), ps);
+					(flg & LIST_MAL_MAPI ? "=" : ""), ps);
 		} else {
 			TRC_DEBUG_ENDIF(MAL_OPTIMIZER, "Failed instruction2str()\n");
 		}

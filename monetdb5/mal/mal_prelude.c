@@ -52,7 +52,7 @@ mal_startup(void)
 
 void
 mal_module2(const char *name, mel_atom *atoms, mel_func *funcs,
-			mel_init initfunc, const char *code)
+	    mel_init initfunc, const char *code)
 {
 	assert(mel_modules < MAX_MAL_MODULES);
 	mel_module[mel_modules].name = name;
@@ -220,7 +220,7 @@ addFunctions(mel_func *fcn)
 		s = newSymbol(fcn->fcn, (fcn->command) ? COMMANDsymbol : PATTERNsymbol);
 		if (s == NULL)
 			throw(LOADER, __func__, "Can not create symbol for %s.%s missing", mod,
-				  fcn->fcn);
+			      fcn->fcn);
 		s->def = NULL;
 		s->func = fcn;
 		s->allocated = false;
@@ -238,10 +238,10 @@ addFunctions(mel_func *fcn)
 			}
 			if (a->opt && fcn->command)
 				throw(LOADER, __func__, "Can not have command symbol with dynamic types, ie bat vs scalar in %s.%s", mod, fcn->fcn);
-		/*
-			if (a->nr >= 2)
-				printf("%s.%s\n", mod, fcn->fcn);
-				*/
+			/*
+			  if (a->nr >= 2)
+			  printf("%s.%s\n", mod, fcn->fcn);
+			*/
 		}
 		/* add the arguments */
 		for (i = fcn->retc; i < fcn->argc; i++) {
@@ -256,10 +256,10 @@ addFunctions(mel_func *fcn)
 			}
 			if (a->opt && fcn->command)
 				throw(LOADER, __func__, "Can not have command symbol with dynamic types, ie bat vs scalar in %s.%s", mod, fcn->fcn);
-		/*
-			if (a->nr >= 2)
-				printf("%s.%s\n", mod, fcn->fcn);
-				*/
+			/*
+			  if (a->nr >= 2)
+			  printf("%s.%s\n", mod, fcn->fcn);
+			*/
 		}
 		insertSymbol(c, s);
 	}
@@ -282,8 +282,8 @@ argCopy( mel_arg *ap, mel_func_arg *a)
 
 int
 melFunction(bool command, const char *mod, const char *fcn, MALfcn imp,
-			const char *fname, bool unsafe, const char *comment, int retc,
-			int argc, ...)
+	    const char *fname, bool unsafe, const char *comment, int retc,
+	    int argc, ...)
 {
 	int i;
 	Module c;
@@ -346,9 +346,9 @@ melFunction(bool command, const char *mod, const char *fcn, MALfcn imp,
 			return MEL_ERR;
 		}
 		/*
-		if (a.nr >= 2)
-			printf("%s.%s\n", f->mod, f->fcn);
-			*/
+		  if (a.nr >= 2)
+		  printf("%s.%s\n", f->mod, f->fcn);
+		*/
 	}
 	/* add the arguments */
 	for (i = retc; i < argc; i++) {
@@ -368,9 +368,9 @@ melFunction(bool command, const char *mod, const char *fcn, MALfcn imp,
 			return MEL_ERR;
 		}
 		/*
-		if (a.nr >= 2)
-			printf("%s.%s\n", f->mod, f->fcn);
-			*/
+		  if (a.nr >= 2)
+		  printf("%s.%s\n", f->mod, f->fcn);
+		*/
 	}
 	insertSymbol(c, s);
 	va_end(va);
@@ -435,7 +435,7 @@ malPrelude(Client c, int listing, int *sql, int *mapi)
 
 str
 malIncludeModules(Client c, const char *const *modules, int listing,
-				  bool no_mapi_server, const char *initpasswd)
+		  bool no_mapi_server, const char *initpasswd)
 {
 	str msg;
 	int sql = -1, mapi = -1;

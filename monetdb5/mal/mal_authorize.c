@@ -234,16 +234,16 @@ AUTHverifyPassword(const char *passwd)
 
 	if (len != digestlength(MONETDB5_PASSWDHASH_TOKEN) * 2) {
 		throw(MAL, "verifyPassword",
-			  "password is not %d chars long, is it a hex "
-			  "representation of a %s password hash?",
-			  digestlength(MONETDB5_PASSWDHASH_TOKEN), MONETDB5_PASSWDHASH);
+		      "password is not %d chars long, is it a hex "
+		      "representation of a %s password hash?",
+		      digestlength(MONETDB5_PASSWDHASH_TOKEN), MONETDB5_PASSWDHASH);
 	}
 	len++;						// required in case all the checks above are false
 	while (*p != '\0') {
 		if (!((*p >= 'a' && *p <= 'z') || isdigit((unsigned char) *p)))
 			throw(MAL, "verifyPassword",
-				  "password does contain invalid characters, is it a"
-				  "lowercase hex representation of a hash?");
+			      "password does contain invalid characters, is it a"
+			      "lowercase hex representation of a hash?");
 		p++;
 	}
 

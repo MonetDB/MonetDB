@@ -15,7 +15,7 @@
 #endif
 
 void setqptimeout(lng usecs)
-		ATTR_VISIBILITY_HIDDEN;
+	ATTR_VISIBILITY_HIDDEN;
 
 extern size_t qsize;
 
