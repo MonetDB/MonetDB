@@ -15,6 +15,7 @@ nonutf8
 incorrect_columns
 columns
 no_escape
+no_escape_from_file
 no_escape2
 crlf_normalization
 select-from-file
