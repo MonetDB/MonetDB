@@ -195,7 +195,7 @@ SQLrow_number(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void)cntxt;
 	if (isaBatType(getArgType(mb, pci, 1))) {
 		BUN cnt;
-		int j, *rp, *end;
+		lng j, *rp, *end;
 		const bit *np;
 
 		res = getArgReference_bat(stk, pci, 0);
@@ -203,7 +203,7 @@ SQLrow_number(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			msg = createException(SQL, "sql.row_number", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
-		if (!(r = COLnew(b->hseqbase, TYPE_int, BATcount(b), TRANSIENT))) {
+		if (!(r = COLnew(b->hseqbase, TYPE_lng, BATcount(b), TRANSIENT))) {
 			msg = createException(SQL, "sql.row_number", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto bailout;
 		}
@@ -212,7 +212,7 @@ SQLrow_number(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		r->tsorted = true;
 		r->tkey = true;
 
-		rp = (int*)Tloc(r, 0);
+		rp = (lng*)Tloc(r, 0);
 		if (isaBatType(getArgType(mb, pci, 2))) {
 			/* order info not used */
 			if (!(p = BATdescriptor(*getArgReference_bat(stk, pci, 2)))) {
@@ -232,7 +232,7 @@ SQLrow_number(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			}
 			bat_iterator_end(&pi);
 		} else { /* single value, ie no partitions, order info not used */
-			int icnt = (int) cnt;
+			lng icnt = cnt;
 			for (j = 1; j <= icnt; j++, rp++)
 				*rp = j;
 			r->tunique_est = (double) cnt;
@@ -241,7 +241,7 @@ SQLrow_number(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		r->tnonil = true;
 		r->tnil = false;
 	} else {
-		int *res = getArgReference_int(stk, pci, 0);
+		lng *res = getArgReference_lng(stk, pci, 0);
 
 		*res = 1;
 	}
@@ -272,7 +272,7 @@ SQLrank(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void)cntxt;
 	if (isaBatType(getArgType(mb, pci, 1))) {
 		BUN cnt;
-		int j, k, *rp, *end;
+		lng j, k, *rp, *end;
 		bit *np, *no;
 
 		res = getArgReference_bat(stk, pci, 0);
@@ -280,14 +280,14 @@ SQLrank(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			msg = createException(SQL, "sql.rank", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
-		if (!(r = COLnew(b->hseqbase, TYPE_int, BATcount(b), TRANSIENT))) {
+		if (!(r = COLnew(b->hseqbase, TYPE_lng, BATcount(b), TRANSIENT))) {
 			msg = createException(SQL, "sql.rank", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto bailout;
 		}
 		r->tsorted = r->trevsorted = r->tkey = BATcount(b) <= 1;
 
 		cnt = BATcount(b);
-		rp = (int*)Tloc(r, 0);
+		rp = (lng*)Tloc(r, 0);
 		end = rp + cnt;
 		if (isaBatType(getArgType(mb, pci, 2))) {
 			if (isaBatType(getArgType(mb, pci, 3))) {
@@ -347,7 +347,7 @@ SQLrank(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		r->tnonil = true;
 		r->tnil = false;
 	} else {
-		int *res = getArgReference_int(stk, pci, 0);
+		lng *res = getArgReference_lng(stk, pci, 0);
 
 		*res = 1;
 	}
@@ -378,7 +378,7 @@ SQLdense_rank(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void)cntxt;
 	if (isaBatType(getArgType(mb, pci, 1))) {
 		BUN cnt;
-		int j, *rp, *end;
+		lng j, *rp, *end;
 		bit *np, *no;
 
 		res = getArgReference_bat(stk, pci, 0);
@@ -386,14 +386,14 @@ SQLdense_rank(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			msg = createException(SQL, "sql.dense_rank", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
-		if (!(r = COLnew(b->hseqbase, TYPE_int, BATcount(b), TRANSIENT))) {
+		if (!(r = COLnew(b->hseqbase, TYPE_lng, BATcount(b), TRANSIENT))) {
 			msg = createException(SQL, "sql.dense_rank", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto bailout;
 		}
 		r->tsorted = r->trevsorted = r->tkey = BATcount(b) <= 1;
 
 		cnt = BATcount(b);
-		rp = (int*)Tloc(r, 0);
+		rp = (lng*)Tloc(r, 0);
 		end = rp + cnt;
 		if (isaBatType(getArgType(mb, pci, 2))) {
 			if (isaBatType(getArgType(mb, pci, 3))) {
@@ -453,7 +453,7 @@ SQLdense_rank(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		r->tnonil = true;
 		r->tnil = false;
 	} else {
-		int *res = getArgReference_int(stk, pci, 0);
+		lng *res = getArgReference_lng(stk, pci, 0);
 
 		*res = 1;
 	}

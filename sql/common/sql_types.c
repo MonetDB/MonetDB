@@ -1223,9 +1223,9 @@ sqltypeinit( allocator *sa)
 		sql_create_analytic(sa, "window_bound", "sql", "window_bound", TRUE, OID, 6, BIT, ANY, INT, INT, INT, *t);
 	}
 
-	sql_create_analytic(sa, "rank", "sql", "rank", FALSE, INT, 1, ANY);
-	sql_create_analytic(sa, "dense_rank", "sql", "dense_rank", FALSE, INT, 1, ANY);
-	sql_create_analytic(sa, "row_number", "sql", "row_number", FALSE, INT, 1, ANY);
+	sql_create_analytic(sa, "rank", "sql", "rank", FALSE, LNG, 1, ANY);
+	sql_create_analytic(sa, "dense_rank", "sql", "dense_rank", FALSE, LNG, 1, ANY);
+	sql_create_analytic(sa, "row_number", "sql", "row_number", FALSE, LNG, 1, ANY);
 	sql_create_analytic(sa, "percent_rank", "sql", "percent_rank", FALSE, DBL, 1, ANY);
 	sql_create_analytic(sa, "cume_dist", "sql", "cume_dist", FALSE, DBL, 1, ANY);
 
