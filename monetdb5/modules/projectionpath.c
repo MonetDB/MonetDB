@@ -32,13 +32,13 @@ ALGprojectionpath(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bid = *getArgReference_bat(stk, pci, i);
 		b = BATdescriptor(bid);
 		if (b == NULL
-			|| (i + 1 < pci->argc && ATOMtype(b->ttype) != TYPE_oid
-				&& b->ttype != TYPE_msk)) {
+		    || (i + 1 < pci->argc && ATOMtype(b->ttype) != TYPE_oid
+			&& b->ttype != TYPE_msk)) {
 			while (--i >= pci->retc)
 				BBPunfix(joins[i - pci->retc]->batCacheid);
 			BBPreclaim(b);
 			throw(MAL, "algebra.projectionpath", "%s",
-				  b ? SEMANTIC_TYPE_MISMATCH : INTERNAL_BAT_ACCESS);
+			      b ? SEMANTIC_TYPE_MISMATCH : INTERNAL_BAT_ACCESS);
 		}
 		joins[i - pci->retc] = b;
 	}

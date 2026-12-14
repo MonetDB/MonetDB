@@ -15,6 +15,6 @@
 #include "opt_support.h"
 
 extern str OPTevaluateImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-									 InstrPtr pci);
+				     InstrPtr pci);
 
 #endif

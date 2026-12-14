@@ -379,7 +379,7 @@ MBMmix(Client ctx, bat *bn, const bat *batid)
 
 	if ((b = BATdescriptor(*batid)) == NULL)
 		throw(MAL, "microbenchmark.mix",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 
 	n = BATcount(b);
 	/* mix BUNs randomly */

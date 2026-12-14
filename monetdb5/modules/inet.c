@@ -213,11 +213,11 @@ INETtoString(allocator *ma, str *retval, size_t *len, const void *handle, bool e
 		return 1;
 	} else if (value->mask == 32) {
 		return snprintf(*retval, *len, "%d.%d.%d.%d",
-						value->q1, value->q2, value->q3, value->q4);
+				value->q1, value->q2, value->q3, value->q4);
 	} else {
 		return snprintf(*retval, *len, "%d.%d.%d.%d/%d",
-						value->q1, value->q2, value->q3, value->q4,
-						value->mask);
+				value->q1, value->q2, value->q3, value->q4,
+				value->mask);
 	}
 }
 
@@ -262,8 +262,8 @@ INET_comp_EQ(Client ctx, bit *retval, const inet *val1, const inet *val2)
 	if (is_inet_nil(val1) || is_inet_nil(val2)) {
 		*retval = bit_nil;
 	} else if (val1->q1 == val2->q1 && val1->q2 == val2->q2 &&
-			   val1->q3 == val2->q3 && val1->q4 == val2->q4 &&
-			   val1->mask == val2->mask) {
+		   val1->q3 == val2->q3 && val1->q4 == val2->q4 &&
+		   val1->mask == val2->mask) {
 		*retval = 1;
 	} else {
 		*retval = 0;
@@ -282,8 +282,8 @@ INET_comp_NEQ(Client ctx, bit *retval, const inet *val1, const inet *val2)
 	if (is_inet_nil(val1) || is_inet_nil(val2)) {
 		*retval = bit_nil;
 	} else if (val1->q1 == val2->q1 && val1->q2 == val2->q2 &&
-			   val1->q3 == val2->q3 && val1->q4 == val2->q4 &&
-			   val1->mask == val2->mask) {
+		   val1->q3 == val2->q3 && val1->q4 == val2->q4 &&
+		   val1->mask == val2->mask) {
 		*retval = 0;
 	} else {
 		*retval = 1;
@@ -399,17 +399,17 @@ INET_comp_CW(Client ctx, bit *retval, const inet *val1, const inet *val2)
 		/* all operations here are done byte based, to avoid byte sex
 		 * problems */
 		/*
-		   TRC_DEBUG(MAL_SERVER,
-		   "%x %x %x %x => %x %x %x %x  %x %x %x %x\n",
-		   m[0], m[1], m[2], m[3], val1->q1, val1->q2,
-		   val1->q3, val1->q4, val2->q1, val2->q2, val2->q3,
-		   val2->q4);
-		 */
+		  TRC_DEBUG(MAL_SERVER,
+		  "%x %x %x %x => %x %x %x %x  %x %x %x %x\n",
+		  m[0], m[1], m[2], m[3], val1->q1, val1->q2,
+		  val1->q3, val1->q4, val2->q1, val2->q2, val2->q3,
+		  val2->q4);
+		*/
 
 		if ((val1->q1 & m[0]) == (val2->q1 & m[0]) &&
-			(val1->q2 & m[1]) == (val2->q2 & m[1]) &&
-			(val1->q3 & m[2]) == (val2->q3 & m[2]) &&
-			(val1->q4 & m[3]) == (val2->q4 & m[3])) {
+		    (val1->q2 & m[1]) == (val2->q2 & m[1]) &&
+		    (val1->q3 & m[2]) == (val2->q3 & m[2]) &&
+		    (val1->q4 & m[3]) == (val2->q4 & m[3])) {
 			*retval = 1;
 		} else {
 			*retval = 0;
@@ -525,11 +525,11 @@ INETbroadcast(Client ctx, inet *retval, const inet *val)
 		m[3] = mask & 0xFF;
 
 		/*
-		   TRC_DEBUG(MAL_SERVER,
-		   "%x %x %x %x => %x %x %x %x\n",
-		   m[0], m[1], m[2], m[3], val->q1, val->q2,
-		   val->q3, val->q4);
-		 */
+		  TRC_DEBUG(MAL_SERVER,
+		  "%x %x %x %x => %x %x %x %x\n",
+		  m[0], m[1], m[2], m[3], val->q1, val->q2,
+		  val->q3, val->q4);
+		*/
 
 		/* apply the inverted mask, so we get the broadcast */
 		retval->q1 |= m[0];
@@ -594,7 +594,7 @@ INETsetmasklen(Client ctx, inet *retval, const inet *val, const int *mask)
 	(void) ctx;
 	if (*mask < 0 || *mask > 32)
 		throw(ILLARG, "inet.setmask", "Illegal netmask length value: %d",
-			  *mask);
+		      *mask);
 
 	*retval = *val;
 	if (!is_inet_nil(val))
@@ -723,7 +723,7 @@ INETtext(Client ctx, str *retval, const inet *val)
 			throw(MAL, "INETtext", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 
 		snprintf(ip, sizeof(char) * 20, "%d.%d.%d.%d/%d",
-				 val->q1, val->q2, val->q3, val->q4, val->mask);
+			 val->q1, val->q2, val->q3, val->q4, val->mask);
 		*retval = ip;
 	}
 	return (MAL_SUCCEED);
@@ -758,8 +758,8 @@ INETabbrev(Client ctx, str *retval, const inet *val)
 		m[3] = mask & 0xFF;
 
 		if ((val->q1 & m[0]) != 0 ||
-			(val->q2 & m[1]) != 0 ||
-			(val->q3 & m[2]) != 0 || (val->q4 & m[3]) != 0) {
+		    (val->q2 & m[1]) != 0 ||
+		    (val->q3 & m[2]) != 0 || (val->q4 & m[3]) != 0) {
 			mask = 32;
 		} else {
 			mask = val->mask;
@@ -779,13 +779,13 @@ INETabbrev(Client ctx, str *retval, const inet *val)
 
 		if (mask > 24) {
 			snprintf(ip, sizeof(char) * 20, "%d.%d.%d.%d/%d",
-					 val->q1, val->q2, val->q3, val->q4, val->mask);
+				 val->q1, val->q2, val->q3, val->q4, val->mask);
 		} else if (mask > 16) {
 			snprintf(ip, sizeof(char) * 20, "%d.%d.%d/%d",
-					 val->q1, val->q2, val->q3, val->mask);
+				 val->q1, val->q2, val->q3, val->mask);
 		} else if (mask > 8) {
 			snprintf(ip, sizeof(char) * 20, "%d.%d/%d",
-					 val->q1, val->q2, val->mask);
+				 val->q1, val->q2, val->mask);
 		} else if (mask > 0) {
 			snprintf(ip, sizeof(char) * 20, "%d/%d", val->q1, val->mask);
 		} else {

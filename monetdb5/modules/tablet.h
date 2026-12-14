@@ -45,7 +45,7 @@ typedef struct Column_t {
 	int fieldwidth;
 	int scale, precision;
 	ssize_t (*tostr)(allocator *, void *extra, char **buf, size_t *len, int type,
-					 const void *a);
+			 const void *a);
 	void *(*frstr)(allocator *, struct Column_t *fmt, int type, const char *s);
 	void *extra;
 	void *data;
@@ -75,17 +75,17 @@ typedef struct Table_t {
 } Tablet;
 
 mal_export BUN SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
-							const char *csep, const char *rsep, char quote,
-							lng skip, lng maxrow, int best, bool from_stdin,
-							const char *tabnam, bool escape);
+			    const char *csep, const char *rsep, char quote,
+			    lng skip, lng maxrow, int best, bool from_stdin,
+			    const char *tabnam, bool escape);
 mal_export str TABLETcreate_bats(Tablet *as, BUN est);
 mal_export str TABLETcollect(BAT **bats, Tablet *as);
 mal_export void TABLETdestroy_format(Tablet *as);
 mal_export void COPYrejects_create(Client cntxt);
 mal_export int TABLEToutput_file(Tablet *as, BAT *order, stream *s, bstream *in);
 mal_export str COPYrejects(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						   InstrPtr pci);
+			   InstrPtr pci);
 mal_export str COPYrejects_clear(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-								 InstrPtr pci);
+				 InstrPtr pci);
 
 #endif

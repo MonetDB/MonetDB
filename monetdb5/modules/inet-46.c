@@ -159,12 +159,12 @@ INETstr2inet4_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(SQL, "batcalc.inet4",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid && !is_bat_nil(*sid) && (s = BATdescriptor(*sid)) == NULL) {
 		msg = createException(SQL, "batcalc.inet4",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	off = b->hseqbase;
@@ -173,7 +173,7 @@ INETstr2inet4_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	if (!(dst = COLnew(ci.hseq, TYPE_inet4, ci.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(SQL, "batcalc.inet4",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -186,7 +186,7 @@ INETstr2inet4_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 
 			if (conv(ma, v, &l, (void **) pp, false) <= 0) {
 				msg = createException(SQL, "batcalc.inet4",
-									  SQLSTATE(42000) "Not an IPv4 address");
+						      SQLSTATE(42000) "Not an IPv4 address");
 				goto bailout1;
 			}
 			nils |= strNil(v);
@@ -199,7 +199,7 @@ INETstr2inet4_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 
 			if (conv(ma, v, &l, (void **) pp, false) <= 0) {
 				msg = createException(SQL, "batcalc.inet4",
-									  SQLSTATE(42000) "Not an IPv4 address");
+						      SQLSTATE(42000) "Not an IPv4 address");
 				goto bailout1;
 			}
 			nils |= strNil(v);
@@ -241,7 +241,7 @@ INETinet42inet4_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	if (sid && !is_bat_nil(*sid)) {
 		if ((s = BATdescriptor(*sid)) == NULL) {
 			msg = createException(SQL, "batcalc.inet4",
-								  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+					      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
 	} else {
@@ -250,7 +250,7 @@ INETinet42inet4_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	}
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(SQL, "batcalc.inet4",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	off = b->hseqbase;
@@ -259,7 +259,7 @@ INETinet42inet4_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	if (!(dst = COLnew(ci.hseq, TYPE_inet4, ci.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(SQL, "batcalc.inet4",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -305,8 +305,8 @@ INETinet42inet4_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 
 static str
 inet4containsinet4_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *sid1,
-						const bat *bip2, const bat *bmsk2, const bat *sid2,
-						bool strict, bool symmetric)
+			const bat *bip2, const bat *bmsk2, const bat *sid2,
+			bool strict, bool symmetric)
 {
 	BAT *ip1 = NULL, *msk1 = NULL, *ip2 = NULL, *msk2 = NULL, *s1 = NULL, *s2 = NULL, *dst = NULL;
 	struct canditer c1, c2;
@@ -315,13 +315,13 @@ inet4containsinet4_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 
 	if ((ip1 = BATdescriptor(*bip1)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((symmetric || (bmsk1 && !is_bat_nil(*bmsk1))) &&
-		(msk2 = BATdescriptor(*bmsk1)) == NULL) {
+	    (msk2 = BATdescriptor(*bmsk1)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (msk1 && (ip1->batCount != msk1->batCount || ip1->hseqbase != msk1->hseqbase)) {
@@ -330,17 +330,17 @@ inet4containsinet4_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 	}
 	if (sid1 && !is_bat_nil(*sid1) && (s1 = BATdescriptor(*sid1)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((ip2 = BATdescriptor(*bip2)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((msk2 = BATdescriptor(*bmsk2)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (ip2->batCount != msk2->batCount || ip2->hseqbase != msk2->hseqbase) {
@@ -349,7 +349,7 @@ inet4containsinet4_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 	}
 	if (sid2 && !is_bat_nil(*sid2) && (s2 = BATdescriptor(*sid2)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 
@@ -369,7 +369,7 @@ inet4containsinet4_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 		bat_iterator_end(&ip1i);
 		bat_iterator_end(&ip2i);
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -382,13 +382,13 @@ inet4containsinet4_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 			oid o1 = canditer_next(&c1);
 			oid o2 = canditer_next(&c2);
 			bte v = inet4containsinet4(BUNtloc(&ip1i, o1 - ip1->hseqbase),
-									   BUNtloc(&msk1i, o1 - msk1->hseqbase),
-									   BUNtloc(&ip2i, o2 - ip2->hseqbase),
-									   BUNtloc(&msk2i, o2 - msk2->hseqbase),
-									   strict, symmetric);
+						   BUNtloc(&msk1i, o1 - msk1->hseqbase),
+						   BUNtloc(&ip2i, o2 - ip2->hseqbase),
+						   BUNtloc(&msk2i, o2 - msk2->hseqbase),
+						   strict, symmetric);
 			if (v == -1) {
 				msg = createException(MAL, "batinet46.contains",
-									  SQLSTATE(22003) "mask value out of range");
+						      SQLSTATE(22003) "mask value out of range");
 				goto bailout;
 			}
 			*dstp++ = (bit) v;
@@ -401,13 +401,13 @@ inet4containsinet4_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 			oid o1 = canditer_next(&c1);
 			oid o2 = canditer_next(&c2);
 			bte v = inet4containsinet4(BUNtloc(&ip1i, o1 - ip1->hseqbase),
-									   &(bte){32},
-									   BUNtloc(&ip2i, o2 - ip2->hseqbase),
-									   BUNtloc(&msk2i, o2 - msk2->hseqbase),
-									   strict, false);
+						   &(bte){32},
+						   BUNtloc(&ip2i, o2 - ip2->hseqbase),
+						   BUNtloc(&msk2i, o2 - msk2->hseqbase),
+						   strict, false);
 			if (v == -1) {
 				msg = createException(MAL, "batinet46.contains",
-									  SQLSTATE(22003) "mask value out of range");
+						      SQLSTATE(22003) "mask value out of range");
 				goto bailout;
 			}
 			*dstp++ = (bit) v;
@@ -441,29 +441,29 @@ inet4containsinet4_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 
 static str
 INETinet4containsinet4_bulk(Client ctx, bat *ret, const bat *bip1, const bat *bmsk1, const bat *sid1,
-							const bat *bip2, const bat *bmsk2, const bat *sid2)
+			    const bat *bip2, const bat *bmsk2, const bat *sid2)
 {
 	(void) ctx;
 	return inet4containsinet4_bulk(ret, bip1, bmsk1, sid1, bip2, bmsk2, sid2,
-								   true, false);
+				       true, false);
 }
 
 static str
 INETinet4containsorequalinet4_bulk(Client ctx, bat *ret, const bat *bip1, const bat *bmsk1, const bat *sid1,
-							const bat *bip2, const bat *bmsk2, const bat *sid2)
+				   const bat *bip2, const bat *bmsk2, const bat *sid2)
 {
 	(void) ctx;
 	return inet4containsinet4_bulk(ret, bip1, bmsk1, sid1, bip2, bmsk2, sid2,
-								   false, false);
+				       false, false);
 }
 
 static str
 INETinet4containssymmetricinet4_bulk(Client ctx, bat *ret, const bat *bip1, const bat *bmsk1, const bat *sid1,
-							const bat *bip2, const bat *bmsk2, const bat *sid2)
+				     const bat *bip2, const bat *bmsk2, const bat *sid2)
 {
 	(void) ctx;
 	return inet4containsinet4_bulk(ret, bip1, bmsk1, sid1, bip2, bmsk2, sid2,
-								   false, true);
+				       false, true);
 }
 
 static str
@@ -517,7 +517,7 @@ INETinet62inet4(Client ctx, inet4 *ret, const inet6 *s)
 	VALinit(ma, &val, TYPE_inet6, s);
 	if (VALconvert(ma, TYPE_inet4, &val) == NULL)
 		throw(MAL, "inet46.inet4",
-			  SQLSTATE(22003) "overflow in conversion to inet4");
+		      SQLSTATE(22003) "overflow in conversion to inet4");
 	*ret = val.val.ip4val;
 	return MAL_SUCCEED;
 }
@@ -631,7 +631,7 @@ INETinet42inet6_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	if (sid && !is_bat_nil(*sid)) {
 		if ((s = BATdescriptor(*sid)) == NULL) {
 			msg = createException(SQL, "batcalc.inet6",
-								  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+					      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
 	} else {
@@ -640,12 +640,12 @@ INETinet42inet6_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	}
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(SQL, "batcalc.inet6",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((dst = BATconvert(b, s, TYPE_inet6, 0, 0, 0)) == NULL) {
 		msg = createException(SQL, "batcalc.inet6",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	*ret = dst->batCacheid;
@@ -667,7 +667,7 @@ INETinet62inet4_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	if (sid && !is_bat_nil(*sid)) {
 		if ((s = BATdescriptor(*sid)) == NULL) {
 			msg = createException(SQL, "batcalc.inet4",
-								  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+					      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
 	} else {
@@ -676,12 +676,12 @@ INETinet62inet4_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	}
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(SQL, "batcalc.inet4",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((dst = BATconvert(b, s, TYPE_inet4, 0, 0, 0)) == NULL) {
 		msg = createException(SQL, "batcalc.inet4",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	*ret = dst->batCacheid;
@@ -717,12 +717,12 @@ INETstr2inet6_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(SQL, "batcalc.inet6",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid && !is_bat_nil(*sid) && (s = BATdescriptor(*sid)) == NULL) {
 		msg = createException(SQL, "batcalc.inet6",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	off = b->hseqbase;
@@ -731,7 +731,7 @@ INETstr2inet6_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	if (!(dst = COLnew(ci.hseq, TYPE_inet6, ci.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(SQL, "batcalc.inet6",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -744,7 +744,7 @@ INETstr2inet6_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 
 			if (conv(ma, v, &l, (void **) pp, false) <= 0) {
 				msg = createException(SQL, "batcalc.inet6",
-									  SQLSTATE(42000) "Not an IPv6 address");
+						      SQLSTATE(42000) "Not an IPv6 address");
 				goto bailout1;
 			}
 			nils |= strNil(v);
@@ -757,7 +757,7 @@ INETstr2inet6_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 
 			if (conv(ma, v, &l, (void **) pp, false) <= 0) {
 				msg = createException(SQL, "batcalc.inet6",
-									  SQLSTATE(42000) "Not an IPv6 address");
+						      SQLSTATE(42000) "Not an IPv6 address");
 				goto bailout1;
 			}
 			nils |= strNil(v);
@@ -799,7 +799,7 @@ INETinet62inet6_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	if (sid && !is_bat_nil(*sid)) {
 		if ((s = BATdescriptor(*sid)) == NULL) {
 			msg = createException(SQL, "batcalc.inet6",
-								  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+					      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
 	} else {
@@ -808,7 +808,7 @@ INETinet62inet6_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	}
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(SQL, "batcalc.inet6",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	off = b->hseqbase;
@@ -817,7 +817,7 @@ INETinet62inet6_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 	if (!(dst = COLnew(ci.hseq, TYPE_inet6, ci.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(SQL, "batcalc.inet6",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -863,8 +863,8 @@ INETinet62inet6_bulk(Client ctx, bat *ret, const bat *bid, const bat *sid)
 
 static str
 inet6containsinet6_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *sid1,
-						const bat *bip2, const bat *bmsk2, const bat *sid2,
-						bool strict, bool symmetric)
+			const bat *bip2, const bat *bmsk2, const bat *sid2,
+			bool strict, bool symmetric)
 {
 	BAT *ip1 = NULL, *msk1 = NULL, *ip2 = NULL, *msk2 = NULL, *s1 = NULL, *s2 = NULL, *dst = NULL;
 	struct canditer c1, c2;
@@ -873,13 +873,13 @@ inet6containsinet6_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 
 	if ((ip1 = BATdescriptor(*bip1)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((symmetric || (bmsk1 && !is_bat_nil(*bmsk1))) &&
-		(msk2 = BATdescriptor(*bmsk1)) == NULL) {
+	    (msk2 = BATdescriptor(*bmsk1)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (msk1 && (ip1->batCount != msk1->batCount || ip1->hseqbase != msk1->hseqbase)) {
@@ -888,17 +888,17 @@ inet6containsinet6_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 	}
 	if (sid1 && !is_bat_nil(*sid1) && (s1 = BATdescriptor(*sid1)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((ip2 = BATdescriptor(*bip2)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((msk2 = BATdescriptor(*bmsk2)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (ip2->batCount != msk2->batCount || ip2->hseqbase != msk2->hseqbase) {
@@ -907,7 +907,7 @@ inet6containsinet6_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 	}
 	if (sid2 && !is_bat_nil(*sid2) && (s2 = BATdescriptor(*sid2)) == NULL) {
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 
@@ -927,7 +927,7 @@ inet6containsinet6_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 		bat_iterator_end(&ip1i);
 		bat_iterator_end(&ip2i);
 		msg = createException(MAL, "batinet46.contains",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -940,13 +940,13 @@ inet6containsinet6_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 			oid o1 = canditer_next(&c1);
 			oid o2 = canditer_next(&c2);
 			bte v = inet6containsinet6(BUNtloc(&ip1i, o1 - ip1->hseqbase),
-									   BUNtloc(&msk1i, o1 - msk1->hseqbase),
-									   BUNtloc(&ip2i, o2 - ip2->hseqbase),
-									   BUNtloc(&msk2i, o2 - msk2->hseqbase),
-									   strict, symmetric);
+						   BUNtloc(&msk1i, o1 - msk1->hseqbase),
+						   BUNtloc(&ip2i, o2 - ip2->hseqbase),
+						   BUNtloc(&msk2i, o2 - msk2->hseqbase),
+						   strict, symmetric);
 			if (v == -1) {
 				msg = createException(MAL, "batinet46.contains",
-									  SQLSTATE(22003) "mask value out of range");
+						      SQLSTATE(22003) "mask value out of range");
 				goto bailout;
 			}
 			*dstp++ = (bit) v;
@@ -959,13 +959,13 @@ inet6containsinet6_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 			oid o1 = canditer_next(&c1);
 			oid o2 = canditer_next(&c2);
 			bte v = inet6containsinet6(BUNtloc(&ip1i, o1 - ip1->hseqbase),
-									   &(sht){128},
-									   BUNtloc(&ip2i, o2 - ip2->hseqbase),
-									   BUNtloc(&msk2i, o2 - msk2->hseqbase),
-									   strict, false);
+						   &(sht){128},
+						   BUNtloc(&ip2i, o2 - ip2->hseqbase),
+						   BUNtloc(&msk2i, o2 - msk2->hseqbase),
+						   strict, false);
 			if (v == -1) {
 				msg = createException(MAL, "batinet46.contains",
-									  SQLSTATE(22003) "mask value out of range");
+						      SQLSTATE(22003) "mask value out of range");
 				goto bailout;
 			}
 			*dstp++ = (bit) v;
@@ -999,29 +999,29 @@ inet6containsinet6_bulk(bat *ret, const bat *bip1, const bat *bmsk1, const bat *
 
 static str
 INETinet6containsinet6_bulk(Client ctx,  bat *ret, const bat *bip1, const bat *bmsk1, const bat *sid1,
-							const bat *bip2, const bat *bmsk2, const bat *sid2)
+			    const bat *bip2, const bat *bmsk2, const bat *sid2)
 {
 	(void) ctx;
 	return inet6containsinet6_bulk(ret, bip1, bmsk1, sid1, bip2, bmsk2, sid2,
-								   true, false);
+				       true, false);
 }
 
 static str
 INETinet6containsorequalinet6_bulk(Client ctx, bat *ret, const bat *bip1, const bat *bmsk1, const bat *sid1,
-								   const bat *bip2, const bat *bmsk2, const bat *sid2)
+				   const bat *bip2, const bat *bmsk2, const bat *sid2)
 {
 	(void) ctx;
 	return inet6containsinet6_bulk(ret, bip1, bmsk1, sid1, bip2, bmsk2, sid2,
-								   false, false);
+				       false, false);
 }
 
 static str
 INETinet6containssymmetricinet6_bulk(Client ctx, bat *ret, const bat *bip1, const bat *bmsk1, const bat *sid1,
-								   const bat *bip2, const bat *bmsk2, const bat *sid2)
+				     const bat *bip2, const bat *bmsk2, const bat *sid2)
 {
 	(void) ctx;
 	return inet6containsinet6_bulk(ret, bip1, bmsk1, sid1, bip2, bmsk2, sid2,
-								   false, true);
+				       false, true);
 }
 
 #include "mel.h"

@@ -109,21 +109,21 @@ CLTInfo(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	(void) snprintf(buf, sizeof(buf), "" LLFMT "", (lng) ctx->user);
 	if (BUNappend(b, "user", false) != GDK_SUCCEED ||
-		BUNappend(bn, buf, false) != GDK_SUCCEED)
+	    BUNappend(bn, buf, false) != GDK_SUCCEED)
 		goto bailout;
 
 	if (BUNappend(b, "scenario", false) != GDK_SUCCEED ||
-		BUNappend(bn, ctx->scenario, false) != GDK_SUCCEED)
+	    BUNappend(bn, ctx->scenario, false) != GDK_SUCCEED)
 		goto bailout;
 
 	(void) snprintf(buf, sizeof(buf), "%d", ctx->listing);
 	if (BUNappend(b, "listing", false) != GDK_SUCCEED ||
-		BUNappend(bn, buf, false) != GDK_SUCCEED)
+	    BUNappend(bn, buf, false) != GDK_SUCCEED)
 		goto bailout;
 
 	CLTtimeConvert(ctx->login, buf);
 	if (BUNappend(b, "login", false) != GDK_SUCCEED ||
-		BUNappend(bn, buf, false) != GDK_SUCCEED)
+	    BUNappend(bn, buf, false) != GDK_SUCCEED)
 		goto bailout;
 	*ret = b->batCacheid;
 	BBPkeepref(b);
@@ -154,7 +154,7 @@ CLTLogin(Client ctx, bat *nme, bat *ret)
 		if (c->mode >= RUNCLIENT && !is_oid_nil(c->user)) {
 			CLTtimeConvert(c->login, s);
 			if (BUNappend(b, s, false) != GDK_SUCCEED ||
-				BUNappend(u, &c->user, false) != GDK_SUCCEED)
+			    BUNappend(u, &c->user, false) != GDK_SUCCEED)
 				goto bailout;
 		}
 	}
@@ -182,7 +182,7 @@ CLTquit(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			idx = *getArgReference_int(stk, pci, 1);
 		else
 			throw(MAL, "clients.quit",
-				  SQLSTATE(42000) "Administrator rights required");
+			      SQLSTATE(42000) "Administrator rights required");
 	}
 
 	if (idx < 0 || idx > MAL_MAXCLIENTS)
@@ -192,7 +192,7 @@ CLTquit(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT)
 		msg = createException(MAL, "clients.quit",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	else
 		mal_clients[idx].mode = FINISHCLIENT;
 	MT_lock_unset(&mal_contextLock);
@@ -209,7 +209,7 @@ CLTstop(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (ctx->user != MAL_ADMIN)
 		throw(MAL, "clients.stop",
-			  SQLSTATE(42000) "Administrator rights required");
+		      SQLSTATE(42000) "Administrator rights required");
 
 	idx = *getArgReference_int(stk, pci, 1);
 
@@ -219,7 +219,7 @@ CLTstop(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT)
 		msg = createException(MAL, "clients.stop",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	else
 		mal_clients[idx].qryctx.endtime = 1;	/* stop client now */
 	/* this forces the designated client to stop at the next instruction */
@@ -240,7 +240,7 @@ CLTsetoptimizer(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			opt = *getArgReference_str(stk, pci, 2);
 		} else {
 			throw(MAL, "clients.setoptimizer",
-				  SQLSTATE(42000) "Administrator rights required");
+			      SQLSTATE(42000) "Administrator rights required");
 		}
 	} else {
 		opt = *getArgReference_str(stk, pci, 1);
@@ -249,19 +249,19 @@ CLTsetoptimizer(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (idx < 0 || idx > MAL_MAXCLIENTS)
 		throw(MAL, "clients.setoptimizer", "Illegal session id");
 	if (strNil(opt))
-		 throw(MAL, "clients.setoptimizer", "Input string cannot be NULL");
+		throw(MAL, "clients.setoptimizer", "Input string cannot be NULL");
 	if (strlen(opt) >= sizeof(mal_clients[idx].optimizer))
-		 throw(MAL, "clients.setoptimizer", "Input string is too large");
+		throw(MAL, "clients.setoptimizer", "Input string is too large");
 	if (!isOptimizerPipe(opt))
-		 throw(MAL, "clients.setoptimizer", "Valid optimizer pipe expected");
+		throw(MAL, "clients.setoptimizer", "Valid optimizer pipe expected");
 
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT)
 		msg = createException(MAL, "clients.setoptimizer",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	else
 		strtcpy(mal_clients[idx].optimizer, opt,
-				sizeof(mal_clients[idx].optimizer));
+			sizeof(mal_clients[idx].optimizer));
 	MT_lock_unset(&mal_contextLock);
 	return msg;
 }
@@ -279,7 +279,7 @@ CLTsetworkerlimit(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			limit = *getArgReference_int(stk, pci, 2);
 		} else {
 			throw(MAL, "clients.setworkerlimit",
-				  SQLSTATE(42000) "Administrator rights required");
+			      SQLSTATE(42000) "Administrator rights required");
 		}
 	} else {
 		limit = *getArgReference_int(stk, pci, 1);
@@ -289,22 +289,22 @@ CLTsetworkerlimit(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		throw(MAL, "clients.setworkerlimit", "Illegal session id");
 	if (is_int_nil(limit))
 		throw(MAL, "clients.setworkerlimit",
-			  "The number of workers cannot be NULL");
+		      "The number of workers cannot be NULL");
 	if (limit < 0)
 		throw(MAL, "clients.setworkerlimit",
-			  "The number of workers cannot be negative");
+		      "The number of workers cannot be negative");
 
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT)
 		msg = createException(MAL, "clients.setworkerlimit",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	else {
 		if (limit == 0) {
 			if (mal_clients[idx].maxworkers > 0)
 				limit = mal_clients[idx].maxworkers;
 		} else if (ctx->user != MAL_ADMIN &&
-				   mal_clients[idx].maxworkers > 0 &&
-				   mal_clients[idx].maxworkers < limit) {
+			   mal_clients[idx].maxworkers > 0 &&
+			   mal_clients[idx].maxworkers < limit) {
 			limit = mal_clients[idx].maxworkers;
 		}
 		mal_clients[idx].workerlimit = limit;
@@ -326,7 +326,7 @@ CLTsetmemorylimit(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			limit = *getArgReference_int(stk, pci, 2);
 		} else {
 			throw(MAL, "clients.setmemorylimit",
-				  SQLSTATE(42000) "Administrator rights required");
+			      SQLSTATE(42000) "Administrator rights required");
 		}
 	} else {
 		limit = *getArgReference_int(stk, pci, 1);
@@ -336,24 +336,24 @@ CLTsetmemorylimit(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		throw(MAL, "clients.setmemorylimit", "Illegal session id");
 	if (is_int_nil(limit))
 		throw(MAL, "clients.setmemorylimit",
-			  "The memory limit cannot be NULL");
+		      "The memory limit cannot be NULL");
 	if (limit < 0)
 		throw(MAL, "clients.setmemorylimit",
-			  "The memory limit cannot be negative");
+		      "The memory limit cannot be negative");
 
 	lng mlimit = (lng) limit << 20;
 
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT)
 		msg = createException(MAL, "clients.setmemorylimit",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	else {
 		if (mlimit == 0) {
 			if (mal_clients[idx].maxmem > 0)
 				mlimit = mal_clients[idx].maxmem;
 		} else if (ctx->user != MAL_ADMIN &&
-				   mal_clients[idx].maxmem > 0 &&
-				   mal_clients[idx].maxmem < mlimit) {
+			   mal_clients[idx].maxmem > 0 &&
+			   mal_clients[idx].maxmem < mlimit) {
 			mlimit = mal_clients[idx].maxmem;
 		}
 		mal_clients[idx].memorylimit = (int) (mlimit >> 20);
@@ -372,7 +372,7 @@ CLTstopSession(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	if (ctx->user != MAL_ADMIN) {
 		throw(MAL, "clients.stopsession",
-			  SQLSTATE(42000) "Administrator rights required");
+		      SQLSTATE(42000) "Administrator rights required");
 	}
 	idx = *getArgReference_int(stk, pci, 1);
 	if (idx < 0 || idx > MAL_MAXCLIENTS)
@@ -381,7 +381,7 @@ CLTstopSession(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT) {
 		msg = createException(MAL, "clients.stopSession",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	} else {
 		mal_clients[idx].qryctx.endtime = 1;	/* stop client now */
 		mal_clients[idx].sessiontimeout = 1;	/* stop client session */
@@ -400,7 +400,7 @@ CLTsuspend(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	if (ctx->user != MAL_ADMIN)
 		throw(MAL, "clients.suspend",
-			  SQLSTATE(42000) "Administrator rights required");
+		      SQLSTATE(42000) "Administrator rights required");
 
 	idx = *getArgReference_int(stk, pci, 1);
 	(void) mb;
@@ -411,7 +411,7 @@ CLTsuspend(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT)
 		msg = createException(MAL, "clients.suspend",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	else
 		msg = MCsuspendClient(idx);
 	MT_lock_unset(&mal_contextLock);
@@ -426,7 +426,7 @@ CLTwakeup(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	if (ctx->user != MAL_ADMIN)
 		throw(MAL, "clients.wakeup",
-			  SQLSTATE(42000) "Administrator rights required");
+		      SQLSTATE(42000) "Administrator rights required");
 
 	idx = *getArgReference_int(stk, pci, 1);
 	(void) mb;
@@ -437,7 +437,7 @@ CLTwakeup(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT)
 		msg = createException(MAL, "clients.wakeup",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	else
 		msg = MCawakeClient(idx);
 	MT_lock_unset(&mal_contextLock);
@@ -458,7 +458,7 @@ CLTqueryTimeout(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			qto = *getArgReference_int(stk, pci, 2);
 		} else {
 			throw(MAL, "clients.setquerytimeout",
-				  SQLSTATE(42000) "Administrator rights required");
+			      SQLSTATE(42000) "Administrator rights required");
 		}
 	} else {
 		qto = *getArgReference_int(stk, pci, 1);
@@ -471,11 +471,11 @@ CLTqueryTimeout(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT)
 		msg = createException(MAL, "clients.setquerytimeout",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	else {
 		/* when testing (TESTINGMASK), reduce timeout of 1 sec to 1 msec */
 		lng timeout_micro = ATOMIC_GET(&GDKdebug) & TESTINGMASK
-				&& qto == 1 ? 1000 : (lng) qto * 1000000;
+			&& qto == 1 ? 1000 : (lng) qto * 1000000;
 		mal_clients[idx].querytimeout = timeout_micro;
 	}
 	MT_lock_unset(&mal_contextLock);
@@ -499,7 +499,7 @@ CLTqueryTimeoutMicro(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT)
 		msg = createException(MAL, "clients.queryTimeout",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	else {
 		mal_clients[idx].querytimeout = qto;
 		QryCtx *qry_ctx = MT_thread_get_qry_ctx();
@@ -527,24 +527,24 @@ CLTsessionTimeout(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			sto = *getArgReference_int(stk, pci, 2);
 		} else {
 			throw(MAL, "clients.setsessiontimeout",
-				  SQLSTATE(42000) "Administrator rights required");
+			      SQLSTATE(42000) "Administrator rights required");
 		}
 	} else {
 		sto = *getArgReference_int(stk, pci, 1);
 	}
 	if (is_int_nil(sto))
 		throw(MAL, "clients.setsessiontimeout",
-			  "Session timeout cannot be NULL");
+		      "Session timeout cannot be NULL");
 	if (sto < 0)
 		throw(MAL, "clients.setsessiontimeout",
-			  "Session timeout should be >= 0");
+		      "Session timeout should be >= 0");
 	if (idx < 0 || idx > MAL_MAXCLIENTS)
 		throw(MAL, "clients.setsessiontimeout", "Illegal session id %d", idx);
 
 	MT_lock_set(&mal_contextLock);
 	if (mal_clients[idx].mode == FREECLIENT)
 		msg = createException(MAL, "clients.setsessiontimeout",
-							  "Session not active anymore");
+				      "Session not active anymore");
 	else {
 		mal_clients[idx].sessiontimeout = sto > 0 ? sto * LL_CONSTANT(1000000) + GDKusec() : 0;
 		mal_clients[idx].logical_sessiontimeout = sto;
@@ -668,7 +668,7 @@ CLTsha2sum(Client ctx, str *ret, const char *const *pw, const int *bits)
 		default:
 			(void) mret;
 			throw(ILLARG, "clients.sha2sum", "wrong number of bits "
-				  "for SHA2 sum: %d", *bits);
+			      "for SHA2 sum: %d", *bits);
 		}
 		if (!mret)
 			throw(MAL, "clients.sha2sum", SQLSTATE(HY013) MAL_MALLOC_FAIL);
@@ -717,7 +717,7 @@ CLTgetPasswordHash(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) pci;
 
 	throw(MAL, "clients.getPassword",
-		  SQLSTATE(0A000) PROGRAM_NYI);
+	      SQLSTATE(0A000) PROGRAM_NYI);
 }
 
 static str
@@ -729,7 +729,7 @@ CLTcheckPermission(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) pci;
 
 	throw(MAL, "clients.checkPermission",
-		  SQLSTATE(0A000) PROGRAM_NYI);
+	      SQLSTATE(0A000) PROGRAM_NYI);
 }
 
 str
@@ -750,7 +750,7 @@ CLTshutdown(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	if (ctx->user != MAL_ADMIN)
 		throw(MAL, "mal.shutdown",
-			  SQLSTATE(42000) "Administrator rights required");
+		      SQLSTATE(42000) "Administrator rights required");
 	if (is_int_nil(delay))
 		throw(MAL, "mal.shutdown", "Delay cannot be NULL");
 	if (delay < 0)

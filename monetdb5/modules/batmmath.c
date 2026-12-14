@@ -16,8 +16,8 @@
 
 static str
 CMDscienceUNARY(MalStkPtr stk, InstrPtr pci,
-				float (*ffunc)(float), double(*dfunc)(double),
-				const char *malfunc)
+		float (*ffunc)(float), double(*dfunc)(double),
+		const char *malfunc)
 {
 	bat bid;
 	BAT *bn, *b, *s = NULL;
@@ -145,8 +145,8 @@ CMDscienceUNARY(MalStkPtr stk, InstrPtr pci,
 
 static str
 CMDscienceBINARY(MalStkPtr stk, InstrPtr pci,
-				 float (*ffunc)(float, float), double(*dfunc)(double, double),
-				 const char *malfunc)
+		 float (*ffunc)(float, float), double(*dfunc)(double, double),
+		 const char *malfunc)
 {
 	bat bid;
 	BAT *bn, *b1 = NULL, *b2 = NULL, *s1 = NULL, *s2 = NULL;
@@ -215,18 +215,18 @@ CMDscienceBINARY(MalStkPtr stk, InstrPtr pci,
 	off2 = b2 ? b2->hseqbase : 0;
 
 	if (b1 == NULL &&
-		(tp1 == TYPE_flt ?
-		 is_flt_nil(stk->stk[getArg(pci, 1)].val.fval) :
-		 is_dbl_nil(stk->stk[getArg(pci, 1)].val.dval))) {
+	    (tp1 == TYPE_flt ?
+	     is_flt_nil(stk->stk[getArg(pci, 1)].val.fval) :
+	     is_dbl_nil(stk->stk[getArg(pci, 1)].val.dval))) {
 		bat_iterator_end(&b1i);
 		bat_iterator_end(&b2i);
 		bn = BATconstant(ci2.hseq, tp1, ATOMnilptr(tp1), ncand, TRANSIENT);
 		goto doreturn;
 	}
 	if (b2 == NULL &&
-		(tp1 == TYPE_flt ?
-		 is_flt_nil(stk->stk[getArg(pci, 2)].val.fval) :
-		 is_dbl_nil(stk->stk[getArg(pci, 2)].val.dval))) {
+	    (tp1 == TYPE_flt ?
+	     is_flt_nil(stk->stk[getArg(pci, 2)].val.fval) :
+	     is_dbl_nil(stk->stk[getArg(pci, 2)].val.dval))) {
 		bat_iterator_end(&b1i);
 		bat_iterator_end(&b2i);
 		bn = BATconstant(ci1.hseq, tp1, ATOMnilptr(tp1), ncand, TRANSIENT);
@@ -422,7 +422,7 @@ CMDscienceBINARY(MalStkPtr stk, InstrPtr pci,
 	BBPreclaim(b1);
 	BBPreclaim(b2);
 /* cannot happen
-	BBPreclaim(s1);
+   BBPreclaim(s1);
 */
 	BBPreclaim(s2);
 	throw(MAL, malfunc, SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
@@ -430,7 +430,7 @@ CMDscienceBINARY(MalStkPtr stk, InstrPtr pci,
 
 static str
 CMDscience_bat_randintarg(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						  InstrPtr pci)
+			  InstrPtr pci)
 {
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
 	BUN q = 0;

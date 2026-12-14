@@ -74,7 +74,7 @@ MATpackInternal(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 			if (tt == TYPE_any)
 				tt = b->ttype;
 			if ((tt != TYPE_void && b->ttype != TYPE_void
-				 && b->ttype != TYPE_msk) && tt != b->ttype)
+			     && b->ttype != TYPE_msk) && tt != b->ttype)
 				throw(MAL, "mat.pack", "incompatible arguments");
 			cap += BATcount(b);
 		}
@@ -120,7 +120,7 @@ MATpackInternal(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 	if (bn->tnil && bn->tnonil) {
 		BBPreclaim(bn);
 		throw(MAL, "mat.pack",
-			  "INTERNAL ERROR" "bn->tnil or  bn->tnonil fails ");
+		      "INTERNAL ERROR" "bn->tnil or  bn->tnonil fails ");
 	}
 	*ret = bn->batCacheid;
 	BBPkeepref(bn);
@@ -162,7 +162,7 @@ MATpackIncrement(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 		if (b->ttype == TYPE_msk)
 			tt = TYPE_oid;
 		bn = COLnew(b->hseqbase, tt, (BUN) (1.2 * BATcount(b) * pieces),
-					TRANSIENT);
+			    TRANSIENT);
 		if (bn == NULL) {
 			BBPunfix(b->batCacheid);
 			throw(MAL, "mat.pack", SQLSTATE(HY013) MAL_MALLOC_FAIL);
@@ -180,7 +180,7 @@ MATpackIncrement(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 		 * since BATappend does clever things for strings, and not for
 		 * vheap views since they may well get shared */
 		if (b->tvheap && b->tvheap->parentid == b->batCacheid && bn->tvheap
-			&& ATOMstorage(b->ttype) != TYPE_str) {
+		    && ATOMstorage(b->ttype) != TYPE_str) {
 			newsize = b->tvheap->size * pieces;
 			if (HEAPextend(bn->tvheap, newsize) != GDK_SUCCEED) {
 				BBPunfix(b->batCacheid);
@@ -208,8 +208,8 @@ MATpackIncrement(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 		if (bn->tnil && bn->tnonil) {
 			BBPreclaim(bn);
 			throw(MAL, "mat.pack",
-				  "INTERNAL ERROR" " bn->tnil %d bn->tnonil %d", bn->tnil,
-				  bn->tnonil);
+			      "INTERNAL ERROR" " bn->tnil %d bn->tnonil %d", bn->tnil,
+			      bn->tnonil);
 		}
 		*ret = bn->batCacheid;
 		BBPretain(bn->batCacheid);
@@ -245,7 +245,7 @@ MATpackIncrement(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 		if (b->tnil && b->tnonil) {
 			BBPunfix(b->batCacheid);
 			throw(MAL, "mat.pack",
-				  "INTERNAL ERROR" " b->tnil or  b->tnonil fails ");
+			      "INTERNAL ERROR" " b->tnil or  b->tnonil fails ");
 		}
 		*ret = b->batCacheid;
 		BBPretain(b->batCacheid);

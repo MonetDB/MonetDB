@@ -14,14 +14,14 @@
  * Before an optimizer is finished, it should leave a clean state behind.
  * Moreover, some information of the optimization step is saved for
  * debugging and analysis.
-*/
+ */
 
 #include "monetdb_config.h"
 #include "mal_listing.h"
 
 /*
  * The optimizer used so far
-*/
+ */
 #include "opt_aliases.h"
 #include "opt_coercion.h"
 #include "opt_commonTerms.h"
@@ -112,7 +112,7 @@ OPTwrapper(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 
 	if (p == NULL)
 		throw(MAL, "opt_wrapper",
-			  SQLSTATE(HY002) "missing optimizer statement");
+		      SQLSTATE(HY002) "missing optimizer statement");
 
 	if (mb->errors) {
 		msg = mb->errors;
@@ -123,9 +123,9 @@ OPTwrapper(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 
 	if (p && p->argc > 1) {
 		if (getArgType(mb, p, 1) != TYPE_str
-			|| getArgType(mb, p, 2) != TYPE_str
-			|| !isVarConstant(mb, getArg(p, 1))
-			|| !isVarConstant(mb, getArg(p, 2)))
+		    || getArgType(mb, p, 2) != TYPE_str
+		    || !isVarConstant(mb, getArg(p, 1))
+		    || !isVarConstant(mb, getArg(p, 2)))
 			throw(MAL, getFunctionId(p), SQLSTATE(42000) ILLARG_CONSTANTS);
 
 		if (stk != NULL) {
@@ -140,8 +140,8 @@ OPTwrapper(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 
 		if (s == NULL)
 			throw(MAL, getFunctionId(p),
-				  SQLSTATE(HY002) RUNTIME_OBJECT_UNDEFINED "%s.%s", modnme,
-				  fcnnme);
+			      SQLSTATE(HY002) RUNTIME_OBJECT_UNDEFINED "%s.%s", modnme,
+			      fcnnme);
 		mb = s->def;
 		stk = NULL;
 	} else if (p) {
@@ -158,9 +158,9 @@ OPTwrapper(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 					msg = mb->errors;
 				mb->errors = NULL;
 				str newmsg = createException(MAL, getFunctionId(p),
-											 SQLSTATE(42000)
-											 "Error in optimizer %s: %s",
-											 getFunctionId(p), msg);
+							     SQLSTATE(42000)
+							     "Error in optimizer %s: %s",
+							     getFunctionId(p), msg);
 				return newmsg;
 			}
 			break;
@@ -168,7 +168,7 @@ OPTwrapper(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 	}
 	if (codes[i].nme == 0)
 		throw(MAL, fcnnme,
-			  SQLSTATE(HY002) "Optimizer implementation '%s' missing", fcnnme);
+		      SQLSTATE(HY002) "Optimizer implementation '%s' missing", fcnnme);
 
 	return MAL_SUCCEED;
 }

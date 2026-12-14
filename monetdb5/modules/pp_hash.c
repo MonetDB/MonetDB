@@ -59,7 +59,7 @@ _ht_init(hash_table *h)
 		}
 	}
 	return h;
-error:
+  error:
 	GDKfree(h->vals);
 	GDKfree((void *)h->gids);
 	GDKfree(h->pgids);
@@ -149,23 +149,23 @@ ht_create(int type, size_t size, hash_table *p, int vkey, bool perfect)
 	return _ht_create(type, size, p, vkey, perfect);
 }
 
-#define prnt(Type) \
-	do { \
-		Type *vals = ht->vals; \
-		for (gid i = 0; i < ht->size; i++) \
-		{ \
-			gid g = (gid) ATOMIC_GET(&ht->gids[i]);	\
-			if (g) { \
+#define prnt(Type)							\
+	do {								\
+		Type *vals = ht->vals;					\
+		for (gid i = 0; i < ht->size; i++)			\
+		{							\
+			gid g = (gid) ATOMIC_GET(&ht->gids[i]);		\
+			if (g) {					\
 				mnstr_printf(fdout, "#| %7"PRIuOID" ", i); \
-				if (ht->pgids) \
+				if (ht->pgids)				\
 					mnstr_printf(fdout,  "| %7"PRIuOID" ", ht->pgids[g]); \
 				mnstr_printf(fdout,  "| %7"PRIuOID" ", g - 1); \
-				if (is_##Type##_nil(vals[g])) \
+				if (is_##Type##_nil(vals[g]))		\
 					mnstr_printf(fdout, "| NIL\n"); \
-				else \
+				else					\
 					mnstr_printf(fdout, "| %lld\n", (long long) vals[g]); \
-			} \
-		} \
+			}						\
+		}							\
 	} while (0)
 void
 ht_print(stream *fdout, BAT *b)
@@ -184,48 +184,48 @@ ht_print(stream *fdout, BAT *b)
 			mnstr_printf(fdout, "#|   HSH   |   GID   | VAL\n");
 		}
 		switch(ht->type) {
-			case TYPE_bit:
-				prnt(bit);
-				break;
-			case TYPE_bte:
-				prnt(bte);
-				break;
-			case TYPE_sht:
-				prnt(sht);
-				break;
-			case TYPE_int:
-			case TYPE_inet4:
-				prnt(int);
-				break;
-			case TYPE_date:
-				prnt(date);
-				break;
-			case TYPE_lng:
-				prnt(lng);
-				break;
-			case TYPE_oid:
-				prnt(oid);
-				break;
-			case TYPE_daytime:
-				prnt(daytime);
-				break;
-			case TYPE_timestamp:
-				prnt(timestamp);
-				break;
+		case TYPE_bit:
+			prnt(bit);
+			break;
+		case TYPE_bte:
+			prnt(bte);
+			break;
+		case TYPE_sht:
+			prnt(sht);
+			break;
+		case TYPE_int:
+		case TYPE_inet4:
+			prnt(int);
+			break;
+		case TYPE_date:
+			prnt(date);
+			break;
+		case TYPE_lng:
+			prnt(lng);
+			break;
+		case TYPE_oid:
+			prnt(oid);
+			break;
+		case TYPE_daytime:
+			prnt(daytime);
+			break;
+		case TYPE_timestamp:
+			prnt(timestamp);
+			break;
 #ifdef HAVE_HGE
-			case TYPE_hge:
-			case TYPE_uuid:
-				prnt(hge);
-				break;
+		case TYPE_hge:
+		case TYPE_uuid:
+			prnt(hge);
+			break;
 #endif
-			case TYPE_flt:
-				prnt(flt);
-				break;
-			case TYPE_dbl:
-				prnt(dbl);
-				break;
-			default:
-				mnstr_printf(fdout, "ht_print: unsupported type %d\n", ht->type);
+		case TYPE_flt:
+			prnt(flt);
+			break;
+		case TYPE_dbl:
+			prnt(dbl);
+			break;
+		default:
+			mnstr_printf(fdout, "ht_print: unsupported type %d\n", ht->type);
 		}
 		if (ht->pgids) {
 			mnstr_printf(fdout, "#------------------------------------\n");
@@ -247,107 +247,107 @@ ht_deactivate(hash_table *ht)
 	MT_rwlock_rdunlock(&ht->rwlock);
 }
 
-#define REHASH(Type) \
-		for(size_t i = 0; i < oldsize; i++) {		\
-			Type *vals = ht->vals;					\
-			hash_key_t og = ogids[i];				\
-			if (og) {								\
-				gid hv = (gid)Type##Hash(vals + og)&ht->mask, k = hv; \
-				hash_key_t g = ngids[k];			\
-				for (gid l=1; g; l++) {				\
-					nextk;							\
-					k &= ht->mask;					\
-					g = ngids[k];					\
-				}									\
-				assert(!g);							\
-				ngids[k] = og;						\
-			}										\
-		}											\
+#define REHASH(Type)							\
+	for(size_t i = 0; i < oldsize; i++) {				\
+		Type *vals = ht->vals;					\
+		hash_key_t og = ogids[i];				\
+		if (og) {						\
+			gid hv = (gid)Type##Hash(vals + og)&ht->mask, k = hv; \
+			hash_key_t g = ngids[k];			\
+			for (gid l=1; g; l++) {				\
+				nextk;					\
+				k &= ht->mask;				\
+				g = ngids[k];				\
+			}						\
+			assert(!g);					\
+			ngids[k] = og;					\
+		}							\
+	}								\
 
-#define REHASH_f(Type)								\
-		for(size_t i = 0; i < oldsize; i++) {		\
-			Type *vals = ht->vals;					\
-			hash_key_t og = ogids[i];				\
-			if (og) {								\
-				gid hv = (gid)Type##Hash(vals + og)&ht->mask, k = hv; \
-				hash_key_t g = ngids[k];			\
-				for (gid l=1; g; l++) {				\
-					nextk;							\
-					k &= ht->mask;					\
-					g = ngids[k];					\
-				}									\
-				assert(!g);							\
-				ngids[k] = og;						\
-			}										\
-		}											\
+#define REHASH_f(Type)							\
+	for(size_t i = 0; i < oldsize; i++) {				\
+		Type *vals = ht->vals;					\
+		hash_key_t og = ogids[i];				\
+		if (og) {						\
+			gid hv = (gid)Type##Hash(vals + og)&ht->mask, k = hv; \
+			hash_key_t g = ngids[k];			\
+			for (gid l=1; g; l++) {				\
+				nextk;					\
+				k &= ht->mask;				\
+				g = ngids[k];				\
+			}						\
+			assert(!g);					\
+			ngids[k] = og;					\
+		}							\
+	}								\
 
-#define REHASH_a() \
-		for(size_t i = 0; i < oldsize; i++) {		\
-			char **vals = ht->vals;					\
-			hash_key_t og = ogids[i];				\
-			if (og) {								\
-				gid hv = (gid)ht->hsh(vals[og])&ht->mask, k = hv; \
-				hash_key_t g = ngids[k];			\
-				for (gid l=1; g; l++) {				\
-					nextk;							\
-					k &= ht->mask;					\
-					g = ngids[k];					\
-				}									\
-				assert(!g);							\
-				ngids[k] = og;						\
-			}										\
-		}											\
+#define REHASH_a()							\
+	for(size_t i = 0; i < oldsize; i++) {				\
+		char **vals = ht->vals;					\
+		hash_key_t og = ogids[i];				\
+		if (og) {						\
+			gid hv = (gid)ht->hsh(vals[og])&ht->mask, k = hv; \
+			hash_key_t g = ngids[k];			\
+			for (gid l=1; g; l++) {				\
+				nextk;					\
+				k &= ht->mask;				\
+				g = ngids[k];				\
+			}						\
+			assert(!g);					\
+			ngids[k] = og;					\
+		}							\
+	}								\
 
-#define CREHASH(Type) \
-		for(size_t i = 0; i < oldsize; i++) {		\
-			Type *vals = ht->vals;					\
-			hash_key_t og = ogids[i];				\
-			if (og) {								\
-				gid hv = (gid)combine(pgids[og], Type##Hash(vals + og), prime)&ht->mask, k = hv; \
-				hash_key_t g = ngids[k];			\
-				for (gid l=1; g; l++) {				\
-					nextk;							\
-					k &= ht->mask;					\
-					g = ngids[k];					\
-				}									\
-				assert(!g);							\
-				ngids[k] = og;						\
-			}										\
-		}											\
+#define CREHASH(Type)							\
+	for(size_t i = 0; i < oldsize; i++) {				\
+		Type *vals = ht->vals;					\
+		hash_key_t og = ogids[i];				\
+		if (og) {						\
+			gid hv = (gid)combine(pgids[og], Type##Hash(vals + og), prime)&ht->mask, k = hv; \
+			hash_key_t g = ngids[k];			\
+			for (gid l=1; g; l++) {				\
+				nextk;					\
+				k &= ht->mask;				\
+				g = ngids[k];				\
+			}						\
+			assert(!g);					\
+			ngids[k] = og;					\
+		}							\
+	}								\
 
-#define CREHASH_f(Type)								\
-		for(size_t i = 0; i < oldsize; i++) {		\
-			Type *vals = ht->vals;					\
-			hash_key_t og = ogids[i];				\
-			if (og) {								\
-				gid hv = (gid)combine(pgids[og], Type##Hash(vals + og), prime)&ht->mask, k = hv; \
-				hash_key_t g = ngids[k];			\
-				for (gid l=1; g; l++) {				\
-					nextk;							\
-					k &= ht->mask;					\
-					g = ngids[k];					\
-				}									\
-				assert(!g);							\
-				ngids[k] = og;						\
-			}										\
-		}											\
+#define CREHASH_f(Type)							\
+	for(size_t i = 0; i < oldsize; i++) {				\
+		Type *vals = ht->vals;					\
+		hash_key_t og = ogids[i];				\
+		if (og) {						\
+			gid hv = (gid)combine(pgids[og], Type##Hash(vals + og), prime)&ht->mask, k = hv; \
+			hash_key_t g = ngids[k];			\
+			for (gid l=1; g; l++) {				\
+				nextk;					\
+				k &= ht->mask;				\
+				g = ngids[k];				\
+			}						\
+			assert(!g);					\
+			ngids[k] = og;					\
+		}							\
+	}								\
 
-#define CREHASH_a() \
-		for(size_t i = 0; i < oldsize; i++) {		\
-			char **vals = ht->vals;					\
-			hash_key_t og = ogids[i];				\
-			if (og) {								\
-				gid hv = (gid)combine(pgids[og], ht->hsh(vals[og]), prime)&ht->mask, k = hv; \
-				hash_key_t g = ngids[k];			\
-				for (gid l=1; g; l++) {				\
-					nextk;							\
-					k &= ht->mask;					\
-					g = ngids[k];					\
-				}									\
-				assert(!g);							\
-				ngids[k] = og;						\
-			}										\
-		}											\
+#define CREHASH_a()							\
+	for(size_t i = 0; i < oldsize; i++) {				\
+		char **vals = ht->vals;					\
+		hash_key_t og = ogids[i];				\
+		if (og) {						\
+			gid hv = (gid)combine(pgids[og], ht->hsh(vals[og]), prime)&ht->mask, k = hv; \
+			hash_key_t g = ngids[k];			\
+			for (gid l=1; g; l++) {				\
+				nextk;					\
+				k &= ht->mask;				\
+				g = ngids[k];				\
+			}						\
+			assert(!g);					\
+			ngids[k] = og;					\
+		}							\
+	}								\
 
 
 int
@@ -484,7 +484,7 @@ ht_rehash(hash_table *ht)
 		ht_activate(ht);
 	}
 	return 0;
-error:
+  error:
 	GDKfree(ht->vals);
 	GDKfree((void *)ht->gids);
 	GDKfree(ht->pgids);
@@ -640,7 +640,7 @@ OAHASHhashmark_init(Client ctx, bat *res, const bat *ht_sink, const bat *payload
 	BBPunfix(ht->batCacheid);
 	BBPreclaim(hp);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(r);
 	BBPreclaim(ht);
 	BBPreclaim(hp);
@@ -830,428 +830,428 @@ UHASHext(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 
 /* ***** HASH OPERATORS ***** */
 
-#define aprep_heap(BT, SB, SK) \
-	do { \
-		MT_lock_set(&SB->theaplock); \
-		MT_lock_set(&BT->theaplock); \
+#define aprep_heap(BT, SB, SK)						\
+	do {								\
+		MT_lock_set(&SB->theaplock);				\
+		MT_lock_set(&BT->theaplock);				\
 		if (!VIEWvtparent(BT)) { /* TODO this VIEWvtparent probably doesn't need the locks */ \
-			MT_lock_unset(&BT->theaplock); \
-			MT_lock_unset(&SB->theaplock); \
-			local_storage = true; \
-			pipeline_lock(pl); \
-			if (!SK->allocators) { \
+			MT_lock_unset(&BT->theaplock);			\
+			MT_lock_unset(&SB->theaplock);			\
+			local_storage = true;				\
+			pipeline_lock(pl);				\
+			if (!SK->allocators) {				\
 				SK->allocators = (allocator**)GDKzalloc(pl->p->nr_workers*sizeof(allocator*)); \
-				if (!SK->allocators) { \
-					pipeline_unlock(pl); \
+				if (!SK->allocators) {			\
+					pipeline_unlock(pl);		\
 					err = createException(MAL, "oahash.build", SQLSTATE(HY013) MAL_MALLOC_FAIL); \
-					goto error; \
-				} else { \
+					goto error;			\
+				} else {				\
 					SK->nr_allocators = pl->p->nr_workers; \
-				} \
-			} \
-			pipeline_unlock(pl); \
-			assert(pl->wid < pl->p->nr_workers); \
-			if (!SK->allocators[pl->wid]) { \
-				char name[MT_NAME_LEN]; \
+				}					\
+			}						\
+			pipeline_unlock(pl);				\
+			assert(pl->wid < pl->p->nr_workers);		\
+			if (!SK->allocators[pl->wid]) {			\
+				char name[MT_NAME_LEN];			\
 				snprintf(name, sizeof(name), "pp%d", pl->wid); \
 				SK->allocators[pl->wid] = create_allocator(name, false); \
-				if (!SK->allocators[pl->wid]) { \
+				if (!SK->allocators[pl->wid]) {		\
 					err = createException(MAL, "oahash.build", SQLSTATE(HY013) MAL_MALLOC_FAIL); \
-					goto error; \
-				} \
-			} \
+					goto error;			\
+				}					\
+			}						\
 		} else if (BATcount(BT) && BATcount(SB) == 0 && SB->tvheap->parentid == SB->batCacheid) { \
-			MT_lock_unset(&BT->theaplock); \
-			MT_lock_unset(&SB->theaplock); \
-			BATswap_heaps(SB, BT, pl); \
+			MT_lock_unset(&BT->theaplock);			\
+			MT_lock_unset(&SB->theaplock);			\
+			BATswap_heaps(SB, BT, pl);			\
 		} else if (SB->tvheap->parentid != BT->tvheap->parentid) { \
-			int i = 0; \
-			for(i = 0; i < SK->pinned_nr; i++) { \
-				if (SK->pinned[i] == BT->tvheap) \
-					break; \
-			} \
-			if (i == SK->pinned_nr) { \
-				BBPfix(BT->tvheap->parentid); \
-				HEAPincref(BT->tvheap); \
+			int i = 0;					\
+			for(i = 0; i < SK->pinned_nr; i++) {		\
+				if (SK->pinned[i] == BT->tvheap)	\
+					break;				\
+			}						\
+			if (i == SK->pinned_nr) {			\
+				BBPfix(BT->tvheap->parentid);		\
+				HEAPincref(BT->tvheap);			\
 				SK->pinned[SK->pinned_nr++] = BT->tvheap; \
-				assert(SK->pinned_nr < 1024); \
-			} \
-			MT_lock_unset(&BT->theaplock); \
-			MT_lock_unset(&SB->theaplock); \
-		} else { \
-			MT_lock_unset(&BT->theaplock); \
-			MT_lock_unset(&SB->theaplock); \
-		} \
+				assert(SK->pinned_nr < 1024);		\
+			}						\
+			MT_lock_unset(&BT->theaplock);			\
+			MT_lock_unset(&SB->theaplock);			\
+		} else {						\
+			MT_lock_unset(&BT->theaplock);			\
+			MT_lock_unset(&SB->theaplock);			\
+		}							\
 	} while(0)
 
-#define group(Type) \
-	do { \
-		Type *bp = Tloc(b, 0); \
-		Type *vals = h->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-			bool fnd = 0; \
-			gid g = 0; \
-			while (!fnd) { \
+#define group(Type)							\
+	do {								\
+		Type *bp = Tloc(b, 0);					\
+		Type *vals = h->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {		\
+			bool fnd = 0;					\
+			gid g = 0;					\
+			while (!fnd) {					\
 				gid k = (gid)Type##Hash(bp + i)&h->mask; \
-				g = ATOMIC_GET_GID(h->gids+k); \
-				assert(g<(gid)h->size); \
-				while (g && vals[g] != bp[i]) { \
-					k++; \
-					k &= h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
-				} \
-				if (!g) { \
-					if (slots == 0) { \
+				g = ATOMIC_GET_GID(h->gids+k);		\
+				assert(g<(gid)h->size);			\
+				while (g && vals[g] != bp[i]) {		\
+					k++;				\
+					k &= h->mask;			\
+					g = ATOMIC_GET_GID(h->gids+k);	\
+				}					\
+				if (!g) {				\
+					if (slots == 0) {		\
 						slots = ht_preclaim(private); \
 						slot = ATOMIC_ADD_GID(&h->last, slots); \
 						if (((slot*100)/70) >= (gid)h->size) { \
 							hash_rehash(h, pl, err); \
 							vals = h->vals; \
-							continue; \
-						} \
-					} \
-					slots--; \
-					g = ++slot; \
-					vals[g] = bp[i]; \
+							continue;	\
+						}			\
+					}				\
+					slots--;			\
+					g = ++slot;			\
+					vals[g] = bp[i];		\
 					if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-						slots++; \
-						slot--; \
-						continue; \
-					}\
-				} \
-				fnd = 1; \
-			} \
-			gp[i] = g-1; \
-			if (need_has_nil) { \
-				bit is_nil = is_##Type##_nil(bp[i]); \
-				if (!h->has_nil && is_nil) {\
+						slots++;		\
+						slot--;			\
+						continue;		\
+					}				\
+				}					\
+				fnd = 1;				\
+			}						\
+			gp[i] = g-1;					\
+			if (need_has_nil) {				\
+				bit is_nil = is_##Type##_nil(bp[i]);	\
+				if (!h->has_nil && is_nil) {		\
 					bit old_has_nil = (bit) ATOMIC_OR(&h->has_nil, is_nil); \
-					if (old_has_nil != (bit) h->has_nil) {\
+					if (old_has_nil != (bit) h->has_nil) { \
 						assert(!old_has_nil && h->has_nil && is_oid_nil(h->gid_NULL)); \
 						ATOMIC_SET(&h->gid_NULL, gp[i]); \
-					} \
-				} \
-			} \
-		} \
+					}				\
+				}					\
+			}						\
+		}							\
 	} while (0)
 
-#define vgroup() \
-	do { \
-		if (BATtdense(b)) { \
-			oid *vals = h->vals; \
-			struct canditer ci; \
-			canditer_init(&ci, NULL, b); \
-			cnt = ci.ncand; \
-			\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-				bool fnd = 0; \
-				oid bpi = canditer_next(&ci); \
-				gid g = 0; \
-				while (!fnd) { \
+#define vgroup()							\
+	do {								\
+		if (BATtdense(b)) {					\
+			oid *vals = h->vals;				\
+			struct canditer ci;				\
+			canditer_init(&ci, NULL, b);			\
+			cnt = ci.ncand;					\
+									\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				bool fnd = 0;				\
+				oid bpi = canditer_next(&ci);		\
+				gid g = 0;				\
+				while (!fnd) {				\
 					gid k = (gid)oidHash(&bpi)&h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
-					while (g && vals[g] != bpi) { \
-						k++; \
-						k &= h->mask; \
+					g = ATOMIC_GET_GID(h->gids+k);	\
+					while (g && vals[g] != bpi) {	\
+						k++;			\
+						k &= h->mask;		\
 						g = ATOMIC_GET_GID(h->gids+k); \
-					} \
-					if (!g) { \
-						if (slots == 0) { \
+					}				\
+					if (!g) {			\
+						if (slots == 0) {	\
 							slots = ht_preclaim(private); \
 							slot = ATOMIC_ADD_GID(&h->last, slots); \
 							if (((slot*100)/70) >= (gid)h->size) { \
 								hash_rehash(h, pl, err); \
 								vals = h->vals; \
 								continue; \
-							} \
-						} \
-						slots--; \
-						g = ++slot; \
-						vals[g] = bpi; \
+							}		\
+						}			\
+						slots--;		\
+						g = ++slot;		\
+						vals[g] = bpi;		\
 						if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-							slots++; \
-							slot--; \
-							continue; \
-						}\
-					} \
-					fnd = 1; \
-				} \
-				gp[i] = g-1; \
-			} \
-		} else { \
-			oid *vals = h->vals; \
-			cnt = BATcount(b); \
-			oid bpi = oid_nil; \
-			\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-				bool fnd = 0; \
-				gid g = 0; \
-				while (!fnd) { \
+							slots++;	\
+							slot--;		\
+							continue;	\
+						}			\
+					}				\
+					fnd = 1;			\
+				}					\
+				gp[i] = g-1;				\
+			}						\
+		} else {						\
+			oid *vals = h->vals;				\
+			cnt = BATcount(b);				\
+			oid bpi = oid_nil;				\
+									\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				bool fnd = 0;				\
+				gid g = 0;				\
+				while (!fnd) {				\
 					gid k = (gid)oidHash(&bpi)&h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
-					while (g && vals[g] != bpi) { \
-						k++; \
-						k &= h->mask; \
+					g = ATOMIC_GET_GID(h->gids+k);	\
+					while (g && vals[g] != bpi) {	\
+						k++;			\
+						k &= h->mask;		\
 						g = ATOMIC_GET_GID(h->gids+k); \
-					} \
-					if (!g) { \
-						if (slots == 0) { \
+					}				\
+					if (!g) {			\
+						if (slots == 0) {	\
 							slots = ht_preclaim(private); \
 							slot = ATOMIC_ADD_GID(&h->last, slots); \
 							if (((slot*100)/70) >= (gid)h->size) { \
 								hash_rehash(h, pl, err); \
 								vals = h->vals; \
 								continue; \
-							} \
-						} \
-						slots--; \
-						g = ++slot; \
-						vals[g] = bpi; \
+							}		\
+						}			\
+						slots--;		\
+						g = ++slot;		\
+						vals[g] = bpi;		\
 						if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-							slots++; \
-							slot--; \
-							continue; \
-						}\
-					} \
-					fnd = 1; \
-				} \
-				gp[i] = g-1; \
-			} \
-		} \
+							slots++;	\
+							slot--;		\
+							continue;	\
+						}			\
+					}				\
+					fnd = 1;			\
+				}					\
+				gp[i] = g-1;				\
+			}						\
+		}							\
 	} while (0)
 
-#define fgroup(Type) \
-	do { \
-		Type *bp = Tloc(b, 0); \
-		Type *vals = h->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-			bool fnd = 0; \
-			gid g = 0; \
-			while (!fnd) { \
+#define fgroup(Type)							\
+	do {								\
+		Type *bp = Tloc(b, 0);					\
+		Type *vals = h->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {		\
+			bool fnd = 0;					\
+			gid g = 0;					\
+			while (!fnd) {					\
 				gid k = (gid)Type##Hash(bp + i)&h->mask; \
-				g = ATOMIC_GET_GID(h->gids+k); \
+				g = ATOMIC_GET_GID(h->gids+k);		\
 				while (g && (!(is_##Type##_nil(bp[i]) && is_##Type##_nil(vals[g])) && \
-						vals[g] != bp[i])) { \
-					k++; \
-					k &= h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
-				} \
-				if (!g) { \
-					if (slots == 0) { \
+					     vals[g] != bp[i])) {	\
+					k++;				\
+					k &= h->mask;			\
+					g = ATOMIC_GET_GID(h->gids+k);	\
+				}					\
+				if (!g) {				\
+					if (slots == 0) {		\
 						slots = ht_preclaim(private); \
 						slot = ATOMIC_ADD_GID(&h->last, slots); \
 						if (((slot*100)/70) >= (gid)h->size) { \
 							hash_rehash(h, pl, err); \
 							vals = h->vals; \
-							continue; \
-						} \
-					} \
-					slots--; \
-					g = ++slot; \
-					vals[g] = bp[i]; \
+							continue;	\
+						}			\
+					}				\
+					slots--;			\
+					g = ++slot;			\
+					vals[g] = bp[i];		\
 					if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-						slots++; \
-						slot--; \
-						continue; \
-					}\
-				} \
-				fnd = 1; \
-			} \
-			gp[i] = g-1; \
-			if (need_has_nil) {\
-				bit is_nil = is_##Type##_nil(bp[i]); \
-				if (!h->has_nil && is_nil) {\
+						slots++;		\
+						slot--;			\
+						continue;		\
+					}				\
+				}					\
+				fnd = 1;				\
+			}						\
+			gp[i] = g-1;					\
+			if (need_has_nil) {				\
+				bit is_nil = is_##Type##_nil(bp[i]);	\
+				if (!h->has_nil && is_nil) {		\
 					bit old_has_nil = (bit) ATOMIC_OR(&h->has_nil, is_nil); \
-					if (old_has_nil != (bit) h->has_nil) {\
+					if (old_has_nil != (bit) h->has_nil) { \
 						assert(!old_has_nil && h->has_nil && is_oid_nil(h->gid_NULL)); \
 						ATOMIC_SET(&h->gid_NULL, gp[i]); \
-					} \
-				} \
-			} \
-		} \
+					}				\
+				}					\
+			}						\
+		}							\
 	} while (0)
 
-#define agroup() \
-	do { \
-		BATiter bi = bat_iterator(b); \
-		char **vals = h->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-			bool fnd = 0; \
-			var_t voff = VarHeapVal(bi.base,i,bi.width);				\
+#define agroup()							\
+	do {								\
+		BATiter bi = bat_iterator(b);				\
+		char **vals = h->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {		\
+			bool fnd = 0;					\
+			var_t voff = VarHeapVal(bi.base,i,bi.width);	\
 			void *bpi = voff == 0 ? (void*) ATOMnilptr((bi).type) : (void *) ((bi).vh->base+voff); \
-			gid g = 0; \
-			while (!fnd) { \
-				gid k = (gid)h->hsh(bpi)&h->mask; \
-				g = ATOMIC_GET_GID(h->gids+k); \
+			gid g = 0;					\
+			while (!fnd) {					\
+				gid k = (gid)h->hsh(bpi)&h->mask;	\
+				g = ATOMIC_GET_GID(h->gids+k);		\
 				while (g && (vals[g] && h->cmp(vals[g], bpi) != 0)) { \
-					k++; \
-					k &= h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
-				} \
-				if (!g) { \
-					if (slots == 0) { \
+					k++;				\
+					k &= h->mask;			\
+					g = ATOMIC_GET_GID(h->gids+k);	\
+				}					\
+				if (!g) {				\
+					if (slots == 0) {		\
 						slots = ht_preclaim(private); \
 						slot = ATOMIC_ADD_GID(&h->last, slots); \
 						if (((slot*100)/70) >= (gid)h->size) { \
 							hash_rehash(h, pl, err); \
 							vals = h->vals; \
-							continue; \
-						} \
-					} \
-					slots--; \
-					g = ++slot; \
-					vals[g] = bpi; \
+							continue;	\
+						}			\
+					}				\
+					slots--;			\
+					g = ++slot;			\
+					vals[g] = bpi;			\
 					if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-						slots++; \
-						slot--; \
-						continue; \
-					}\
-				} \
-				fnd = 1; \
-			} \
-			gp[i] = g-1; \
-			if (need_has_nil) { \
-				bit is_nil = (voff == 0); \
-				if (!h->has_nil && is_nil) {\
+						slots++;		\
+						slot--;			\
+						continue;		\
+					}				\
+				}					\
+				fnd = 1;				\
+			}						\
+			gp[i] = g-1;					\
+			if (need_has_nil) {				\
+				bit is_nil = (voff == 0);		\
+				if (!h->has_nil && is_nil) {		\
 					bit old_has_nil = (bit) ATOMIC_OR(&h->has_nil, is_nil); \
-					if (old_has_nil != (bit) h->has_nil) {\
+					if (old_has_nil != (bit) h->has_nil) { \
 						assert(!old_has_nil && h->has_nil && is_oid_nil(h->gid_NULL)); \
 						ATOMIC_SET(&h->gid_NULL, gp[i]); \
-					} \
-				} \
-			} \
-		} \
-		bat_iterator_end(&bi); \
+					}				\
+				}					\
+			}						\
+		}							\
+		bat_iterator_end(&bi);					\
 	} while (0)
 
-#define agroup_(P) \
-	do { \
-		BATiter bi = bat_iterator(b); \
-		char **vals = h->vals; \
-		allocator *ma = h->allocators[P->wid]; \
-		\
-		if (ATOMstorage(tt) == TYPE_str) { \
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-				bool fnd = 0; \
-				var_t voff = VarHeapVal(bi.base,i,bi.width);				\
+#define agroup_(P)							\
+	do {								\
+		BATiter bi = bat_iterator(b);				\
+		char **vals = h->vals;					\
+		allocator *ma = h->allocators[P->wid];			\
+									\
+		if (ATOMstorage(tt) == TYPE_str) {			\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				bool fnd = 0;				\
+				var_t voff = VarHeapVal(bi.base,i,bi.width); \
 				void *bpi = voff == 0 ? (void*) ATOMnilptr((bi).type) : (void *) ((bi).vh->base+voff); \
-				gid g = 0; \
-				while (!fnd) { \
+				gid g = 0;				\
+				while (!fnd) {				\
 					gid k = (gid)str_hsh(bpi)&h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
+					g = ATOMIC_GET_GID(h->gids+k);	\
 					while (g && (vals[g] && h->cmp(vals[g], bpi) != 0)) { \
-						k++; \
-						k &= h->mask; \
+						k++;			\
+						k &= h->mask;		\
 						g = ATOMIC_GET_GID(h->gids+k); \
-					} \
-					if (!g) { \
-						if (slots == 0) { \
+					}				\
+					if (!g) {			\
+						if (slots == 0) {	\
 							slots = ht_preclaim(private); \
 							slot = ATOMIC_ADD_GID(&h->last, slots); \
 							if (((slot*100)/70) >= (gid)h->size) { \
 								hash_rehash(h, pl, err); \
 								vals = h->vals; \
 								continue; \
-							} \
-						} \
-						slots--; \
-						g = ++slot; \
+							}		\
+						}			\
+						slots--;		\
+						g = ++slot;		\
 						vals[g] = ma_strdup(ma, bpi); \
 						if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-							slots++; \
-							slot--; \
-							continue; \
-						}\
-					} \
-					fnd = 1; \
-				} \
-				gp[i] = g-1; \
-				if (need_has_nil) {\
-					bit is_nil = (voff == 0); \
-					if (!h->has_nil && is_nil) {\
+							slots++;	\
+							slot--;		\
+							continue;	\
+						}			\
+					}				\
+					fnd = 1;			\
+				}					\
+				gp[i] = g-1;				\
+				if (need_has_nil) {			\
+					bit is_nil = (voff == 0);	\
+					if (!h->has_nil && is_nil) {	\
 						bit old_has_nil = (bit) ATOMIC_OR(&h->has_nil, is_nil); \
-						if (old_has_nil != (bit) h->has_nil) {\
+						if (old_has_nil != (bit) h->has_nil) { \
 							assert(!old_has_nil && h->has_nil && is_oid_nil(h->gid_NULL)); \
 							ATOMIC_SET(&h->gid_NULL, gp[i]); \
-						} \
-					} \
-				} \
-			} \
-		} else { /* other ATOMvarsized, e.g. BLOB */ \
+						}			\
+					}				\
+				}					\
+			}						\
+		} else { /* other ATOMvarsized, e.g. BLOB */		\
 			int (*atomcmp)(const void *, const void *) = ATOMcompare(tt); \
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-				bool fnd = 0; \
-				var_t voff = VarHeapVal(bi.base,i,bi.width);				\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				bool fnd = 0;				\
+				var_t voff = VarHeapVal(bi.base,i,bi.width); \
 				void *bpi = voff == 0 ? (void*) ATOMnilptr((bi).type) : (void *) ((bi).vh->base+voff); \
-				gid g = 0; \
-				while (!fnd) { \
+				gid g = 0;				\
+				while (!fnd) {				\
 					gid k = (gid)h->hsh(bpi)&h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
+					g = ATOMIC_GET_GID(h->gids+k);	\
 					while (g && (vals[g] && atomcmp(vals[g], bpi) != 0)) { \
-						k++; \
-						k &= h->mask; \
+						k++;			\
+						k &= h->mask;		\
 						g = ATOMIC_GET_GID(h->gids+k); \
-					} \
-					if (!g) { \
-						if (slots == 0) { \
+					}				\
+					if (!g) {			\
+						if (slots == 0) {	\
 							slots = ht_preclaim(private); \
 							slot = ATOMIC_ADD_GID(&h->last, slots); \
 							if (((slot*100)/70) >= (gid)h->size) { \
 								hash_rehash(h, pl, err); \
 								vals = h->vals; \
 								continue; \
-							} \
-						} \
-						slots--; \
-						g = ++slot; \
+							}		\
+						}			\
+						slots--;		\
+						g = ++slot;		\
 						vals[g] = ma_copy(ma, bpi, h->len(bpi)); \
 						if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-							slots++; \
-							slot--; \
-							continue; \
-						}\
-					} \
-					fnd = 1; \
-				} \
-				gp[i] = g-1; \
-				if (need_has_nil) { \
-					bit is_nil = (voff == 0); \
-					if (!h->has_nil && is_nil) {\
+							slots++;	\
+							slot--;		\
+							continue;	\
+						}			\
+					}				\
+					fnd = 1;			\
+				}					\
+				gp[i] = g-1;				\
+				if (need_has_nil) {			\
+					bit is_nil = (voff == 0);	\
+					if (!h->has_nil && is_nil) {	\
 						bit old_has_nil = (bit) ATOMIC_OR(&h->has_nil, is_nil); \
-						if (old_has_nil != (bit) h->has_nil) {\
+						if (old_has_nil != (bit) h->has_nil) { \
 							assert(!old_has_nil && h->has_nil && is_oid_nil(h->gid_NULL)); \
 							ATOMIC_SET(&h->gid_NULL, gp[i]); \
-						} \
-					} \
-				} \
-			} \
-		} \
-		bat_iterator_end(&bi); \
+						}			\
+					}				\
+				}					\
+			}						\
+		}							\
+		bat_iterator_end(&bi);					\
 	} while (0)
 
-#define derive(Type) \
-	do { \
-		Type *bp = Tloc(b, 0); \
-		Type *vals = h->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-			if (need_has_nil) \
+#define derive(Type)							\
+	do {								\
+		Type *bp = Tloc(b, 0);					\
+		Type *vals = h->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {		\
+			if (need_has_nil)				\
 				(void)ATOMIC_OR(&h->has_nil, is_##Type##_nil(bp[i])); \
-			bool fnd = 0; \
-			gid g = 0; \
-			while (!fnd) { \
+			bool fnd = 0;					\
+			gid g = 0;					\
+			while (!fnd) {					\
 				gid k = (gid)combine(gi[i], Type##Hash(bp + i), prime)&h->mask; \
-				g = ATOMIC_GET_GID(h->gids+k); \
+				g = ATOMIC_GET_GID(h->gids+k);		\
 				while (g && (pgids[g] != gi[i] || vals[g] != bp[i])) { \
-					k++; \
-					k &= h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
-				} \
-				if (!g) { \
-					if (slots == 0) { \
+					k++;				\
+					k &= h->mask;			\
+					g = ATOMIC_GET_GID(h->gids+k);	\
+				}					\
+				if (!g) {				\
+					if (slots == 0) {		\
 						slots = ht_preclaim(private); \
 						slot = ATOMIC_ADD_GID(&h->last, slots); \
 						if (((slot*100)/70) >= (gid)h->size) { \
@@ -1259,47 +1259,47 @@ UHASHext(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 							vals = h->vals; \
 							pgids = h->pgids; \
 							prime = hash_prime_nr[h->bits-5]; \
-							continue; \
-						} \
-					} \
-					slots--; \
-					g = ++slot; \
-					vals[g] = bp[i]; \
-					pgids[g] = gi[i]; \
+							continue;	\
+						}			\
+					}				\
+					slots--;			\
+					g = ++slot;			\
+					vals[g] = bp[i];		\
+					pgids[g] = gi[i];		\
 					if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-						slots++; \
-						slot--; \
-						continue; \
-					} \
-				} \
-				fnd = 1; \
-			} \
-			gp[i] = g-1; \
-		} \
+						slots++;		\
+						slot--;			\
+						continue;		\
+					}				\
+				}					\
+				fnd = 1;				\
+			}						\
+			gp[i] = g-1;					\
+		}							\
 	} while (0)
 
-#define vderive() \
-	do { \
-		if (BATtdense(b)) { \
-			oid *vals = h->vals; \
-			struct canditer ci; \
-			canditer_init(&ci, NULL, b); \
-			cnt = ci.ncand; \
-			\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-				bool fnd = 0; \
-				oid bpi = canditer_next(&ci); \
-				gid g = 0; \
-				while (!fnd) { \
+#define vderive()							\
+	do {								\
+		if (BATtdense(b)) {					\
+			oid *vals = h->vals;				\
+			struct canditer ci;				\
+			canditer_init(&ci, NULL, b);			\
+			cnt = ci.ncand;					\
+									\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				bool fnd = 0;				\
+				oid bpi = canditer_next(&ci);		\
+				gid g = 0;				\
+				while (!fnd) {				\
 					gid k = (gid)combine(gi[i], oidHash(&bpi), prime)&h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
+					g = ATOMIC_GET_GID(h->gids+k);	\
 					while (g && (pgids[g] != gi[i] || vals[g] != bpi)) { \
-						k++; \
-						k &= h->mask; \
+						k++;			\
+						k &= h->mask;		\
 						g = ATOMIC_GET_GID(h->gids+k); \
-					} \
-					if (!g) { \
-						if (slots == 0) { \
+					}				\
+					if (!g) {			\
+						if (slots == 0) {	\
 							slots = ht_preclaim(private); \
 							slot = ATOMIC_ADD_GID(&h->last, slots); \
 							if (((slot*100)/70) >= (gid)h->size) { \
@@ -1308,40 +1308,40 @@ UHASHext(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 								pgids = h->pgids; \
 								prime = hash_prime_nr[h->bits-5]; \
 								continue; \
-							} \
-						} \
-						slots--; \
-						g = ++slot; \
-						vals[g] = bpi; \
-						pgids[g] = gi[i]; \
+							}		\
+						}			\
+						slots--;		\
+						g = ++slot;		\
+						vals[g] = bpi;		\
+						pgids[g] = gi[i];	\
 						if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-							slots++; \
-							slot--; \
-							continue; \
-						} \
-					} \
-					fnd = 1; \
-				} \
-				gp[i] = g-1; \
-			} \
-		} else { \
-			oid *vals = h->vals; \
-			cnt = BATcount(b); \
-			oid bpi = oid_nil; \
-			\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-				bool fnd = 0; \
-				gid g = 0; \
-				while (!fnd) { \
+							slots++;	\
+							slot--;		\
+							continue;	\
+						}			\
+					}				\
+					fnd = 1;			\
+				}					\
+				gp[i] = g-1;				\
+			}						\
+		} else {						\
+			oid *vals = h->vals;				\
+			cnt = BATcount(b);				\
+			oid bpi = oid_nil;				\
+									\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				bool fnd = 0;				\
+				gid g = 0;				\
+				while (!fnd) {				\
 					gid k = (gid)combine(gi[i], oidHash(&bpi), prime)&h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
+					g = ATOMIC_GET_GID(h->gids+k);	\
 					while (g && (pgids[g] != gi[i] || vals[g] != bpi)) { \
-						k++; \
-						k &= h->mask; \
+						k++;			\
+						k &= h->mask;		\
 						g = ATOMIC_GET_GID(h->gids+k); \
-					} \
-					if (!g) { \
-						if (slots == 0) { \
+					}				\
+					if (!g) {			\
+						if (slots == 0) {	\
 							slots = ht_preclaim(private); \
 							slot = ATOMIC_ADD_GID(&h->last, slots); \
 							if (((slot*100)/70) >= (gid)h->size) { \
@@ -1350,45 +1350,45 @@ UHASHext(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 								pgids = h->pgids; \
 								prime = hash_prime_nr[h->bits-5]; \
 								continue; \
-							} \
-						} \
-						slots--; \
-						g = ++slot; \
-						vals[g] = bpi; \
-						pgids[g] = gi[i]; \
+							}		\
+						}			\
+						slots--;		\
+						g = ++slot;		\
+						vals[g] = bpi;		\
+						pgids[g] = gi[i];	\
 						if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-							slots++; \
-							slot--; \
-							continue; \
-						} \
-					} \
-					fnd = 1; \
-				} \
-				gp[i] = g-1; \
-			} \
-		} \
+							slots++;	\
+							slot--;		\
+							continue;	\
+						}			\
+					}				\
+					fnd = 1;			\
+				}					\
+				gp[i] = g-1;				\
+			}						\
+		}							\
 	} while (0)
 
-#define fderive(Type) \
-	do { \
-		Type *bp = Tloc(b, 0); \
-		Type *vals = h->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-			if (need_has_nil) \
+#define fderive(Type)							\
+	do {								\
+		Type *bp = Tloc(b, 0);					\
+		Type *vals = h->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {		\
+			if (need_has_nil)				\
 				(void)ATOMIC_OR(&h->has_nil, is_##Type##_nil(bp[i])); \
-			bool fnd = 0; \
-			gid g = 0; \
-			while (!fnd) { \
+			bool fnd = 0;					\
+			gid g = 0;					\
+			while (!fnd) {					\
 				gid k = (gid)combine(gi[i], Type##Hash(bp + i), prime)&h->mask; \
-				g = ATOMIC_GET_GID(h->gids+k); \
+				g = ATOMIC_GET_GID(h->gids+k);		\
 				while (g && (pgids[g] != gi[i] || (!(is_##Type##_nil(bp[i]) && is_##Type##_nil(vals[g])) && vals[g] != bp[i]))) { \
-					k++; \
-					k &= h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
-				} \
-				if (!g) { \
-					if (slots == 0) { \
+					k++;				\
+					k &= h->mask;			\
+					g = ATOMIC_GET_GID(h->gids+k);	\
+				}					\
+				if (!g) {				\
+					if (slots == 0) {		\
 						slots = ht_preclaim(private); \
 						slot = ATOMIC_ADD_GID(&h->last, slots); \
 						if (((slot*100)/70) >= (gid)h->size) { \
@@ -1396,47 +1396,47 @@ UHASHext(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 							vals = h->vals; \
 							pgids = h->pgids; \
 							prime = hash_prime_nr[h->bits-5]; \
-							continue; \
-						} \
-					} \
-					slots--; \
-					g = ++slot; \
-					vals[g] = bp[i]; \
-					pgids[g] = gi[i]; \
+							continue;	\
+						}			\
+					}				\
+					slots--;			\
+					g = ++slot;			\
+					vals[g] = bp[i];		\
+					pgids[g] = gi[i];		\
 					if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-						slots++; \
-						slot--; \
-						continue; \
-					} \
-				} \
-				fnd = 1; \
-			} \
-			gp[i] = g-1; \
-		} \
+						slots++;		\
+						slot--;			\
+						continue;		\
+					}				\
+				}					\
+				fnd = 1;				\
+			}						\
+			gp[i] = g-1;					\
+		}							\
 	} while (0)
 
-#define aderive() \
-	do { \
-		BATiter bi = bat_iterator(b); \
-		char **vals = h->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-			bool fnd = 0; \
-			var_t voff = VarHeapVal(bi.base,i,bi.width);				\
+#define aderive()							\
+	do {								\
+		BATiter bi = bat_iterator(b);				\
+		char **vals = h->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {		\
+			bool fnd = 0;					\
+			var_t voff = VarHeapVal(bi.base,i,bi.width);	\
 			void *bpi = voff == 0 ? (void*) ATOMnilptr((bi).type) : (void *) ((bi).vh->base+voff); \
-			if (need_has_nil) \
+			if (need_has_nil)				\
 				(void)ATOMIC_OR(&h->has_nil, (voff == 0)); \
-			gid g = 0; \
-			while (!fnd) { \
+			gid g = 0;					\
+			while (!fnd) {					\
 				gid k = (gid)combine(gi[i], h->hsh(bpi), prime)&h->mask; \
-				g = ATOMIC_GET_GID(h->gids+k); \
+				g = ATOMIC_GET_GID(h->gids+k);		\
 				while (g && (pgids[g] != gi[i] || (vals[g] && h->cmp(vals[g], bpi) != 0))) { \
-					k++; \
-					k &= h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
-				} \
-				if (!g) { \
-					if (slots == 0) { \
+					k++;				\
+					k &= h->mask;			\
+					g = ATOMIC_GET_GID(h->gids+k);	\
+				}					\
+				if (!g) {				\
+					if (slots == 0) {		\
 						slots = ht_preclaim(private); \
 						slot = ATOMIC_ADD_GID(&h->last, slots); \
 						if (((slot*100)/70) >= (gid)h->size) { \
@@ -1444,50 +1444,50 @@ UHASHext(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 							vals = h->vals; \
 							pgids = h->pgids; \
 							prime = hash_prime_nr[h->bits-5]; \
-							continue; \
-						} \
-					} \
-					slots--; \
-					g = ++slot; \
-					vals[g] = bpi; \
-					pgids[g] = gi[i]; \
+							continue;	\
+						}			\
+					}				\
+					slots--;			\
+					g = ++slot;			\
+					vals[g] = bpi;			\
+					pgids[g] = gi[i];		\
 					if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-						slots++; \
-						slot--; \
-						continue; \
-					} \
-				} \
-				fnd = 1; \
-			} \
-			gp[i] = g-1; \
-		} \
-		bat_iterator_end(&bi); \
+						slots++;		\
+						slot--;			\
+						continue;		\
+					}				\
+				}					\
+				fnd = 1;				\
+			}						\
+			gp[i] = g-1;					\
+		}							\
+		bat_iterator_end(&bi);					\
 	} while (0)
 
-#define aderive_(P) \
-	do { \
-		BATiter bi = bat_iterator(b); \
-		char **vals = h->vals; \
-		allocator *ma = h->allocators[P->wid]; \
-		\
-		if (ATOMstorage(tt) == TYPE_str) { \
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-				bool fnd = 0; \
-				var_t voff = VarHeapVal(bi.base,i,bi.width);				\
+#define aderive_(P)							\
+	do {								\
+		BATiter bi = bat_iterator(b);				\
+		char **vals = h->vals;					\
+		allocator *ma = h->allocators[P->wid];			\
+									\
+		if (ATOMstorage(tt) == TYPE_str) {			\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				bool fnd = 0;				\
+				var_t voff = VarHeapVal(bi.base,i,bi.width); \
 				void *bpi = voff == 0 ? (void*) ATOMnilptr((bi).type) : (void *) ((bi).vh->base+voff); \
-				if (need_has_nil) \
+				if (need_has_nil)			\
 					(void)ATOMIC_OR(&h->has_nil, (voff == 0)); \
-				gid g = 0; \
-				while (!fnd) { \
+				gid g = 0;				\
+				while (!fnd) {				\
 					gid k = (gid)combine(gi[i], str_hsh(bpi), prime)&h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
+					g = ATOMIC_GET_GID(h->gids+k);	\
 					while (g && (pgids[g] != gi[i] || (vals[g] && h->cmp(vals[g], bpi) != 0))) { \
-						k++; \
-						k &= h->mask; \
+						k++;			\
+						k &= h->mask;		\
 						g = ATOMIC_GET_GID(h->gids+k); \
-					} \
-					if (!g) { \
-						if (slots == 0) { \
+					}				\
+					if (!g) {			\
+						if (slots == 0) {	\
 							slots = ht_preclaim(private); \
 							slot = ATOMIC_ADD_GID(&h->last, slots); \
 							if (((slot*100)/70) >= (gid)h->size) { \
@@ -1496,67 +1496,67 @@ UHASHext(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 								pgids = h->pgids; \
 								prime = hash_prime_nr[h->bits-5]; \
 								continue; \
-							} \
-						} \
-						slots--; \
-						g = ++slot; \
+							}		\
+						}			\
+						slots--;		\
+						g = ++slot;		\
 						vals[g] = ma_strdup(ma, bpi); \
-						pgids[g] = gi[i]; \
+						pgids[g] = gi[i];	\
 						if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-							slots++; \
-							slot--; \
-							continue; \
-						} \
-					} \
-					fnd = 1; \
-				} \
-				gp[i] = g-1; \
-			} \
-			bat_iterator_end(&bi); \
-		} else { /* other ATOMvarsized, e.g. BLOB */ \
+							slots++;	\
+							slot--;		\
+							continue;	\
+						}			\
+					}				\
+					fnd = 1;			\
+				}					\
+				gp[i] = g-1;				\
+			}						\
+			bat_iterator_end(&bi);				\
+		} else { /* other ATOMvarsized, e.g. BLOB */		\
 			int (*atomcmp)(const void *, const void *) = ATOMcompare(tt); \
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-				bool fnd = 0; \
-				var_t voff = VarHeapVal(bi.base,i,bi.width);				\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				bool fnd = 0;				\
+				var_t voff = VarHeapVal(bi.base,i,bi.width); \
 				void *bpi = voff == 0 ? (void*) ATOMnilptr((bi).type) : (void *) ((bi).vh->base+voff); \
-				if (need_has_nil) \
+				if (need_has_nil)			\
 					(void)ATOMIC_OR(&h->has_nil, (voff == 0)); \
-				gid g = 0; \
-				while (!fnd) { \
+				gid g = 0;				\
+				while (!fnd) {				\
 					gid k = (gid)combine(gi[i], h->hsh(bpi), prime)&h->mask; \
-					g = ATOMIC_GET_GID(h->gids+k); \
+					g = ATOMIC_GET_GID(h->gids+k);	\
 					while (g && (pgids[g] != gi[i] || (vals[g] && atomcmp(vals[g], bpi) != 0))) { \
-						k++; \
-						k &= h->mask; \
+						k++;			\
+						k &= h->mask;		\
 						g = ATOMIC_GET_GID(h->gids+k); \
-					} \
-					if (!g) { \
-						if (slots == 0) { \
+					}				\
+					if (!g) {			\
+						if (slots == 0) {	\
 							slots = ht_preclaim(private); \
 							slot = ATOMIC_ADD_GID(&h->last, slots); \
 							if (((slot*100)/70) >= (gid)h->size) \
 								hash_rehash(h, pl, err); \
-								vals = h->vals; \
-								pgids = h->pgids; \
-								prime = hash_prime_nr[h->bits-5]; \
-								continue; \
-						} \
-						slots--; \
-						g = ++slot; \
+							vals = h->vals; \
+							pgids = h->pgids; \
+							prime = hash_prime_nr[h->bits-5]; \
+							continue;	\
+						}			\
+						slots--;		\
+						g = ++slot;		\
 						vals[g] = ma_copy(ma, bpi, h->len(bpi)); \
-						pgids[g] = gi[i]; \
+						pgids[g] = gi[i];	\
 						if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
-							slots++; \
-							slot--; \
-							continue; \
-						} \
-					} \
-					fnd = 1; \
-				} \
-				gp[i] = g-1; \
-			} \
-			bat_iterator_end(&bi); \
-		} \
+							slots++;	\
+							slot--;		\
+							continue;	\
+						}			\
+					}				\
+					fnd = 1;			\
+				}					\
+				gp[i] = g-1;				\
+			}						\
+			bat_iterator_end(&bi);				\
+		}							\
 	} while (0)
 
 static str
@@ -1613,63 +1613,63 @@ OAHASHbuild(Client ctx, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 		ht_activate(h);
 		if (!parents) {
 			switch(tt) {
-				case TYPE_void:
+			case TYPE_void:
+				vgroup();
+				break;
+			case TYPE_bit:
+				group(bit);
+				break;
+			case TYPE_bte:
+				group(bte);
+				break;
+			case TYPE_sht:
+				group(sht);
+				break;
+			case TYPE_int:
+			case TYPE_inet4:
+				group(int);
+				break;
+			case TYPE_date:
+				group(date);
+				break;
+			case TYPE_lng:
+				group(lng);
+				break;
+			case TYPE_oid:
+				if (BATtdense(b))
 					vgroup();
-					break;
-				case TYPE_bit:
-					group(bit);
-					break;
-				case TYPE_bte:
-					group(bte);
-					break;
-				case TYPE_sht:
-					group(sht);
-					break;
-				case TYPE_int:
-				case TYPE_inet4:
-					group(int);
-					break;
-				case TYPE_date:
-					group(date);
-					break;
-				case TYPE_lng:
-					group(lng);
-					break;
-				case TYPE_oid:
-					if (BATtdense(b))
-						vgroup();
-					else
-						group(oid);
-					break;
-				case TYPE_daytime:
-					group(daytime);
-					break;
-				case TYPE_timestamp:
-					group(timestamp);
-					break;
+				else
+					group(oid);
+				break;
+			case TYPE_daytime:
+				group(daytime);
+				break;
+			case TYPE_timestamp:
+				group(timestamp);
+				break;
 #ifdef HAVE_HGE
-				case TYPE_hge:
-				case TYPE_uuid:
-					group(hge);
-					break;
+			case TYPE_hge:
+			case TYPE_uuid:
+				group(hge);
+				break;
 #endif
-				case TYPE_flt:
-					fgroup(flt);
-					break;
-				case TYPE_dbl:
-					fgroup(dbl);
-					break;
-				default:
-					if (ATOMvarsized(tt)) {
-						aprep_heap(b, u, h);
-						if (local_storage) {
-							agroup_(pl);
-						} else {
-							agroup();
-						}
+			case TYPE_flt:
+				fgroup(flt);
+				break;
+			case TYPE_dbl:
+				fgroup(dbl);
+				break;
+			default:
+				if (ATOMvarsized(tt)) {
+					aprep_heap(b, u, h);
+					if (local_storage) {
+						agroup_(pl);
 					} else {
-						err = createException(MAL, "oahash.build", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
+						agroup();
 					}
+				} else {
+					err = createException(MAL, "oahash.build", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
+				}
 			}
 		} else {
 			G = BATdescriptor(*parents);
@@ -1683,63 +1683,63 @@ OAHASHbuild(Client ctx, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 			int prime = hash_prime_nr[h->bits-5];
 
 			switch(tt) {
-				case TYPE_void:
+			case TYPE_void:
+				vderive();
+				break;
+			case TYPE_bit:
+				derive(bit);
+				break;
+			case TYPE_bte:
+				derive(bte);
+				break;
+			case TYPE_sht:
+				derive(sht);
+				break;
+			case TYPE_int:
+			case TYPE_inet4:
+				derive(int);
+				break;
+			case TYPE_date:
+				derive(date);
+				break;
+			case TYPE_lng:
+				derive(lng);
+				break;
+			case TYPE_oid:
+				if (BATtdense(b))
 					vderive();
-					break;
-				case TYPE_bit:
-					derive(bit);
-					break;
-				case TYPE_bte:
-					derive(bte);
-					break;
-				case TYPE_sht:
-					derive(sht);
-					break;
-				case TYPE_int:
-				case TYPE_inet4:
-					derive(int);
-					break;
-				case TYPE_date:
-					derive(date);
-					break;
-				case TYPE_lng:
-					derive(lng);
-					break;
-				case TYPE_oid:
-					if (BATtdense(b))
-						vderive();
-					else
-						derive(oid);
-					break;
-				case TYPE_daytime:
-					derive(daytime);
-					break;
-				case TYPE_timestamp:
-					derive(timestamp);
-					break;
+				else
+					derive(oid);
+				break;
+			case TYPE_daytime:
+				derive(daytime);
+				break;
+			case TYPE_timestamp:
+				derive(timestamp);
+				break;
 #ifdef HAVE_HGE
-				case TYPE_hge:
-				case TYPE_uuid:
-					derive(hge);
-					break;
+			case TYPE_hge:
+			case TYPE_uuid:
+				derive(hge);
+				break;
 #endif
-				case TYPE_flt:
-					fderive(flt);
-					break;
-				case TYPE_dbl:
-					fderive(dbl);
-					break;
-				default:
-					if (ATOMvarsized(tt)) {
-						aprep_heap(b, u, h);
-						if (local_storage) {
-							aderive_(pl);
-						} else {
-							aderive();
-						}
+			case TYPE_flt:
+				fderive(flt);
+				break;
+			case TYPE_dbl:
+				fderive(dbl);
+				break;
+			default:
+				if (ATOMvarsized(tt)) {
+					aprep_heap(b, u, h);
+					if (local_storage) {
+						aderive_(pl);
 					} else {
-						err = createException(MAL, "oahash.build", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
+						aderive();
 					}
+				} else {
+					err = createException(MAL, "oahash.build", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
+				}
 			}
 		}
 		ht_deactivate(h);
@@ -1769,7 +1769,7 @@ OAHASHbuild(Client ctx, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 	BBPunfix(b->batCacheid);
 	BBPreclaim(G);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(u);
 	BBPreclaim(b);
 	BBPreclaim(g);
@@ -1778,36 +1778,36 @@ error:
 	return err;
 }
 
-#define vfetch() \
-	do { \
-		slot = ATOMIC_ADD_GID(&h->last, cnt); \
-		oid *hgids = (oid*)h->gids; \
-		struct canditer ci; \
-		canditer_init(&ci, NULL, b); \
-		cnt = ci.ncand; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-			oid bpi = canditer_next(&ci); \
-			assert(bpi != oid_nil); \
-			gid g = ++slot; \
-			hgids[bpi] = g; \
-			gp[i] = g-1; \
-		} \
+#define vfetch()						\
+	do {							\
+		slot = ATOMIC_ADD_GID(&h->last, cnt);		\
+		oid *hgids = (oid*)h->gids;			\
+		struct canditer ci;				\
+		canditer_init(&ci, NULL, b);			\
+		cnt = ci.ncand;					\
+								\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+			oid bpi = canditer_next(&ci);		\
+			assert(bpi != oid_nil);			\
+			gid g = ++slot;				\
+			hgids[bpi] = g;				\
+			gp[i] = g-1;				\
+		}						\
 	} while (0)
 
-#define fetch() \
-	do { \
-		slot = ATOMIC_ADD_GID(&h->last, cnt); \
-		oid *bp = Tloc(b, 0); \
-		oid *hgids = (oid*)h->gids; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-			oid bpi = bp[i]; \
-			assert(bpi != oid_nil); \
-			gid g = ++slot; \
-			hgids[bpi] = g; \
-			gp[i] = g-1; \
-		} \
+#define fetch()							\
+	do {							\
+		slot = ATOMIC_ADD_GID(&h->last, cnt);		\
+		oid *bp = Tloc(b, 0);				\
+		oid *hgids = (oid*)h->gids;			\
+								\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+			oid bpi = bp[i];			\
+			assert(bpi != oid_nil);			\
+			gid g = ++slot;				\
+			hgids[bpi] = g;				\
+			gp[i] = g-1;				\
+		}						\
 	} while (0)
 
 static str
@@ -1890,7 +1890,7 @@ FHASHbuild(Client ctx, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 
 	BBPunfix(b->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(u);
 	BBPreclaim(b);
 	BBPreclaim(g);
@@ -1996,7 +1996,7 @@ OAHASHadd_freq(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		BBPkeepref(res);
 	}
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(frq);
 	BBPreclaim(frq);
 	BBPreclaim(slt);
@@ -2004,180 +2004,180 @@ error:
 	return err;
 }
 
-#define BATvprobe() \
-	do { \
-		if (BATtdense(k)) { \
-			struct canditer ci; \
-			canditer_init(&ci, NULL, k); \
-			keycnt = ci.ncand; \
-			oid *vals = ht->vals; \
-			\
-			TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-				oid ky = canditer_next(&ci); \
-				assert(ky != oid_nil); \
-				gid k = (gid)oidHash(&ky)&ht->mask; \
-				hash_key_t slot = ht->gids[k]; \
-				while (slot && vals[slot] != ky) { \
-					k++; \
-					k &= ht->mask; \
-					slot = ht->gids[k]; \
-				} \
-				if ((slot?1:0) == match) { \
-					oid_mtd[mtdcnt] = off+i; \
-					slt[mtdcnt] = (oid)(slot - 1); \
-					mtdcnt++; \
+#define BATvprobe()							\
+	do {								\
+		if (BATtdense(k)) {					\
+			struct canditer ci;				\
+			canditer_init(&ci, NULL, k);			\
+			keycnt = ci.ncand;				\
+			oid *vals = ht->vals;				\
+									\
+			TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {	\
+				oid ky = canditer_next(&ci);		\
+				assert(ky != oid_nil);			\
+				gid k = (gid)oidHash(&ky)&ht->mask;	\
+				hash_key_t slot = ht->gids[k];		\
+				while (slot && vals[slot] != ky) {	\
+					k++;				\
+					k &= ht->mask;			\
+					slot = ht->gids[k];		\
+				}					\
+				if ((slot?1:0) == match) {		\
+					oid_mtd[mtdcnt] = off+i;	\
+					slt[mtdcnt] = (oid)(slot - 1);	\
+					mtdcnt++;			\
 					if (match && single && freq[slot - 1] > 1) { \
 						err = createException(SQL, "oahash.probe", "more than one match"); \
-						goto error; \
-					} \
-				} \
-			} \
-		} else { \
-			keycnt = BATcount(k); \
-			oid *vals = ht->vals; \
-			oid ky = oid_nil; \
-			\
-			TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-				gid k = (gid)oidHash(&ky)&ht->mask; \
-				hash_key_t slot = ht->gids[k]; \
-				while (slot && vals[slot] != ky) { \
-					k++; \
-					k &= ht->mask; \
-					slot = ht->gids[k]; \
-				} \
-				if ((slot?1:0) == match) { \
-					oid_mtd[mtdcnt] = off+i; \
-					slt[mtdcnt] = (oid)(slot - 1); \
-					mtdcnt++; \
+						goto error;		\
+					}				\
+				}					\
+			}						\
+		} else {						\
+			keycnt = BATcount(k);				\
+			oid *vals = ht->vals;				\
+			oid ky = oid_nil;				\
+									\
+			TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {	\
+				gid k = (gid)oidHash(&ky)&ht->mask;	\
+				hash_key_t slot = ht->gids[k];		\
+				while (slot && vals[slot] != ky) {	\
+					k++;				\
+					k &= ht->mask;			\
+					slot = ht->gids[k];		\
+				}					\
+				if ((slot?1:0) == match) {		\
+					oid_mtd[mtdcnt] = off+i;	\
+					slt[mtdcnt] = (oid)(slot - 1);	\
+					mtdcnt++;			\
 					if (match && single && freq[slot - 1] > 1) { \
 						err = createException(SQL, "oahash.probe", "more than one match"); \
-						goto error; \
-					} \
-				} \
-			} \
-		} \
+						goto error;		\
+					}				\
+				}					\
+			}						\
+		}							\
 	} while (0)
 
-#define _BATprobe(Type, ne) \
-	do { \
-		Type *ky = Tloc(k, 0); \
-		Type *vals = ht->vals; \
-		\
-		if (!match) { \
-			gid k = (gid)Type##Hash(&Type##_nil)&ht->mask; \
-			hash_key_t slot = ht->gids[k]; \
-			while (slot && !is_##Type##_nil(vals[slot])) { \
-				k++; \
-				k &= ht->mask; \
-				slot = ht->gids[k]; \
-			} \
-			if (slot) \
-				break; \
-		} \
-		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-			if (!(semantics) && is_##Type##_nil(ky[i])) { \
-				if (!match && empty) { \
-					oid_mtd[mtdcnt] = off+i; \
-					slt[mtdcnt] = oid_nil; \
-					mtdcnt++; \
-				}\
-				continue; \
-			} \
-			gid k = (gid)Type##Hash(ky + i)&ht->mask; \
-			hash_key_t slot = ht->gids[k]; \
+#define _BATprobe(Type, ne)						\
+	do {								\
+		Type *ky = Tloc(k, 0);					\
+		Type *vals = ht->vals;					\
+									\
+		if (!match) {						\
+			gid k = (gid)Type##Hash(&Type##_nil)&ht->mask;	\
+			hash_key_t slot = ht->gids[k];			\
+			while (slot && !is_##Type##_nil(vals[slot])) {	\
+				k++;					\
+				k &= ht->mask;				\
+				slot = ht->gids[k];			\
+			}						\
+			if (slot)					\
+				break;					\
+		}							\
+		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {		\
+			if (!(semantics) && is_##Type##_nil(ky[i])) {	\
+				if (!match && empty) {			\
+					oid_mtd[mtdcnt] = off+i;	\
+					slt[mtdcnt] = oid_nil;		\
+					mtdcnt++;			\
+				}					\
+				continue;				\
+			}						\
+			gid k = (gid)Type##Hash(ky + i)&ht->mask;	\
+			hash_key_t slot = ht->gids[k];			\
 			while (slot && (!(is_##Type##_nil(ky[i]) && is_##Type##_nil(vals[slot])) && (ne))) { \
-				k++; \
-				k &= ht->mask; \
-				slot = ht->gids[k]; \
-			} \
-			if ((slot?1:0) == match) { \
-				oid_mtd[mtdcnt] = off+i; \
+				k++;					\
+				k &= ht->mask;				\
+				slot = ht->gids[k];			\
+			}						\
+			if ((slot?1:0) == match) {			\
+				oid_mtd[mtdcnt] = off+i;		\
 				slt[mtdcnt] = match?(oid)(slot - 1):oid_nil; \
-				mtdcnt++; \
+				mtdcnt++;				\
 				if (match && single && freq[slot - 1] > 1) { \
 					err = createException(SQL, "oahash.probe", "more than one match"); \
-					goto error; \
-				} \
-			} \
-		} \
+					goto error;			\
+				}					\
+			}						\
+		}							\
 	} while (0)
 
-#define BATprobe(Type) \
+#define BATprobe(Type)				\
 	_BATprobe(Type, vals[slot] != ky[i])
 
-#define BATcprobe(Type) \
+#define BATcprobe(Type)							\
 	_BATprobe(Type, memcmp(vals+slot, ky+i, sizeof(Type))!=0)
 
-#define BATfprobe(Type) \
-	do { \
-		Type *ky = Tloc(k, 0); \
-		Type *vals = ht->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-			if (!(semantics) && is_##Type##_nil(ky[i])) { \
-				if (!match && empty) { \
-					oid_mtd[mtdcnt] = off+i; \
-					slt[mtdcnt] = oid_nil; \
-					mtdcnt++; \
-				}\
-				continue; \
-			} \
-			gid k = (gid)Type##Hash(ky + i)&ht->mask; \
-			hash_key_t slot = ht->gids[k]; \
+#define BATfprobe(Type)							\
+	do {								\
+		Type *ky = Tloc(k, 0);					\
+		Type *vals = ht->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {		\
+			if (!(semantics) && is_##Type##_nil(ky[i])) {	\
+				if (!match && empty) {			\
+					oid_mtd[mtdcnt] = off+i;	\
+					slt[mtdcnt] = oid_nil;		\
+					mtdcnt++;			\
+				}					\
+				continue;				\
+			}						\
+			gid k = (gid)Type##Hash(ky + i)&ht->mask;	\
+			hash_key_t slot = ht->gids[k];			\
 			while (slot && (!(is_##Type##_nil(ky[i]) && is_##Type##_nil(vals[slot])) && vals[slot] != ky[i])) { \
-				k++; \
-				k &= ht->mask; \
-				slot = ht->gids[k]; \
-			} \
-			if ((slot?1:0) == match) { \
-				oid_mtd[mtdcnt] = off+i; \
+				k++;					\
+				k &= ht->mask;				\
+				slot = ht->gids[k];			\
+			}						\
+			if ((slot?1:0) == match) {			\
+				oid_mtd[mtdcnt] = off+i;		\
 				slt[mtdcnt] = match?(oid)(slot - 1):oid_nil; \
-				mtdcnt++; \
+				mtdcnt++;				\
 				if (match && single && freq[slot - 1] > 1) { \
 					err = createException(SQL, "oahash.probe", "more than one match"); \
-					goto error; \
-				} \
-			} \
-		} \
+					goto error;			\
+				}					\
+			}						\
+		}							\
 	} while (0)
 
-#define BATaprobe() \
-	do { \
-		BATiter bi = bat_iterator(k); \
-		char **vals = ht->vals; \
+#define BATaprobe()							\
+	do {								\
+		BATiter bi = bat_iterator(k);				\
+		char **vals = ht->vals;					\
 		int (*atomcmp)(const void *, const void *) = ATOMstorage(tt) == TYPE_str? (int (*)(const void *, const void *)) str_cmp : ATOMcompare(tt); \
-		const void *nil = ATOMnilptr(tt); \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-			var_t voff = VarHeapVal(bi.base,i,bi.width);				\
+		const void *nil = ATOMnilptr(tt);			\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {		\
+			var_t voff = VarHeapVal(bi.base,i,bi.width);	\
 			char *val = voff == 0 ? (char*) ATOMnilptr((bi).type) : (char *) ((bi).vh->base+voff); \
-			if (!(semantics) && atomcmp(val, nil) == 0) { \
-				if (!match && empty) { \
-					oid_mtd[mtdcnt] = off+i; \
-					slt[mtdcnt] = oid_nil; \
-					mtdcnt++; \
-				}\
-				continue; \
-			} \
-			gid k = (gid)str_hsh(val)&ht->mask; \
-			hash_key_t slot = ht->gids[k]; \
+			if (!(semantics) && atomcmp(val, nil) == 0) {	\
+				if (!match && empty) {			\
+					oid_mtd[mtdcnt] = off+i;	\
+					slt[mtdcnt] = oid_nil;		\
+					mtdcnt++;			\
+				}					\
+				continue;				\
+			}						\
+			gid k = (gid)str_hsh(val)&ht->mask;		\
+			hash_key_t slot = ht->gids[k];			\
 			while (slot && atomcmp(vals[slot], val) != 0) { \
-				k++; \
-				k &= ht->mask; \
-				slot = ht->gids[k]; \
-			} \
-			if ((slot?1:0) == match) { \
-				oid_mtd[mtdcnt] = off+i; \
+				k++;					\
+				k &= ht->mask;				\
+				slot = ht->gids[k];			\
+			}						\
+			if ((slot?1:0) == match) {			\
+				oid_mtd[mtdcnt] = off+i;		\
 				slt[mtdcnt] = match?(oid)(slot - 1):oid_nil; \
-				mtdcnt++; \
+				mtdcnt++;				\
 				if (match && single && freq[slot - 1] > 1) { \
 					err = createException(SQL, "oahash.probe", "more than one match"); \
-					bat_iterator_end(&bi); \
-					goto error; \
-				} \
-			} \
-		} \
-		bat_iterator_end(&bi); \
+					bat_iterator_end(&bi);		\
+					goto error;			\
+				}					\
+			}						\
+		}							\
+		bat_iterator_end(&bi);					\
 	} while (0)
 
 static str
@@ -2232,58 +2232,58 @@ _OAHASHprobe1(Client ctx, bat *PRB_oid, bat *HSH_slotid, const bat *PRB_key, con
 
 		BUN off = k->hseqbase;
 		switch(tt) {
-			case TYPE_void:
-				BATvprobe();
-				break;
-			case TYPE_bit:
-				BATprobe(bit);
-				break;
-			case TYPE_bte:
-				BATprobe(bte);
-				break;
-			case TYPE_sht:
-				BATprobe(sht);
-				break;
-			case TYPE_int:
-				BATprobe(int);
-				break;
-			case TYPE_date:
-				BATprobe(date);
-				break;
-			case TYPE_inet4:
-				BATcprobe(inet4);
-				break;
-			case TYPE_lng:
-				BATprobe(lng);
-				break;
-			case TYPE_oid:
-				BATprobe(oid);
-				break;
-			case TYPE_daytime:
-				BATprobe(daytime);
-				break;
-			case TYPE_timestamp:
-				BATprobe(timestamp);
-				break;
+		case TYPE_void:
+			BATvprobe();
+			break;
+		case TYPE_bit:
+			BATprobe(bit);
+			break;
+		case TYPE_bte:
+			BATprobe(bte);
+			break;
+		case TYPE_sht:
+			BATprobe(sht);
+			break;
+		case TYPE_int:
+			BATprobe(int);
+			break;
+		case TYPE_date:
+			BATprobe(date);
+			break;
+		case TYPE_inet4:
+			BATcprobe(inet4);
+			break;
+		case TYPE_lng:
+			BATprobe(lng);
+			break;
+		case TYPE_oid:
+			BATprobe(oid);
+			break;
+		case TYPE_daytime:
+			BATprobe(daytime);
+			break;
+		case TYPE_timestamp:
+			BATprobe(timestamp);
+			break;
 #ifdef HAVE_HGE
-			case TYPE_hge:
-			case TYPE_uuid:
-				BATprobe(hge);
-				break;
+		case TYPE_hge:
+		case TYPE_uuid:
+			BATprobe(hge);
+			break;
 #endif
-			case TYPE_flt:
-				BATfprobe(flt);
-				break;
-			case TYPE_dbl:
-				BATfprobe(dbl);
-				break;
-			default:
-				if (ATOMvarsized(tt)) {
-					BATaprobe();
-				} else {
-					err = createException(MAL, "oahash.probe", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
-					goto error;
-				}
+		case TYPE_flt:
+			BATfprobe(flt);
+			break;
+		case TYPE_dbl:
+			BATfprobe(dbl);
+			break;
+		default:
+			if (ATOMvarsized(tt)) {
+				BATaprobe();
+			} else {
+				err = createException(MAL, "oahash.probe", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
+				goto error;
+			}
 		}
 		TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "oahash.probe", RUNTIME_QRY_TIMEOUT));
 		if (err)
@@ -2306,7 +2306,7 @@ _OAHASHprobe1(Client ctx, bat *PRB_oid, bat *HSH_slotid, const bat *PRB_key, con
 	BBPkeepref(o);
 	BBPkeepref(s);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(o);
 	BBPreclaim(s);
 	BBPreclaim(k);
@@ -2315,40 +2315,40 @@ error:
 	return err;
 }
 
-#define BATvlookup() \
-	do { \
-		struct canditer ci; \
-		canditer_init(&ci, NULL, k); \
-		keycnt = ci.ncand; \
-		oid *gids = (oid*)ht->gids; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-			oid ky = canditer_next(&ci); \
-			assert(ky != oid_nil); \
-			gid k = ky < ht->size ? gids[ky] : 0; \
-			if (k) { \
-				oid_mtd[mtdcnt] = off+i; \
-				slt[mtdcnt] = (oid)(k - 1); \
-				mtdcnt++; \
-			} \
-		} \
+#define BATvlookup()						\
+	do {							\
+		struct canditer ci;				\
+		canditer_init(&ci, NULL, k);			\
+		keycnt = ci.ncand;				\
+		oid *gids = (oid*)ht->gids;			\
+								\
+		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {	\
+			oid ky = canditer_next(&ci);		\
+			assert(ky != oid_nil);			\
+			gid k = ky < ht->size ? gids[ky] : 0;	\
+			if (k) {				\
+				oid_mtd[mtdcnt] = off+i;	\
+				slt[mtdcnt] = (oid)(k - 1);	\
+				mtdcnt++;			\
+			}					\
+		}						\
 	} while (0)
 
-#define BATlookup() \
-	do { \
-		oid *gids = (oid*)ht->gids; \
-		oid *kp = Tloc(k, 0); \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-			oid kpi = kp[i]; \
-			/*assert(kpi != oid_nil);*/ \
+#define BATlookup()						\
+	do {							\
+		oid *gids = (oid*)ht->gids;			\
+		oid *kp = Tloc(k, 0);				\
+								\
+		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {	\
+			oid kpi = kp[i];			\
+			/*assert(kpi != oid_nil);*/		\
 			gid k = kpi < ht->size ? gids[kpi] : 0; \
-			if (k) { \
-				oid_mtd[mtdcnt] = off+i; \
-				slt[mtdcnt] = (oid)(k - 1); \
-				mtdcnt++; \
-			} \
-		} \
+			if (k) {				\
+				oid_mtd[mtdcnt] = off+i;	\
+				slt[mtdcnt] = (oid)(k - 1);	\
+				mtdcnt++;			\
+			}					\
+		}						\
 	} while (0)
 
 static str
@@ -2420,7 +2420,7 @@ FHASHprobe(Client ctx, bat *PRB_oid, bat *HSH_slotid, const bat *PRB_key, const 
 	BBPkeepref(o);
 	BBPkeepref(s);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(o);
 	BBPreclaim(s);
 	BBPreclaim(k);
@@ -2453,189 +2453,189 @@ OAHASHnprobe(Client ctx, bat *PRB_oid, bat *HSH_slotid, const bat *PRB_key, cons
 	return _OAHASHprobe1(ctx, PRB_oid, HSH_slotid, PRB_key, HSH_ht, NULL, *single, *semantics, false);
 }
 
-#define BATvoprobe() \
-	do { \
-		struct canditer ci; \
-		canditer_init(&ci, NULL, k); \
-		keycnt = ci.ncand; \
-		oid *vals = ht->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-			oid ky = canditer_next(&ci); \
-			assert(ky != oid_nil); \
-			gid k = (gid)oidHash(&ky)&ht->mask; \
-			hash_key_t slot = ht->gids[k]; \
-			while (slot && vals[slot] != ky) { \
-				k++; \
-				k &= ht->mask; \
-				slot = ht->gids[k]; \
-			} \
-			oid_mtd[mtdcnt] = off+i; \
-			if (slot) { \
-				slt[mtdcnt] = (oid)(slot - 1); \
-				mark[mtdcnt] = true; \
-				if (single && freq[slot - 1] > 1) { \
+#define BATvoprobe()							\
+	do {								\
+		struct canditer ci;					\
+		canditer_init(&ci, NULL, k);				\
+		keycnt = ci.ncand;					\
+		oid *vals = ht->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {		\
+			oid ky = canditer_next(&ci);			\
+			assert(ky != oid_nil);				\
+			gid k = (gid)oidHash(&ky)&ht->mask;		\
+			hash_key_t slot = ht->gids[k];			\
+			while (slot && vals[slot] != ky) {		\
+				k++;					\
+				k &= ht->mask;				\
+				slot = ht->gids[k];			\
+			}						\
+			oid_mtd[mtdcnt] = off+i;			\
+			if (slot) {					\
+				slt[mtdcnt] = (oid)(slot - 1);		\
+				mark[mtdcnt] = true;			\
+				if (single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.probe", "more than one match"); \
-					goto error; \
-				} \
-				\
-				if (match_nulls && ht->has_nil) { \
+					goto error;			\
+				}					\
+									\
+				if (match_nulls && ht->has_nil) {	\
 					assert(ht->gid_NULL != oid_nil); \
-					mtdcnt++; \
-					oid_mtd[mtdcnt] = off+i; \
+					mtdcnt++;			\
+					oid_mtd[mtdcnt] = off+i;	\
 					slt[mtdcnt] = (oid)ht->gid_NULL; \
-					mark[mtdcnt] = bit_nil; \
-				}\
-			} else { \
+					mark[mtdcnt] = bit_nil;		\
+				}					\
+			} else {					\
 				slt[mtdcnt] = (match_nulls)?(oid)ht->gid_NULL:oid_nil; \
 				mark[mtdcnt] = (any && ht->has_nil)?bit_nil:false; \
-			} \
-			mtdcnt++; \
-		} \
+			}						\
+			mtdcnt++;					\
+		}							\
 	} while (0)
 
-#define _BAToprobe(Type, ne) \
-	do { \
-		Type *ky = Tloc(k, 0); \
-		Type *vals = ht->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-			if (!(semantics) && is_##Type##_nil(ky[i])) { \
-				oid_mtd[mtdcnt] = off+i; \
-				slt[mtdcnt] = oid_nil; \
-				mark[mtdcnt] = any?empty:false; \
-				mtdcnt++; \
-				continue; \
-			} \
-			gid k = (gid)Type##Hash(ky + i)&ht->mask; \
-			hash_key_t slot = ht->gids[k]; \
+#define _BAToprobe(Type, ne)						\
+	do {								\
+		Type *ky = Tloc(k, 0);					\
+		Type *vals = ht->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {		\
+			if (!(semantics) && is_##Type##_nil(ky[i])) {	\
+				oid_mtd[mtdcnt] = off+i;		\
+				slt[mtdcnt] = oid_nil;			\
+				mark[mtdcnt] = any?empty:false;		\
+				mtdcnt++;				\
+				continue;				\
+			}						\
+			gid k = (gid)Type##Hash(ky + i)&ht->mask;	\
+			hash_key_t slot = ht->gids[k];			\
 			while (slot && (!(is_##Type##_nil(ky[i]) && is_##Type##_nil(vals[slot])) && (ne))) { \
-				k++; \
-				k &= ht->mask; \
-				slot = ht->gids[k]; \
-			} \
-			oid_mtd[mtdcnt] = off+i; \
-			if (slot) { \
-				slt[mtdcnt] = (oid)(slot - 1); \
-				mark[mtdcnt] = true; \
-				if (single && freq[slot - 1] > 1) { \
+				k++;					\
+				k &= ht->mask;				\
+				slot = ht->gids[k];			\
+			}						\
+			oid_mtd[mtdcnt] = off+i;			\
+			if (slot) {					\
+				slt[mtdcnt] = (oid)(slot - 1);		\
+				mark[mtdcnt] = true;			\
+				if (single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.probe", "more than one match"); \
-					goto error; \
-				} \
-				\
-				if (match_nulls && ht->has_nil) { \
+					goto error;			\
+				}					\
+									\
+				if (match_nulls && ht->has_nil) {	\
 					assert(ht->gid_NULL != oid_nil); \
-					mtdcnt++; \
-					oid_mtd[mtdcnt] = off+i; \
+					mtdcnt++;			\
+					oid_mtd[mtdcnt] = off+i;	\
 					slt[mtdcnt] = (oid)ht->gid_NULL; \
-					mark[mtdcnt] = bit_nil; \
-				}\
-			} else { \
+					mark[mtdcnt] = bit_nil;		\
+				}					\
+			} else {					\
 				slt[mtdcnt] = (match_nulls)?(oid)ht->gid_NULL:oid_nil; \
 				mark[mtdcnt] = (any && ht->has_nil)?bit_nil:false; \
-			} \
-			mtdcnt++; \
-		} \
+			}						\
+			mtdcnt++;					\
+		}							\
 	} while (0)
 
-#define BAToprobe(Type) \
+#define BAToprobe(Type)				\
 	_BAToprobe(Type, vals[slot] != ky[i])
 
-#define BATcoprobe(Type) \
+#define BATcoprobe(Type)						\
 	_BAToprobe(Type, memcmp(vals+slot, ky+i, sizeof(Type))!=0)
 
-#define BATfoprobe(Type) \
-	do { \
-		Type *ky = Tloc(k, 0); \
-		Type *vals = ht->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-			if (!(semantics) && is_##Type##_nil(ky[i])) { \
-				oid_mtd[mtdcnt] = off+i; \
-				slt[mtdcnt] = oid_nil; \
-				mark[mtdcnt] = any?empty:false; \
-				mtdcnt++; \
-				continue; \
-			} \
-			gid k = (gid)Type##Hash(ky + i)&ht->mask; \
-			hash_key_t slot = ht->gids[k]; \
+#define BATfoprobe(Type)						\
+	do {								\
+		Type *ky = Tloc(k, 0);					\
+		Type *vals = ht->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {		\
+			if (!(semantics) && is_##Type##_nil(ky[i])) {	\
+				oid_mtd[mtdcnt] = off+i;		\
+				slt[mtdcnt] = oid_nil;			\
+				mark[mtdcnt] = any?empty:false;		\
+				mtdcnt++;				\
+				continue;				\
+			}						\
+			gid k = (gid)Type##Hash(ky + i)&ht->mask;	\
+			hash_key_t slot = ht->gids[k];			\
 			while (slot && (!(is_##Type##_nil(ky[i]) && is_##Type##_nil(vals[slot])) && vals[slot] != ky[i])) { \
-				k++; \
-				k &= ht->mask; \
-				slot = ht->gids[k]; \
-			} \
-			oid_mtd[mtdcnt] = off+i; \
-			if (slot) { \
-				slt[mtdcnt] = (oid)(slot - 1); \
-				mark[mtdcnt] = true; \
-				if (single && freq[slot - 1] > 1) { \
+				k++;					\
+				k &= ht->mask;				\
+				slot = ht->gids[k];			\
+			}						\
+			oid_mtd[mtdcnt] = off+i;			\
+			if (slot) {					\
+				slt[mtdcnt] = (oid)(slot - 1);		\
+				mark[mtdcnt] = true;			\
+				if (single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.probe", "more than one match"); \
-					goto error; \
-				} \
-				\
-				if (match_nulls && ht->has_nil) { \
+					goto error;			\
+				}					\
+									\
+				if (match_nulls && ht->has_nil) {	\
 					assert(ht->gid_NULL != oid_nil); \
-					mtdcnt++; \
-					oid_mtd[mtdcnt] = off+i; \
+					mtdcnt++;			\
+					oid_mtd[mtdcnt] = off+i;	\
 					slt[mtdcnt] = (oid)ht->gid_NULL; \
-					mark[mtdcnt] = bit_nil; \
-				}\
-			} else { \
+					mark[mtdcnt] = bit_nil;		\
+				}					\
+			} else {					\
 				slt[mtdcnt] = (match_nulls)?(oid)ht->gid_NULL:oid_nil; \
 				mark[mtdcnt] = (any && ht->has_nil)?bit_nil:false; \
-			} \
-			mtdcnt++; \
-		} \
+			}						\
+			mtdcnt++;					\
+		}							\
 	} while (0)
 
-#define BATaoprobe() \
-	do { \
-		BATiter bi = bat_iterator(k); \
-		char **vals = ht->vals; \
+#define BATaoprobe()							\
+	do {								\
+		BATiter bi = bat_iterator(k);				\
+		char **vals = ht->vals;					\
 		int (*atomcmp)(const void *, const void *) = ATOMstorage(tt) == TYPE_str? (int (*)(const void *, const void *)) str_cmp : ATOMcompare(tt); \
-		const void *nil = ATOMnilptr(tt); \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) { \
-			var_t voff = VarHeapVal(bi.base,i,bi.width);				\
+		const void *nil = ATOMnilptr(tt);			\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, keycnt, qry_ctx) {		\
+			var_t voff = VarHeapVal(bi.base,i,bi.width);	\
 			char *val = voff == 0 ? (char*) ATOMnilptr((bi).type) : (char *) ((bi).vh->base+voff); \
-			if (!(semantics) && atomcmp(val, nil) == 0) { \
-				oid_mtd[mtdcnt] = off+i; \
-				slt[mtdcnt] = oid_nil; \
-				mark[mtdcnt] = any?empty:false; \
-				mtdcnt++; \
-				continue; \
-			} \
-			gid k = (gid)str_hsh(val)&ht->mask; \
-			hash_key_t slot = ht->gids[k]; \
+			if (!(semantics) && atomcmp(val, nil) == 0) {	\
+				oid_mtd[mtdcnt] = off+i;		\
+				slt[mtdcnt] = oid_nil;			\
+				mark[mtdcnt] = any?empty:false;		\
+				mtdcnt++;				\
+				continue;				\
+			}						\
+			gid k = (gid)str_hsh(val)&ht->mask;		\
+			hash_key_t slot = ht->gids[k];			\
 			while (slot && atomcmp(vals[slot], val) != 0) { \
-				k++; \
-				k &= ht->mask; \
-				slot = ht->gids[k]; \
-			} \
-			oid_mtd[mtdcnt] = off+i; \
-			if (slot) { \
-				slt[mtdcnt] = (oid)(slot - 1); \
-				mark[mtdcnt] = true; \
-				if (single && freq[slot - 1] > 1) { \
+				k++;					\
+				k &= ht->mask;				\
+				slot = ht->gids[k];			\
+			}						\
+			oid_mtd[mtdcnt] = off+i;			\
+			if (slot) {					\
+				slt[mtdcnt] = (oid)(slot - 1);		\
+				mark[mtdcnt] = true;			\
+				if (single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.oprobe", "more than one match"); \
-					bat_iterator_end(&bi); \
-					goto error; \
-				} \
-				\
-				if (match_nulls && ht->has_nil) { \
+					bat_iterator_end(&bi);		\
+					goto error;			\
+				}					\
+									\
+				if (match_nulls && ht->has_nil) {	\
 					assert(ht->gid_NULL != oid_nil); \
-					mtdcnt++; \
-					oid_mtd[mtdcnt] = off+i; \
+					mtdcnt++;			\
+					oid_mtd[mtdcnt] = off+i;	\
 					slt[mtdcnt] = (oid)ht->gid_NULL; \
-					mark[mtdcnt] = bit_nil; \
-				}\
-			} else { \
+					mark[mtdcnt] = bit_nil;		\
+				}					\
+			} else {					\
 				slt[mtdcnt] = (match_nulls)?(oid)ht->gid_NULL:oid_nil; \
 				mark[mtdcnt] = (any && ht->has_nil)?bit_nil:false; \
-			} \
-			mtdcnt++; \
-		} \
-		bat_iterator_end(&bi); \
+			}						\
+			mtdcnt++;					\
+		}							\
+		bat_iterator_end(&bi);					\
 	} while (0)
 
 static str
@@ -2697,58 +2697,58 @@ _OAHASHomprobe(Client ctx, bat *PRB_oid, bat *HSH_slotid, bat *PRB_mark, const b
 
 		BUN off = k->hseqbase;
 		switch(tt) {
-			case TYPE_void:
-				BATvoprobe();
-				break;
-			case TYPE_bit:
-				BAToprobe(bit);
-				break;
-			case TYPE_bte:
-				BAToprobe(bte);
-				break;
-			case TYPE_sht:
-				BAToprobe(sht);
-				break;
-			case TYPE_int:
-				BAToprobe(int);
-				break;
-			case TYPE_date:
-				BAToprobe(date);
-				break;
-			case TYPE_inet4:
-				BATcoprobe(inet4);
-				break;
-			case TYPE_lng:
-				BAToprobe(lng);
-				break;
-			case TYPE_oid:
-				BAToprobe(oid);
-				break;
-			case TYPE_daytime:
-				BAToprobe(daytime);
-				break;
-			case TYPE_timestamp:
-				BAToprobe(timestamp);
-				break;
+		case TYPE_void:
+			BATvoprobe();
+			break;
+		case TYPE_bit:
+			BAToprobe(bit);
+			break;
+		case TYPE_bte:
+			BAToprobe(bte);
+			break;
+		case TYPE_sht:
+			BAToprobe(sht);
+			break;
+		case TYPE_int:
+			BAToprobe(int);
+			break;
+		case TYPE_date:
+			BAToprobe(date);
+			break;
+		case TYPE_inet4:
+			BATcoprobe(inet4);
+			break;
+		case TYPE_lng:
+			BAToprobe(lng);
+			break;
+		case TYPE_oid:
+			BAToprobe(oid);
+			break;
+		case TYPE_daytime:
+			BAToprobe(daytime);
+			break;
+		case TYPE_timestamp:
+			BAToprobe(timestamp);
+			break;
 #ifdef HAVE_HGE
-			case TYPE_hge:
-			case TYPE_uuid:
-				BAToprobe(hge);
-				break;
+		case TYPE_hge:
+		case TYPE_uuid:
+			BAToprobe(hge);
+			break;
 #endif
-			case TYPE_flt:
-				BATfoprobe(flt);
-				break;
-			case TYPE_dbl:
-				BATfoprobe(dbl);
-				break;
-			default:
-				if (ATOMvarsized(tt)) {
-					BATaoprobe();
-				} else {
-					err = createException(MAL, "oahash.probe", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
-					goto error;
-				}
+		case TYPE_flt:
+			BATfoprobe(flt);
+			break;
+		case TYPE_dbl:
+			BATfoprobe(dbl);
+			break;
+		default:
+			if (ATOMvarsized(tt)) {
+				BATaoprobe();
+			} else {
+				err = createException(MAL, "oahash.probe", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
+				goto error;
+			}
 		}
 		TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "oahash.probe", RUNTIME_QRY_TIMEOUT));
 		if (err)
@@ -2776,7 +2776,7 @@ _OAHASHomprobe(Client ctx, bat *PRB_oid, bat *HSH_slotid, bat *PRB_mark, const b
 	BBPkeepref(s);
 	BBPkeepref(m);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(o);
 	BBPreclaim(s);
 	BBPreclaim(m);
@@ -2810,155 +2810,155 @@ OAHASHmprobe(Client ctx, bat *PRB_oid, bat *HSH_slotid, bat *PRB_mark, const bat
 	return _OAHASHomprobe(ctx, PRB_oid, HSH_slotid, PRB_mark, PRB_key, HSH_ht, NULL, *single, *semantics, true /*any*/, *match_nulls);
 }
 
-#define BATvprobe_cmbd() \
-	do { \
-		if (BATtdense(k)) { \
-			struct canditer ci; \
-			canditer_init(&ci, NULL, k); \
-			oid *vals = ht->vals; \
-			\
-			TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) { \
+#define BATvprobe_cmbd()						\
+	do {								\
+		if (BATtdense(k)) {					\
+			struct canditer ci;				\
+			canditer_init(&ci, NULL, k);			\
+			oid *vals = ht->vals;				\
+									\
+			TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) {	\
 				oid ky = canditer_idx(&ci, sltd[i]-off); \
 				gid hsh = (gid)combine(gi[i], oidHash(&ky), prime)&ht->mask; \
 				gid slot = ATOMIC_GET_GID(ht->gids+hsh); \
 				while (slot && (pgids[slot] != gi[i] || vals[slot] != ky)) { \
-					hsh++; \
-					hsh &= ht->mask; \
+					hsh++;				\
+					hsh &= ht->mask;		\
 					slot = ATOMIC_GET_GID(ht->gids+hsh); \
-				} \
-				if (slot) { \
-					oid_mtd[mtdcnt2] = sltd[i]; \
-					slt[mtdcnt2] = slot - 1; \
-					mtdcnt2++; \
+				}					\
+				if (slot) {				\
+					oid_mtd[mtdcnt2] = sltd[i];	\
+					slt[mtdcnt2] = slot - 1;	\
+					mtdcnt2++;			\
 					if (*single && freq[slot - 1] > 1) { \
 						err = createException(SQL, "oahash.combined_probe", "more than one match"); \
-						goto error; \
-					} \
-				} \
-			} \
-		} else { \
-			oid *vals = ht->vals; \
-			oid ky = oid_nil; \
-			\
-			TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) { \
+						goto error;		\
+					}				\
+				}					\
+			}						\
+		} else {						\
+			oid *vals = ht->vals;				\
+			oid ky = oid_nil;				\
+									\
+			TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) {	\
 				gid hsh = (gid)combine(gi[i], oidHash(&ky), prime)&ht->mask; \
 				gid slot = ATOMIC_GET_GID(ht->gids+hsh); \
 				while (slot && (pgids[slot] != gi[i] || vals[slot] != ky)) { \
-					hsh++; \
-					hsh &= ht->mask; \
+					hsh++;				\
+					hsh &= ht->mask;		\
 					slot = ATOMIC_GET_GID(ht->gids+hsh); \
-				} \
-				if (slot) { \
-					oid_mtd[mtdcnt2] = sltd[i]; \
-					slt[mtdcnt2] = slot - 1; \
-					mtdcnt2++; \
+				}					\
+				if (slot) {				\
+					oid_mtd[mtdcnt2] = sltd[i];	\
+					slt[mtdcnt2] = slot - 1;	\
+					mtdcnt2++;			\
 					if (*single && freq[slot - 1] > 1) { \
 						err = createException(SQL, "oahash.combined_probe", "more than one match"); \
-						goto error; \
-					} \
-				} \
-			} \
-		} \
+						goto error;		\
+					}				\
+				}					\
+			}						\
+		}							\
 	} while (0)
 
-#define _BATprobe_cmbd(Type, ne) \
-	do { \
-		Type *ky = Tloc(k, 0); \
-		Type *vals = ht->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) { \
-			Type val = ky[sltd[i]-off]; \
-			if (!(*semantics) && is_##Type##_nil(val)) \
-				continue; \
-			\
+#define _BATprobe_cmbd(Type, ne)					\
+	do {								\
+		Type *ky = Tloc(k, 0);					\
+		Type *vals = ht->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) {		\
+			Type val = ky[sltd[i]-off];			\
+			if (!(*semantics) && is_##Type##_nil(val))	\
+				continue;				\
+									\
 			gid hsh = (gid)combine(gi[i], Type##Hash(&val), prime)&ht->mask; \
-			gid slot = ATOMIC_GET_GID(ht->gids+hsh); \
+			gid slot = ATOMIC_GET_GID(ht->gids+hsh);	\
 			while (slot && (pgids[slot] != gi[i] || (is_##Type##_nil(vals[slot]) != is_##Type##_nil(val)) || (ne))) { \
-				hsh++; \
-				hsh &= ht->mask; \
-				slot = ATOMIC_GET_GID(ht->gids+hsh); \
-			} \
-			if (slot) { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = slot - 1; \
-				mtdcnt2++; \
-				if (*single && freq[slot - 1] > 1) { \
+				hsh++;					\
+				hsh &= ht->mask;			\
+				slot = ATOMIC_GET_GID(ht->gids+hsh);	\
+			}						\
+			if (slot) {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = slot - 1;		\
+				mtdcnt2++;				\
+				if (*single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.combined_probe", "more than one match"); \
-					goto error; \
-				} \
-			} \
-		} \
+					goto error;			\
+				}					\
+			}						\
+		}							\
 	} while (0)
 
-#define BATprobe_cmbd(Type) \
+#define BATprobe_cmbd(Type)			\
 	_BATprobe_cmbd(Type, vals[slot] != val)
 
-#define BATcprobe_cmbd(Type) \
+#define BATcprobe_cmbd(Type)						\
 	_BATprobe_cmbd(Type, memcmp(vals+slot, &val, sizeof(Type))!=0)
 
-#define BATfprobe_cmbd(Type) \
-	do { \
-		Type *ky = Tloc(k, 0); \
-		Type *vals = ht->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) { \
-			Type val = ky[sltd[i]-off]; \
-			if (!(*semantics) && is_##Type##_nil(val)) \
-				continue; \
-			\
+#define BATfprobe_cmbd(Type)						\
+	do {								\
+		Type *ky = Tloc(k, 0);					\
+		Type *vals = ht->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) {		\
+			Type val = ky[sltd[i]-off];			\
+			if (!(*semantics) && is_##Type##_nil(val))	\
+				continue;				\
+									\
 			gid hsh = (gid)combine(gi[i], Type##Hash(ky+sltd[i]-off), prime)&ht->mask; \
-			gid slot = ATOMIC_GET_GID(ht->gids+hsh); \
-			while (slot && (pgids[slot] != gi[i] || \
-						((*semantics) && is_##Type##_nil(val) && !is_##Type##_nil(vals[slot])) || \
-						(!is_##Type##_nil(val) && vals[slot] != val))) { \
-				hsh++; \
-				hsh &= ht->mask; \
-				slot = ATOMIC_GET_GID(ht->gids+hsh); \
-			} \
-			if (slot) { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = slot - 1; \
-				mtdcnt2++; \
-				if (*single && freq[slot - 1] > 1) { \
+			gid slot = ATOMIC_GET_GID(ht->gids+hsh);	\
+			while (slot && (pgids[slot] != gi[i] ||		\
+					((*semantics) && is_##Type##_nil(val) && !is_##Type##_nil(vals[slot])) || \
+					(!is_##Type##_nil(val) && vals[slot] != val))) { \
+				hsh++;					\
+				hsh &= ht->mask;			\
+				slot = ATOMIC_GET_GID(ht->gids+hsh);	\
+			}						\
+			if (slot) {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = slot - 1;		\
+				mtdcnt2++;				\
+				if (*single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.combined_probe", "more than one match"); \
-					goto error; \
-				} \
-			} \
-		} \
+					goto error;			\
+				}					\
+			}						\
+		}							\
 	} while (0)
 
-#define BATaprobe_cmbd() \
-	do { \
-		BATiter bi = bat_iterator(k); \
-		char **vals = ht->vals; \
+#define BATaprobe_cmbd()						\
+	do {								\
+		BATiter bi = bat_iterator(k);				\
+		char **vals = ht->vals;					\
 		int (*atomcmp)(const void *, const void *) = ATOMstorage(tt) == TYPE_str? (int (*)(const void *, const void *)) str_cmp : ATOMcompare(tt); \
-		const void *nil = ATOMnilptr(tt); \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) { \
+		const void *nil = ATOMnilptr(tt);			\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) {		\
 			var_t voff = VarHeapVal(bi.base,sltd[i]-off,bi.width); \
 			char *val = voff == 0 ? (char*) ATOMnilptr((bi).type) : (char *) ((bi).vh->base+voff); \
-			if (!(*semantics) && atomcmp(val, nil) == 0) \
-				continue; \
-			\
+			if (!(*semantics) && atomcmp(val, nil) == 0)	\
+				continue;				\
+									\
 			gid hsh = (gid)combine(gi[i], str_hsh(val), prime)&ht->mask; \
-			gid slot = ATOMIC_GET_GID(ht->gids+hsh); \
+			gid slot = ATOMIC_GET_GID(ht->gids+hsh);	\
 			while (slot && (pgids[slot] != gi[i] || atomcmp(vals[slot], val) != 0)) { \
-				hsh++; \
-				hsh &= ht->mask; \
-				slot = ATOMIC_GET_GID(ht->gids+hsh); \
-			} \
-			if (slot) { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = slot - 1; \
-				mtdcnt2++; \
-				if (*single && freq[slot - 1] > 1) { \
+				hsh++;					\
+				hsh &= ht->mask;			\
+				slot = ATOMIC_GET_GID(ht->gids+hsh);	\
+			}						\
+			if (slot) {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = slot - 1;		\
+				mtdcnt2++;				\
+				if (*single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.combined_probe", "more than one match"); \
-					bat_iterator_end(&bi); \
-					goto error; \
-				} \
-			} \
-		} \
-		bat_iterator_end(&bi); \
+					bat_iterator_end(&bi);		\
+					goto error;			\
+				}					\
+			}						\
+		}							\
+		bat_iterator_end(&bi);					\
 	} while (0)
 
 static str
@@ -3018,61 +3018,61 @@ OAHASHprobe_cmbd_single(Client ctx, bat *PRB_oid, bat *HSH_slotid, const bat *PR
 
 		BUN off = k->hseqbase;
 		switch(tt) {
-			case TYPE_void:
+		case TYPE_void:
+			BATvprobe_cmbd();
+			break;
+		case TYPE_bit:
+			BATprobe_cmbd(bit);
+			break;
+		case TYPE_bte:
+			BATprobe_cmbd(bte);
+			break;
+		case TYPE_sht:
+			BATprobe_cmbd(sht);
+			break;
+		case TYPE_int:
+			BATprobe_cmbd(int);
+			break;
+		case TYPE_date:
+			BATprobe_cmbd(date);
+			break;
+		case TYPE_inet4:
+			BATcprobe_cmbd(inet4);
+			break;
+		case TYPE_lng:
+			BATprobe_cmbd(lng);
+			break;
+		case TYPE_oid:
+			if (BATtdense(k))
 				BATvprobe_cmbd();
-				break;
-			case TYPE_bit:
-				BATprobe_cmbd(bit);
-				break;
-			case TYPE_bte:
-				BATprobe_cmbd(bte);
-				break;
-			case TYPE_sht:
-				BATprobe_cmbd(sht);
-				break;
-			case TYPE_int:
-				BATprobe_cmbd(int);
-				break;
-			case TYPE_date:
-				BATprobe_cmbd(date);
-				break;
-			case TYPE_inet4:
-				BATcprobe_cmbd(inet4);
-				break;
-			case TYPE_lng:
-				BATprobe_cmbd(lng);
-				break;
-			case TYPE_oid:
-				if (BATtdense(k))
-					BATvprobe_cmbd();
-				else
-					BATprobe_cmbd(oid);
-				break;
-			case TYPE_daytime:
-				BATprobe_cmbd(daytime);
-				break;
-			case TYPE_timestamp:
-				BATprobe_cmbd(timestamp);
-				break;
+			else
+				BATprobe_cmbd(oid);
+			break;
+		case TYPE_daytime:
+			BATprobe_cmbd(daytime);
+			break;
+		case TYPE_timestamp:
+			BATprobe_cmbd(timestamp);
+			break;
 #ifdef HAVE_HGE
-			case TYPE_hge:
-			case TYPE_uuid:
-				BATprobe_cmbd(hge);
-				break;
+		case TYPE_hge:
+		case TYPE_uuid:
+			BATprobe_cmbd(hge);
+			break;
 #endif
-			case TYPE_flt:
-				BATfprobe_cmbd(flt);
-				break;
-			case TYPE_dbl:
-				BATfprobe_cmbd(dbl);
-				break;
-			default:
-				if (ATOMvarsized(tt)) {
-					BATaprobe_cmbd();
-				} else {
-					err = createException(MAL, "oahash.combined_probe", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
-					goto error;
-				}
+		case TYPE_flt:
+			BATfprobe_cmbd(flt);
+			break;
+		case TYPE_dbl:
+			BATfprobe_cmbd(dbl);
+			break;
+		default:
+			if (ATOMvarsized(tt)) {
+				BATaprobe_cmbd();
+			} else {
+				err = createException(MAL, "oahash.combined_probe", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
+				goto error;
+			}
 		}
 		TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "oahash.combined_probe", RUNTIME_QRY_TIMEOUT));
 		if (err)
@@ -3097,7 +3097,7 @@ OAHASHprobe_cmbd_single(Client ctx, bat *PRB_oid, bat *HSH_slotid, const bat *PR
 	BBPkeepref(res_o);
 	BBPkeepref(res_s);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(res_o);
 	BBPreclaim(res_s);
 	BBPreclaim(k);
@@ -3114,217 +3114,217 @@ OAHASHprobe_cmbd(Client ctx, bat *PRB_oid, bat *HSH_slotid, const bat *PRB_key, 
 	return OAHASHprobe_cmbd_single(ctx, PRB_oid, HSH_slotid, PRB_key, PRB_selected, HSH_gid, HSH_ht, NULL, single, semantics);
 }
 
-#define BATvoprobe_cmbd() \
-	do { \
-		assert (BATtdense(k)); \
-		struct canditer ci; \
-		canditer_init(&ci, NULL, k); \
-		oid *vals = ht->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) { \
-			oid ky = canditer_idx(&ci, sltd[i]-off); \
-			assert(ky != oid_nil); \
+#define BATvoprobe_cmbd()						\
+	do {								\
+		assert (BATtdense(k));					\
+		struct canditer ci;					\
+		canditer_init(&ci, NULL, k);				\
+		oid *vals = ht->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) {		\
+			oid ky = canditer_idx(&ci, sltd[i]-off);	\
+			assert(ky != oid_nil);				\
 			gid hsh = (gid)combine(gi[i], oidHash(&ky), prime)&ht->mask; \
-			gid slot = ATOMIC_GET_GID(ht->gids+hsh); \
+			gid slot = ATOMIC_GET_GID(ht->gids+hsh);	\
 			while (slot && (pgids[slot] != gi[i] || vals[slot] != ky)) { \
-				hsh++; \
-				hsh &= ht->mask; \
-				slot = ATOMIC_GET_GID(ht->gids+hsh); \
-			} \
-			if (slot) { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = slot - 1; \
-				mark[i] = true; \
-				mtdcnt2++; \
-				if (*single && freq[slot - 1] > 1) { \
+				hsh++;					\
+				hsh &= ht->mask;			\
+				slot = ATOMIC_GET_GID(ht->gids+hsh);	\
+			}						\
+			if (slot) {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = slot - 1;		\
+				mark[i] = true;				\
+				mtdcnt2++;				\
+				if (*single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.combined_probe", "more than one match"); \
-					goto error; \
-				} \
-			} else { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = oid_nil; \
-				bit has_nil = false; \
-				if (any && ht->has_nil) { \
+					goto error;			\
+				}					\
+			} else {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = oid_nil;			\
+				bit has_nil = false;			\
+				if (any && ht->has_nil) {		\
 					gid hsh = (gid)combine(gi[i], oidHash(&oid_nil), prime)&ht->mask; \
 					slot = ATOMIC_GET_GID(ht->gids+hsh); \
 					while (slot && (pgids[slot] != gi[i] || vals[slot] != oid_nil)) { \
-						hsh++; \
-						hsh &= ht->mask; \
+						hsh++;			\
+						hsh &= ht->mask;	\
 						slot = ATOMIC_GET_GID(ht->gids+hsh); \
-					} \
-					if (slot) \
-						has_nil = bit_nil; \
-				} \
-				mark[i] = (any)?has_nil:false; \
-				mtdcnt2++; \
-			} \
-		} \
+					}				\
+					if (slot)			\
+						has_nil = bit_nil;	\
+				}					\
+				mark[i] = (any)?has_nil:false;		\
+				mtdcnt2++;				\
+			}						\
+		}							\
 	} while (0)
 
-#define _BAToprobe_cmbd(Type, ne) \
-	do { \
-		Type *ky = Tloc(k, 0); \
-		Type *vals = ht->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) { \
-			Type val = ky[sltd[i]-off]; \
+#define _BAToprobe_cmbd(Type, ne)					\
+	do {								\
+		Type *ky = Tloc(k, 0);					\
+		Type *vals = ht->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) {		\
+			Type val = ky[sltd[i]-off];			\
 			if (!mark[i] || (!(*semantics) && is_##Type##_nil(val))) { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = oid_nil; \
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = oid_nil;			\
 				mark[i] = (any && mark[i])?bit_nil:false; \
-				mtdcnt2++; \
-				continue; \
-			} \
+				mtdcnt2++;				\
+				continue;				\
+			}						\
 			gid hsh = (gid)combine(gi[i], Type##Hash(&val), prime)&ht->mask; \
-			gid slot = ATOMIC_GET_GID(ht->gids+hsh); \
+			gid slot = ATOMIC_GET_GID(ht->gids+hsh);	\
 			while (slot && (pgids[slot] != gi[i] || (is_##Type##_nil(vals[slot]) != is_##Type##_nil(val)) || (ne))) { \
-				hsh++; \
-				hsh &= ht->mask; \
-				slot = ATOMIC_GET_GID(ht->gids+hsh); \
-			} \
-			if (slot) { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = slot - 1; \
-				mark[i] = true; \
-				mtdcnt2++; \
-				if (*single && freq[slot - 1] > 1) { \
+				hsh++;					\
+				hsh &= ht->mask;			\
+				slot = ATOMIC_GET_GID(ht->gids+hsh);	\
+			}						\
+			if (slot) {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = slot - 1;		\
+				mark[i] = true;				\
+				mtdcnt2++;				\
+				if (*single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.combined_probe", "more than one match"); \
-					goto error; \
-				} \
-			} else { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = oid_nil; \
-				bit has_nil = false; \
-				if (any && ht->has_nil) { \
+					goto error;			\
+				}					\
+			} else {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = oid_nil;			\
+				bit has_nil = false;			\
+				if (any && ht->has_nil) {		\
 					gid hsh = (gid)combine(gi[i], Type##Hash(&Type##_nil), prime)&ht->mask; \
 					slot = ATOMIC_GET_GID(ht->gids+hsh); \
 					while (slot && (pgids[slot] != gi[i] || !is_##Type##_nil(vals[slot]))) { \
-						hsh++; \
-						hsh &= ht->mask; \
+						hsh++;			\
+						hsh &= ht->mask;	\
 						slot = ATOMIC_GET_GID(ht->gids+hsh); \
-					} \
-					if (slot) \
-						has_nil = bit_nil; \
-				} \
-				mark[i] = (any)?has_nil:false; \
-				mtdcnt2++; \
-			} \
-		} \
+					}				\
+					if (slot)			\
+						has_nil = bit_nil;	\
+				}					\
+				mark[i] = (any)?has_nil:false;		\
+				mtdcnt2++;				\
+			}						\
+		}							\
 	} while (0)
 
-#define BAToprobe_cmbd(Type) \
+#define BAToprobe_cmbd(Type)				\
 	_BAToprobe_cmbd(Type, vals[slot] != val)
 
-#define BATcoprobe_cmbd(Type) \
+#define BATcoprobe_cmbd(Type)						\
 	_BAToprobe_cmbd(Type, memcmp(vals+slot, &val, sizeof(Type))!=0);
 
-#define BATfoprobe_cmbd(Type) \
-	do { \
-		Type *ky = Tloc(k, 0); \
-		Type *vals = ht->vals; \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) { \
-			Type val = ky[sltd[i]-off]; \
+#define BATfoprobe_cmbd(Type)						\
+	do {								\
+		Type *ky = Tloc(k, 0);					\
+		Type *vals = ht->vals;					\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) {		\
+			Type val = ky[sltd[i]-off];			\
 			if (!mark[i] || (!(*semantics) && is_##Type##_nil(val))) { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = oid_nil; \
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = oid_nil;			\
 				mark[i] = (any && mark[i])?bit_nil:false; \
-				mtdcnt2++; \
-				continue; \
-			} \
+				mtdcnt2++;				\
+				continue;				\
+			}						\
 			gid hsh = (gid)combine(gi[i], Type##Hash(ky+sltd[i]-off), prime)&ht->mask; \
-			gid slot = ATOMIC_GET_GID(ht->gids+hsh); \
-			while (slot && (pgids[slot] != gi[i] || \
-						((*semantics) && is_##Type##_nil(val) && !is_##Type##_nil(vals[slot])) || \
-						(!is_##Type##_nil(val) && vals[slot] != val))) { \
-				hsh++; \
-				hsh &= ht->mask; \
-				slot = ATOMIC_GET_GID(ht->gids+hsh); \
-			} \
-			if (slot) { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = slot - 1; \
-				mark[i] = true; \
-				mtdcnt2++; \
-				if (*single && freq[slot - 1] > 1) { \
+			gid slot = ATOMIC_GET_GID(ht->gids+hsh);	\
+			while (slot && (pgids[slot] != gi[i] ||		\
+					((*semantics) && is_##Type##_nil(val) && !is_##Type##_nil(vals[slot])) || \
+					(!is_##Type##_nil(val) && vals[slot] != val))) { \
+				hsh++;					\
+				hsh &= ht->mask;			\
+				slot = ATOMIC_GET_GID(ht->gids+hsh);	\
+			}						\
+			if (slot) {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = slot - 1;		\
+				mark[i] = true;				\
+				mtdcnt2++;				\
+				if (*single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.combined_probe", "more than one match"); \
-					goto error; \
-				} \
-			} else { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = oid_nil; \
-				bit has_nil = false; \
-				if (any && ht->has_nil) { \
+					goto error;			\
+				}					\
+			} else {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = oid_nil;			\
+				bit has_nil = false;			\
+				if (any && ht->has_nil) {		\
 					gid hsh = (gid)combine(gi[i], Type##Hash(&Type##_nil), prime)&ht->mask; \
 					slot = ATOMIC_GET_GID(ht->gids+hsh); \
 					while (slot && (pgids[slot] != gi[i] || !is_##Type##_nil(vals[slot]))) { \
-						hsh++; \
-						hsh &= ht->mask; \
+						hsh++;			\
+						hsh &= ht->mask;	\
 						slot = ATOMIC_GET_GID(ht->gids+hsh); \
-					} \
-					if (slot) \
-						has_nil = bit_nil; \
-				} \
-				mark[i] = (any)?has_nil:false; \
-				mtdcnt2++; \
-			} \
-		} \
+					}				\
+					if (slot)			\
+						has_nil = bit_nil;	\
+				}					\
+				mark[i] = (any)?has_nil:false;		\
+				mtdcnt2++;				\
+			}						\
+		}							\
 	} while (0)
 
-#define BATaoprobe_cmbd() \
-	do { \
-		BATiter bi = bat_iterator(k); \
-		char **vals = ht->vals; \
+#define BATaoprobe_cmbd()						\
+	do {								\
+		BATiter bi = bat_iterator(k);				\
+		char **vals = ht->vals;					\
 		int (*atomcmp)(const void *, const void *) = ATOMstorage(tt) == TYPE_str? (int (*)(const void *, const void *)) str_cmp : ATOMcompare(tt); \
-		const void *nil = ATOMnilptr(tt); \
-		\
-		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) { \
+		const void *nil = ATOMnilptr(tt);			\
+									\
+		TIMEOUT_LOOP_IDX_DECL(i, mtdcnt, qry_ctx) {		\
 			var_t voff = VarHeapVal(bi.base,sltd[i]-off,bi.width); \
 			char *val = voff == 0 ? (char*) ATOMnilptr((bi).type) : (char *) ((bi).vh->base+voff); \
 			if (!mark[i] || (!(*semantics) && atomcmp(val, nil) == 0)) { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = oid_nil; \
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = oid_nil;			\
 				mark[i] = (any && mark[i])?bit_nil:false; \
-				mtdcnt2++; \
-				continue; \
-			} \
+				mtdcnt2++;				\
+				continue;				\
+			}						\
 			gid hsh = (gid)combine(gi[i], str_hsh(val), prime)&ht->mask; \
-			gid slot = ATOMIC_GET_GID(ht->gids+hsh); \
+			gid slot = ATOMIC_GET_GID(ht->gids+hsh);	\
 			while (slot && (pgids[slot] != gi[i] || atomcmp(vals[slot], val) != 0)) { \
-				hsh++; \
-				hsh &= ht->mask; \
-				slot = ATOMIC_GET_GID(ht->gids+hsh); \
-			} \
-			if (slot) { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = slot - 1; \
-				mark[i] = true; \
-				mtdcnt2++; \
-				if (*single && freq[slot - 1] > 1) { \
+				hsh++;					\
+				hsh &= ht->mask;			\
+				slot = ATOMIC_GET_GID(ht->gids+hsh);	\
+			}						\
+			if (slot) {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = slot - 1;		\
+				mark[i] = true;				\
+				mtdcnt2++;				\
+				if (*single && freq[slot - 1] > 1) {	\
 					err = createException(SQL, "oahash.combined_probe", "more than one match"); \
-					bat_iterator_end(&bi); \
-					goto error; \
-				} \
-			} else { \
-				oid_mtd[mtdcnt2] = sltd[i]; \
-				slt[mtdcnt2] = oid_nil; \
-				bit has_nil = false; \
-				if (any && ht->has_nil) { \
+					bat_iterator_end(&bi);		\
+					goto error;			\
+				}					\
+			} else {					\
+				oid_mtd[mtdcnt2] = sltd[i];		\
+				slt[mtdcnt2] = oid_nil;			\
+				bit has_nil = false;			\
+				if (any && ht->has_nil) {		\
 					gid hsh = (gid)combine(gi[i], ht->hsh((void*)nil), prime)&ht->mask; \
 					slot = ATOMIC_GET_GID(ht->gids+hsh); \
 					while (slot && (pgids[slot] != gi[i] || atomcmp(vals[slot], nil) != 0)) { \
-						hsh++; \
-						hsh &= ht->mask; \
+						hsh++;			\
+						hsh &= ht->mask;	\
 						slot = ATOMIC_GET_GID(ht->gids+hsh); \
-					} \
-					if (slot) \
-						has_nil = bit_nil; \
-				} \
-				mark[i] = (any)?has_nil:false; \
-				mtdcnt2++; \
-			} \
-		} \
-		bat_iterator_end(&bi); \
+					}				\
+					if (slot)			\
+						has_nil = bit_nil;	\
+				}					\
+				mark[i] = (any)?has_nil:false;		\
+				mtdcnt2++;				\
+			}						\
+		}							\
+		bat_iterator_end(&bi);					\
 	} while (0)
 
 static str
@@ -3385,61 +3385,61 @@ OAHASHomprobe_cmbd(Client ctx, bat *PRB_oid, bat *HSH_slotid, bat *PRB_mark, con
 		bit *mark = Tloc(res_m, 0);
 		BUN off = k->hseqbase;
 		switch(tt) {
-			case TYPE_void:
+		case TYPE_void:
+			BATvoprobe_cmbd();
+			break;
+		case TYPE_bit:
+			BAToprobe_cmbd(bit);
+			break;
+		case TYPE_bte:
+			BAToprobe_cmbd(bte);
+			break;
+		case TYPE_sht:
+			BAToprobe_cmbd(sht);
+			break;
+		case TYPE_int:
+			BAToprobe_cmbd(int);
+			break;
+		case TYPE_date:
+			BAToprobe_cmbd(date);
+			break;
+		case TYPE_inet4:
+			BATcoprobe_cmbd(inet4);
+			break;
+		case TYPE_lng:
+			BAToprobe_cmbd(lng);
+			break;
+		case TYPE_oid:
+			if (BATtdense(k))
 				BATvoprobe_cmbd();
-				break;
-			case TYPE_bit:
-				BAToprobe_cmbd(bit);
-				break;
-			case TYPE_bte:
-				BAToprobe_cmbd(bte);
-				break;
-			case TYPE_sht:
-				BAToprobe_cmbd(sht);
-				break;
-			case TYPE_int:
-				BAToprobe_cmbd(int);
-				break;
-			case TYPE_date:
-				BAToprobe_cmbd(date);
-				break;
-			case TYPE_inet4:
-				BATcoprobe_cmbd(inet4);
-				break;
-			case TYPE_lng:
-				BAToprobe_cmbd(lng);
-				break;
-			case TYPE_oid:
-				if (BATtdense(k))
-					BATvoprobe_cmbd();
-				else
-					BAToprobe_cmbd(oid);
-				break;
-			case TYPE_daytime:
-				BAToprobe_cmbd(daytime);
-				break;
-			case TYPE_timestamp:
-				BAToprobe_cmbd(timestamp);
-				break;
+			else
+				BAToprobe_cmbd(oid);
+			break;
+		case TYPE_daytime:
+			BAToprobe_cmbd(daytime);
+			break;
+		case TYPE_timestamp:
+			BAToprobe_cmbd(timestamp);
+			break;
 #ifdef HAVE_HGE
-			case TYPE_hge:
-			case TYPE_uuid:
-				BAToprobe_cmbd(hge);
-				break;
+		case TYPE_hge:
+		case TYPE_uuid:
+			BAToprobe_cmbd(hge);
+			break;
 #endif
-			case TYPE_flt:
-				BATfoprobe_cmbd(flt);
-				break;
-			case TYPE_dbl:
-				BATfoprobe_cmbd(dbl);
-				break;
-			default:
-				if (ATOMvarsized(tt)) {
-					BATaoprobe_cmbd();
-				} else {
-					err = createException(MAL, "oahash.combined_probe", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
-					goto error;
-				}
+		case TYPE_flt:
+			BATfoprobe_cmbd(flt);
+			break;
+		case TYPE_dbl:
+			BATfoprobe_cmbd(dbl);
+			break;
+		default:
+			if (ATOMvarsized(tt)) {
+				BATaoprobe_cmbd();
+			} else {
+				err = createException(MAL, "oahash.combined_probe", SQLSTATE(HY000) TYPE_NOT_SUPPORTED);
+				goto error;
+			}
 		}
 		TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "oahash.combined_probe", RUNTIME_QRY_TIMEOUT));
 		if (err)
@@ -3467,7 +3467,7 @@ OAHASHomprobe_cmbd(Client ctx, bat *PRB_oid, bat *HSH_slotid, bat *PRB_mark, con
 	BBPkeepref(res_s);
 	BBPkeepref(res_m);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(res_o);
 	BBPreclaim(res_s);
 	BBPreclaim(res_m);
@@ -3594,7 +3594,7 @@ OAHASHexpand(Client ctx, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 	BBPunfix(l->batCacheid);
 	BBPreclaim(f);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(e);
 	BBPreclaim(o);
 	BBPreclaim(l);
@@ -3706,10 +3706,10 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 	BUN idx = 0;
 	if (ht->empty == 1) {
 		TIMEOUT_LOOP_IDX_DECL(i, selcnt, qry_ctx) {
-				resp[idx] = oids[i];
-				resh[idx] = gids[i];
-				resm[idx] = mrks[i];
-				idx++;
+			resp[idx] = oids[i];
+			resh[idx] = gids[i];
+			resm[idx] = mrks[i];
+			idx++;
 		}
 	} else {
 		TIMEOUT_LOOP_IDX_DECL(i, selcnt, qry_ctx) {
@@ -3775,7 +3775,7 @@ OAHASHexpand3(Client ctx, MalBlkPtr mbp, MalStkPtr s, InstrPtr p)
 	BBPunfix(h->batCacheid);
 	BBPreclaim(f);
 	return MAL_SUCCEED;
-error:
+  error:
 	GDKfree(allgids);
 	BBPreclaim(ep);
 	BBPreclaim(eh);
@@ -3841,7 +3841,7 @@ OAHASHexpand_cart(Client ctx, bat *expanded, const bat *col, const bat *rowrepea
 	BBPunfix(k->batCacheid);
 	BBPunfix(d->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(e);
 	BBPreclaim(k);
 	BBPreclaim(d);
@@ -3955,7 +3955,7 @@ OAHASHexplode(Client ctx, bat *fetched, const bat *slotid, const bat *frequency,
 	*fetched = r->batCacheid;
 	BBPkeepref(r);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(f);
 	BBPreclaim(l);
 	BBPreclaim(h);
@@ -4028,7 +4028,7 @@ OAHASHexplode_cart(Client ctx, bat *fetched, const bat *col, const bat *setrepea
 	*fetched = f->batCacheid;
 	BBPkeepref(f);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(f);
 	BBPreclaim(k);
 	BBPreclaim(d);
@@ -4059,13 +4059,13 @@ OAHASHexplode_unmatched(Client ctx, bat *res, const bat *ht_sink, const bat *unm
 	BUN cnt = BATcount(u), ttlcnt = 0;
 	// FIXME: replace this hacky solution with proper BATiter!!!
 	if (umrk)
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {
-					ttlcnt += (oid)freq[umrk[i]];
-			}
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {
+			ttlcnt += (oid)freq[umrk[i]];
+		}
 	else /* !umrk: u has dense tail */
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {
-					ttlcnt += (oid)freq[u->hseqbase+i];
-			}
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {
+			ttlcnt += (oid)freq[u->hseqbase+i];
+		}
 	TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "oahash.explode_unmatched", RUNTIME_QRY_TIMEOUT));
 	if (err)
 		goto error;
@@ -4083,7 +4083,7 @@ OAHASHexplode_unmatched(Client ctx, bat *res, const bat *ht_sink, const bat *unm
 	BBPunfix(u->batCacheid);
 	BBPunfix(f->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(r);
 	BBPreclaim(f);
 	BBPreclaim(u);
@@ -4119,7 +4119,7 @@ OAHASHselect_unmatched(Client ctx, bat *res, const bat *slice, const lng *cnt)
 	BBPkeepref(r);
 	BBPunfix(s->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(r);
 	BBPreclaim(s);
 	return err;
@@ -4142,8 +4142,8 @@ OAHASHno_slices(Client ctx, int *no_slices, bat *ht_sink)
 	else
 		*no_slices = (int)((h->size+SLICE_SIZE-1)/SLICE_SIZE);
 	FORCEMITODEBUG
-	if (*no_slices < GDKnr_pipeline_threads)
-		*no_slices = GDKnr_pipeline_threads;
+		if (*no_slices < GDKnr_pipeline_threads)
+			*no_slices = GDKnr_pipeline_threads;
 	BBPunfix(b->batCacheid);
 	return MAL_SUCCEED;
 }
@@ -4206,18 +4206,18 @@ OAHASHempty(Client ctx, bit *empty, bat *ht_sink)
 	return MAL_SUCCEED;
 }
 
-#define hashloop(T) \
-	do { \
-		T *v = Tloc(i, 0); \
-		for (BUN j = 0; j<cnt; j++) \
-			h[j] = T##Hash(v + j); \
+#define hashloop(T)				\
+	do {					\
+		T *v = Tloc(i, 0);		\
+		for (BUN j = 0; j<cnt; j++)	\
+			h[j] = T##Hash(v + j);	\
 	} while (0)
 
-#define hashloopf(T, BT) \
-	do { \
-		T *v = Tloc(i, 0); \
-		for (BUN j = 0; j<cnt; j++) \
-			h[j] = T##Hash(v + j); \
+#define hashloopf(T, BT)			\
+	do {					\
+		T *v = Tloc(i, 0);		\
+		for (BUN j = 0; j<cnt; j++)	\
+			h[j] = T##Hash(v + j);	\
 	} while (0)
 
 static str

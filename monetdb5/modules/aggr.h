@@ -14,8 +14,8 @@
 #include "mal_client.h"
 
 extern str AGGRsum3_lng(Client ctx, bat *retval, const bat *bid, const bat *gid,
-						const bat *eid);
+			const bat *eid);
 extern str AGGRsum3_hge(Client ctx, bat *retval, const bat *bid, const bat *gid,
-						const bat *eid);
+			const bat *eid);
 
 #endif /* _AGGR_H_ */

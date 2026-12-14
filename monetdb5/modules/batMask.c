@@ -42,7 +42,7 @@ MSKmask(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!b->tkey || !b->tsorted) {
 		BBPunfix(b->batCacheid);
 		throw(SQL, "bat.mask",
-			  SQLSTATE(HY002) "Input should be unique and in ascending order");
+		      SQLSTATE(HY002) "Input should be unique and in ascending order");
 	}
 	if (BATcount(b) == 0) {
 		dst = COLnew(0, TYPE_msk, 0, TRANSIENT);
@@ -53,7 +53,7 @@ MSKmask(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (b->tsorted) {
 			fst = fetchtoid(b, 0);
 			dst = COLnew(fst, TYPE_msk, fetchtoid(b, BATcount(b) - 1) + 1 - fst,
-						 TRANSIENT);
+				     TRANSIENT);
 		} else {
 			fst = 0;
 			dst = COLnew(0, TYPE_msk, BATcount(b), TRANSIENT);

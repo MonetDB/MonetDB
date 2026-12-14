@@ -79,10 +79,10 @@ MANUALcreateOverview(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					if (tt == NULL)
 						tt = "";
 					if (BUNappend(mod, s->name, false) != GDK_SUCCEED
-						|| BUNappend(fcn, t->name, false) != GDK_SUCCEED
-						|| BUNappend(com, comment, false) != GDK_SUCCEED
-						|| BUNappend(sig, buf, false) != GDK_SUCCEED
-						|| BUNappend(adr, tt, false) != GDK_SUCCEED) {
+					    || BUNappend(fcn, t->name, false) != GDK_SUCCEED
+					    || BUNappend(com, comment, false) != GDK_SUCCEED
+					    || BUNappend(sig, buf, false) != GDK_SUCCEED
+					    || BUNappend(adr, tt, false) != GDK_SUCCEED) {
 						goto bailout;
 					}
 				}

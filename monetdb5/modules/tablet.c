@@ -132,14 +132,14 @@ TABLETcreate_bats(Tablet *as, BUN est)
 				}
 			}
 			throw(SQL, "copy", "Failed to create bat of size " BUNFMT "\n",
-				  est);
+			      est);
 		}
 		fmt[i].ci = bat_iterator_nolock(fmt[i].c);
 		nr++;
 	}
 	if (!nr)
 		throw(SQL, "copy",
-			  "At least one column should be read from the input\n");
+		      "At least one column should be read from the input\n");
 	return MAL_SUCCEED;
 }
 
@@ -162,14 +162,14 @@ TABLETcollect(BAT **bats, Tablet *as)
 		BBPfix(bats[j]->batCacheid);
 		if ((fmt[i].c = BATsetaccess(fmt[i].c, BAT_READ)) == NULL)
 			throw(SQL, "copy",
-				  "Failed to set access at tablet part " BUNFMT "\n", cnt);
+			      "Failed to set access at tablet part " BUNFMT "\n", cnt);
 		fmt[i].c->tsorted = fmt[i].c->trevsorted = false;
 		fmt[i].c->tkey = false;
 		BATsettrivprop(fmt[i].c);
 
 		if (cnt != BATcount(fmt[i].c))
 			throw(SQL, "copy", "Count " BUNFMT " differs from " BUNFMT "\n",
-				  BATcount(fmt[i].c), cnt);
+			      BATcount(fmt[i].c), cnt);
 		j++;
 	}
 	return MAL_SUCCEED;
@@ -212,7 +212,7 @@ TABLET_error(stream *s)
 */
 static inline int
 output_line(allocator *ma, char **buf, size_t *len, char **localbuf, size_t *locallen,
-			Column *fmt, stream *fd, BUN nr_attrs, oid id)
+	    Column *fmt, stream *fd, BUN nr_attrs, oid id)
 {
 	BUN i;
 	ssize_t fill = 0;
@@ -221,7 +221,7 @@ output_line(allocator *ma, char **buf, size_t *len, char **localbuf, size_t *loc
 		if (fmt[i].c == NULL)
 			continue;
 		if (id < fmt[i].c->hseqbase
-			|| id >= fmt[i].c->hseqbase + BATcount(fmt[i].c))
+		    || id >= fmt[i].c->hseqbase + BATcount(fmt[i].c))
 			break;
 		fmt[i].p = id - fmt[i].c->hseqbase;
 	}
@@ -264,7 +264,7 @@ output_line(allocator *ma, char **buf, size_t *len, char **localbuf, size_t *loc
 
 static inline int
 output_line_dense(allocator *ma, char **buf, size_t *len, char **localbuf, size_t *locallen,
-				  Column *fmt, stream *fd, BUN nr_attrs)
+		  Column *fmt, stream *fd, BUN nr_attrs)
 {
 	BUN i;
 	ssize_t fill = 0;
@@ -307,7 +307,7 @@ output_line_dense(allocator *ma, char **buf, size_t *len, char **localbuf, size_
 
 static inline int
 output_line_lookup(allocator *ma, char **buf, size_t *len, Column *fmt, stream *fd,
-				   BUN nr_attrs, oid id)
+		   BUN nr_attrs, oid id)
 {
 	BUN i;
 
@@ -398,7 +398,7 @@ output_file_default(Tablet *as, BAT *order, stream *fd, bstream *in)
 		return -1;
 	}
 	for (q = offset + as->nr, p = offset, id = order->hseqbase + offset; p < q;
-		 p++, id++) {
+	     p++, id++) {
 		if (((p - offset) & 8191) == 8191 && bstream_getoob(in)) {
 			res = -5;
 			break;
@@ -623,50 +623,50 @@ tablet_read_more(READERtask *task)
  * lineno value on the other hand is 1 based */
 static void
 tablet_error(READERtask *task, lng idx, lng lineno, int col, const char *msg,
-			 const char *fcn)
+	     const char *fcn)
 {
 	assert(is_int_nil(col) || col >= 0);
 	assert(is_lng_nil(lineno) || lineno >= 1);
 	MT_lock_set(&errorlock);
 	if (task->cntxt->error_row != NULL
-		&& (BUNappend(task->cntxt->error_row, &lineno, false) != GDK_SUCCEED
-			|| BUNappend(task->cntxt->error_fld, &(int) { col + 1 },
-						 false) != GDK_SUCCEED
-			|| BUNappend(task->cntxt->error_msg, msg, false) != GDK_SUCCEED
-			|| BUNappend(task->cntxt->error_input, fcn,
-						 false) != GDK_SUCCEED)) {
+	    && (BUNappend(task->cntxt->error_row, &lineno, false) != GDK_SUCCEED
+		|| BUNappend(task->cntxt->error_fld, &(int) { col + 1 },
+			     false) != GDK_SUCCEED
+		|| BUNappend(task->cntxt->error_msg, msg, false) != GDK_SUCCEED
+		|| BUNappend(task->cntxt->error_input, fcn,
+			     false) != GDK_SUCCEED)) {
 		task->besteffort = false;
 	}
 	if (!is_lng_nil(idx) && task->rowerror && idx < task->limit)
 		task->rowerror[idx]++;
 	if (task->as->error == NULL) {
 		const char *colnam = is_int_nil(col) || col < 0
-				|| (BUN) col >= task->as->nr_attrs ? NULL : task->as->format[col].name;
+			|| (BUN) col >= task->as->nr_attrs ? NULL : task->as->format[col].name;
 		if (msg == NULL) {
 			task->besteffort = false;
 		} else if (!is_lng_nil(lineno)) {
 			if (!is_int_nil(col)) {
 				if (colnam)
 					task->as->error = createException(MAL, "sql.copy_from",
-													  "line " LLFMT ": column %d %s: %s",
-													  lineno, col + 1, colnam, msg);
+									  "line " LLFMT ": column %d %s: %s",
+									  lineno, col + 1, colnam, msg);
 				else
 					task->as->error = createException(MAL, "sql.copy_from",
-													  "line " LLFMT ": column %d: %s",
-													  lineno, col + 1, msg);
+									  "line " LLFMT ": column %d: %s",
+									  lineno, col + 1, msg);
 			} else {
 				task->as->error = createException(MAL, "sql.copy_from",
-												  "line " LLFMT ": %s", lineno, msg);
+								  "line " LLFMT ": %s", lineno, msg);
 			}
 		} else {
 			if (!is_int_nil(col)) {
 				if (colnam)
 					task->as->error = createException(MAL, "sql.copy_from",
-													  "column %d %s: %s", col + 1, colnam,
-													  msg);
+									  "column %d %s: %s", col + 1, colnam,
+									  msg);
 				else
 					task->as->error = createException(MAL, "sql.copy_from",
-													  "column %d: %s", col + 1, msg);
+									  "column %d: %s", col + 1, msg);
 			} else {
 				task->as->error = createException(MAL, "sql.copy_from", "%s", msg);
 			}
@@ -711,7 +711,7 @@ mystrlen(const char *s)
 		} else if ((*s & 0xF8) == 0xF0) {
 			/* four-byte sequence */
 			if ((s[1] & 0xC0) != 0x80 || (s[2] & 0xC0) != 0x80
-				|| (s[3] & 0xC0) != 0x80)
+			    || (s[3] & 0xC0) != 0x80)
 				len += 3;
 			else
 				s += 4;
@@ -770,7 +770,7 @@ mycpstr(char *t, const char *s, size_t l)
 		} else if ((*s & 0xF8) == 0xF0) {
 			/* four-byte sequence */
 			if ((s[1] & 0xC0) != 0x80 || (s[2] & 0xC0) != 0x80
-				|| (s[3] & 0xC0) != 0x80) {
+			    || (s[3] & 0xC0) != 0x80) {
 				t += snprintf(t, l, "<%02X>", (uint8_t) * s++);
 				l -= 4;
 			} else {
@@ -809,7 +809,7 @@ SQLload_error(READERtask *task, lng idx, BUN attrs)
 	s = line = ma_alloc(ma, sz);
 	if (line == NULL) {
 		tablet_error(task, idx, lng_nil, int_nil, "SQLload malloc error",
-					 "SQLload_error");
+			     "SQLload_error");
 		return NULL;
 	}
 	for (i = 0; i < attrs; i++) {
@@ -862,8 +862,8 @@ SQLinsert_val(READERtask *task, int col, int idx)
 				data = ma_alloc(ta, strlen(s) + 1);
 			}
 			if (data == NULL
-				|| GDKstrFromStr((unsigned char *) data, (unsigned char *) s,
-								 strlen(s), '\0') < 0)
+			    || GDKstrFromStr((unsigned char *) data, (unsigned char *) s,
+					     strlen(s), '\0') < 0)
 				adt = NULL;
 			else {
 				adt = fmt->frstr(ma, fmt, fmt->adt, data);
@@ -886,7 +886,7 @@ SQLinsert_val(READERtask *task, int col, int idx)
 				char *scpy = ma_alloc(ta, slen + 1);
 				if (scpy == NULL) {
 					tablet_error(task, idx, row, col,
-								 SQLSTATE(HY013) MAL_MALLOC_FAIL, err);
+						     SQLSTATE(HY013) MAL_MALLOC_FAIL, err);
 					task->besteffort = false;	/* no longer best effort */
 					ma_close(&ta_state);
 					return -1;
@@ -895,7 +895,7 @@ SQLinsert_val(READERtask *task, int col, int idx)
 				s = scpy;
 			}
 			snprintf(buf, sizeof(buf), "'%s' expected%s%s%s", fmt->type,
-					 s ? " in '" : "", s ? s : "", s ? "'" : "");
+				 s ? " in '" : "", s ? s : "", s ? "'" : "");
 			tablet_error(task, idx, row, col, buf, err);
 			if (!task->besteffort) {
 				if (opened)
@@ -919,7 +919,7 @@ SQLinsert_val(READERtask *task, int col, int idx)
 		char *msg = GDKerrbuf;
 		err = SQLload_error(task, idx, task->as->nr_attrs);
 		tablet_error(task, idx, row, col, msg
-					 && *msg ? msg : "insert failed", err);
+			     && *msg ? msg : "insert failed", err);
 	}
 	task->besteffort = false;	/* no longer best effort */
 	if (opened)
@@ -939,10 +939,10 @@ SQLworker_column(READERtask *task, int col)
 	/* watch out for concurrent threads */
 	MT_lock_set(&mal_copyLock);
 	if (!fmt[col].skip
-		&& BATcapacity(fmt[col].c) < BATcount(fmt[col].c) + task->next) {
+	    && BATcapacity(fmt[col].c) < BATcount(fmt[col].c) + task->next) {
 		if (BATextend(fmt[col].c, BATgrows(fmt[col].c) + task->limit) != GDK_SUCCEED) {
 			tablet_error(task, lng_nil, lng_nil, col,
-						 "Failed to extend the BAT\n", "SQLworker_column");
+				     "Failed to extend the BAT\n", "SQLworker_column");
 			MT_lock_unset(&mal_copyLock);
 			return -1;
 		}
@@ -998,7 +998,7 @@ SQLload_parse_row(READERtask *task, int idx)
 					errline = SQLload_error(task, idx, i + 1);
 					snprintf(errmsg, sizeof(errmsg), "Quote (%c) missing", task->quote);
 					tablet_error(task, idx, startlineno, (int) i, errmsg,
-								 errline);
+						     errline);
 					error = true;
 					goto errors1;
 				} else
@@ -1011,9 +1011,9 @@ SQLload_parse_row(READERtask *task, int idx)
 					if (row[1])
 						row++;
 				} else if (*row == ch
-						   && (task->seplen == 1
-							   || strncmp(row, task->csep,
-										  task->seplen) == 0)) {
+					   && (task->seplen == 1
+					       || strncmp(row, task->csep,
+							  task->seplen) == 0)) {
 					*row = 0;
 					row += task->seplen;
 					goto endoffieldcheck;
@@ -1024,20 +1024,20 @@ SQLload_parse_row(READERtask *task, int idx)
 				errline = SQLload_error(task, idx, i + 1);
 				/* it's the next value that is missing */
 				tablet_error(task, idx, startlineno, (int) i + 1,
-							 "Column value missing", errline);
+					     "Column value missing", errline);
 				error = true;
-  errors1:
+			  errors1:
 				/* we save all errors detected  as NULL values */
 				for (; i < as->nr_attrs; i++)
 					task->fields[i][idx] = NULL;
 				i--;
 			}
-  endoffieldcheck:
+		  endoffieldcheck:
 			;
 			/* check for user defined NULL string */
 			if ((!quote || !fmt->null_length) && fmt->nullstr
-				&& task->fields[i][idx]
-				&& GDKstrcasecmp(task->fields[i][idx], fmt->nullstr) == 0)
+			    && task->fields[i][idx]
+			    && GDKstrcasecmp(task->fields[i][idx], fmt->nullstr) == 0)
 				task->fields[i][idx] = 0;
 		}
 	} else {
@@ -1062,18 +1062,18 @@ SQLload_parse_row(READERtask *task, int idx)
 				errline = SQLload_error(task, idx, i + 1);
 				/* it's the next value that is missing */
 				tablet_error(task, idx, startlineno, (int) i + 1,
-							 "Column value missing", errline);
+					     "Column value missing", errline);
 				error = true;
 				/* we save all errors detected */
 				for (; i < as->nr_attrs; i++)
 					task->fields[i][idx] = NULL;
 				i--;
 			}
-  endoffield2:
+		  endoffield2:
 			;
 			/* check for user defined NULL string */
 			if (fmt->nullstr && task->fields[i][idx]
-				&& GDKstrcasecmp(task->fields[i][idx], fmt->nullstr) == 0) {
+			    && GDKstrcasecmp(task->fields[i][idx], fmt->nullstr) == 0) {
 				task->fields[i][idx] = 0;
 			}
 		}
@@ -1108,15 +1108,15 @@ SQLworker(void *arg)
 			piece = (task->top[task->cur] + task->workers) / task->workers;
 
 			for (j = piece * task->id;
-				 j < task->top[task->cur] && j < piece * (task->id + 1); j++)
+			     j < task->top[task->cur] && j < piece * (task->id + 1); j++)
 				if (task->rows[task->cur][j]) {
 					if (SQLload_parse_row(task, j) < 0) {
 						task->errorcnt++;
 						// early break unless best effort
 						if (!task->besteffort) {
 							for (j++;
-								 j < task->top[task->cur]
-								 && j < piece * (task->id + 1); j++)
+							     j < task->top[task->cur]
+								     && j < piece * (task->id + 1); j++)
 								for (i = 0; i < task->as->nr_attrs; i++)
 									task->fields[i][j] = NULL;
 							break;
@@ -1278,7 +1278,7 @@ SQLproducer(void *p)
 	rdfa = mkdfa(ta, (const unsigned char *) rsep, rseplen);
 	if (rdfa == NULL) {
 		tablet_error(task, lng_nil, lng_nil, int_nil, "cannot allocate memory",
-					 "");
+			     "");
 		ateof[cur] = true;
 		goto reportlackofinput;
 	}
@@ -1300,7 +1300,7 @@ SQLproducer(void *p)
 		// warn the consumers
 		if (task->aborted || ((lineno & 8191) == 0 && bstream_getoob(task->cntxt->fdin))) {
 			tablet_error(task, rowno, lineno, int_nil,
-						 "problem reported by client", s);
+				     "problem reported by client", s);
 			ateof[cur] = true;
 			goto reportlackofinput;
 		}
@@ -1308,7 +1308,7 @@ SQLproducer(void *p)
 		if (ateof[cur] && partial) {
 			if (unlikely(partial)) {
 				tablet_error(task, rowno, lineno, int_nil,
-							 "incomplete record at end of file", s);
+					     "incomplete record at end of file", s);
 				task->b->pos += partial;
 			}
 			goto reportlackofinput;
@@ -1316,13 +1316,13 @@ SQLproducer(void *p)
 
 		if (unlikely(GDKerrbuf[0])) {
 			tablet_error(task, rowno, lineno, int_nil, GDKerrbuf,
-						 "SQLload_file");
+				     "SQLload_file");
 /*				TRC_DEBUG(MAL_SERVER, "Bailout on SQLload\n");*/
 			ateof[cur] = true;
 			break;
 		}
 
-  parseSTDIN:
+	  parseSTDIN:
 
 		/* copy the stream buffer into the input buffer, which is guaranteed larger, but still limited */
 		partial = 0;
@@ -1432,7 +1432,7 @@ SQLproducer(void *p)
 				if (unlikely(s + partial < end)) {
 					/* found a EOS in the input */
 					tablet_error(task, rowno, startlineno, int_nil,
-								 "record too long (EOS found)", "");
+						     "record too long (EOS found)", "");
 					ateof[cur] = true;
 					goto reportlackofinput;
 				}
@@ -1459,7 +1459,7 @@ SQLproducer(void *p)
 			}
 		}
 
-  reportlackofinput:
+	  reportlackofinput:
 /*	  TRC_DEBUG(MAL_SERVER, "SQL producer got buffer '%d' filled with '%d' records\n", cur, task->top[cur]);*/
 
 		if (consoleinput) {
@@ -1496,7 +1496,7 @@ SQLproducer(void *p)
 			task->ateof = ateof[cur];
 			task->cnt = bufcnt[cur];
 			more = !ateof[cur] || (e && e < end
-								   && task->top[cur] == task->limit);
+					       && task->top[cur] == task->limit);
 /*			TRC_DEBUG(MAL_SERVER, "SQL producer got buffer '%d' filled with '%d' records\n", cur, task->top[cur]);*/
 
 			MT_sema_up(&task->consumer);
@@ -1536,7 +1536,7 @@ SQLproducer(void *p)
 		snprintf(msg, sizeof(msg), "incomplete record at end of file:%s\n", s);
 		task->as->error = ma_strdup(ma, msg);
 		tablet_error(task, rowno, startlineno, int_nil,
-					 "incomplete record at end of file", s);
+			     "incomplete record at end of file", s);
 		task->b->pos += partial;
 	}
 	MT_thread_set_qry_ctx(NULL);
@@ -1546,7 +1546,7 @@ SQLproducer(void *p)
 
   badutf8:
 	tablet_error(task, rowno, startlineno, int_nil,
-				 "input not properly encoded UTF-8", "");
+		     "input not properly encoded UTF-8", "");
 	ateof[cur] = true;
 	goto reportlackofinput;
 }
@@ -1561,7 +1561,7 @@ COPYrejects_create(Client cntxt)
 		cntxt->error_msg = COLnew(0, TYPE_str, 0, TRANSIENT);
 		cntxt->error_input = COLnew(0, TYPE_str, 0, TRANSIENT);
 		if (cntxt->error_row == NULL || cntxt->error_fld == NULL
-			|| cntxt->error_msg == NULL || cntxt->error_input == NULL) {
+		    || cntxt->error_msg == NULL || cntxt->error_input == NULL) {
 			BBPreclaim(cntxt->error_row);
 			BBPreclaim(cntxt->error_fld);
 			BBPreclaim(cntxt->error_msg);
@@ -1574,9 +1574,9 @@ COPYrejects_create(Client cntxt)
 
 BUN
 SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
-			 const char *csep, const char *rsep, char quote, lng skip,
-			 lng maxrow, int best, bool from_stdin, const char *tabnam,
-			 bool escape)
+	     const char *csep, const char *rsep, char quote, lng skip,
+	     lng maxrow, int best, bool from_stdin, const char *tabnam,
+	     bool escape)
 {
 	BUN cnt = 0, cntstart = 0, leftover = 0;
 	int res = 0;				/* < 0: error, > 0: success, == 0: continue processing */
@@ -1613,7 +1613,7 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 	if (task.cntxt->error_row == NULL || task.cntxt->error_fld == NULL
 	    || task.cntxt->error_msg == NULL || task.cntxt->error_input == NULL) {
 		tablet_error(&task, lng_nil, lng_nil, int_nil,
-					 "SQLload initialization failed", "");
+			     "SQLload initialization failed", "");
 		/* nothing allocated yet, so nothing to free */
 		return BUN_NONE;
 	}
@@ -1626,7 +1626,7 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 	task.time = (lng *) ma_zalloc(ta, as->nr_attrs * sizeof(lng));
 	if (task.fields == NULL || task.cols == NULL || task.time == NULL) {
 		tablet_error(&task, lng_nil, lng_nil, int_nil,
-					 "memory allocation failed", "SQLload_file");
+			     "memory allocation failed", "SQLload_file");
 		goto bailout;
 	}
 	task.cur = 0;
@@ -1635,7 +1635,7 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 		task.rowlimit[i] = MAXROWSIZE(2 * b->size);
 		if (task.base[i] == NULL) {
 			tablet_error(&task, lng_nil, lng_nil, int_nil,
-						 SQLSTATE(HY013) MAL_MALLOC_FAIL, "SQLload_file");
+				     SQLSTATE(HY013) MAL_MALLOC_FAIL, "SQLload_file");
 			goto bailout;
 		}
 		task.base[i][0] = task.base[i][b->size + 1] = 0;
@@ -1675,7 +1675,7 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 		if (task.fields[i] == NULL) {
 			if (task.as->error == NULL)
 				as->error = createException(MAL, "sql.copy_from",
-											SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							    SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto bailout;
 		}
 		task.cols[i] = (int) (i + 1);	/* to distinguish non initialized later with zero */
@@ -1685,16 +1685,16 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 		task.startlineno[i] = ma_zalloc(ta, sizeof(lng) * task.limit);
 		if (task.rows[i] == NULL || task.startlineno[i] == NULL) {
 			tablet_error(&task, lng_nil, lng_nil, int_nil,
-						 SQLSTATE(HY013) MAL_MALLOC_FAIL,
-						 "SQLload_file:failed to alloc buffers");
+				     SQLSTATE(HY013) MAL_MALLOC_FAIL,
+				     "SQLload_file:failed to alloc buffers");
 			goto bailout;
 		}
 	}
 	task.rowerror = (bte *) ma_zalloc(ta, sizeof(bte) * task.limit);
 	if (task.rowerror == NULL) {
 		tablet_error(&task, lng_nil, lng_nil, int_nil,
-					 SQLSTATE(HY013) MAL_MALLOC_FAIL,
-					 "SQLload_file:failed to alloc rowerror buffer");
+			     SQLSTATE(HY013) MAL_MALLOC_FAIL,
+			     "SQLload_file:failed to alloc rowerror buffer");
 		goto bailout;
 	}
 
@@ -1702,8 +1702,8 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 	snprintf(name, sizeof(name), "prod-%s", tabnam);
 	if (MT_create_thread(&task.tid, SQLproducer, (void *) &task, MT_THR_JOINABLE, name) < 0) {
 		tablet_error(&task, lng_nil, lng_nil, int_nil,
-					 SQLSTATE(42000) "failed to start producer thread",
-					 "SQLload_file");
+			     SQLSTATE(42000) "failed to start producer thread",
+			     "SQLload_file");
 		goto bailout;
 	}
 /*	TRC_DEBUG(MAL_SERVER, "Parallel bulk load " LLFMT " - " BUNFMT "\n", skip, task.maxrow);*/
@@ -1715,7 +1715,7 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 		ptask[j].cols = (int *) ma_zalloc(ta, as->nr_attrs * sizeof(int));
 		if (ptask[j].cols == NULL) {
 			tablet_error(&task, lng_nil, lng_nil, int_nil,
-						 SQLSTATE(HY013) MAL_MALLOC_FAIL, "SQLload_file");
+				     SQLSTATE(HY013) MAL_MALLOC_FAIL, "SQLload_file");
 			task.id = -1;
 			MT_sema_up(&task.producer);
 			goto bailout;
@@ -1727,8 +1727,8 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 		snprintf(name, sizeof(name), "wrkr%d-%s", j, tabnam);
 		if (MT_create_thread(&ptask[j].tid, SQLworker, (void *) &ptask[j], MT_THR_JOINABLE, name) < 0) {
 			tablet_error(&task, lng_nil, lng_nil, int_nil,
-						 SQLSTATE(42000) "failed to start worker thread",
-						 "SQLload_file");
+				     SQLSTATE(42000) "failed to start worker thread",
+				     "SQLload_file");
 			threads = j;
 			for (j = 0; j < threads; j++)
 				ptask[j].workers = threads;
@@ -1788,8 +1788,8 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 		}
 
 /*		TRC_DEBUG(MAL_SERVER,
-				  "Fill the BATs '%d' " BUNFMT " cap " BUNFMT "\n",
-				  task.top[task.cur], task.cnt, BATcapacity(as->format[task.cur].c));*/
+		"Fill the BATs '%d' " BUNFMT " cap " BUNFMT "\n",
+		task.top[task.cur], task.cnt, BATcapacity(as->format[task.cur].c));*/
 
 		if (task.top[task.cur]) {
 			if (res == 0) {
@@ -1818,20 +1818,20 @@ SQLload_file(Client cntxt, Tablet *as, bstream *b, stream *out,
 		}
 
 		/* trim the BATs discarding error tuples */
-#define trimerrors(TYPE)												\
-		do {															\
-			TYPE *src, *dst;											\
-			leftover= BATcount(task.as->format[attr].c);				\
-			limit = leftover - cntstart;								\
+#define trimerrors(TYPE)						\
+		do {							\
+			TYPE *src, *dst;				\
+			leftover= BATcount(task.as->format[attr].c);	\
+			limit = leftover - cntstart;			\
 			dst =src= (TYPE *) BUNtloc(&task.as->format[attr].ci,cntstart); \
-			for(j = 0; j < (int) limit; j++, src++){					\
-				if ( task.rowerror[j]){									\
-					leftover--;											\
-					continue;											\
-				}														\
-				*dst++ = *src;											\
-			}															\
-			BATsetcount(task.as->format[attr].c, leftover );			\
+			for(j = 0; j < (int) limit; j++, src++){	\
+				if ( task.rowerror[j]){			\
+					leftover--;			\
+					continue;			\
+				}					\
+				*dst++ = *src;				\
+			}						\
+			BATsetcount(task.as->format[attr].c, leftover ); \
 		} while (0)
 
 /*		TRC_DEBUG(MAL_SERVER, "Trim bbest '%d' table size " BUNFMT " - rows found so far " BUNFMT "\n",

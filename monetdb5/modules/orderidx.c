@@ -65,7 +65,7 @@ OIDXcreateImplementation(Client cntxt, int tpe, BAT *b, int pieces)
 	case TYPE_flt:
 	case TYPE_dbl:
 		if (GDKnr_threads > 1 && BATcount(b) >= 2 * MIN_PIECE
-			&& (ATOMIC_GET(&GDKdebug) & FORCEMITOMASK) == 0)
+		    && (ATOMIC_GET(&GDKdebug) & FORCEMITOMASK) == 0)
 			break;
 		/* fall through */
 	default:
@@ -107,13 +107,13 @@ OIDXcreateImplementation(Client cntxt, int tpe, BAT *b, int pieces)
 	q = getInstrPtr(smb, 0);
 	if ((arg = newTmpVariable(smb, tpe)) < 0) {
 		msg = createException(MAL, "bat.orderidx",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	q = pushArgument(smb, q, arg);
 	if ((getArg(q, 0) = newTmpVariable(smb, TYPE_void)) < 0) {
 		msg = createException(MAL, "bat.orderidx",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -125,7 +125,7 @@ OIDXcreateImplementation(Client cntxt, int tpe, BAT *b, int pieces)
 	if (pack == NULL || (pack->argv[0] = newTmpVariable(smb, TYPE_void)) < 0) {
 		freeInstruction(smb, pack);
 		msg = createException(MAL, "bat.orderidx",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	pack = pushArgument(smb, pack, arg);
@@ -141,14 +141,14 @@ OIDXcreateImplementation(Client cntxt, int tpe, BAT *b, int pieces)
 	if ((loopvar = newTmpVariable(smb, TYPE_bit)) < 0) {
 		freeInstruction(smb, pack);
 		msg = createException(MAL, "bat.orderidx",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	q = newStmt(smb, languageRef, dataflowRef);
 	if (q == NULL) {
 		freeInstruction(smb, pack);
 		msg = createException(MAL, "bat.orderidx",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	q->barrier = BARRIERsymbol;
@@ -165,7 +165,7 @@ OIDXcreateImplementation(Client cntxt, int tpe, BAT *b, int pieces)
 			freeInstruction(smb, q);
 			freeInstruction(smb, pack);
 			msg = createException(MAL, "bat.orderidx",
-								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto bailout;
 		}
 		setVarType(smb, getArg(q, 0), tpe);
@@ -188,7 +188,7 @@ OIDXcreateImplementation(Client cntxt, int tpe, BAT *b, int pieces)
 			freeInstruction(smb, q);
 			freeInstruction(smb, pack);
 			msg = createException(MAL, "bat.orderidx",
-								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto bailout;
 		}
 		setVarType(smb, getArg(q, 0), tpe);
@@ -203,7 +203,7 @@ OIDXcreateImplementation(Client cntxt, int tpe, BAT *b, int pieces)
 	q = newAssignment(smb);
 	if (q == NULL) {
 		msg = createException(MAL, "bat.orderidx",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	q->barrier = EXITsymbol;
@@ -219,7 +219,7 @@ OIDXcreateImplementation(Client cntxt, int tpe, BAT *b, int pieces)
 	newstk = prepareMALstack(smb->ma, smb, smb->vsize);
 	if (newstk == NULL) {
 		msg = createException(MAL, "bat.orderidx",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	newstk->up = 0;
@@ -307,7 +307,7 @@ OIDXgetorderidx(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		throw(MAL, "bat.getorderidx", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
 	memcpy(Tloc(bn, 0), (const oid *) b->torderidx->base + ORDERIDXOFF,
-		   BATcount(b) * SIZEOF_OID);
+	       BATcount(b) * SIZEOF_OID);
 	BATsetcount(bn, BATcount(b));
 	bn->tkey = true;
 	bn->tsorted = bn->trevsorted = BATcount(b) <= 1;
@@ -358,7 +358,7 @@ OIDXmerge(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	if (pci->retc != 1)
 		throw(MAL, "bat.orderidx",
-			  SQLSTATE(HY002) "INTERNAL ERROR, retc != 1 ");
+		      SQLSTATE(HY002) "INTERNAL ERROR, retc != 1 ");
 	if (pci->argc < 2)
 		throw(MAL, "bat.orderidx", SQLSTATE(HY002) "INTERNAL ERROR, argc != 2");
 
@@ -372,7 +372,7 @@ OIDXmerge(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (b->torderidx) {
 		BBPunfix(bid);
 		throw(MAL, "bat.orderidx",
-			  SQLSTATE(HY002) "INTERNAL ERROR, torderidx already set");
+		      SQLSTATE(HY002) "INTERNAL ERROR, torderidx already set");
 	}
 
 	switch (ATOMbasetype(b->ttype)) {

@@ -39,26 +39,26 @@
 
 #ifdef HAVE_LIBXML
 
-#define prepareResult(X,Y,tpe,Z,free)								\
-	do {															\
-		(X) = COLnew((Y)->hseqbase, (tpe), BATcount(Y), TRANSIENT);	\
-		if ((X) == NULL) {											\
-			BBPunfix((Y)->batCacheid);								\
-			free;													\
-			throw(MAL, "xml." Z, SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-		}															\
-		(X)->tsorted =  false;										\
-		(X)->trevsorted =  false;									\
-		(X)->tnonil = true;											\
-		(X)->tkey = false;											\
+#define prepareResult(X,Y,tpe,Z,free)					\
+	do {								\
+		(X) = COLnew((Y)->hseqbase, (tpe), BATcount(Y), TRANSIENT); \
+		if ((X) == NULL) {					\
+			BBPunfix((Y)->batCacheid);			\
+			free;						\
+			throw(MAL, "xml." Z, SQLSTATE(HY013) MAL_MALLOC_FAIL); \
+		}							\
+		(X)->tsorted =  false;					\
+		(X)->trevsorted =  false;				\
+		(X)->tnonil = true;					\
+		(X)->tkey = false;					\
 	} while (0)
 
-#define finalizeResult(X,Y,Z)					\
-	do {										\
-		BATsetcount((Y), (Y)->batCount);		\
-		*(X) = (Y)->batCacheid;					\
-		BBPkeepref(Y);							\
-		BBPunfix((Z)->batCacheid);				\
+#define finalizeResult(X,Y,Z)				\
+	do {						\
+		BATsetcount((Y), (Y)->batCount);	\
+		*(X) = (Y)->batCacheid;			\
+		BBPkeepref(Y);				\
+		BBPunfix((Z)->batCacheid);		\
 	} while (0)
 
 static str
@@ -143,7 +143,7 @@ BATXMLxmltext(Client ctx, bat *ret, const bat *bid)
 			if (doc == NULL)
 				doc = xmlParseMemory("<doc/>", 6);
 			xmlParseInNodeContext(xmlDocGetRootElement(doc), t + 1,
-								  (int) (len - 1), 0, &elem);
+					      (int) (len - 1), 0, &elem);
 			xmlChar *cont = xmlNodeGetContent(elem);
 			xmlFreeNodeList(elem);
 			content = GDKstrdup((const char *) cont);
@@ -463,7 +463,7 @@ BATXMLisdocument(Client ctx, bat *ret, const bat *bid)
 			BBPunfix(b->batCacheid);
 			BBPunfix(bn->batCacheid);
 			throw(MAL, "xml.isdocument",
-				  OPERATION_FAILED " During bulk processing");
+			      OPERATION_FAILED " During bulk processing");
 		}
 	}
 	bat_iterator_end(&bi);
@@ -485,7 +485,7 @@ BATXMLisdocument(Client ctx, bat *ret, const bat *bid)
  */
 static str
 BATXMLoptions(Client ctx, bat *ret, const char *const *name,
-			  const char *const *options, const bat *bid)
+	      const char *const *options, const bat *bid)
 {
 	(void) ctx;
 	BAT *b, *bn;
@@ -623,7 +623,7 @@ BATXMLcomment(Client ctx, bat *ret, const bat *bid)
 
 static str
 BATXMLparse(Client ctx, bat *ret, const char *const *doccont, const bat *bid,
-			const char *const *option)
+	    const char *const *option)
 {
 	(void) ctx;
 	(void) option;
@@ -632,7 +632,7 @@ BATXMLparse(Client ctx, bat *ret, const char *const *doccont, const bat *bid,
 	if (strcmp(*doccont, "document") == 0)
 		return BATXMLdocument(ctx, ret, bid);
 	throw(MAL, "xml.parse",
-		  ILLEGAL_ARGUMENT " <document> or <content> expected");
+	      ILLEGAL_ARGUMENT " <document> or <content> expected");
 }
 
 static str
@@ -702,7 +702,7 @@ BATXMLpi(Client ctx, bat *ret, const char *const *target, const bat *bid)
 
 static str
 BATXMLroot(Client ctx, bat *ret, const bat *bid, const char *const *version,
-		   const char *const *standalone)
+	   const char *const *standalone)
 {
 	(void) ctx;
 	BAT *b, *bn;
@@ -722,7 +722,7 @@ BATXMLroot(Client ctx, bat *ret, const bat *bid, const char *const *version,
 	if (!strNil(*standalone) && **standalone) {
 		if (strcmp(*standalone, "yes") != 0 && strcmp(*standalone, "no") != 0)
 			throw(MAL, "xml.root",
-				  XML_STANDALONE_ERROR "illegal XML standalone value");
+			      XML_STANDALONE_ERROR "illegal XML standalone value");
 		hdrlen += 14 + strlen(*standalone);	/* strlen(" standalone=\"\"") */
 	}
 	buf = GDKmalloc(size);
@@ -763,7 +763,7 @@ BATXMLroot(Client ctx, bat *ret, const bat *bid, const char *const *version,
 				i += snprintf(buf + i, len - i, " version=\"%s\"", *version);
 			if (!strNil(*standalone) && **standalone)
 				i += snprintf(buf + i, len - i, " standalone=\"%s\"",
-							  *standalone);
+					      *standalone);
 			snprintf(buf + i, len - i, "?>%s", t + 1);
 			buf++;
 			XMLisdocument(ctx, &isdoc, &(const char *){buf});	/* check well-formedness */
@@ -857,7 +857,7 @@ BATXMLattribute(Client ctx, bat *ret, const char *const *name, const bat *bid)
 
 static str
 BATXMLelement(Client ctx, bat *ret, const char *const *name, xml *nspace, xml *attr,
-			  const bat *bid)
+	      const bat *bid)
 {
 	(void) ctx;
 	BAT *b, *bn;
@@ -1003,10 +1003,10 @@ BATXMLforest(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	}
 
 	prepareResult(bn, bi[pci->retc].b, TYPE_xml, "forest",
-				  for (i = pci->retc; i < pci->argc; i++) {
-				  BAT *b = bi[i].b; bat_iterator_end(&bi[i]);
-				  BBPunfix(b->batCacheid);}
-				  GDKfree(bi); GDKfree(p); GDKfree(q); GDKfree(buf)) ;
+		      for (i = pci->retc; i < pci->argc; i++) {
+			      BAT *b = bi[i].b; bat_iterator_end(&bi[i]);
+			      BBPunfix(b->batCacheid);}
+		      GDKfree(bi); GDKfree(p); GDKfree(q); GDKfree(buf)) ;
 
 	while (p[pci->retc] < q[pci->retc]) {
 		const char *t;
@@ -1112,7 +1112,7 @@ BATXMLconcat(Client ctx, bat *ret, const bat *bid, const bat *rid)
 	rp = 0;
 
 	prepareResult(bn, b, TYPE_xml, "concat", GDKfree(buf);
-				  BBPunfix(r->batCacheid));
+		      BBPunfix(r->batCacheid));
 
 	bi = bat_iterator(b);
 	ri = bat_iterator(r);
@@ -1262,7 +1262,7 @@ BATxmlaggr(BAT **bnp, BAT *b, BAT *g, BAT *e, BAT *s, int skip_nils)
 	assert(b->ttype == TYPE_xml);
 	if (BATcount(b) == 0 || ngrp == 0) {
 		bn = BATconstant(ngrp == 0 ? 0 : min, TYPE_xml, ATOMnilptr(TYPE_xml),
-						 ngrp, TRANSIENT);
+				 ngrp, TRANSIENT);
 		if (bn == NULL)
 			return MAL_MALLOC_FAIL;
 		*bnp = bn;
@@ -1452,7 +1452,7 @@ BATxmlaggr(BAT **bnp, BAT *b, BAT *g, BAT *e, BAT *s, int skip_nils)
 
 static str
 AGGRsubxmlcand(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bat *sid, const bit *skip_nils)
+	       const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	BAT *b, *g, *e, *s, *bn = NULL;
@@ -1493,7 +1493,7 @@ AGGRsubxmlcand(Client ctx, bat *retval, const bat *bid, const bat *gid, const ba
 
 static str
 AGGRsubxml(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-		   const bit *skip_nils)
+	   const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRsubxmlcand(ctx, retval, bid, gid, eid, NULL, skip_nils);
@@ -1521,7 +1521,7 @@ BATXMLxml2str(Client ctx, bat *ret, const bat *bid)
 	(void) ret;
 	(void) bid;
 	return createException(MAL, "batxml.xml2str",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1531,7 +1531,7 @@ BATXMLxmltext(Client ctx, bat *ret, const bat *bid)
 	(void) ret;
 	(void) bid;
 	return createException(MAL, "batxml.xmltext",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1541,7 +1541,7 @@ BATXMLstr2xml(Client ctx, bat *ret, const bat *bid)
 	(void) ret;
 	(void) bid;
 	return createException(MAL, "batxml.str2xml",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1551,7 +1551,7 @@ BATXMLdocument(Client ctx, bat *ret, const bat *bid)
 	(void) ret;
 	(void) bid;
 	return createException(MAL, "batxml.document",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1561,7 +1561,7 @@ BATXMLcontent(Client ctx, bat *ret, const bat *bid)
 	(void) ret;
 	(void) bid;
 	return createException(MAL, "batxml.content",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1571,7 +1571,7 @@ BATXMLisdocument(Client ctx, bat *ret, const bat *bid)
 	(void) ret;
 	(void) bid;
 	return createException(MAL, "batxml.isdocument",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1582,12 +1582,12 @@ BATXMLelementSmall(Client ctx, bat *ret, const char *const *name, const bat *bid
 	(void) name;
 	(void) bid;
 	return createException(MAL, "batxml.elementSmall",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
 BATXMLoptions(Client ctx, bat *ret, const char *const *name, const char *const *options,
-			  const bat *bid)
+	      const bat *bid)
 {
 	(void) ctx;
 	(void) ret;
@@ -1595,7 +1595,7 @@ BATXMLoptions(Client ctx, bat *ret, const char *const *name, const char *const *
 	(void) options;
 	(void) bid;
 	return createException(MAL, "batxml.options",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1605,12 +1605,12 @@ BATXMLcomment(Client ctx, bat *ret, const bat *bid)
 	(void) ret;
 	(void) bid;
 	return createException(MAL, "batxml.comment",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
 BATXMLparse(Client ctx, bat *ret, const char *const *doccont, const bat *bid,
-			const char *const *option)
+	    const char *const *option)
 {
 	(void) ctx;
 	(void) ret;
@@ -1618,7 +1618,7 @@ BATXMLparse(Client ctx, bat *ret, const char *const *doccont, const bat *bid,
 	(void) bid;
 	(void) option;
 	return createException(MAL, "batxml.parse",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1629,7 +1629,7 @@ BATXMLxquery(Client ctx, bat *ret, const bat *bid, const char *const *expr)
 	(void) bid;
 	(void) expr;
 	return createException(MAL, "batxml.xquery",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1644,7 +1644,7 @@ BATXMLpi(Client ctx, bat *ret, const char *const *tgt, const bat *bid)
 
 static str
 BATXMLroot(Client ctx, bat *ret, const bat *bid, const char *const *version,
-		   const char *const *standalone)
+	   const char *const *standalone)
 {
 	(void) ctx;
 	(void) ret;
@@ -1662,12 +1662,12 @@ BATXMLattribute(Client ctx, bat *ret, const char *const *name, const bat *bid)
 	(void) name;
 	(void) bid;
 	return createException(MAL, "batxml.attribute",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
 BATXMLelement(Client ctx, bat *ret, const char *const *name, xml *ns, xml *attr,
-			  const bat *bid)
+	      const bat *bid)
 {
 	(void) ctx;
 	(void) ret;
@@ -1676,7 +1676,7 @@ BATXMLelement(Client ctx, bat *ret, const char *const *name, xml *ns, xml *attr,
 	(void) attr;
 	(void) bid;
 	return createException(MAL, "batxml.element",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1687,7 +1687,7 @@ BATXMLconcat(Client ctx, bat *ret, const bat *bid, const bat *rid)
 	(void) bid;
 	(void) rid;
 	return createException(MAL, "batxml.concat",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1698,7 +1698,7 @@ BATXMLforest(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 	(void) stk;
 	(void) p;
 	return createException(MAL, "batxml.forest",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
@@ -1708,12 +1708,12 @@ BATXMLgroup(Client ctx, xml *ret, const bat *bid)
 	(void) ret;
 	(void) bid;
 	return createException(MAL, "batxml.group",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
 AGGRsubxmlcand(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bat *sid, const bit *skip_nils)
+	       const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	(void) retval;
@@ -1723,12 +1723,12 @@ AGGRsubxmlcand(Client ctx, bat *retval, const bat *bid, const bat *gid, const ba
 	(void) sid;
 	(void) skip_nils;
 	return createException(MAL, "batxml.subxmlcand",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 static str
 AGGRsubxml(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-		   const bit *skip_nils)
+	   const bit *skip_nils)
 {
 	(void) ctx;
 	(void) retval;
@@ -1737,7 +1737,7 @@ AGGRsubxml(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *e
 	(void) eid;
 	(void) skip_nils;
 	return createException(MAL, "batxml.subxml",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 #endif /* HAVE_LIBXML */

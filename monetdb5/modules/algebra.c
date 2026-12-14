@@ -28,15 +28,15 @@
  * and we have to de-reference them before entering the gdk library.
  * This calls for knowledge on the underlying BAT typs`s
  */
-#define derefStr(b, v)							\
-	do {										\
+#define derefStr(b, v)						\
+	do {							\
 		int _tpe= ATOMstorage((b)->ttype);		\
-		if (_tpe >= TYPE_str) {					\
+		if (_tpe >= TYPE_str) {				\
 			if ((v) == 0 || *(str*) (v) == 0)	\
-				(v) = (str) str_nil;			\
-			else								\
-				(v) = *(str *) (v);				\
-		}										\
+				(v) = (str) str_nil;		\
+			else					\
+				(v) = *(str *) (v);		\
+		}						\
 	} while (0)
 
 #include "monetdb_config.h"
@@ -156,8 +156,8 @@ ALGminany_skipnil(Client ctx, ptr result, const bat *bid, const bit *skipnil)
 
 	if (!ATOMlinear(b->ttype)) {
 		msg = createException(MAL, "algebra.min",
-							  "atom '%s' cannot be ordered linearly",
-							  ATOMname(b->ttype));
+				      "atom '%s' cannot be ordered linearly",
+				      ATOMname(b->ttype));
 	} else {
 		if (ATOMextern(b->ttype)) {
 			*(ptr *) result = p = BATmin_skipnil(ma, b, NULL, *skipnil, false);
@@ -165,7 +165,7 @@ ALGminany_skipnil(Client ctx, ptr result, const bat *bid, const bit *skipnil)
 			p = BATmin_skipnil(ma, b, result, *skipnil, false);
 			if (p != result)
 				msg = createException(MAL, "algebra.min",
-									  SQLSTATE(HY002) "INTERNAL ERROR");
+						      SQLSTATE(HY002) "INTERNAL ERROR");
 		}
 		if (msg == MAL_SUCCEED && p == NULL)
 			msg = createException(MAL, "algebra.min", GDK_EXCEPTION);
@@ -195,8 +195,8 @@ ALGmaxany_skipnil(Client ctx, ptr result, const bat *bid, const bit *skipnil)
 
 	if (!ATOMlinear(b->ttype)) {
 		msg = createException(MAL, "algebra.max",
-							  "atom '%s' cannot be ordered linearly",
-							  ATOMname(b->ttype));
+				      "atom '%s' cannot be ordered linearly",
+				      ATOMname(b->ttype));
 	} else {
 		if (ATOMextern(b->ttype)) {
 			*(ptr *) result = p = BATmax_skipnil(ma, b, NULL, *skipnil, false);
@@ -204,7 +204,7 @@ ALGmaxany_skipnil(Client ctx, ptr result, const bat *bid, const bit *skipnil)
 			p = BATmax_skipnil(ma, b, result, *skipnil, false);
 			if (p != result)
 				msg = createException(MAL, "algebra.max",
-									  SQLSTATE(HY002) "INTERNAL ERROR");
+						      SQLSTATE(HY002) "INTERNAL ERROR");
 		}
 		if (msg == MAL_SUCCEED && p == NULL)
 			msg = createException(MAL, "algebra.max", GDK_EXCEPTION);
@@ -271,14 +271,14 @@ ALGcard(Client ctx, lng *result, const bat *bid)
 
 static str
 ALGselect2nil(Client ctx, bat *result, const bat *bid, const bat *sid, const void *low,
-			  const void *high, const bit *li, const bit *hi, const bit *anti,
-			  const bit *unknown)
+	      const void *high, const bit *li, const bit *hi, const bit *anti,
+	      const bit *unknown)
 {
 	(void) ctx;
 	BAT *b, *s = NULL, *bn;
 
 	if ((*li != 0 && *li != 1) ||
-		(*hi != 0 && *hi != 1) || (*anti != 0 && *anti != 1)) {
+	    (*hi != 0 && *hi != 1) || (*anti != 0 && *anti != 1)) {
 		throw(MAL, "algebra.select", ILLEGAL_ARGUMENT);
 	}
 
@@ -312,8 +312,8 @@ ALGselect2nil(Client ctx, bat *result, const bat *bid, const bat *sid, const voi
 	} else if (!*unknown) {
 		const void *nilptr = ATOMnilptr(b->ttype);
 		if (nli && nhi && nilptr != NULL &&
-			ATOMeq(b->ttype, low, nilptr) &&
-			ATOMeq(b->ttype, high, nilptr)) {
+		    ATOMeq(b->ttype, low, nilptr) &&
+		    ATOMeq(b->ttype, high, nilptr)) {
 			/* special case: equi-select for NIL */
 			high = NULL;
 		}
@@ -331,7 +331,7 @@ ALGselect2nil(Client ctx, bat *result, const bat *bid, const bat *sid, const voi
 
 static str
 ALGselect2(Client ctx, bat *result, const bat *bid, const bat *sid, const void *low,
-		   const void *high, const bit *li, const bit *hi, const bit *anti)
+	   const void *high, const bit *li, const bit *hi, const bit *anti)
 {
 	(void) ctx;
 	return ALGselect2nil(ctx, result, bid, sid, low, high, li, hi, anti, &(bit){0});
@@ -339,7 +339,7 @@ ALGselect2(Client ctx, bat *result, const bat *bid, const bat *sid, const void *
 
 static str
 ALGselect1(Client ctx, bat *result, const bat *bid, const void *low, const void *high,
-		   const bit *li, const bit *hi, const bit *anti)
+	   const bit *li, const bit *hi, const bit *anti)
 {
 	(void) ctx;
 	return ALGselect2nil(ctx, result, bid, NULL, low, high, li, hi, anti, &(bit){0});
@@ -347,7 +347,7 @@ ALGselect1(Client ctx, bat *result, const bat *bid, const void *low, const void 
 
 static str
 ALGselect1nil(Client ctx, bat *result, const bat *bid, const void *low, const void *high,
-			  const bit *li, const bit *hi, const bit *anti, const bit *unknown)
+	      const bit *li, const bit *hi, const bit *anti, const bit *unknown)
 {
 	(void) ctx;
 	return ALGselect2nil(ctx, result, bid, NULL, low, high, li, hi, anti, unknown);
@@ -355,19 +355,19 @@ ALGselect1nil(Client ctx, bat *result, const bat *bid, const void *low, const vo
 
 static str
 ALGthetaselect2(Client ctx, bat *result, const bat *bid, const bat *sid, const void *val,
-				const char **op)
+		const char **op)
 {
 	(void) ctx;
 	BAT *b, *s = NULL, *bn;
 
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		throw(MAL, "algebra.thetaselect",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if (sid && !is_bat_nil(*sid) && (s = BATdescriptor(*sid)) == NULL) {
 		BBPunfix(b->batCacheid);
 		throw(MAL, "algebra.thetaselect",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	derefStr(b, val);
 	bn = BATthetaselect(b, s, val, *op);
@@ -554,7 +554,7 @@ ALGmarkselect2(Client ctx, bat *r1, bat *r2, const bat *gid, const bat *mark, co
 	*r1 = res1->batCacheid;
 	*r2 = res2->batCacheid;
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(g);
 	BBPreclaim(m);
 	BBPreclaim(p);
@@ -694,7 +694,7 @@ ALGouterselect(Client ctx, bat *r1, bat *r2, const bat *gid, const bat *mid, con
 	*r1 = res1->batCacheid;
 	*r2 = res2->batCacheid;
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(g);
 	BBPreclaim(m);
 	BBPreclaim(p);
@@ -711,7 +711,7 @@ ALGselectNotNil(Client ctx, bat *result, const bat *bid)
 
 	if ((b = BATdescriptor(*bid)) == NULL)
 		throw(MAL, "algebra.selectNotNil",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 
 	MT_lock_set(&b->theaplock);
 	bool bnonil = b->tnonil || b->ttype == TYPE_msk;
@@ -740,23 +740,23 @@ ALGselectNotNil(Client ctx, bat *result, const bat *bid)
 
 static str
 do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2id, const bat *slid, const bat *srid, int op, const void *c1, const void *c2, bool li, bool hi, bool anti, bool symmetric,	/* these two only for rangejoin */
-		const bit *nil_matches, const bit *not_in, const bit *max_one,
-		const lng *estimate,
-		gdk_return (*joinfunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
-							   bool, BUN),
-		gdk_return (*semifunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
-							  bool, bool, BUN),
-		gdk_return (*markfunc)(BAT **, BAT **, BAT **,
-							   BAT *, BAT *, BAT *, BAT *, bool, BUN),
-		gdk_return (*thetafunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
-							   int, bool, BUN),
-		gdk_return (*bandfunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
-							  const void *, const void *, bool, bool, BUN),
-		gdk_return (*rangefunc)(BAT **, BAT **, BAT *, BAT *, BAT *,
-							   BAT *, BAT *, bool, bool, bool, bool, BUN),
-		BAT * (*difffunc)(BAT *, BAT *, BAT *, BAT *, bool, bool, BUN),
-		BAT * (*interfunc)(BAT *, BAT *, BAT *, BAT *, bool, bool, BUN),
-		const char *funcname)
+	const bit *nil_matches, const bit *not_in, const bit *max_one,
+	const lng *estimate,
+	gdk_return (*joinfunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
+			       bool, BUN),
+	gdk_return (*semifunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
+			       bool, bool, BUN),
+	gdk_return (*markfunc)(BAT **, BAT **, BAT **,
+			       BAT *, BAT *, BAT *, BAT *, bool, BUN),
+	gdk_return (*thetafunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
+				int, bool, BUN),
+	gdk_return (*bandfunc)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
+			       const void *, const void *, bool, bool, BUN),
+	gdk_return (*rangefunc)(BAT **, BAT **, BAT *, BAT *, BAT *,
+				BAT *, BAT *, bool, bool, bool, bool, BUN),
+	BAT * (*difffunc)(BAT *, BAT *, BAT *, BAT *, bool, bool, BUN),
+	BAT * (*interfunc)(BAT *, BAT *, BAT *, BAT *, bool, bool, BUN),
+	const char *funcname)
 {
 	BAT *left = NULL, *right = NULL, *right2 = NULL;
 	BAT *candleft = NULL, *candright = NULL;
@@ -773,10 +773,10 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 	if (slid && !is_bat_nil(*slid) && (candleft = BATdescriptor(*slid)) == NULL)
 		goto fail;
 	if (srid && !is_bat_nil(*srid)
-		&& (candright = BATdescriptor(*srid)) == NULL)
+	    && (candright = BATdescriptor(*srid)) == NULL)
 		goto fail;
 	if (estimate == NULL || *estimate < 0 || is_lng_nil(*estimate)
-		|| *estimate > (lng) BUN_MAX)
+	    || *estimate > (lng) BUN_MAX)
 		est = BUN_NONE;
 	else
 		est = (BUN) *estimate;
@@ -792,8 +792,8 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 		assert(difffunc == NULL);
 		assert(interfunc == NULL);
 		if ((*thetafunc)
-			(&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
-			 op, *nil_matches, est) != GDK_SUCCEED)
+		    (&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
+		     op, *nil_matches, est) != GDK_SUCCEED)
 			goto fail;
 	} else if (joinfunc) {
 		assert(semifunc == NULL);
@@ -803,8 +803,8 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 		assert(difffunc == NULL);
 		assert(interfunc == NULL);
 		if ((*joinfunc)
-			(&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
-			 *nil_matches, est) != GDK_SUCCEED)
+		    (&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
+		     *nil_matches, est) != GDK_SUCCEED)
 			goto fail;
 	} else if (semifunc) {
 		assert(markfunc == NULL);
@@ -813,8 +813,8 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 		assert(difffunc == NULL);
 		assert(interfunc == NULL);
 		if ((*semifunc)
-			(&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
-			 *nil_matches, *max_one, est) != GDK_SUCCEED)
+		    (&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
+		     *nil_matches, *max_one, est) != GDK_SUCCEED)
 			goto fail;
 	} else if (markfunc) {
 		assert(bandfunc == NULL);
@@ -822,15 +822,15 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 		assert(difffunc == NULL);
 		assert(interfunc == NULL);
 		if ((*markfunc) (&result1, r2 ? &result2 : NULL, &result3,
-						 left, right, candleft, candright, *nil_matches, est) != GDK_SUCCEED)
+				 left, right, candleft, candright, *nil_matches, est) != GDK_SUCCEED)
 			goto fail;
 	} else if (bandfunc) {
 		assert(rangefunc == NULL);
 		assert(difffunc == NULL);
 		assert(interfunc == NULL);
 		if ((*bandfunc)
-			(&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
-			 c1, c2, li, hi, est) != GDK_SUCCEED)
+		    (&result1, r2 ? &result2 : NULL, left, right, candleft, candright,
+		     c1, c2, li, hi, est) != GDK_SUCCEED)
 			goto fail;
 	} else if (rangefunc) {
 		assert(difffunc == NULL);
@@ -840,20 +840,20 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 			goto fail;
 		}
 		if ((*rangefunc)
-			(&result1, r2 ? &result2 : NULL, left, right, right2, candleft,
-			 candright, li, hi, anti, symmetric, est) != GDK_SUCCEED)
+		    (&result1, r2 ? &result2 : NULL, left, right, right2, candleft,
+		     candright, li, hi, anti, symmetric, est) != GDK_SUCCEED)
 			goto fail;
 		BBPunfix(right2->batCacheid);
 	} else if (difffunc) {
 		assert(r2 == NULL);
 		assert(interfunc == NULL);
 		if ((result1 = (*difffunc) (left, right, candleft, candright,
-									*nil_matches, *not_in, est)) == NULL)
+					    *nil_matches, *not_in, est)) == NULL)
 			goto fail;
 	} else {
 		assert(r2 == NULL);
 		if ((result1 = (*interfunc) (left, right, candleft, candright,
-									 *nil_matches, *max_one, est)) == NULL)
+					     *nil_matches, *max_one, est)) == NULL)
 			goto fail;
 	}
 	*r1 = result1->batCacheid;
@@ -885,200 +885,200 @@ do_join(bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid, const bat *r2
 
 static str
 ALGjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const bat *slid,
-		const bat *srid, const bit *nil_matches, const lng *estimate)
+	const bat *srid, const bit *nil_matches, const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
-				   estimate, BATjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.join");
+		       false, false, false, false, nil_matches, NULL, NULL,
+		       estimate, BATjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+		       "algebra.join");
 }
 
 static str
 ALGjoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *slid,
-		 const bat *srid, const bit *nil_matches, const lng *estimate)
+	 const bat *srid, const bit *nil_matches, const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
-				   estimate, BATjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.join");
+		       false, false, false, false, nil_matches, NULL, NULL,
+		       estimate, BATjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+		       "algebra.join");
 }
 
 static str
 ALGleftjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const bat *slid,
-			const bat *srid, const bit *nil_matches, const lng *estimate)
+	    const bat *srid, const bit *nil_matches, const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
-				   estimate, BATleftjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.leftjoin");
+		       false, false, false, false, nil_matches, NULL, NULL,
+		       estimate, BATleftjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+		       "algebra.leftjoin");
 }
 
 static str
 ALGleftjoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *slid,
-			 const bat *srid, const bit *nil_matches, const lng *estimate)
+	     const bat *srid, const bit *nil_matches, const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
-				   estimate, BATleftjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.leftjoin");
+		       false, false, false, false, nil_matches, NULL, NULL,
+		       estimate, BATleftjoin, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+		       "algebra.leftjoin");
 }
 
 static str
 ALGouterjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const bat *slid,
-			 const bat *srid, const bit *nil_matches, const bit *match_one,
-			 const lng *estimate)
+	     const bat *srid, const bit *nil_matches, const bit *match_one,
+	     const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, match_one,
-				   estimate, NULL, BATouterjoin, NULL, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.outerjoin");
+		       false, false, false, false, nil_matches, NULL, match_one,
+		       estimate, NULL, BATouterjoin, NULL, NULL, NULL, NULL, NULL, NULL,
+		       "algebra.outerjoin");
 }
 
 static str
 ALGouterjoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *slid,
-			  const bat *srid, const bit *nil_matches, const bit *match_one,
-			  const lng *estimate)
+	      const bat *srid, const bit *nil_matches, const bit *match_one,
+	      const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, match_one,
-				   estimate, NULL, BATouterjoin, NULL, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.outerjoin");
+		       false, false, false, false, nil_matches, NULL, match_one,
+		       estimate, NULL, BATouterjoin, NULL, NULL, NULL, NULL, NULL, NULL,
+		       "algebra.outerjoin");
 }
 
 static str
 ALGsemijoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const bat *slid,
-			const bat *srid, const bit *nil_matches, const bit *max_one,
-			const lng *estimate)
+	    const bat *srid, const bit *nil_matches, const bit *max_one,
+	    const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, max_one,
-				   estimate, NULL, BATsemijoin, NULL, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.semijoin");
+		       false, false, false, false, nil_matches, NULL, max_one,
+		       estimate, NULL, BATsemijoin, NULL, NULL, NULL, NULL, NULL, NULL,
+		       "algebra.semijoin");
 }
 
 static str
 ALGmark2join(Client ctx, bat *r1, bat *r3, const bat *lid, const bat *rid,
-			 const bat *slid, const bat *srid, const bit *nil_matches, const lng *estimate)
+	     const bat *slid, const bat *srid, const bit *nil_matches, const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, NULL, r3, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
-				   estimate, NULL, NULL, BATmarkjoin, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.markjoin");
+		       false, false, false, false, nil_matches, NULL, NULL,
+		       estimate, NULL, NULL, BATmarkjoin, NULL, NULL, NULL, NULL, NULL,
+		       "algebra.markjoin");
 }
 
 static str
 ALGmark3join(Client ctx, bat *r1, bat *r2, bat *r3, const bat *lid, const bat *rid,
-			 const bat *slid, const bat *srid, const bit *nil_matches, const lng *estimate)
+	     const bat *slid, const bat *srid, const bit *nil_matches, const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, r2, r3, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
-				   estimate, NULL, NULL, BATmarkjoin, NULL, NULL, NULL, NULL, NULL,
-				   "algebra.markjoin");
+		       false, false, false, false, nil_matches, NULL, NULL,
+		       estimate, NULL, NULL, BATmarkjoin, NULL, NULL, NULL, NULL, NULL,
+		       "algebra.markjoin");
 }
 
 static str
 ALGthetajoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const bat *slid,
-			 const bat *srid, const int *op, const bit *nil_matches,
-			 const lng *estimate)
+	     const bat *srid, const int *op, const bit *nil_matches,
+	     const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, *op, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
-				   estimate, NULL, NULL, NULL, BATthetajoin, NULL, NULL, NULL, NULL,
-				   "algebra.thetajoin");
+		       false, false, false, false, nil_matches, NULL, NULL,
+		       estimate, NULL, NULL, NULL, BATthetajoin, NULL, NULL, NULL, NULL,
+		       "algebra.thetajoin");
 }
 
 static str
 ALGthetajoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *slid,
-			  const bat *srid, const int *op, const bit *nil_matches,
-			  const lng *estimate)
+	      const bat *srid, const int *op, const bit *nil_matches,
+	      const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, *op, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, NULL,
-				   estimate, NULL, NULL, NULL, BATthetajoin, NULL, NULL, NULL, NULL,
-				   "algebra.thetajoin");
+		       false, false, false, false, nil_matches, NULL, NULL,
+		       estimate, NULL, NULL, NULL, BATthetajoin, NULL, NULL, NULL, NULL,
+		       "algebra.thetajoin");
 }
 
 static str
 ALGbandjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const bat *slid,
-			const bat *srid, const void *c1, const void *c2, const bit *li,
-			const bit *hi, const lng *estimate)
+	    const bat *srid, const void *c1, const void *c2, const bit *li,
+	    const bit *hi, const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rid, NULL, slid, srid, 0, c1, c2,
-				   *li, *hi, false, false, NULL, NULL, NULL, estimate,
-				   NULL, NULL, NULL, NULL, BATbandjoin, NULL, NULL, NULL,
-				   "algebra.bandjoin");
+		       *li, *hi, false, false, NULL, NULL, NULL, estimate,
+		       NULL, NULL, NULL, NULL, BATbandjoin, NULL, NULL, NULL,
+		       "algebra.bandjoin");
 }
 
 static str
 ALGbandjoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *slid,
-			 const bat *srid, const void *c1, const void *c2, const bit *li,
-			 const bit *hi, const lng *estimate)
+	     const bat *srid, const void *c1, const void *c2, const bit *li,
+	     const bit *hi, const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, c1, c2,
-				   *li, *hi, false, false, NULL, NULL, NULL, estimate,
-				   NULL, NULL, NULL, NULL, BATbandjoin, NULL, NULL, NULL,
-				   "algebra.bandjoin");
+		       *li, *hi, false, false, NULL, NULL, NULL, estimate,
+		       NULL, NULL, NULL, NULL, BATbandjoin, NULL, NULL, NULL,
+		       "algebra.bandjoin");
 }
 
 static str
 ALGrangejoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rlid, const bat *rhid,
-			 const bat *slid, const bat *srid, const bit *li, const bit *hi,
-			 const bit *anti, const bit *symmetric, const lng *estimate)
+	     const bat *slid, const bat *srid, const bit *li, const bit *hi,
+	     const bit *anti, const bit *symmetric, const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, r2, NULL, lid, rlid, rhid, slid, srid, 0, NULL, NULL,
-				   *li, *hi, *anti, *symmetric, NULL, NULL, NULL, estimate,
-				   NULL, NULL, NULL, NULL, NULL, BATrangejoin, NULL, NULL,
-				   "algebra.rangejoin");
+		       *li, *hi, *anti, *symmetric, NULL, NULL, NULL, estimate,
+		       NULL, NULL, NULL, NULL, NULL, BATrangejoin, NULL, NULL,
+		       "algebra.rangejoin");
 }
 
 static str
 ALGrangejoin1(Client ctx, bat *r1, const bat *lid, const bat *rlid, const bat *rhid,
-			  const bat *slid, const bat *srid, const bit *li, const bit *hi,
-			  const bit *anti, const bit *symmetric, const lng *estimate)
+	      const bat *slid, const bat *srid, const bit *li, const bit *hi,
+	      const bit *anti, const bit *symmetric, const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rlid, rhid, slid, srid, 0, NULL, NULL,
-				   *li, *hi, *anti, *symmetric, NULL, NULL, NULL, estimate,
-				   NULL, NULL, NULL, NULL, NULL, BATrangejoin, NULL, NULL,
-				   "algebra.rangejoin");
+		       *li, *hi, *anti, *symmetric, NULL, NULL, NULL, estimate,
+		       NULL, NULL, NULL, NULL, NULL, BATrangejoin, NULL, NULL,
+		       "algebra.rangejoin");
 }
 
 static str
 ALGdifference(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *slid,
-			  const bat *srid, const bit *nil_matches, const bit *not_in,
-			  const lng *estimate)
+	      const bat *srid, const bit *nil_matches, const bit *not_in,
+	      const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, not_in, NULL,
-				   estimate, NULL, NULL, NULL, NULL, NULL, NULL, BATdiff, NULL,
-				   "algebra.difference");
+		       false, false, false, false, nil_matches, not_in, NULL,
+		       estimate, NULL, NULL, NULL, NULL, NULL, NULL, BATdiff, NULL,
+		       "algebra.difference");
 }
 
 static str
 ALGintersect(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *slid,
-			 const bat *srid, const bit *nil_matches, const bit *max_one,
-			 const lng *estimate)
+	     const bat *srid, const bit *nil_matches, const bit *max_one,
+	     const lng *estimate)
 {
 	(void) ctx;
 	return do_join(r1, NULL, NULL, lid, rid, NULL, slid, srid, 0, NULL, NULL,
-				   false, false, false, false, nil_matches, NULL, max_one,
-				   estimate, NULL, NULL, NULL, NULL, NULL, NULL, NULL, BATintersect,
-				   "algebra.intersect");
+		       false, false, false, false, nil_matches, NULL, max_one,
+		       estimate, NULL, NULL, NULL, NULL, NULL, NULL, NULL, BATintersect,
+		       "algebra.intersect");
 }
 
 /* algebra.firstn(b:bat[:any],
@@ -1131,7 +1131,7 @@ ALGfirstn(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		BBPreclaim(s);
 		BBPreclaim(g);
 		throw(MAL, "algebra.firstn",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	n = *getArgReference_lng(stk, pci, pci->retc + 3);
 	if (is_lng_nil(n)) {
@@ -1183,12 +1183,12 @@ ALGfirstn(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			rc = GDK_FAIL;
 	} else if (o > 0) {
 		bn = BATfirstn_offset(b, s, g, (BUN) n, (BUN) o, asc, nilslast,
-							  distinct);
+				      distinct);
 		if (bn == NULL)
 			rc = GDK_FAIL;
 	} else
 		rc = BATfirstn(&bn, ret2 ? &gn : NULL, b, s, g, (BUN) n,
-					   asc, nilslast, distinct);
+			       asc, nilslast, distinct);
 	BBPunfix(b->batCacheid);
 	BBPreclaim(s);
 	BBPreclaim(g);
@@ -1332,7 +1332,7 @@ ALGunique(Client ctx, bat *result, const bat *bid, const bat *sid)
 
 static str
 ALGcrossproduct(bat *l, bat *r, const bat *left, const bat *right,
-				const bat *slid, const bat *srid, const bit *max_one)
+		const bat *slid, const bat *srid, const bit *max_one)
 {
 	BAT *L, *R, *bn1, *bn2 = NULL;
 	BAT *sl = NULL, *sr = NULL;
@@ -1344,19 +1344,19 @@ ALGcrossproduct(bat *l, bat *r, const bat *left, const bat *right,
 		BBPreclaim(L);
 		BBPreclaim(R);
 		throw(MAL, "algebra.crossproduct",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if ((slid && !is_bat_nil(*slid) && (sl = BATdescriptor(*slid)) == NULL) ||
-		(srid && !is_bat_nil(*srid) && (sr = BATdescriptor(*srid)) == NULL)) {
+	    (srid && !is_bat_nil(*srid) && (sr = BATdescriptor(*srid)) == NULL)) {
 		BBPunfix(L->batCacheid);
 		BBPunfix(R->batCacheid);
 		BBPreclaim(sl);
 		/* sr == NULL, so no need to unfix */
 		throw(MAL, "algebra.crossproduct",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	ret = BATsubcross(&bn1, r ? &bn2 : NULL, L, R, sl, sr,
-					  max_one && !is_bit_nil(*max_one) && *max_one);
+			  max_one && !is_bit_nil(*max_one) && *max_one);
 	BBPunfix(L->batCacheid);
 	BBPunfix(R->batCacheid);
 	BBPreclaim(sl);
@@ -1381,7 +1381,7 @@ ALGcrossproduct1(Client ctx, bat *l, const bat *left, const bat *right, const bi
 
 static str
 ALGcrossproduct2(Client ctx, bat *l, bat *r, const bat *left, const bat *right,
-				 const bit *max_one)
+		 const bit *max_one)
 {
 	(void) ctx;
 	return ALGcrossproduct(l, r, left, right, NULL, NULL, max_one);
@@ -1389,7 +1389,7 @@ ALGcrossproduct2(Client ctx, bat *l, bat *r, const bat *left, const bat *right,
 
 static str
 ALGcrossproduct3(Client ctx, bat *l, bat *r, const bat *left, const bat *right,
-				 const bat *sl, const bat *sr, const bit *max_one)
+		 const bat *sl, const bat *sr, const bit *max_one)
 {
 	(void) ctx;
 	return ALGcrossproduct(l, r, left, right, sl, sr, max_one);
@@ -1397,7 +1397,7 @@ ALGcrossproduct3(Client ctx, bat *l, bat *r, const bat *left, const bat *right,
 
 static str
 ALGcrossproduct4(Client ctx, bat *l, const bat *left, const bat *right, const bat *sl,
-				 const bat *sr, const bit *max_one)
+		 const bat *sr, const bit *max_one)
 {
 	(void) ctx;
 	return ALGcrossproduct(l, NULL, left, right, sl, sr, max_one);
@@ -1419,7 +1419,7 @@ ALGoutercrossproduct3(Client ctx, bat *l, bat *r, const bat *left, const bat *ri
 		throw(MAL, "algebra.crossproduct", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if ((slid && !is_bat_nil(*slid) && (sl = BATdescriptor(*slid)) == NULL) ||
-		(srid && !is_bat_nil(*srid) && (sr = BATdescriptor(*srid)) == NULL)) {
+	    (srid && !is_bat_nil(*srid) && (sr = BATdescriptor(*srid)) == NULL)) {
 		BBPunfix(L->batCacheid);
 		BBPunfix(R->batCacheid);
 		BBPreclaim(sl);
@@ -1427,7 +1427,7 @@ ALGoutercrossproduct3(Client ctx, bat *l, bat *r, const bat *left, const bat *ri
 		throw(MAL, "algebra.crossproduct", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	ret = BAToutercross(&bn1, r ? &bn2 : NULL, L, R, sl, sr,
-					  max_one && !is_bit_nil(*max_one) && *max_one);
+			    max_one && !is_bit_nil(*max_one) && *max_one);
 	BBPunfix(L->batCacheid);
 	BBPunfix(R->batCacheid);
 	BBPreclaim(sl);
@@ -1451,18 +1451,18 @@ ALGprojection2(Client ctx, bat *result, const bat *lid, const bat *r1id, const b
 
 	if ((l = BATdescriptor(*lid)) == NULL) {
 		throw(MAL, "algebra.projection",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if ((r1 = BATdescriptor(*r1id)) == NULL) {
 		BBPunfix(l->batCacheid);
 		throw(MAL, "algebra.projection",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if (r2id && !is_bat_nil(*r2id) && (r2 = BATdescriptor(*r2id)) == NULL) {
 		BBPunfix(l->batCacheid);
 		BBPunfix(r1->batCacheid);
 		throw(MAL, "algebra.projection",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	bn = BATproject2(l, r1, r2);
 	BBPunfix(l->batCacheid);
@@ -1484,8 +1484,8 @@ ALGprojection(Client ctx, bat *result, const bat *lid, const bat *rid)
 
 static str
 ALGsort33(Client ctx, bat *result, bat *norder, bat *ngroup, const bat *bid,
-		  const bat *order, const bat *group, const bit *reverse,
-		  const bit *nilslast, const bit *stable)
+	  const bat *order, const bat *group, const bit *reverse,
+	  const bit *nilslast, const bit *stable)
 {
 	(void) ctx;
 	BAT *bn = NULL, *on = NULL, *gn = NULL;
@@ -1503,9 +1503,9 @@ ALGsort33(Client ctx, bat *result, bat *norder, bat *ngroup, const bat *bid,
 		throw(MAL, "algebra.sort", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if (BATsort(result ? &bn : NULL,
-				norder ? &on : NULL,
-				ngroup ? &gn : NULL,
-				b, o, g, *reverse, *nilslast, *stable) != GDK_SUCCEED) {
+		    norder ? &on : NULL,
+		    ngroup ? &gn : NULL,
+		    b, o, g, *reverse, *nilslast, *stable) != GDK_SUCCEED) {
 		BBPreclaim(o);
 		BBPreclaim(g);
 		BBPunfix(b->batCacheid);
@@ -1531,81 +1531,81 @@ ALGsort33(Client ctx, bat *result, bat *norder, bat *ngroup, const bat *bid,
 
 static str
 ALGsort32(Client ctx, bat *result, bat *norder, const bat *bid, const bat *order,
-		  const bat *group, const bit *reverse, const bit *nilslast,
-		  const bit *stable)
+	  const bat *group, const bit *reverse, const bit *nilslast,
+	  const bit *stable)
 {
 	(void) ctx;
 	return ALGsort33(ctx, result, norder, NULL, bid, order, group, reverse, nilslast,
-					 stable);
+			 stable);
 }
 
 static str
 ALGsort31(Client ctx, bat *result, const bat *bid, const bat *order, const bat *group,
-		  const bit *reverse, const bit *nilslast, const bit *stable)
+	  const bit *reverse, const bit *nilslast, const bit *stable)
 {
 	(void) ctx;
 	return ALGsort33(ctx, result, NULL, NULL, bid, order, group, reverse, nilslast,
-					 stable);
+			 stable);
 }
 
 static str
 ALGsort23(Client ctx, bat *result, bat *norder, bat *ngroup, const bat *bid,
-		  const bat *order, const bit *reverse, const bit *nilslast,
-		  const bit *stable)
+	  const bat *order, const bit *reverse, const bit *nilslast,
+	  const bit *stable)
 {
 	(void) ctx;
 	return ALGsort33(ctx, result, norder, ngroup, bid, order, NULL, reverse,
-					 nilslast, stable);
+			 nilslast, stable);
 }
 
 static str
 ALGsort22(Client ctx, bat *result, bat *norder, const bat *bid, const bat *order,
-		  const bit *reverse, const bit *nilslast, const bit *stable)
+	  const bit *reverse, const bit *nilslast, const bit *stable)
 {
 	(void) ctx;
 	return ALGsort33(ctx, result, norder, NULL, bid, order, NULL, reverse, nilslast,
-					 stable);
+			 stable);
 }
 
 static str
 ALGsort21(Client ctx, bat *result, const bat *bid, const bat *order, const bit *reverse,
-		  const bit *nilslast, const bit *stable)
+	  const bit *nilslast, const bit *stable)
 {
 	(void) ctx;
 	return ALGsort33(ctx, result, NULL, NULL, bid, order, NULL, reverse, nilslast,
-					 stable);
+			 stable);
 }
 
 static str
 ALGsort13(Client ctx, bat *result, bat *norder, bat *ngroup, const bat *bid,
-		  const bit *reverse, const bit *nilslast, const bit *stable)
+	  const bit *reverse, const bit *nilslast, const bit *stable)
 {
 	(void) ctx;
 	return ALGsort33(ctx, result, norder, ngroup, bid, NULL, NULL, reverse, nilslast,
-					 stable);
+			 stable);
 }
 
 static str
 ALGsort12(Client ctx, bat *result, bat *norder, const bat *bid, const bit *reverse,
-		  const bit *nilslast, const bit *stable)
+	  const bit *nilslast, const bit *stable)
 {
 	(void) ctx;
 	return ALGsort33(ctx, result, norder, NULL, bid, NULL, NULL, reverse, nilslast,
-					 stable);
+			 stable);
 }
 
 static str
 ALGsort11(Client ctx, bat *result, const bat *bid, const bit *reverse, const bit *nilslast,
-		  const bit *stable)
+	  const bit *stable)
 {
 	(void) ctx;
 	return ALGsort33(ctx, result, NULL, NULL, bid, NULL, NULL, reverse, nilslast,
-					 stable);
+			 stable);
 }
 
 static str
 ALGcountCND_nil(Client ctx, lng *result, const bat *bid, const bat *cnd,
-				const bit *ignore_nils)
+		const bit *ignore_nils)
 {
 	(void) ctx;
 	BAT *b, *s = NULL;
@@ -1800,18 +1800,18 @@ ALGfetch(allocator *ma, ptr ret, const bat *bid, const lng *pos)
 	if (*pos < (lng) 0) {
 		BBPunfix(b->batCacheid);
 		throw(MAL, "algebra.fetch",
-			  ILLEGAL_ARGUMENT ": row index to fetch must be non negative\n");
+		      ILLEGAL_ARGUMENT ": row index to fetch must be non negative\n");
 	}
 	if (BATcount(b) == 0) {
 		BBPunfix(b->batCacheid);
 		throw(MAL, "algebra.fetch",
-			  ILLEGAL_ARGUMENT
-			  ": cannot fetch a single row from an empty input\n");
+		      ILLEGAL_ARGUMENT
+		      ": cannot fetch a single row from an empty input\n");
 	}
 	if (*pos >= (lng) BATcount(b)) {
 		BBPunfix(b->batCacheid);
 		throw(MAL, "algebra.fetch",
-			  ILLEGAL_ARGUMENT ": row index to fetch is out of range\n");
+		      ILLEGAL_ARGUMENT ": row index to fetch is out of range\n");
 	}
 	msg = doALGfetch(ma, ret, b, (BUN) *pos);
 	BBPunfix(b->batCacheid);

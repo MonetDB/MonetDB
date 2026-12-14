@@ -18,15 +18,15 @@
  */
 static str
 AGGRgrouped_bat_or_val(bat *retval1, bat *retval2, const bat *bid,
-					   const bat *gid, const bat *eid, const bat *sid,
-					   bool skip_nils, int scale, int tp,
-					   BAT *(*grpfunc1)(BAT *, BAT *, BAT *, BAT *, int, bool),
-					   gdk_return (*grpfunc2)(BAT **, BAT **, BAT *, BAT *,
-											  BAT *, BAT *, int, bool, int),
-					   BAT *(*quantilefunc)(BAT *, BAT *, BAT *, BAT *, int,
-											double, bool),
-					   const bat *quantile, const double *quantile_val,
-					   const char *malfunc)
+		       const bat *gid, const bat *eid, const bat *sid,
+		       bool skip_nils, int scale, int tp,
+		       BAT *(*grpfunc1)(BAT *, BAT *, BAT *, BAT *, int, bool),
+		       gdk_return (*grpfunc2)(BAT **, BAT **, BAT *, BAT *,
+					      BAT *, BAT *, int, bool, int),
+		       BAT *(*quantilefunc)(BAT *, BAT *, BAT *, BAT *, int,
+					    double, bool),
+		       const bat *quantile, const double *quantile_val,
+		       const char *malfunc)
 {
 	BAT *b, *g = NULL, *e = NULL, *s = NULL, *bn = NULL, *cnts = NULL, *q = NULL;
 	double qvalue;
@@ -41,11 +41,11 @@ AGGRgrouped_bat_or_val(bat *retval1, bat *retval2, const bat *bid,
 
 	b = BATdescriptor(*bid);
 	if (b == NULL ||
-		(gid && !is_bat_nil(*gid) && (g = BATdescriptor(*gid)) == NULL) ||
-		(eid && !is_bat_nil(*eid) && (e = BATdescriptor(*eid)) == NULL) ||
-		(sid && !is_bat_nil(*sid) && (s = BATdescriptor(*sid)) == NULL) ||
-		(quantile && !is_bat_nil(*quantile) &&
-		 (q = BATdescriptor(*quantile)) == NULL)) {
+	    (gid && !is_bat_nil(*gid) && (g = BATdescriptor(*gid)) == NULL) ||
+	    (eid && !is_bat_nil(*eid) && (e = BATdescriptor(*eid)) == NULL) ||
+	    (sid && !is_bat_nil(*sid) && (s = BATdescriptor(*sid)) == NULL) ||
+	    (quantile && !is_bat_nil(*quantile) &&
+	     (q = BATdescriptor(*quantile)) == NULL)) {
 		BBPreclaim(b);
 		BBPreclaim(g);
 		BBPreclaim(e);
@@ -54,10 +54,10 @@ AGGRgrouped_bat_or_val(bat *retval1, bat *retval2, const bat *bid,
 		throw(MAL, malfunc, SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if (tp == TYPE_any &&
-		(grpfunc1 == BATgroupmedian ||
-		 grpfunc1 == BATgroupmedian_avg ||
-		 quantilefunc == BATgroupquantile ||
-		 quantilefunc == BATgroupquantile_avg))
+	    (grpfunc1 == BATgroupmedian ||
+	     grpfunc1 == BATgroupmedian_avg ||
+	     quantilefunc == BATgroupquantile ||
+	     quantilefunc == BATgroupquantile_avg))
 		tp = b->ttype;
 
 	if (grpfunc1) {
@@ -83,11 +83,11 @@ AGGRgrouped_bat_or_val(bat *retval1, bat *retval2, const bat *bid,
 			BBPreclaim(e);
 			BBPreclaim(s);
 			throw(MAL, malfunc,
-				  "quantile value of %f is not in range [0,1]", qvalue);
+			      "quantile value of %f is not in range [0,1]", qvalue);
 		}
 		bn = (*quantilefunc) (b, g, e, s, tp, qvalue, skip_nils);
 	} else if ((*grpfunc2) (&bn, retval2 ? &cnts : NULL, b, g, e, s, tp,
-							skip_nils, scale) != GDK_SUCCEED) {
+				skip_nils, scale) != GDK_SUCCEED) {
 		bn = NULL;
 	}
 
@@ -108,16 +108,16 @@ AGGRgrouped_bat_or_val(bat *retval1, bat *retval2, const bat *bid,
 
 static str
 AGGRgrouped(bat *retval1, bat *retval2, const bat *bid, const bat *gid,
-			const bat *eid, const bat *sid, bool skip_nils, int scale, int tp,
-			BAT *(*grpfunc1)(BAT *, BAT *, BAT *, BAT *, int, bool),
-			gdk_return (*grpfunc2)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
-								   int, bool, int),
-			BAT *(*quantilefunc)(BAT *, BAT *, BAT *, BAT *, int, double, bool),
-			const bat *quantile, const char *malfunc)
+	    const bat *eid, const bat *sid, bool skip_nils, int scale, int tp,
+	    BAT *(*grpfunc1)(BAT *, BAT *, BAT *, BAT *, int, bool),
+	    gdk_return (*grpfunc2)(BAT **, BAT **, BAT *, BAT *, BAT *, BAT *,
+				   int, bool, int),
+	    BAT *(*quantilefunc)(BAT *, BAT *, BAT *, BAT *, int, double, bool),
+	    const bat *quantile, const char *malfunc)
 {
 	return AGGRgrouped_bat_or_val(retval1, retval2, bid, gid, eid, sid,
-								  skip_nils, scale, tp, grpfunc1, grpfunc2,
-								  quantilefunc, quantile, NULL, malfunc);
+				      skip_nils, scale, tp, grpfunc1, grpfunc2,
+				      quantilefunc, quantile, NULL, malfunc);
 }
 
 static str
@@ -125,7 +125,7 @@ AGGRsum3_bte(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat 
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_bte,
-					   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
+			   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
 }
 
 static str
@@ -133,7 +133,7 @@ AGGRsum3_sht(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat 
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_sht,
-					   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
+			   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
 }
 
 static str
@@ -141,7 +141,7 @@ AGGRsum3_int(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat 
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_int,
-					   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
+			   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
 }
 
 str
@@ -149,7 +149,7 @@ AGGRsum3_lng(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat 
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_lng,
-					   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
+			   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
 }
 
 #ifdef HAVE_HGE
@@ -158,7 +158,7 @@ AGGRsum3_hge(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat 
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_hge,
-					   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
+			   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
 }
 #endif
 
@@ -167,7 +167,7 @@ AGGRsum3_flt(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat 
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_flt,
-					   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
+			   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
 }
 
 static str
@@ -175,7 +175,7 @@ AGGRsum3_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat 
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_dbl,
-					   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
+			   BATgroupsum, NULL, NULL, NULL, "aggr.sum");
 }
 
 static str
@@ -183,7 +183,7 @@ AGGRprod3_bte(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_bte,
-					   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
+			   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
 }
 
 static str
@@ -191,7 +191,7 @@ AGGRprod3_sht(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_sht,
-					   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
+			   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
 }
 
 static str
@@ -199,7 +199,7 @@ AGGRprod3_int(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_int,
-					   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
+			   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
 }
 
 static str
@@ -207,7 +207,7 @@ AGGRprod3_lng(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_lng,
-					   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
+			   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
 }
 
 #ifdef HAVE_HGE
@@ -216,7 +216,7 @@ AGGRprod3_hge(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_hge,
-					   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
+			   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
 }
 #endif
 
@@ -225,7 +225,7 @@ AGGRprod3_flt(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_flt,
-					   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
+			   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
 }
 
 static str
@@ -233,7 +233,7 @@ AGGRprod3_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_dbl,
-					   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
+			   BATgroupprod, NULL, NULL, NULL, "aggr.prod");
 }
 
 static str
@@ -241,34 +241,34 @@ AGGRavg13_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_dbl,
-					   NULL, BATgroupavg, NULL, NULL, "aggr.avg");
+			   NULL, BATgroupavg, NULL, NULL, "aggr.avg");
 }
 
 static str
 AGGRavg23_dbl(Client ctx, bat *retval1, bat *retval2, const bat *bid, const bat *gid,
-			  const bat *eid)
+	      const bat *eid)
 {
 	(void) ctx;
 	return AGGRgrouped(retval1, retval2, bid, gid, eid, NULL, true, 0, TYPE_dbl,
-					   NULL, BATgroupavg, NULL, NULL, "aggr.avg");
+			   NULL, BATgroupavg, NULL, NULL, "aggr.avg");
 }
 
 static str
 AGGRavg14_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			  int *scale)
+	      int *scale)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, *scale,
-					   TYPE_dbl, NULL, BATgroupavg, NULL, NULL, "aggr.avg");
+			   TYPE_dbl, NULL, BATgroupavg, NULL, NULL, "aggr.avg");
 }
 
 static str
 AGGRavg24_dbl(Client ctx, bat *retval1, bat *retval2, const bat *bid, const bat *gid,
-			  const bat *eid, int *scale)
+	      const bat *eid, int *scale)
 {
 	(void) ctx;
 	return AGGRgrouped(retval1, retval2, bid, gid, eid, NULL, true, *scale,
-					   TYPE_dbl, NULL, BATgroupavg, NULL, NULL, "aggr.avg");
+			   TYPE_dbl, NULL, BATgroupavg, NULL, NULL, "aggr.avg");
 }
 
 static str
@@ -276,7 +276,7 @@ AGGRstdev3_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const ba
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_dbl,
-					   BATgroupstdev_sample, NULL, NULL, NULL, "aggr.stdev");
+			   BATgroupstdev_sample, NULL, NULL, NULL, "aggr.stdev");
 }
 
 static str
@@ -284,8 +284,8 @@ AGGRstdevp3_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const b
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_dbl,
-					   BATgroupstdev_population, NULL, NULL, NULL,
-					   "aggr.stdevp");
+			   BATgroupstdev_population, NULL, NULL, NULL,
+			   "aggr.stdevp");
 }
 
 static str
@@ -293,8 +293,8 @@ AGGRvariance3_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_dbl,
-					   BATgroupvariance_sample, NULL, NULL, NULL,
-					   "aggr.variance");
+			   BATgroupvariance_sample, NULL, NULL, NULL,
+			   "aggr.variance");
 }
 
 static str
@@ -302,17 +302,17 @@ AGGRvariancep3_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, cons
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_dbl,
-					   BATgroupvariance_population, NULL, NULL, NULL,
-					   "aggr.variancep");
+			   BATgroupvariance_population, NULL, NULL, NULL,
+			   "aggr.variancep");
 }
 
 static str
 AGGRcount3(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-		   const bit *ignorenils)
+	   const bit *ignorenils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *ignorenils, 0,
-					   TYPE_lng, BATgroupcount, NULL, NULL, NULL, "aggr.count");
+			   TYPE_lng, BATgroupcount, NULL, NULL, NULL, "aggr.count");
 }
 
 static str
@@ -320,7 +320,7 @@ AGGRcount3nonils(Client ctx, bat *retval, const bat *bid, const bat *gid, const 
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, true, 0, TYPE_lng,
-					   BATgroupcount, NULL, NULL, NULL, "aggr.count");
+			   BATgroupcount, NULL, NULL, NULL, "aggr.count");
 }
 
 static str
@@ -328,7 +328,7 @@ AGGRcount3nils(Client ctx, bat *retval, const bat *bid, const bat *gid, const ba
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, false, 0, TYPE_lng,
-					   BATgroupcount, NULL, NULL, NULL, "aggr.count");
+			   BATgroupcount, NULL, NULL, NULL, "aggr.count");
 }
 
 #include "algebra.h"			/* for ALGprojection */
@@ -339,7 +339,7 @@ AGGRmin3(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid
 	str err;
 
 	err = AGGRgrouped(&tmpid, NULL, bid, gid, eid, NULL, false, 0, TYPE_oid,
-					  BATgroupmin, NULL, NULL, NULL, "aggr.min");
+			  BATgroupmin, NULL, NULL, NULL, "aggr.min");
 	if (err == MAL_SUCCEED) {
 		err = ALGprojection(ctx, retval, &tmpid, bid);
 		BBPrelease(tmpid);
@@ -354,7 +354,7 @@ AGGRmax3(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid
 	str err;
 
 	err = AGGRgrouped(&tmpid, NULL, bid, gid, eid, NULL, false, 0, TYPE_oid,
-					  BATgroupmax, NULL, NULL, NULL, "aggr.max");
+			  BATgroupmax, NULL, NULL, NULL, "aggr.max");
 	if (err == MAL_SUCCEED) {
 		err = ALGprojection(ctx, retval, &tmpid, bid);
 		BBPrelease(tmpid);
@@ -364,377 +364,377 @@ AGGRmax3(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid
 
 static str
 AGGRsubsum_bte(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bit *skip_nils)
+	       const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_bte, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_bte, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 static str
 AGGRsubsum_sht(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bit *skip_nils)
+	       const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_sht, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_sht, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 static str
 AGGRsubsum_int(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bit *skip_nils)
+	       const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_int, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_int, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 static str
 AGGRsubsum_lng(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bit *skip_nils)
+	       const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_lng, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_lng, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 #ifdef HAVE_HGE
 static str
 AGGRsubsum_hge(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   bit *skip_nils)
+	       bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_hge, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_hge, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 #endif
 
 static str
 AGGRsubsum_flt(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bit *skip_nils)
+	       const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_flt, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_flt, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 static str
 AGGRsubsum_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bit *skip_nils)
+	       const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_dbl, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_dbl, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 static str
 AGGRsubsumcand_bte(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				   const bat *sid, const bit *skip_nils)
+		   const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_bte, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_bte, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 static str
 AGGRsubsumcand_sht(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				   const bat *sid, const bit *skip_nils)
+		   const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_sht, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_sht, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 static str
 AGGRsubsumcand_int(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				   const bat *sid, const bit *skip_nils)
+		   const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_int, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_int, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 static str
 AGGRsubsumcand_lng(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				   const bat *sid, const bit *skip_nils)
+		   const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_lng, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_lng, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 #ifdef HAVE_HGE
 static str
 AGGRsubsumcand_hge(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				   const bat *sid, const bit *skip_nils)
+		   const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_hge, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_hge, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 #endif
 
 static str
 AGGRsubsumcand_flt(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				   const bat *sid, const bit *skip_nils)
+		   const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_flt, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_flt, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 static str
 AGGRsubsumcand_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				   const bat *sid, const bit *skip_nils)
+		   const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_dbl, BATgroupsum, NULL,
-					   NULL, NULL, "aggr.subsum");
+			   0, TYPE_dbl, BATgroupsum, NULL,
+			   NULL, NULL, "aggr.subsum");
 }
 
 static str
 AGGRsubprod_bte(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				const bit *skip_nils)
+		const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_bte, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_bte, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 static str
 AGGRsubprod_sht(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				const bit *skip_nils)
+		const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_sht, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_sht, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 static str
 AGGRsubprod_int(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				const bit *skip_nils)
+		const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_int, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_int, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 static str
 AGGRsubprod_lng(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				const bit *skip_nils)
+		const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_lng, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_lng, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 #ifdef HAVE_HGE
 static str
 AGGRsubprod_hge(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				const bit *skip_nils)
+		const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_hge, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_hge, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 #endif
 
 static str
 AGGRsubprod_flt(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				const bit *skip_nils)
+		const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_flt, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_flt, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 static str
 AGGRsubprod_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				const bit *skip_nils)
+		const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_dbl, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_dbl, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 static str
 AGGRsubprodcand_bte(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-					const bat *sid, const bit *skip_nils)
+		    const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_bte, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_bte, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 static str
 AGGRsubprodcand_sht(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-					const bat *sid, const bit *skip_nils)
+		    const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_sht, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_sht, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 static str
 AGGRsubprodcand_int(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-					const bat *sid, const bit *skip_nils)
+		    const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_int, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_int, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 static str
 AGGRsubprodcand_lng(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-					const bat *sid, const bit *skip_nils)
+		    const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_lng, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_lng, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 #ifdef HAVE_HGE
 static str
 AGGRsubprodcand_hge(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-					const bat *sid, const bit *skip_nils)
+		    const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_hge, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_hge, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 #endif
 
 static str
 AGGRsubprodcand_flt(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-					const bat *sid, const bit *skip_nils)
+		    const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_flt, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_flt, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 static str
 AGGRsubprodcand_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-					const bat *sid, const bit *skip_nils)
+		    const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_dbl, BATgroupprod, NULL,
-					   NULL, NULL, "aggr.subprod");
+			   0, TYPE_dbl, BATgroupprod, NULL,
+			   NULL, NULL, "aggr.subprod");
 }
 
 static str
 AGGRsubavg1_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				const bit *skip_nils)
+		const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_dbl, NULL, BATgroupavg,
-					   NULL, NULL, "aggr.subavg");
+			   0, TYPE_dbl, NULL, BATgroupavg,
+			   NULL, NULL, "aggr.subavg");
 }
 
 static str
 AGGRsubavg1cand_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-					const bat *sid, const bit *skip_nils)
+		    const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_dbl, NULL, BATgroupavg,
-					   NULL, NULL, "aggr.subavg");
+			   0, TYPE_dbl, NULL, BATgroupavg,
+			   NULL, NULL, "aggr.subavg");
 }
 
 static str
 AGGRsubavg2_dbl(Client ctx, bat *retval1, bat *retval2, const bat *bid, const bat *gid,
-				const bat *eid, const bit *skip_nils)
+		const bat *eid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval1, retval2, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_dbl, NULL, BATgroupavg,
-					   NULL, NULL, "aggr.subavg");
+			   0, TYPE_dbl, NULL, BATgroupavg,
+			   NULL, NULL, "aggr.subavg");
 }
 
 static str
 AGGRsubavg2cand_dbl(Client ctx, bat *retval1, bat *retval2, const bat *bid, const bat *gid,
-					const bat *eid, const bat *sid, const bit *skip_nils)
+		    const bat *eid, const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval1, retval2, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_dbl, NULL, BATgroupavg,
-					   NULL, NULL, "aggr.subavg");
+			   0, TYPE_dbl, NULL, BATgroupavg,
+			   NULL, NULL, "aggr.subavg");
 }
 
 static str
 AGGRsubavg1s_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				 const bit *skip_nils, const int *scale)
+		 const bit *skip_nils, const int *scale)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   *scale, TYPE_dbl, NULL, BATgroupavg,
-					   NULL, NULL, "aggr.subavg");
+			   *scale, TYPE_dbl, NULL, BATgroupavg,
+			   NULL, NULL, "aggr.subavg");
 }
 
 static str
 AGGRsubavg1scand_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid,
-					 const bat *eid, const bat *sid, const bit *skip_nils,
-					 const int *scale)
+		     const bat *eid, const bat *sid, const bit *skip_nils,
+		     const int *scale)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   *scale, TYPE_dbl, NULL, BATgroupavg,
-					   NULL, NULL, "aggr.subavg");
+			   *scale, TYPE_dbl, NULL, BATgroupavg,
+			   NULL, NULL, "aggr.subavg");
 }
 
 static str
 AGGRsubavg2s_dbl(Client ctx, bat *retval1, bat *retval2, const bat *bid, const bat *gid,
-				 const bat *eid, const bit *skip_nils, const int *scale)
+		 const bat *eid, const bit *skip_nils, const int *scale)
 {
 	(void) ctx;
 	return AGGRgrouped(retval1, retval2, bid, gid, eid, NULL, *skip_nils,
-					   *scale, TYPE_dbl, NULL, BATgroupavg,
-					   NULL, NULL, "aggr.subavg");
+			   *scale, TYPE_dbl, NULL, BATgroupavg,
+			   NULL, NULL, "aggr.subavg");
 }
 
 static str
 AGGRsubavg2scand_dbl(Client ctx, bat *retval1, bat *retval2, const bat *bid, const bat *gid,
-					 const bat *eid, const bat *sid, const bit *skip_nils,
-					 const int *scale)
+		     const bat *eid, const bat *sid, const bit *skip_nils,
+		     const int *scale)
 {
 	(void) ctx;
 	return AGGRgrouped(retval1, retval2, bid, gid, eid, sid, *skip_nils,
-					   *scale, TYPE_dbl, NULL, BATgroupavg,
-					   NULL, NULL, "aggr.subavg");
+			   *scale, TYPE_dbl, NULL, BATgroupavg,
+			   NULL, NULL, "aggr.subavg");
 }
 
 static str
 AGGRavg3(Client ctx, bat *retval1, bat *retval2, bat *retval3, const bat *bid,
-		 const bat *gid, const bat *eid, const bat *sid, const bit *skip_nils)
+	 const bat *gid, const bat *eid, const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	BAT *b, *g, *e, *s, *avgs, *cnts, *rems;
@@ -746,9 +746,9 @@ AGGRavg3(Client ctx, bat *retval1, bat *retval2, bat *retval3, const bat *bid,
 	s = sid != NULL && !is_bat_nil(*sid) ? BATdescriptor(*sid) : NULL;
 
 	if (b == NULL ||
-		(gid != NULL && !is_bat_nil(*gid) && g == NULL) ||
-		(eid != NULL && !is_bat_nil(*eid) && e == NULL) ||
-		(sid != NULL && !is_bat_nil(*sid) && s == NULL)) {
+	    (gid != NULL && !is_bat_nil(*gid) && g == NULL) ||
+	    (eid != NULL && !is_bat_nil(*eid) && e == NULL) ||
+	    (sid != NULL && !is_bat_nil(*sid) && s == NULL)) {
 		BBPreclaim(b);
 		BBPreclaim(g);
 		BBPreclaim(e);
@@ -775,7 +775,7 @@ AGGRavg3(Client ctx, bat *retval1, bat *retval2, bat *retval3, const bat *bid,
 
 static str
 AGGRavg3comb(Client ctx, bat *retval1, const bat *bid, const bat *rid, const bat *cid,
-			 const bat *gid, const bat *eid, const bit *skip_nils)
+	     const bat *gid, const bat *eid, const bit *skip_nils)
 {
 	(void) ctx;
 	BAT *b, *r, *c, *g, *e, *bn;
@@ -787,10 +787,10 @@ AGGRavg3comb(Client ctx, bat *retval1, const bat *bid, const bat *rid, const bat
 	e = eid != NULL && !is_bat_nil(*eid) ? BATdescriptor(*eid) : NULL;
 
 	if (b == NULL ||
-		r == NULL ||
-		c == NULL ||
-		(gid != NULL && !is_bat_nil(*gid) && g == NULL) ||
-		(eid != NULL && !is_bat_nil(*eid) && e == NULL)) {
+	    r == NULL ||
+	    c == NULL ||
+	    (gid != NULL && !is_bat_nil(*gid) && g == NULL) ||
+	    (eid != NULL && !is_bat_nil(*eid) && e == NULL)) {
 		BBPreclaim(b);
 		BBPreclaim(r);
 		BBPreclaim(c);
@@ -815,158 +815,158 @@ AGGRavg3comb(Client ctx, bat *retval1, const bat *bid, const bat *rid, const bat
 
 static str
 AGGRsubstdev_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				 const bit *skip_nils)
+		 const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_dbl, BATgroupstdev_sample,
-					   NULL, NULL, NULL, "aggr.substdev");
+			   0, TYPE_dbl, BATgroupstdev_sample,
+			   NULL, NULL, NULL, "aggr.substdev");
 }
 
 static str
 AGGRsubstdevcand_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid,
-					 const bat *eid, const bat *sid, const bit *skip_nils)
+		     const bat *eid, const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_dbl, BATgroupstdev_sample,
-					   NULL, NULL, NULL, "aggr.substdev");
+			   0, TYPE_dbl, BATgroupstdev_sample,
+			   NULL, NULL, NULL, "aggr.substdev");
 }
 
 static str
 AGGRsubstdevp_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				  const bit *skip_nils)
+		  const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_dbl,
-					   BATgroupstdev_population, NULL, NULL, NULL,
-					   "aggr.substdevp");
+			   0, TYPE_dbl,
+			   BATgroupstdev_population, NULL, NULL, NULL,
+			   "aggr.substdevp");
 }
 
 static str
 AGGRsubstdevpcand_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid,
-					  const bat *eid, const bat *sid, const bit *skip_nils)
+		      const bat *eid, const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_dbl,
-					   BATgroupstdev_population,
-					   NULL, NULL, NULL, "aggr.substdevp");
+			   0, TYPE_dbl,
+			   BATgroupstdev_population,
+			   NULL, NULL, NULL, "aggr.substdevp");
 }
 
 static str
 AGGRsubvariance_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-					const bit *skip_nils)
+		    const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_dbl, BATgroupvariance_sample,
-					   NULL, NULL, NULL, "aggr.subvariance");
+			   0, TYPE_dbl, BATgroupvariance_sample,
+			   NULL, NULL, NULL, "aggr.subvariance");
 }
 
 static str
 AGGRsubvariancecand_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid,
-						const bat *eid, const bat *sid, const bit *skip_nils)
+			const bat *eid, const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_dbl, BATgroupvariance_sample,
-					   NULL, NULL, NULL, "aggr.subvariance");
+			   0, TYPE_dbl, BATgroupvariance_sample,
+			   NULL, NULL, NULL, "aggr.subvariance");
 }
 
 static str
 AGGRsubvariancep_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid,
-					 const bat *eid, const bit *skip_nils)
+		     const bat *eid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_dbl,
-					   BATgroupvariance_population, NULL,
-					   NULL, NULL, "aggr.subvariancep");
+			   0, TYPE_dbl,
+			   BATgroupvariance_population, NULL,
+			   NULL, NULL, "aggr.subvariancep");
 }
 
 static str
 AGGRsubvariancepcand_dbl(Client ctx, bat *retval, const bat *bid, const bat *gid,
-						 const bat *eid, const bat *sid, const bit *skip_nils)
+			 const bat *eid, const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_dbl,
-					   BATgroupvariance_population, NULL,
-					   NULL, NULL, "aggr.subvariancep");
+			   0, TYPE_dbl,
+			   BATgroupvariance_population, NULL,
+			   NULL, NULL, "aggr.subvariancep");
 }
 
 static str
 AGGRsubcount(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			 const bit *skip_nils)
+	     const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_lng, BATgroupcount, NULL, NULL,
-					   NULL, "aggr.subcount");
+			   0, TYPE_lng, BATgroupcount, NULL, NULL,
+			   NULL, "aggr.subcount");
 }
 
 static str
 AGGRsubcountcand(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				 const bat *sid, const bit *skip_nils)
+		 const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_lng, BATgroupcount, NULL,
-					   NULL, NULL, "aggr.subcount");
+			   0, TYPE_lng, BATgroupcount, NULL,
+			   NULL, NULL, "aggr.subcount");
 }
 
 static str
 AGGRsubmin(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-		   const bit *skip_nils)
+	   const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_oid, BATgroupmin, NULL,
-					   NULL, NULL, "aggr.submin");
+			   0, TYPE_oid, BATgroupmin, NULL,
+			   NULL, NULL, "aggr.submin");
 }
 
 static str
 AGGRsubmincand(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bat *sid, const bit *skip_nils)
+	       const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_oid, BATgroupmin, NULL,
-					   NULL, NULL, "aggr.submin");
+			   0, TYPE_oid, BATgroupmin, NULL,
+			   NULL, NULL, "aggr.submin");
 }
 
 static str
 AGGRsubmax(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-		   const bit *skip_nils)
+	   const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_oid, BATgroupmax, NULL,
-					   NULL, NULL, "aggr.submax");
+			   0, TYPE_oid, BATgroupmax, NULL,
+			   NULL, NULL, "aggr.submax");
 }
 
 static str
 AGGRsubmaxcand(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bat *sid, const bit *skip_nils)
+	       const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_oid, BATgroupmax, NULL,
-					   NULL, NULL, "aggr.submax");
+			   0, TYPE_oid, BATgroupmax, NULL,
+			   NULL, NULL, "aggr.submax");
 }
 
 static str
 AGGRsubmincand_val(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				   const bat *sid, const bit *skip_nils)
+		   const bat *sid, const bit *skip_nils)
 {
 	bat tmpid;
 	str err;
 
 	err = AGGRgrouped(&tmpid, NULL, bid, gid, eid, sid, *skip_nils,
-					  0, TYPE_oid, BATgroupmin, NULL, NULL, NULL,
-					  "aggr.submin");
+			  0, TYPE_oid, BATgroupmin, NULL, NULL, NULL,
+			  "aggr.submin");
 	if (err == MAL_SUCCEED) {
 		err = ALGprojection(ctx, retval, &tmpid, bid);
 		BBPrelease(tmpid);
@@ -976,7 +976,7 @@ AGGRsubmincand_val(Client ctx, bat *retval, const bat *bid, const bat *gid, cons
 
 static str
 AGGRsubmin_val(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bit *skip_nils)
+	       const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRsubmincand_val(ctx, retval, bid, gid, eid, NULL, skip_nils);
@@ -984,14 +984,14 @@ AGGRsubmin_val(Client ctx, bat *retval, const bat *bid, const bat *gid, const ba
 
 static str
 AGGRsubmaxcand_val(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				   const bat *sid, const bit *skip_nils)
+		   const bat *sid, const bit *skip_nils)
 {
 	bat tmpid;
 	str err;
 
 	err = AGGRgrouped(&tmpid, NULL, bid, gid, eid, sid, *skip_nils,
-					  0, TYPE_oid, BATgroupmax, NULL, NULL, NULL,
-					  "aggr.submax");
+			  0, TYPE_oid, BATgroupmax, NULL, NULL, NULL,
+			  "aggr.submax");
 	if (err == MAL_SUCCEED) {
 		err = ALGprojection(ctx, retval, &tmpid, bid);
 		BBPrelease(tmpid);
@@ -1001,7 +1001,7 @@ AGGRsubmaxcand_val(Client ctx, bat *retval, const bat *bid, const bat *gid, cons
 
 static str
 AGGRsubmax_val(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			   const bit *skip_nils)
+	       const bit *skip_nils)
 {
 	return AGGRsubmaxcand_val(ctx, retval, bid, gid, eid, NULL, skip_nils);
 }
@@ -1012,8 +1012,8 @@ AGGRmedian(Client ctx, void *retval, const bat *bid)
 	str err;
 	bat rval;
 	if ((err = AGGRgrouped(&rval, NULL, bid, NULL, NULL, NULL, true,
-						   0, TYPE_any, BATgroupmedian, NULL,
-						   NULL, NULL, "aggr.submedian")) == MAL_SUCCEED) {
+			       0, TYPE_any, BATgroupmedian, NULL,
+			       NULL, NULL, "aggr.submedian")) == MAL_SUCCEED) {
 		oid pos = 0;
 		err = ALGfetchoid(ctx, retval, &rval, &pos);
 		BBPrelease(rval);
@@ -1023,22 +1023,22 @@ AGGRmedian(Client ctx, void *retval, const bat *bid)
 
 static str
 AGGRsubmedian(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			  const bit *skip_nils)
+	      const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_any, BATgroupmedian, NULL,
-					   NULL, NULL, "aggr.submedian");
+			   0, TYPE_any, BATgroupmedian, NULL,
+			   NULL, NULL, "aggr.submedian");
 }
 
 static str
 AGGRsubmediancand(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				  const bat *sid, const bit *skip_nils)
+		  const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_any, BATgroupmedian, NULL,
-					   NULL, NULL, "aggr.submedian");
+			   0, TYPE_any, BATgroupmedian, NULL,
+			   NULL, NULL, "aggr.submedian");
 }
 
 /* quantile functions, could make median functions obsolete completely */
@@ -1048,8 +1048,8 @@ AGGRquantile(Client ctx, void *retval, const bat *bid, const bat *qid)
 	str err;
 	bat rval;
 	if ((err = AGGRgrouped(&rval, NULL, bid, NULL, NULL, NULL, true,
-						   0, TYPE_any, NULL, NULL, BATgroupquantile,
-						   qid, "aggr.subquantile")) == MAL_SUCCEED) {
+			       0, TYPE_any, NULL, NULL, BATgroupquantile,
+			       qid, "aggr.subquantile")) == MAL_SUCCEED) {
 		oid pos = 0;
 		err = ALGfetchoid(ctx, retval, &rval, &pos);
 		BBPrelease(rval);
@@ -1063,9 +1063,9 @@ AGGRquantile_cst(Client ctx, void *retval, const bat *bid, const dbl *q)
 	str err;
 	bat rval;
 	if ((err = AGGRgrouped_bat_or_val(&rval, NULL, bid, NULL, NULL, NULL, true,
-									  0, TYPE_any, NULL, NULL, BATgroupquantile,
-									  NULL, q,
-									  "aggr.subquantile")) == MAL_SUCCEED) {
+					  0, TYPE_any, NULL, NULL, BATgroupquantile,
+					  NULL, q,
+					  "aggr.subquantile")) == MAL_SUCCEED) {
 		oid pos = 0;
 		err = ALGfetchoid(ctx, retval, &rval, &pos);
 		BBPrelease(rval);
@@ -1075,23 +1075,23 @@ AGGRquantile_cst(Client ctx, void *retval, const bat *bid, const dbl *q)
 
 static str
 AGGRsubquantile(Client ctx, bat *retval, const bat *bid, const bat *quantile,
-				const bat *gid, const bat *eid, const bit *skip_nils)
+		const bat *gid, const bat *eid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_any, NULL, NULL, BATgroupquantile,
-					   quantile, "aggr.subquantile");
+			   0, TYPE_any, NULL, NULL, BATgroupquantile,
+			   quantile, "aggr.subquantile");
 }
 
 static str
 AGGRsubquantilecand(Client ctx, bat *retval, const bat *bid, const bat *quantile,
-					const bat *gid, const bat *eid, const bat *sid,
-					const bit *skip_nils)
+		    const bat *gid, const bat *eid, const bat *sid,
+		    const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_any, NULL, NULL, BATgroupquantile,
-					   quantile, "aggr.subquantile");
+			   0, TYPE_any, NULL, NULL, BATgroupquantile,
+			   quantile, "aggr.subquantile");
 }
 
 static str
@@ -1100,8 +1100,8 @@ AGGRmedian_avg(Client ctx, dbl *retval, const bat *bid)
 	str err;
 	bat rval;
 	if ((err = AGGRgrouped(&rval, NULL, bid, NULL, NULL, NULL, true,
-						   0, TYPE_any, BATgroupmedian_avg, NULL,
-						   NULL, NULL, "aggr.submedian_avg")) == MAL_SUCCEED) {
+			       0, TYPE_any, BATgroupmedian_avg, NULL,
+			       NULL, NULL, "aggr.submedian_avg")) == MAL_SUCCEED) {
 		oid pos = 0;
 		err = ALGfetchoid(ctx, retval, &rval, &pos);
 		BBPrelease(rval);
@@ -1111,22 +1111,22 @@ AGGRmedian_avg(Client ctx, dbl *retval, const bat *bid)
 
 static str
 AGGRsubmedian_avg(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				  const bit *skip_nils)
+		  const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_any, BATgroupmedian_avg, NULL,
-					   NULL, NULL, "aggr.submedian_avg");
+			   0, TYPE_any, BATgroupmedian_avg, NULL,
+			   NULL, NULL, "aggr.submedian_avg");
 }
 
 static str
 AGGRsubmediancand_avg(Client ctx, bat *retval, const bat *bid, const bat *gid,
-					  const bat *eid, const bat *sid, const bit *skip_nils)
+		      const bat *eid, const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_any, BATgroupmedian_avg, NULL,
-					   NULL, NULL, "aggr.submedian_avg");
+			   0, TYPE_any, BATgroupmedian_avg, NULL,
+			   NULL, NULL, "aggr.submedian_avg");
 }
 
 /* quantile functions, could make median functions obsolete completely */
@@ -1136,8 +1136,8 @@ AGGRquantile_avg(Client ctx, dbl *retval, const bat *bid, const bat *qid)
 	str err;
 	bat rval;
 	if ((err = AGGRgrouped(&rval, NULL, bid, NULL, NULL, NULL, true,
-						   0, TYPE_any, NULL, NULL, BATgroupquantile_avg,
-						   qid, "aggr.subquantile_avg")) == MAL_SUCCEED) {
+			       0, TYPE_any, NULL, NULL, BATgroupquantile_avg,
+			       qid, "aggr.subquantile_avg")) == MAL_SUCCEED) {
 		oid pos = 0;
 		err = ALGfetchoid(ctx, retval, &rval, &pos);
 		BBPrelease(rval);
@@ -1151,9 +1151,9 @@ AGGRquantile_avg_cst(Client ctx, dbl *retval, const bat *bid, const dbl *q)
 	str err;
 	bat rval;
 	if ((err = AGGRgrouped_bat_or_val(&rval, NULL, bid, NULL, NULL, NULL, true,
-									  0, TYPE_any, NULL, NULL,
-									  BATgroupquantile_avg, NULL, q,
-									  "aggr.subquantile_avg")) == MAL_SUCCEED) {
+					  0, TYPE_any, NULL, NULL,
+					  BATgroupquantile_avg, NULL, q,
+					  "aggr.subquantile_avg")) == MAL_SUCCEED) {
 		oid pos = 0;
 		err = ALGfetchoid(ctx, retval, &rval, &pos);
 		BBPrelease(rval);
@@ -1163,32 +1163,32 @@ AGGRquantile_avg_cst(Client ctx, dbl *retval, const bat *bid, const dbl *q)
 
 static str
 AGGRsubquantile_avg(Client ctx, bat *retval, const bat *bid, const bat *quantile,
-					const bat *gid, const bat *eid, const bit *skip_nils)
+		    const bat *gid, const bat *eid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, NULL, *skip_nils,
-					   0, TYPE_any, NULL, NULL, BATgroupquantile_avg,
-					   quantile, "aggr.subquantile_avg");
+			   0, TYPE_any, NULL, NULL, BATgroupquantile_avg,
+			   quantile, "aggr.subquantile_avg");
 }
 
 static str
 AGGRsubquantilecand_avg(Client ctx, bat *retval, const bat *bid, const bat *quantile,
-						const bat *gid, const bat *eid, const bat *sid,
-						const bit *skip_nils)
+			const bat *gid, const bat *eid, const bat *sid,
+			const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped(retval, NULL, bid, gid, eid, sid, *skip_nils,
-					   0, TYPE_any, NULL, NULL, BATgroupquantile_avg,
-					   quantile, "aggr.subquantile_avg");
+			   0, TYPE_any, NULL, NULL, BATgroupquantile_avg,
+			   quantile, "aggr.subquantile_avg");
 }
 
 static str
 AGGRgroup_str_concat(Client ctx,
-					 bat *retval1, str *retval2, /* one or the other! */
-					 const bat *bid, const bat *gid,
-					 const bat *eid, bool skip_nils,
-					 const bat *sepid, const char *separator,
-					 const char *malfunc)
+		     bat *retval1, str *retval2, /* one or the other! */
+		     const bat *bid, const bat *gid,
+		     const bat *eid, bool skip_nils,
+		     const bat *sepid, const char *separator,
+		     const char *malfunc)
 {
 	BAT *b, *g, *e, *sep, *bn = NULL;
 
@@ -1198,7 +1198,7 @@ AGGRgroup_str_concat(Client ctx,
 	sep = sepid ? BATdescriptor(*sepid) : NULL;
 
 	if (b == NULL || (gid != NULL && g == NULL) || (eid != NULL && e == NULL) ||
-		(sepid != NULL && sep == NULL)) {
+	    (sepid != NULL && sep == NULL)) {
 		BBPreclaim(b);
 		BBPreclaim(g);
 		BBPreclaim(e);
@@ -1211,7 +1211,7 @@ AGGRgroup_str_concat(Client ctx,
 	} else {
 		ValRecord res;
 		if (BATstr_group_concat(ctx->curprg->def->ma, &res, b, NULL, sep,
-								true, true, separator) == GDK_SUCCEED)
+					true, true, separator) == GDK_SUCCEED)
 			*retval2 = res.val.sval;
 		else
 			*retval2 = NULL;
@@ -1239,41 +1239,41 @@ static str
 AGGRstr_group_concat(Client ctx, str *retval, const bat *bid)
 {
 	return AGGRgroup_str_concat(ctx, NULL, retval, bid, NULL, NULL, true, NULL,
-								DEFAULT_SEPARATOR, "aggr.str_group_concat");
+				    DEFAULT_SEPARATOR, "aggr.str_group_concat");
 }
 
 static str
 AGGRsubstr_group_concat(Client ctx, bat *retval, const bat *bid, const bat *gid,
-						const bat *eid, const bit *skip_nils)
+			const bat *eid, const bit *skip_nils)
 {
 	return AGGRgroup_str_concat(ctx, retval, NULL, bid, gid, eid, *skip_nils,
-								NULL, DEFAULT_SEPARATOR,
-								"aggr.substr_group_concat");
+				    NULL, DEFAULT_SEPARATOR,
+				    "aggr.substr_group_concat");
 }
 
 static str
 AGGRstr_group_concat_sep(Client ctx, str *retval, const bat *bid, const bat *sep)
 {
 	return AGGRgroup_str_concat(ctx, NULL, retval, bid, NULL, NULL, true, sep,
-								NULL, "aggr.str_group_concat_sep");;
+				    NULL, "aggr.str_group_concat_sep");;
 }
 
 static str
 AGGRsubstr_group_concat_sep(Client ctx, bat *retval, const bat *bid, const bat *sep,
-							const bat *gid, const bat *eid,
-							const bit *skip_nils)
+			    const bat *gid, const bat *eid,
+			    const bit *skip_nils)
 {
 	return AGGRgroup_str_concat(ctx, retval, NULL, bid, gid, eid, *skip_nils,
-								sep, NULL, "aggr.substr_group_concat_sep");
+				    sep, NULL, "aggr.substr_group_concat_sep");
 }
 
 static str
 grpdigest(Client ctx,
-		  bat *retval1, str *retval2, /* one or the other! */
-		  const bat *bid, const bat *gid,
-		  const bat *eid, bool skip_nils,
-		  const char *digest,
-		  const char *malfunc)
+	  bat *retval1, str *retval2, /* one or the other! */
+	  const bat *bid, const bat *gid,
+	  const bat *eid, bool skip_nils,
+	  const char *digest,
+	  const char *malfunc)
 {
 #ifdef HAVE_OPENSSL
 	BAT *b = BATdescriptor(*bid);
@@ -1292,9 +1292,9 @@ grpdigest(Client ctx,
 		throw(MAL, malfunc, SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if (BATaggrdigest(ctx->curprg->def->ma,
-					  retval1 ? &bn : NULL, retval2,
-					  digest,
-					  b, g, e, NULL, skip_nils) != GDK_SUCCEED) {
+			  retval1 ? &bn : NULL, retval2,
+			  digest,
+			  b, g, e, NULL, skip_nils) != GDK_SUCCEED) {
 		BBPreclaim(b);
 		BBPreclaim(g);
 		BBPreclaim(e);
@@ -1318,7 +1318,7 @@ grpdigest(Client ctx,
 	(void) skip_nils;
 	(void) digest;
 	throw(MAL, malfunc,
-		  SQLSTATE(0A000) PROGRAM_NYI ": no OpenSSL library available");
+	      SQLSTATE(0A000) PROGRAM_NYI ": no OpenSSL library available");
 #endif
 }
 
@@ -1330,10 +1330,10 @@ AGGRsha1(Client ctx, str *retval, const bat *bid)
 
 static str
 AGGRsha1grouped(Client ctx, bat *retval, const bat *bid, const bat *gid,
-				  const bat *eid, const bit *skip_nils)
+		const bat *eid, const bit *skip_nils)
 {
 	return grpdigest(ctx, retval, NULL, bid, gid, eid, *skip_nils, "sha1",
-					 "aggr.subsha1");
+			 "aggr.subsha1");
 }
 
 static str
@@ -1344,10 +1344,10 @@ AGGRsha224(Client ctx, str *retval, const bat *bid)
 
 static str
 AGGRsha224grouped(Client ctx, bat *retval, const bat *bid, const bat *gid,
-				  const bat *eid, const bit *skip_nils)
+		  const bat *eid, const bit *skip_nils)
 {
 	return grpdigest(ctx, retval, NULL, bid, gid, eid, *skip_nils, "sha224",
-					 "aggr.subsha224");
+			 "aggr.subsha224");
 }
 
 static str
@@ -1358,10 +1358,10 @@ AGGRsha256(Client ctx, str *retval, const bat *bid)
 
 static str
 AGGRsha256grouped(Client ctx, bat *retval, const bat *bid, const bat *gid,
-				  const bat *eid, const bit *skip_nils)
+		  const bat *eid, const bit *skip_nils)
 {
 	return grpdigest(ctx, retval, NULL, bid, gid, eid, *skip_nils, "sha256",
-					 "aggr.subsha256");
+			 "aggr.subsha256");
 }
 
 static str
@@ -1372,10 +1372,10 @@ AGGRsha384(Client ctx, str *retval, const bat *bid)
 
 static str
 AGGRsha384grouped(Client ctx, bat *retval, const bat *bid, const bat *gid,
-				  const bat *eid, const bit *skip_nils)
+		  const bat *eid, const bit *skip_nils)
 {
 	return grpdigest(ctx, retval, NULL, bid, gid, eid, *skip_nils, "sha384",
-					 "aggr.subsha384");
+			 "aggr.subsha384");
 }
 
 static str
@@ -1386,10 +1386,10 @@ AGGRsha512(Client ctx, str *retval, const bat *bid)
 
 static str
 AGGRsha512grouped(Client ctx, bat *retval, const bat *bid, const bat *gid,
-				  const bat *eid, const bit *skip_nils)
+		  const bat *eid, const bit *skip_nils)
 {
 	return grpdigest(ctx, retval, NULL, bid, gid, eid, *skip_nils, "sha512",
-					 "aggr.subsha512");
+			 "aggr.subsha512");
 }
 
 static str
@@ -1400,17 +1400,17 @@ AGGRripemd160(Client ctx, str *retval, const bat *bid)
 
 static str
 AGGRripemd160grouped(Client ctx, bat *retval, const bat *bid, const bat *gid,
-				  const bat *eid, const bit *skip_nils)
+		     const bat *eid, const bit *skip_nils)
 {
 	return grpdigest(ctx, retval, NULL, bid, gid, eid, *skip_nils, "ripemd160",
-					 "aggr.subripemd160");
+			 "aggr.subripemd160");
 }
 
 static str
 AGGRgrouped2(bat *retval, const bat *bid1, const bat *bid2, const bat *gid,
-			 const bat *eid, const bat *sid, bool skip_nils, int tp,
-			 BAT *(*func)(BAT *, BAT *, BAT *, BAT *, BAT *, int tp,
-						  bool skip_nils), const char *malfunc)
+	     const bat *eid, const bat *sid, bool skip_nils, int tp,
+	     BAT *(*func)(BAT *, BAT *, BAT *, BAT *, BAT *, int tp,
+			  bool skip_nils), const char *malfunc)
 {
 	BAT *b1, *b2, *g, *e, *s, *bn = NULL;
 
@@ -1423,7 +1423,7 @@ AGGRgrouped2(bat *retval, const bat *bid1, const bat *bid2, const bat *gid,
 	s = sid ? BATdescriptor(*sid) : NULL;
 
 	if (b1 == NULL || b2 == NULL || (gid != NULL && g == NULL)
-		|| (eid != NULL && e == NULL) || (sid != NULL && s == NULL)) {
+	    || (eid != NULL && e == NULL) || (sid != NULL && s == NULL)) {
 		BBPreclaim(b1);
 		BBPreclaim(b2);
 		BBPreclaim(g);
@@ -1439,8 +1439,8 @@ AGGRgrouped2(bat *retval, const bat *bid1, const bat *bid2, const bat *gid,
 		BBPreclaim(e);
 		BBPreclaim(s);
 		throw(MAL, malfunc,
-			  SQLSTATE(42000) "%s requires both arguments of the same type",
-			  malfunc);
+		      SQLSTATE(42000) "%s requires both arguments of the same type",
+		      malfunc);
 	}
 
 	bn = (*func) (b1, b2, g, e, s, tp, skip_nils);
@@ -1459,84 +1459,84 @@ AGGRgrouped2(bat *retval, const bat *bid1, const bat *bid2, const bat *gid,
 
 static str
 AGGRcovariance(Client ctx, bat *retval, const bat *b1, const bat *b2, const bat *gid,
-			   const bat *eid)
+	       const bat *eid)
 {
 	(void) ctx;
 	return AGGRgrouped2(retval, b1, b2, gid, eid, NULL, true, TYPE_dbl,
-						BATgroupcovariance_sample, "aggr.covariance");
+			    BATgroupcovariance_sample, "aggr.covariance");
 }
 
 static str
 AGGRsubcovariance(Client ctx, bat *retval, const bat *b1, const bat *b2, const bat *gid,
-				  const bat *eid, const bit *skip_nils)
+		  const bat *eid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped2(retval, b1, b2, gid, eid, NULL, *skip_nils, TYPE_dbl,
-						BATgroupcovariance_sample, "aggr.subcovariance");
+			    BATgroupcovariance_sample, "aggr.subcovariance");
 }
 
 static str
 AGGRsubcovariancecand(Client ctx, bat *retval, const bat *b1, const bat *b2, const bat *gid,
-					  const bat *eid, const bat *sid, const bit *skip_nils)
+		      const bat *eid, const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped2(retval, b1, b2, gid, eid, sid, *skip_nils, TYPE_dbl,
-						BATgroupcovariance_sample, "aggr.subcovariance");
+			    BATgroupcovariance_sample, "aggr.subcovariance");
 }
 
 static str
 AGGRcovariancep(Client ctx, bat *retval, const bat *b1, const bat *b2, const bat *gid,
-				const bat *eid)
+		const bat *eid)
 {
 	(void) ctx;
 	return AGGRgrouped2(retval, b1, b2, gid, eid, NULL, true, TYPE_dbl,
-						BATgroupcovariance_population, "aggr.covariancep");
+			    BATgroupcovariance_population, "aggr.covariancep");
 }
 
 static str
 AGGRsubcovariancep(Client ctx, bat *retval, const bat *b1, const bat *b2, const bat *gid,
-				   const bat *eid, const bit *skip_nils)
+		   const bat *eid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped2(retval, b1, b2, gid, eid, NULL, *skip_nils, TYPE_dbl,
-						BATgroupcovariance_population, "aggr.subcovariancep");
+			    BATgroupcovariance_population, "aggr.subcovariancep");
 }
 
 static str
 AGGRsubcovariancepcand(Client ctx, bat *retval, const bat *b1, const bat *b2,
-					   const bat *gid, const bat *eid, const bat *sid,
-					   const bit *skip_nils)
+		       const bat *gid, const bat *eid, const bat *sid,
+		       const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped2(retval, b1, b2, gid, eid, sid, *skip_nils, TYPE_dbl,
-						BATgroupcovariance_population, "aggr.subcovariancep");
+			    BATgroupcovariance_population, "aggr.subcovariancep");
 }
 
 static str
 AGGRcorr(Client ctx, bat *retval, const bat *b1, const bat *b2, const bat *gid,
-		 const bat *eid)
+	 const bat *eid)
 {
 	(void) ctx;
 	return AGGRgrouped2(retval, b1, b2, gid, eid, NULL, true, TYPE_dbl,
-						BATgroupcorrelation, "aggr.corr");
+			    BATgroupcorrelation, "aggr.corr");
 }
 
 static str
 AGGRsubcorr(Client ctx, bat *retval, const bat *b1, const bat *b2, const bat *gid,
-			const bat *eid, const bit *skip_nils)
+	    const bat *eid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped2(retval, b1, b2, gid, eid, NULL, *skip_nils, TYPE_dbl,
-						BATgroupcorrelation, "aggr.subcorr");
+			    BATgroupcorrelation, "aggr.subcorr");
 }
 
 static str
 AGGRsubcorrcand(Client ctx, bat *retval, const bat *b1, const bat *b2, const bat *gid,
-				const bat *eid, const bat *sid, const bit *skip_nils)
+		const bat *eid, const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	return AGGRgrouped2(retval, b1, b2, gid, eid, sid, *skip_nils, TYPE_dbl,
-						BATgroupcorrelation, "aggr.subcorr");
+			    BATgroupcorrelation, "aggr.subcorr");
 }
 
 static str

@@ -15,7 +15,7 @@
 #include "mal_resolve.h"
 
 mal_export str malBootstrap(const char *const *modules, bool embedded,
-							const char *initpasswd);
+			    const char *initpasswd);
 mal_export str MSinitClientPrg(Client cntxt, const char *mod, const char *nme);
 
 mal_export str MALinitClient(Client c, const char *, const char *, const char *);

@@ -39,49 +39,49 @@
 #define getArgReference_daytime(stk, pci, nr) (daytime*)getArgReference(stk, pci, nr)
 #define getArgReference_timestamp(stk, pci, nr) (timestamp*)getArgReference(stk, pci, nr)
 
-#define aggr(T, f)														\
-	if (type == TYPE_##T) {												\
-		T val = *getArgReference_##T(stk, pci, 1);						\
-		if (!is_##T##_nil(val) && BATcount(b)) {						\
-			T *t = Tloc(b, 0);											\
-			if (is_##T##_nil(t[0])) {									\
-				t[0] = val;												\
-			} else														\
-				t[0] = f(t[0], val);									\
-			MT_lock_set(&b->theaplock);									\
-			b->tnil = false;											\
-			b->tnonil = true;											\
-			MT_lock_unset(&b->theaplock);								\
-		} else if (BATcount(b) == 0) {									\
-			if (no_nil)													\
-				val = 0;												\
-			if (BUNappend(b, &val, true) != GDK_SUCCEED)				\
-				err = createException(MAL, "lockedaggr." #f,			\
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-		}																\
+#define aggr(T, f)							\
+	if (type == TYPE_##T) {						\
+		T val = *getArgReference_##T(stk, pci, 1);		\
+		if (!is_##T##_nil(val) && BATcount(b)) {		\
+			T *t = Tloc(b, 0);				\
+			if (is_##T##_nil(t[0])) {			\
+				t[0] = val;				\
+			} else						\
+				t[0] = f(t[0], val);			\
+			MT_lock_set(&b->theaplock);			\
+			b->tnil = false;				\
+			b->tnonil = true;				\
+			MT_lock_unset(&b->theaplock);			\
+		} else if (BATcount(b) == 0) {				\
+			if (no_nil)					\
+				val = 0;				\
+			if (BUNappend(b, &val, true) != GDK_SUCCEED)	\
+				err = createException(MAL, "lockedaggr." #f, \
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
+		}							\
 	}
 
-#define faggr(T, f)														\
-	if (type == TYPE_##T) {												\
-		T val = *getArgReference_TYPE(stk, pci, 1, T);					\
-		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(type);	\
-		if (!is_##T##_nil(val) && BATcount(b)) {						\
-			T *t = Tloc(b, 0);											\
-			if (is_##T##_nil(t[0])) {									\
-				t[0] = val;												\
-			} else														\
-				t[0] = f(t[0], val);									\
-			MT_lock_set(&b->theaplock);									\
-			b->tnil = false;											\
-			b->tnonil = true;											\
-			MT_lock_unset(&b->theaplock);								\
-		} else if (BATcount(b) == 0) {									\
-			if (no_nil)													\
-				val = 0;												\
-			if (BUNappend(b, &val, true) != GDK_SUCCEED)				\
-				err = createException(MAL, "lockedaggr." #f,			\
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-		}																\
+#define faggr(T, f)							\
+	if (type == TYPE_##T) {						\
+		T val = *getArgReference_TYPE(stk, pci, 1, T);		\
+		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(type); \
+		if (!is_##T##_nil(val) && BATcount(b)) {		\
+			T *t = Tloc(b, 0);				\
+			if (is_##T##_nil(t[0])) {			\
+				t[0] = val;				\
+			} else						\
+				t[0] = f(t[0], val);			\
+			MT_lock_set(&b->theaplock);			\
+			b->tnil = false;				\
+			b->tnonil = true;				\
+			MT_lock_unset(&b->theaplock);			\
+		} else if (BATcount(b) == 0) {				\
+			if (no_nil)					\
+				val = 0;				\
+			if (BUNappend(b, &val, true) != GDK_SUCCEED)	\
+				err = createException(MAL, "lockedaggr." #f, \
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
+		}							\
 	}
 
 static str
@@ -163,25 +163,25 @@ LOCKEDAGGRsum_no_nil1(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return LOCKEDAGGRsum1_(cntxt, mb, stk, pci, true);
 }
 
-#define paggr(T, OT, f)													\
-	if (type == TYPE_##T && b->ttype == TYPE_##OT) {					\
-		T val = *getArgReference_##T(stk, pci, 1);						\
-		if (!is_##T##_nil(val) && BATcount(b)) {						\
-			OT *t = Tloc(b, 0);											\
-			if (is_##OT##_nil(t[0])) {									\
-				t[0] = val;												\
-			} else														\
-				t[0] = f(t[0], val);									\
-			MT_lock_set(&b->theaplock);									\
-			b->tnil = false;											\
-			b->tnonil = true;											\
-			MT_lock_unset(&b->theaplock);								\
-		} else if (BATcount(b) == 0) {									\
-			OT ov = val;												\
-			if (BUNappend(b, &ov, true) != GDK_SUCCEED)					\
-				err = createException(MAL, "lockedaggr." #f,			\
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-		}																\
+#define paggr(T, OT, f)							\
+	if (type == TYPE_##T && b->ttype == TYPE_##OT) {		\
+		T val = *getArgReference_##T(stk, pci, 1);		\
+		if (!is_##T##_nil(val) && BATcount(b)) {		\
+			OT *t = Tloc(b, 0);				\
+			if (is_##OT##_nil(t[0])) {			\
+				t[0] = val;				\
+			} else						\
+				t[0] = f(t[0], val);			\
+			MT_lock_set(&b->theaplock);			\
+			b->tnil = false;				\
+			b->tnonil = true;				\
+			MT_lock_unset(&b->theaplock);			\
+		} else if (BATcount(b) == 0) {				\
+			OT ov = val;					\
+			if (BUNappend(b, &ov, true) != GDK_SUCCEED)	\
+				err = createException(MAL, "lockedaggr." #f, \
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
+		}							\
 	}
 
 static str
@@ -242,32 +242,32 @@ LOCKEDAGGRprod(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#define avg_aggr(T)														\
-	if (type == TYPE_##T) {												\
-		T val = *getArgReference_##T(stk, pci, pci->retc);				\
-		lng cnt = *getArgReference_lng(stk, pci, pci->retc + 1);		\
-		if (cnt > 0 && !is_##T##_nil(val) && BATcount(b)) {				\
-			T *t = Tloc(b, 0);											\
-			lng *tcnt = Tloc(c, 0);										\
-			if (is_##T##_nil(t[0])) {									\
-				t[0] = val;												\
-				tcnt[0] = cnt;											\
-			} else {													\
-				dbl tt = (dbl) (tcnt[0] + cnt);							\
+#define avg_aggr(T)							\
+	if (type == TYPE_##T) {						\
+		T val = *getArgReference_##T(stk, pci, pci->retc);	\
+		lng cnt = *getArgReference_lng(stk, pci, pci->retc + 1); \
+		if (cnt > 0 && !is_##T##_nil(val) && BATcount(b)) {	\
+			T *t = Tloc(b, 0);				\
+			lng *tcnt = Tloc(c, 0);				\
+			if (is_##T##_nil(t[0])) {			\
+				t[0] = val;				\
+				tcnt[0] = cnt;				\
+			} else {					\
+				dbl tt = (dbl) (tcnt[0] + cnt);		\
 				t[0] = (T) ((t[0]*((dbl)tcnt[0] / tt)) + (val * ((dbl)cnt / tt))); \
-				tcnt[0] += cnt;											\
-			}															\
-			MT_lock_set(&b->theaplock);									\
-			b->tnil = false;											\
-			b->tnonil = true;											\
-			MT_lock_unset(&b->theaplock);								\
-		} else if (cnt > 0 && BATcount(b) == 0) {						\
-			if (BUNappend(b, &val, true) != GDK_SUCCEED) {				\
-				err = createException(MAL, "lockedaggr.avg",			\
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-				goto error;												\
-			}															\
-		}																\
+				tcnt[0] += cnt;				\
+			}						\
+			MT_lock_set(&b->theaplock);			\
+			b->tnil = false;				\
+			b->tnonil = true;				\
+			MT_lock_unset(&b->theaplock);			\
+		} else if (cnt > 0 && BATcount(b) == 0) {		\
+			if (BUNappend(b, &val, true) != GDK_SUCCEED) {	\
+				err = createException(MAL, "lockedaggr.avg", \
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
+				goto error;				\
+			}						\
+		}							\
 	}
 
 /* return (a * b) % c without intermediate overflow */
@@ -302,20 +302,20 @@ mulmod(lng a, lng b, lng c)
 #endif
 
 #ifdef TRUNCATE_NUMBERS
-#define fix_avg(T, a, r, n)							\
-	do {											\
+#define fix_avg(T, a, r, n)					\
+	do {							\
 		if (!is_##T##_nil(a) && r > 0 && a < 0) {	\
-			a++;									\
-			r -= n;									\
-		}											\
+			a++;					\
+			r -= n;					\
+		}						\
 	} while (0)
 #else
-#define fix_avg(T, a, r, n)										\
-	do {														\
+#define fix_avg(T, a, r, n)						\
+	do {								\
 		if (!is_##T##_nil(a) && r > 0 && 2*r + (a >= 0) > n) {	\
-			a++;												\
-			r -= n;												\
-		}														\
+			a++;						\
+			r -= n;						\
+		}							\
 	} while (0)
 #endif
 /* Inside the avg_aggr_comb macro we want to calculate
@@ -351,192 +351,192 @@ mulmod(lng a, lng b, lng c)
  * -1 and 1), so (a*b)%c is the remainder.
  */
 #ifdef HAVE_INT128_T
-#define avg_aggr_comb(T, a1, r1, n1, a2, r2, n2)						\
-	do {																\
-		if (is_##T##_nil(a2)) {											\
-			if (!is_lng_nil(r2)) {										\
-				a2 = a1;												\
-				r2 = r1;												\
-				n2 = n1;												\
-			}															\
-		} else if (!is_##T##_nil(a1)) {									\
-			lng N1 = is_lng_nil(n1) ? 0 : n1;							\
-			lng N2 = is_lng_nil(n2) ? 0 : n2;							\
-			lng n = N1 + N2;											\
-			T a;														\
-			lng r;														\
-			if (n == 0) {												\
-				a = 0;													\
-				r = 0;													\
-			} else {													\
+#define avg_aggr_comb(T, a1, r1, n1, a2, r2, n2)			\
+	do {								\
+		if (is_##T##_nil(a2)) {					\
+			if (!is_lng_nil(r2)) {				\
+				a2 = a1;				\
+				r2 = r1;				\
+				n2 = n1;				\
+			}						\
+		} else if (!is_##T##_nil(a1)) {				\
+			lng N1 = is_lng_nil(n1) ? 0 : n1;		\
+			lng N2 = is_lng_nil(n2) ? 0 : n2;		\
+			lng n = N1 + N2;				\
+			T a;						\
+			lng r;						\
+			if (n == 0) {					\
+				a = 0;					\
+				r = 0;					\
+			} else {					\
 				a = (T) ((a1 / n) * N1 + ((a1 % n) * (int128_t) N1) / n + \
-						 (a2 / n) * N2 + ((a2 % n) * (int128_t) N2) / n + \
-						 (r1 + r2) / n);								\
+					 (a2 / n) * N2 + ((a2 % n) * (int128_t) N2) / n + \
+					 (r1 + r2) / n);		\
 				r = mulmod(a1, N1, n) + mulmod(a2, N2, n) + (r1 + r2) % n; \
-				while (r >= n) {										\
-					r -= n;												\
-					a++;												\
-				}														\
-				while (r < 0) {											\
-					r += n;												\
-					a--;												\
-				}														\
-				fix_avg(T, a, r, n);									\
-			}															\
-			a2 = a;														\
-			r2 = r;														\
-			n2 = n;														\
-		}																\
+				while (r >= n) {			\
+					r -= n;				\
+					a++;				\
+				}					\
+				while (r < 0) {				\
+					r += n;				\
+					a--;				\
+				}					\
+				fix_avg(T, a, r, n);			\
+			}						\
+			a2 = a;						\
+			r2 = r;						\
+			n2 = n;						\
+		}							\
 	} while (0)
 #elif defined(_MSC_VER) && _MSC_VER >= 1920 && defined(_M_AMD64) && !defined(__INTEL_COMPILER)
 #include <intrin.h>
 #include <immintrin.h>
 #pragma intrinsic(_mul128)
 #pragma intrinsic(_div128)
-#define avg_aggr_comb(T, a1, r1, n1, a2, r2, n2)						\
-	do {																\
-		if (is_##T##_nil(a2)) {											\
-			a2 = a1;													\
-			r2 = r1;													\
-			n2 = n1;													\
-		} else if (!is_##T##_nil(a1)) {									\
-			lng N1 = is_lng_nil(n1) ? 0 : n1;							\
-			lng N2 = is_lng_nil(n2) ? 0 : n2;							\
-			lng n = N1 + N2;											\
-			T a;														\
-			lng r;														\
-			if (n == 0) {												\
-				a = 0;													\
-				r = 0;													\
-			} else {													\
+#define avg_aggr_comb(T, a1, r1, n1, a2, r2, n2)			\
+	do {								\
+		if (is_##T##_nil(a2)) {					\
+			a2 = a1;					\
+			r2 = r1;					\
+			n2 = n1;					\
+		} else if (!is_##T##_nil(a1)) {				\
+			lng N1 = is_lng_nil(n1) ? 0 : n1;		\
+			lng N2 = is_lng_nil(n2) ? 0 : n2;		\
+			lng n = N1 + N2;				\
+			T a;						\
+			lng r;						\
+			if (n == 0) {					\
+				a = 0;					\
+				r = 0;					\
+			} else {					\
 				a = (T) ((a1 / n) * N1 +  (a2 / n) * N2 + (r1 + r2) / n); \
-				__int64 xlo, xhi, rem;									\
-				xlo = _mul128((__int64) (a1 % n), N1, &xhi);			\
-				a += (T) _div128(xhi, xlo, (__int64) n, &rem);			\
-				xlo = _mul128((__int64) (a2 % n), N2, &xhi);			\
-				a += (T) _div128(xhi, xlo, (__int64) n, &rem);			\
-				r = (r1 + r2) % n;										\
-				xlo = _mul128(a1, N1, &xhi);							\
+				__int64 xlo, xhi, rem;			\
+				xlo = _mul128((__int64) (a1 % n), N1, &xhi); \
+				a += (T) _div128(xhi, xlo, (__int64) n, &rem); \
+				xlo = _mul128((__int64) (a2 % n), N2, &xhi); \
+				a += (T) _div128(xhi, xlo, (__int64) n, &rem); \
+				r = (r1 + r2) % n;			\
+				xlo = _mul128(a1, N1, &xhi);		\
 				xhi = _div128(xhi, xlo, n, &xlo); /* xlo is remainder */ \
-				r += xlo;												\
-				xlo = _mul128(a2, N2, &xhi);							\
+				r += xlo;				\
+				xlo = _mul128(a2, N2, &xhi);		\
 				xhi = _div128(xhi, xlo, n, &xlo); /* xlo is remainder */ \
-				r += xlo;												\
-				while (r >= n) {										\
-					r -= n;												\
-					a++;												\
-				}														\
-				while (r < 0) {											\
-					r += n;												\
-					a--;												\
-				}														\
-				fix_avg(T, a, r, n);									\
-			}															\
-			a2 = a;														\
-			r2 = r;														\
-			n2 = n;														\
-		}																\
+				r += xlo;				\
+				while (r >= n) {			\
+					r -= n;				\
+					a++;				\
+				}					\
+				while (r < 0) {				\
+					r += n;				\
+					a--;				\
+				}					\
+				fix_avg(T, a, r, n);			\
+			}						\
+			a2 = a;						\
+			r2 = r;						\
+			n2 = n;						\
+		}							\
 	} while (0)
 #else
-#define avg_aggr_comb(T, a1, r1, n1, a2, r2, n2)						\
-	do {																\
-		if (is_##T##_nil(a2)) {											\
-			a2 = a1;													\
-			r2 = r1;													\
-			n2 = n1;													\
-		} else if (!is_##T##_nil(a1)) {									\
-			lng N1 = is_lng_nil(n1) ? 0 : n1;							\
-			lng N2 = is_lng_nil(n2) ? 0 : n2;							\
-			lng n = N1 + N2;											\
-			T a;														\
-			lng r;														\
-			if (n == 0) {												\
-				a = 0;													\
-				r = 0;													\
-			} else {													\
-				lng x1 = a1 % n;										\
-				lng x2 = a2 % n;										\
-				if ((N1 != 0 &&											\
-					 (x1 > GDK_lng_max / N1 || x1 < -GDK_lng_max / N1)) || \
-					(N2 != 0 &&											\
-					 (x2 > GDK_lng_max / N2 || x2 < -GDK_lng_max / N2))) { \
-					err = createException(SQL, "lockedaggr.avg",		\
-										  SQLSTATE(22003) "overflow in calculation"); \
-					goto error;											\
-				}														\
-				a = (T) ((a1 / n) * N1 + (x1 * N1) / n +				\
-						 (a2 / n) * N2 + (x2 * N2) / n +				\
-						 (r1 + r2) / n);								\
+#define avg_aggr_comb(T, a1, r1, n1, a2, r2, n2)			\
+	do {								\
+		if (is_##T##_nil(a2)) {					\
+			a2 = a1;					\
+			r2 = r1;					\
+			n2 = n1;					\
+		} else if (!is_##T##_nil(a1)) {				\
+			lng N1 = is_lng_nil(n1) ? 0 : n1;		\
+			lng N2 = is_lng_nil(n2) ? 0 : n2;		\
+			lng n = N1 + N2;				\
+			T a;						\
+			lng r;						\
+			if (n == 0) {					\
+				a = 0;					\
+				r = 0;					\
+			} else {					\
+				lng x1 = a1 % n;			\
+				lng x2 = a2 % n;			\
+				if ((N1 != 0 &&				\
+				     (x1 > GDK_lng_max / N1 || x1 < -GDK_lng_max / N1)) || \
+				    (N2 != 0 &&				\
+				     (x2 > GDK_lng_max / N2 || x2 < -GDK_lng_max / N2))) { \
+					err = createException(SQL, "lockedaggr.avg", \
+							      SQLSTATE(22003) "overflow in calculation"); \
+					goto error;			\
+				}					\
+				a = (T) ((a1 / n) * N1 + (x1 * N1) / n + \
+					 (a2 / n) * N2 + (x2 * N2) / n + \
+					 (r1 + r2) / n);		\
 				r = mulmod(a1, N1, n) + mulmod(a2, N2, n) + (r1 + r2) % n; \
-				while (r >= n) {										\
-					r -= n;												\
-					a++;												\
-				}														\
-				while (r < 0) {											\
-					r += n;												\
-					a--;												\
-				}														\
-				fix_avg(T, a, r, n);									\
-			}															\
-			a2 = a;														\
-			r2 = r;														\
-			n2 = n;														\
-		}																\
+				while (r >= n) {			\
+					r -= n;				\
+					a++;				\
+				}					\
+				while (r < 0) {				\
+					r += n;				\
+					a--;				\
+				}					\
+				fix_avg(T, a, r, n);			\
+			}						\
+			a2 = a;						\
+			r2 = r;						\
+			n2 = n;						\
+		}							\
 	} while (0)
 #endif
 
-#define avg_aggr_acc(T)											\
-	do {														\
-		T a1 = *getArgReference_##T(stk, pci, pci->retc);		\
+#define avg_aggr_acc(T)							\
+	do {								\
+		T a1 = *getArgReference_##T(stk, pci, pci->retc);	\
 		lng r1 = *getArgReference_lng(stk, pci, pci->retc + 1);	\
 		lng n1 = *getArgReference_lng(stk, pci, pci->retc + 2);	\
-		T a2 = *(T*)Tloc(b, 0);									\
-		lng r2 = *(lng*)Tloc(r, 0);								\
-		lng n2 = *(lng*)Tloc(c, 0);								\
-		avg_aggr_comb(T, a1, r1, n1, a2, r2, n2);				\
-		*(T*)Tloc(b, 0) = a2;									\
-		*(lng*)Tloc(r, 0) = r2;									\
-		*(lng*)Tloc(c, 0) = n2;									\
+		T a2 = *(T*)Tloc(b, 0);					\
+		lng r2 = *(lng*)Tloc(r, 0);				\
+		lng n2 = *(lng*)Tloc(c, 0);				\
+		avg_aggr_comb(T, a1, r1, n1, a2, r2, n2);		\
+		*(T*)Tloc(b, 0) = a2;					\
+		*(lng*)Tloc(r, 0) = r2;					\
+		*(lng*)Tloc(c, 0) = n2;					\
 	} while (0)
 
-#define avg_aggr_float(T1, T2, a1, a2, e2, n2)	\
-	do {										\
-		if (is_##T2##_nil(a2)) {				\
-			a2 = a1;							\
-			e2 = 0;								\
-			overflow += (int)n2;				\
-			n2 = !(is_##T1##_nil(a1));			\
+#define avg_aggr_float(T1, T2, a1, a2, e2, n2)			\
+	do {							\
+		if (is_##T2##_nil(a2)) {			\
+			a2 = a1;				\
+			e2 = 0;					\
+			overflow += (int)n2;			\
+			n2 = !(is_##T1##_nil(a1));		\
 		} else if (!is_##T1##_nil(a1)) {		\
-			T2 t = a2 + a1;						\
-			if (fabs(a2) >= fabs(a1))			\
-				e2 += (a2 - t) + a1;			\
-			else								\
-				e2 += (a1 - t) + a2;			\
-			a2 = t;								\
+			T2 t = a2 + a1;				\
+			if (fabs(a2) >= fabs(a1))		\
+				e2 += (a2 - t) + a1;		\
+			else					\
+				e2 += (a1 - t) + a2;		\
+			a2 = t;					\
 			overflow += (isinf(t) || isnan(t));	\
-			n2++;								\
-		}										\
+			n2++;					\
+		}						\
 	} while(0)
 
-#define avg_aggr_float_comb(T, a1, e1, n1, a2, e2, n2)		\
-	do {													\
-		if (is_##T##_nil(a2)) {								\
-			a2 = a1;										\
-			e2 = e1;										\
-			overflow += (int)n2;							\
+#define avg_aggr_float_comb(T, a1, e1, n1, a2, e2, n2)			\
+	do {								\
+		if (is_##T##_nil(a2)) {					\
+			a2 = a1;					\
+			e2 = e1;					\
+			overflow += (int)n2;				\
 			overflow += (is_##T##_nil(a1) ? (int)n1 : 0);	\
-			n2 = n1;										\
-		} else if (!is_##T##_nil(a1)) {						\
-			T t = a2 + a1;									\
-			if (fabs(a2) >= fabs(a1))						\
-				e2 += (a2 - t) + a1;						\
-			else											\
-				e2 += (a1 - t) + a2;						\
-			a2 = t;											\
-			overflow += (isinf(t) || isnan(t));				\
-			e2 += e1;										\
-			n2 += n1;										\
-		}													\
+			n2 = n1;					\
+		} else if (!is_##T##_nil(a1)) {				\
+			T t = a2 + a1;					\
+			if (fabs(a2) >= fabs(a1))			\
+				e2 += (a2 - t) + a1;			\
+			else						\
+				e2 += (a1 - t) + a2;			\
+			a2 = t;						\
+			overflow += (isinf(t) || isnan(t));		\
+			e2 += e1;					\
+			n2 += n1;					\
+		}							\
 	} while(0)
 
 static str
@@ -667,7 +667,7 @@ LOCKEDAGGRsum_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, bool 
 	}
 	pipeline_unlock(p);
 	return MAL_SUCCEED;
-error:
+  error:
 	pipeline_unlock(p);
 	if(b) BBPunfix(b->batCacheid);
 	if(c) BBPunfix(c->batCacheid);
@@ -693,74 +693,74 @@ LOCKEDAGGRavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 #undef faggr
 #undef vaggr
 
-#define aggr(T, f)														\
-	if (type == TYPE_##T) {												\
-		T val = *getArgReference_##T(stk, pci, 1);						\
-		if (!is_##T##_nil(val) && BATcount(b)) {						\
-			T *t = Tloc(b, 0);											\
-			if (is_##T##_nil(t[0])) {									\
-				t[0] = val;												\
-			} else														\
-				t[0] = f(t[0], val);									\
-			MT_lock_set(&b->theaplock);									\
-			b->tnil = false;											\
-			b->tnonil = true;											\
-			MT_lock_unset(&b->theaplock);								\
-		} else if (BATcount(b) == 0) {									\
-			if (BUNappend(b, &val, true) != GDK_SUCCEED)				\
-				err = createException(MAL, "lockedaggr." #f,			\
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-		}																\
+#define aggr(T, f)							\
+	if (type == TYPE_##T) {						\
+		T val = *getArgReference_##T(stk, pci, 1);		\
+		if (!is_##T##_nil(val) && BATcount(b)) {		\
+			T *t = Tloc(b, 0);				\
+			if (is_##T##_nil(t[0])) {			\
+				t[0] = val;				\
+			} else						\
+				t[0] = f(t[0], val);			\
+			MT_lock_set(&b->theaplock);			\
+			b->tnil = false;				\
+			b->tnonil = true;				\
+			MT_lock_unset(&b->theaplock);			\
+		} else if (BATcount(b) == 0) {				\
+			if (BUNappend(b, &val, true) != GDK_SUCCEED)	\
+				err = createException(MAL, "lockedaggr." #f, \
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
+		}							\
 	}
 
-#define faggr(T, f)														\
-	if (type == TYPE_##T) {												\
-		T val = *getArgReference_TYPE(stk, pci, 1, T);					\
-		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(type);	\
-		if (!is_##T##_nil(val) && BATcount(b)) {						\
-			T *t = Tloc(b, 0);											\
-			if (is_##T##_nil(t[0])) {									\
-				t[0] = val;												\
-			} else														\
-				t[0] = f(t[0], val);									\
-			MT_lock_set(&b->theaplock);									\
-			b->tnil = false;											\
-			b->tnonil = true;											\
-			MT_lock_unset(&b->theaplock);								\
-		} else if (BATcount(b) == 0) {									\
-			if (BUNappend(b, &val, true) != GDK_SUCCEED)				\
-				err = createException(MAL, "lockedaggr." #f,			\
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-		}																\
+#define faggr(T, f)							\
+	if (type == TYPE_##T) {						\
+		T val = *getArgReference_TYPE(stk, pci, 1, T);		\
+		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(type); \
+		if (!is_##T##_nil(val) && BATcount(b)) {		\
+			T *t = Tloc(b, 0);				\
+			if (is_##T##_nil(t[0])) {			\
+				t[0] = val;				\
+			} else						\
+				t[0] = f(t[0], val);			\
+			MT_lock_set(&b->theaplock);			\
+			b->tnil = false;				\
+			b->tnonil = true;				\
+			MT_lock_unset(&b->theaplock);			\
+		} else if (BATcount(b) == 0) {				\
+			if (BUNappend(b, &val, true) != GDK_SUCCEED)	\
+				err = createException(MAL, "lockedaggr." #f, \
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
+		}							\
 	}
 
-#define vaggr(T, CT, f)													\
-	if (type == TYPE_##T) {												\
-		BATiter bi = bat_iterator(b);									\
-		T val = *getArgReference_##T(stk, pci, 1);						\
-		const void *nil = ATOMnilptr(type);								\
-		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(type);	\
-		if (cmp(val,nil) != 0 && BATcount(b)) {							\
-			CT t = BUNtvar(&bi, 0);										\
-			if (cmp(t,nil) == 0) {										\
-				if (BUNreplace(b, 0, val, true) != GDK_SUCCEED)			\
-					err = createException(MAL, "lockedaggr." #f,		\
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-			} else														\
-				if (f(t, val) == val)									\
-					if (BUNreplace(b, 0, val, true) != GDK_SUCCEED)		\
-						err = createException(MAL, "lockedaggr." #f,	\
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-			MT_lock_set(&b->theaplock);									\
-			b->tnil = false;											\
-			b->tnonil = true;											\
-			MT_lock_unset(&b->theaplock);								\
-		} else if (BATcount(b) == 0) {									\
-			if (BUNappend(b, val, true) != GDK_SUCCEED)					\
-				err = createException(MAL, "lockedaggr." #f,			\
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-		}																\
-		bat_iterator_end(&bi);											\
+#define vaggr(T, CT, f)							\
+	if (type == TYPE_##T) {						\
+		BATiter bi = bat_iterator(b);				\
+		T val = *getArgReference_##T(stk, pci, 1);		\
+		const void *nil = ATOMnilptr(type);			\
+		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(type); \
+		if (cmp(val,nil) != 0 && BATcount(b)) {			\
+			CT t = BUNtvar(&bi, 0);				\
+			if (cmp(t,nil) == 0) {				\
+				if (BUNreplace(b, 0, val, true) != GDK_SUCCEED)	\
+					err = createException(MAL, "lockedaggr." #f, \
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
+			} else						\
+				if (f(t, val) == val)			\
+					if (BUNreplace(b, 0, val, true) != GDK_SUCCEED)	\
+						err = createException(MAL, "lockedaggr." #f, \
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
+			MT_lock_set(&b->theaplock);			\
+			b->tnil = false;				\
+			b->tnonil = true;				\
+			MT_lock_unset(&b->theaplock);			\
+		} else if (BATcount(b) == 0) {				\
+			if (BUNappend(b, val, true) != GDK_SUCCEED)	\
+				err = createException(MAL, "lockedaggr." #f, \
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
+		}							\
+		bat_iterator_end(&bi);					\
 	}
 
 static str
@@ -926,106 +926,106 @@ LOCKEDAGGRnull(Client ctx, bat *result, const bit *hadnull)
 }
 
 #define unique_(Cond, Type, INIT_ALLOCATOR, INIT_ITER, IS_NIL, NEW_VAL, HASH_VAL, VAL_NOT_EQUAL, VAL_ASSIGN, ITER_DONE, NEXTK) \
-	if (Cond) {															\
-		assert(!handled);												\
-		int slots = 0;													\
-		gid slot = 0;													\
-		INIT_ITER;														\
-		Type *vals = h->vals;											\
-		INIT_ALLOCATOR;													\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {						\
-			bool new = 0, fnd = 0;										\
-			if (skip_nil && IS_NIL)										\
-				continue;												\
-			for(; !fnd; ) {												\
-				NEW_VAL;												\
-				gid hv = HASH_VAL&h->mask, k = hv;						\
-				gid g = ATOMIC_GET_GID(h->gids+k);						\
-				for(gid l=1;g && VAL_NOT_EQUAL; l++) {					\
-					NEXTK;												\
-					k &= h->mask;										\
-					g = ATOMIC_GET_GID(h->gids+k);						\
-				}														\
-				if (!g) {												\
-					if (slots == 0) {									\
-						slots = HT_PRE_CLAIM;							\
-						slot = ATOMIC_ADD_GID(&h->last, slots);			\
-						if (((slot*100)/70) >= (gid)h->size) {			\
-							hash_rehash(h, p, err);						\
-							vals = h->vals;								\
-							continue;									\
-						}												\
-					}													\
-					slots--;											\
-					g = ++slot;											\
-					VAL_ASSIGN;											\
-					new = 1;											\
-					if (!ATOMIC_CAS(h->gids+k, &expected, g)) {			\
-						slot--;											\
-						slots++;										\
-						new = 0;										\
-						continue;										\
-					}													\
-				}														\
-				fnd = 1;												\
-			}															\
-			if (new)													\
-				gp[r++] = b->hseqbase + i;								\
-		}																\
-		ITER_DONE;														\
-		handled = true;													\
+	if (Cond) {							\
+		assert(!handled);					\
+		int slots = 0;						\
+		gid slot = 0;						\
+		INIT_ITER;						\
+		Type *vals = h->vals;					\
+		INIT_ALLOCATOR;						\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {		\
+			bool new = 0, fnd = 0;				\
+			if (skip_nil && IS_NIL)				\
+				continue;				\
+			for(; !fnd; ) {					\
+				NEW_VAL;				\
+				gid hv = HASH_VAL&h->mask, k = hv;	\
+				gid g = ATOMIC_GET_GID(h->gids+k);	\
+				for(gid l=1;g && VAL_NOT_EQUAL; l++) {	\
+					NEXTK;				\
+					k &= h->mask;			\
+					g = ATOMIC_GET_GID(h->gids+k);	\
+				}					\
+				if (!g) {				\
+					if (slots == 0) {		\
+						slots = HT_PRE_CLAIM;	\
+						slot = ATOMIC_ADD_GID(&h->last, slots);	\
+						if (((slot*100)/70) >= (gid)h->size) { \
+							hash_rehash(h, p, err);	\
+							vals = h->vals;	\
+							continue;	\
+						}			\
+					}				\
+					slots--;			\
+					g = ++slot;			\
+					VAL_ASSIGN;			\
+					new = 1;			\
+					if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
+						slot--;			\
+						slots++;		\
+						new = 0;		\
+						continue;		\
+					}				\
+				}					\
+				fnd = 1;				\
+			}						\
+			if (new)					\
+				gp[r++] = b->hseqbase + i;		\
+		}							\
+		ITER_DONE;						\
+		handled = true;						\
 	}
 
-#define unique(Type)							\
-	unique_(tt == TYPE_##Type, Type,			\
-			(void) 0,							\
-			Type *bp = Tloc(b, 0),				\
-			is_##Type##_nil(bp[i]),				\
-			(void) 0,							\
-			(gid)Type##Hash(bp + i),			\
-			!is_##Type##_eq(vals[g], bp[i]),	\
-			vals[g] = bp[i],					\
-			(void) 0,							\
-			nextk								\
+#define unique(Type)					\
+	unique_(tt == TYPE_##Type, Type,		\
+		(void) 0,				\
+		Type *bp = Tloc(b, 0),			\
+		is_##Type##_nil(bp[i]),			\
+		(void) 0,				\
+		(gid)Type##Hash(bp + i),		\
+		!is_##Type##_eq(vals[g], bp[i]),	\
+		vals[g] = bp[i],			\
+		(void) 0,				\
+		nextk					\
 		)
 
-#define funique()								\
+#define funique()							\
 	unique_(!handled, void,						\
-			,									\
-			,									\
-			eq(Tloc(b, i), nil),				\
-			(void) 0,							\
-			(gid)hash(Tloc(b, i)),				\
-			!eq(((char*)vals)+ (g << b->tshift), Tloc(b,i)),	\
-			memcpy(((char*)vals)+ (g << b->tshift), Tloc(b,i), b->twidth),	\
-			(void) 0,							\
-			nextk								\
+		,							\
+		,							\
+		eq(Tloc(b, i), nil),					\
+		(void) 0,						\
+		(gid)hash(Tloc(b, i)),					\
+		!eq(((char*)vals)+ (g << b->tshift), Tloc(b,i)),	\
+		memcpy(((char*)vals)+ (g << b->tshift), Tloc(b,i), b->twidth), \
+		(void) 0,						\
+		nextk							\
 		)
 
-#define aunique_(Type,CType)						\
-	unique_(tt == TYPE_##Type, Type,				\
-			allocator *ma = h->allocators[p->wid],	\
-			BATiter bi = bat_iterator(b),			\
-			VarHeapVal(bi.base,i,bi.width) == 0,	\
-			CType bpi = BUNtvar(&bi, i),			\
-			(gid)h->hsh(bpi),						\
-			(h->cmp(vals[g], bpi) != 0),			\
-			vals[g] = ma_strdup(ma, bpi),			\
-			bat_iterator_end(&bi),					\
-			nextk									\
+#define aunique_(Type,CType)				\
+	unique_(tt == TYPE_##Type, Type,		\
+		allocator *ma = h->allocators[p->wid],	\
+		BATiter bi = bat_iterator(b),		\
+		VarHeapVal(bi.base,i,bi.width) == 0,	\
+		CType bpi = BUNtvar(&bi, i),		\
+		(gid)h->hsh(bpi),			\
+		(h->cmp(vals[g], bpi) != 0),		\
+		vals[g] = ma_strdup(ma, bpi),		\
+		bat_iterator_end(&bi),			\
+		nextk					\
 		)
 
-#define aunique(Type,CType)						\
-	unique_(tt == TYPE_##Type, Type,			\
-			,									\
-			BATiter bi = bat_iterator(b),		\
-			VarHeapVal(bi.base,i,bi.width) == 0,\
-			CType bpi = BUNtvar(&bi, i),		\
-			(gid)h->hsh(bpi),					\
-			(h->cmp(vals[g], bpi) != 0),		\
-			vals[g] = (Type)bpi,				\
-			bat_iterator_end(&bi),				\
-			nextk								\
+#define aunique(Type,CType)				\
+	unique_(tt == TYPE_##Type, Type,		\
+		,					\
+		BATiter bi = bat_iterator(b),		\
+		VarHeapVal(bi.base,i,bi.width) == 0,	\
+		CType bpi = BUNtvar(&bi, i),		\
+		(gid)h->hsh(bpi),			\
+		(h->cmp(vals[g], bpi) != 0),		\
+		vals[g] = (Type)bpi,			\
+		bat_iterator_end(&bi),			\
+		nextk					\
 		)
 
 static str
@@ -1168,7 +1168,7 @@ LALGunique(Client ctx, bat *rid, bat *uid, bat *bid, bat *sid, bit *Skip_nil)
 	}
 	BBPunfix(b->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (u) BBPunfix(u->batCacheid);
 	if (b) BBPunfix(b->batCacheid);
 	return err;
@@ -1182,110 +1182,110 @@ LALGunique_keepnil(Client ctx, bat *rid, bat *uid, bat *bid, bat *sid)
 }
 
 #define gunique_(Cond, Type, INIT_ALLOCATOR, INIT_ITER, IS_NIL, NEW_VAL, HASH_VAL, VAL_NOT_EQUAL, VAL_ASSIGN, ITER_DONE, NEXTK) \
-	if (Cond) {															\
-		assert(!handled);												\
-		int slots = 0;													\
-		gid slot = 0;													\
-		INIT_ITER;														\
-		Type *vals = h->vals;											\
-		INIT_ALLOCATOR;													\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {						\
-			bool new = 0, fnd = 0;										\
-			if (skip_nil && IS_NIL)										\
-				continue;												\
-			for(; !fnd;) {												\
-				NEW_VAL;												\
+	if (Cond) {							\
+		assert(!handled);					\
+		int slots = 0;						\
+		gid slot = 0;						\
+		INIT_ITER;						\
+		Type *vals = h->vals;					\
+		INIT_ALLOCATOR;						\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {		\
+			bool new = 0, fnd = 0;				\
+			if (skip_nil && IS_NIL)				\
+				continue;				\
+			for(; !fnd;) {					\
+				NEW_VAL;				\
 				gid hv = (gid)combine(gi[i], HASH_VAL, prime)&h->mask, k = hv; \
-				gid g = ATOMIC_GET_GID(h->gids+k);						\
+				gid g = ATOMIC_GET_GID(h->gids+k);	\
 				for(gid l=1; g && (pgids[g] != gi[i] || VAL_NOT_EQUAL); l++) { \
-					NEXTK;												\
-					k &= h->mask;										\
-					g = ATOMIC_GET_GID(h->gids+k);						\
-				}														\
-				if (!g) {												\
-					if (slots == 0) {									\
-						slots = HT_PRE_CLAIM;							\
-						slot = ATOMIC_ADD_GID(&h->last, slots);			\
-						if (((slot*100)/70) >= (gid)h->size) {			\
-							hash_rehash(h, p, err);						\
-							vals = h->vals;								\
-							pgids = h->pgids;							\
-							prime = hash_prime_nr[h->bits-5];			\
-							continue;									\
-						}												\
-					}													\
-					slots--;											\
-					g = ++slot;											\
-					VAL_ASSIGN;											\
-					pgids[g] = gi[i];									\
-					new = 1;											\
-					if (!ATOMIC_CAS(h->gids+k, &expected, g)) {			\
-						slot--;											\
-						slots++;										\
-						new = 0;										\
-						continue;										\
-					}													\
-				}														\
-				fnd = 1;												\
-			}															\
-			if (new)													\
-				gp[r++] = b->hseqbase + i;								\
-		}																\
-		ITER_DONE;														\
-		handled = true;													\
+					NEXTK;				\
+					k &= h->mask;			\
+					g = ATOMIC_GET_GID(h->gids+k);	\
+				}					\
+				if (!g) {				\
+					if (slots == 0) {		\
+						slots = HT_PRE_CLAIM;	\
+						slot = ATOMIC_ADD_GID(&h->last, slots);	\
+						if (((slot*100)/70) >= (gid)h->size) { \
+							hash_rehash(h, p, err);	\
+							vals = h->vals;	\
+							pgids = h->pgids; \
+							prime = hash_prime_nr[h->bits-5]; \
+							continue;	\
+						}			\
+					}				\
+					slots--;			\
+					g = ++slot;			\
+					VAL_ASSIGN;			\
+					pgids[g] = gi[i];		\
+					new = 1;			\
+					if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
+						slot--;			\
+						slots++;		\
+						new = 0;		\
+						continue;		\
+					}				\
+				}					\
+				fnd = 1;				\
+			}						\
+			if (new)					\
+				gp[r++] = b->hseqbase + i;		\
+		}							\
+		ITER_DONE;						\
+		handled = true;						\
 	}
 
-#define gunique(Type)							\
-	gunique_(tt == TYPE_##Type, Type,			\
-			 ,									\
-			 Type *bp = Tloc(b, 0),				\
-			is_##Type##_nil(bp[i]),				\
-			 ,									\
-			 (gid)Type##Hash(bp + i),			\
-			 !is_##Type##_eq(vals[g], bp[i]),	\
-			 vals[g] = bp[i],					\
-			 ,									\
-			 nextk								\
+#define gunique(Type)					\
+	gunique_(tt == TYPE_##Type, Type,		\
+		 ,					\
+		 Type *bp = Tloc(b, 0),			\
+		 is_##Type##_nil(bp[i]),		\
+		 ,					\
+		 (gid)Type##Hash(bp + i),		\
+		 !is_##Type##_eq(vals[g], bp[i]),	\
+		 vals[g] = bp[i],			\
+		 ,					\
+		 nextk					\
 		)
 
-#define gfunique()								\
+#define gfunique()							\
 	gunique_(!handled, void,					\
-			 ,									\
-			 ,									\
-			 eq(Tloc(b,i), nil),				\
-			 ,									\
-			 (gid)hash(Tloc(b, i)),				\
-			 !eq(((char*)vals)+ (g << b->tshift), Tloc(b,i)),	\
-			 memcpy(((char*)vals)+ (g << b->tshift), Tloc(b,i), b->twidth),	\
-			 ,									\
-			 nextk								\
+		 ,							\
+		 ,							\
+		 eq(Tloc(b,i), nil),					\
+		 ,							\
+		 (gid)hash(Tloc(b, i)),					\
+		 !eq(((char*)vals)+ (g << b->tshift), Tloc(b,i)),	\
+		 memcpy(((char*)vals)+ (g << b->tshift), Tloc(b,i), b->twidth),	\
+		 ,							\
+		 nextk							\
 		)
 
 
-#define gaunique_(Type,CType)						\
-	gunique_(tt == TYPE_##Type, Type,				\
-			 allocator *ma = h->allocators[p->wid], \
-			 BATiter bi = bat_iterator(b),			\
-			 VarHeapVal(bi.base,i,bi.width) == 0,	\
-			 CType bpi = BUNtvar(&bi, i),			\
-			 (gid)h->hsh(bpi),						\
-			 (h->cmp(vals[g], bpi) != 0),			\
-			 vals[g] = ma_strdup(ma, bpi),			\
-			 bat_iterator_end(&bi),					\
-			 nextk									\
+#define gaunique_(Type,CType)				\
+	gunique_(tt == TYPE_##Type, Type,		\
+		 allocator *ma = h->allocators[p->wid], \
+		 BATiter bi = bat_iterator(b),		\
+		 VarHeapVal(bi.base,i,bi.width) == 0,	\
+		 CType bpi = BUNtvar(&bi, i),		\
+		 (gid)h->hsh(bpi),			\
+		 (h->cmp(vals[g], bpi) != 0),		\
+		 vals[g] = ma_strdup(ma, bpi),		\
+		 bat_iterator_end(&bi),			\
+		 nextk					\
 		)
 
-#define gaunique(Type,CType)						\
-	gunique_(tt == TYPE_##Type, Type,				\
-			 ,										\
-			 BATiter bi = bat_iterator(b),			\
-			 VarHeapVal(bi.base,i,bi.width) == 0,	\
-			 CType bpi = BUNtvar(&bi, i),			\
-			 (gid)h->hsh(bpi),						\
-			 (h->cmp(vals[g], bpi) != 0),			\
-			 vals[g] = (Type)bpi,					\
-			 bat_iterator_end(&bi),					\
-			 nextk									\
+#define gaunique(Type,CType)				\
+	gunique_(tt == TYPE_##Type, Type,		\
+		 ,					\
+		 BATiter bi = bat_iterator(b),		\
+		 VarHeapVal(bi.base,i,bi.width) == 0,	\
+		 CType bpi = BUNtvar(&bi, i),		\
+		 (gid)h->hsh(bpi),			\
+		 (h->cmp(vals[g], bpi) != 0),		\
+		 vals[g] = (Type)bpi,			\
+		 bat_iterator_end(&bi),			\
+		 nextk					\
 		)
 
 static str
@@ -1430,7 +1430,7 @@ LALGgroup_unique(Client ctx, bat *rid, bat *uid, bat *bid, bat *sid, bat *Gid, b
 	BBPunfix(G->batCacheid);
 	BBPunfix(b->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (u) BBPunfix(u->batCacheid);
 	if (G) BBPunfix(G->batCacheid);
 	if (b) BBPunfix(b->batCacheid);
@@ -1445,144 +1445,144 @@ LALGgroup_unique_keepnil(Client ctx, bat *rid, bat *uid, bat *bid, bat *sid, bat
 }
 
 #define group_(Type, INIT_ALLOCATOR, INIT_ITER, NEW_VAL, HASH_VAL, VAL_NOT_EQUAL, VAL_ASSIGN, ITER_NEXT, NEXTK) \
-	int slots = 0;														\
-	gid slot = 0;														\
-	INIT_ITER;															\
-	Type *vals = h->vals;												\
-	INIT_ALLOCATOR;														\
-	TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {							\
-		bool fnd = 0;													\
-		gid g = 0;														\
-		for(; !fnd; ) {													\
-			NEW_VAL;													\
-			gid hv = HASH_VAL&h->mask, k = hv;							\
-			g = ATOMIC_GET_GID(h->gids+k);								\
-			for(gid l=1; g && VAL_NOT_EQUAL; l++) {						\
-				NEXTK;													\
-				k &= h->mask;											\
-				g = ATOMIC_GET_GID(h->gids+k);							\
-			}															\
-			if (!g) {													\
-				if (slots == 0) {										\
-					slots = ht_preclaim(private);						\
-					slot = ATOMIC_ADD_GID(&h->last, slots);				\
-					if (((slot*100)/70) >= (gid)h->size) {				\
-						hash_rehash(h, p, err);							\
-						vals = h->vals;									\
-						continue;										\
-					}													\
-				}														\
-				slots--;												\
-				g = ++slot;												\
-				VAL_ASSIGN;												\
-				if (!ATOMIC_CAS(h->gids+k, &expected, g)) {				\
-					slot--;												\
-					slots++;											\
-					continue;											\
-				}														\
-			}															\
-			fnd = 1;													\
-		}																\
-		gp[i] = g-1;													\
-	}																	\
+	int slots = 0;							\
+	gid slot = 0;							\
+	INIT_ITER;							\
+	Type *vals = h->vals;						\
+	INIT_ALLOCATOR;							\
+	TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {			\
+		bool fnd = 0;						\
+		gid g = 0;						\
+		for(; !fnd; ) {						\
+			NEW_VAL;					\
+			gid hv = HASH_VAL&h->mask, k = hv;		\
+			g = ATOMIC_GET_GID(h->gids+k);			\
+			for(gid l=1; g && VAL_NOT_EQUAL; l++) {		\
+				NEXTK;					\
+				k &= h->mask;				\
+				g = ATOMIC_GET_GID(h->gids+k);		\
+			}						\
+			if (!g) {					\
+				if (slots == 0) {			\
+					slots = ht_preclaim(private);	\
+					slot = ATOMIC_ADD_GID(&h->last, slots);	\
+					if (((slot*100)/70) >= (gid)h->size) { \
+						hash_rehash(h, p, err);	\
+						vals = h->vals;		\
+						continue;		\
+					}				\
+				}					\
+				slots--;				\
+				g = ++slot;				\
+				VAL_ASSIGN;				\
+				if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
+					slot--;				\
+					slots++;			\
+					continue;			\
+				}					\
+			}						\
+			fnd = 1;					\
+		}							\
+		gp[i] = g-1;						\
+	}								\
 	ITER_NEXT;
 
-#define group(Type)								\
-	if (tt == TYPE_##Type) {					\
-		group_(Type,							\
-			   ,								\
-			   Type *bp = Tloc(b, 0),			\
-			   ,								\
-			   (gid)Type##Hash(bp + i),			\
-			   !is_##Type##_eq(vals[g], bp[i]),	\
-			   vals[g] = bp[i],					\
-			   ,								\
-			   nextk							\
-			)									\
+#define group(Type)					\
+	if (tt == TYPE_##Type) {			\
+		group_(Type,				\
+		       ,				\
+		       Type *bp = Tloc(b, 0),		\
+		       ,				\
+		       (gid)Type##Hash(bp + i),		\
+		       !is_##Type##_eq(vals[g], bp[i]),	\
+		       vals[g] = bp[i],			\
+		       ,				\
+		       nextk				\
+			)				\
 			}
 
-#define vgroup()												\
-	if (tt == TYPE_void) {										\
-		if (BATtdense(b)) {										\
-			group_(oid,											\
-				   ,											\
-				   oid bp = b->tseqbase,						\
-				   oid bpi = bp+i,								\
-				   (gid)oidHash(&bpi),							\
-				   vals[g] != bpi,								\
-				   vals[g] = bpi,								\
-				   ,											\
-				   nextk										\
-				)												\
-		} else {												\
-			group_(oid,											\
-				   ,											\
-				   ,											\
-				   oid bpi = oid_nil,							\
-				   (gid)oidHash(&bpi),							\
-				   vals[g] != bpi,								\
-				   vals[g] = bpi,								\
-				   ,											\
-				   nextk										\
-				)												\
-		}														\
+#define vgroup()					\
+	if (tt == TYPE_void) {				\
+		if (BATtdense(b)) {			\
+			group_(oid,			\
+			       ,			\
+			       oid bp = b->tseqbase,	\
+			       oid bpi = bp+i,		\
+			       (gid)oidHash(&bpi),	\
+			       vals[g] != bpi,		\
+			       vals[g] = bpi,		\
+			       ,			\
+			       nextk			\
+				)			\
+				} else {		\
+			group_(oid,			\
+			       ,			\
+			       ,			\
+			       oid bpi = oid_nil,	\
+			       (gid)oidHash(&bpi),	\
+			       vals[g] != bpi,		\
+			       vals[g] = bpi,		\
+			       ,			\
+			       nextk			\
+				)			\
+				}			\
 	}
 
-#define agroup_(Type,P)													\
-	if (ATOMstorage(tt) == TYPE_str) {									\
-		group_(Type,													\
-			   allocator *ma = h->allocators[p->wid],					\
-			   BATiter bi = bat_iterator(b),							\
-			   var_t off = VarHeapVal(bi.base,i,bi.width);				\
-			   Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
-			   (gid)str_hsh(bpi),										\
-			   (h->cmp(vals[g], bpi) != 0),								\
-			   vals[g] = ma_strdup(ma, bpi),							\
-			   bat_iterator_end(&bi),									\
-			   nextk													\
-			)															\
-			} else {													\
-		group_(Type,													\
-			   allocator *ma = h->allocators[p->wid],					\
-			   BATiter bi = bat_iterator(b),							\
-			   var_t off = VarHeapVal(bi.base,i,bi.width);				\
-			   Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
-			   (gid)h->hsh(bpi),										\
-			   (h->cmp(vals[g], bpi) != 0),								\
-			   vals[g] = ma_copy(ma, bpi, h->len(bpi)),					\
-			   bat_iterator_end(&bi),									\
-			   nextk													\
-			)															\
-			}															\
+#define agroup_(Type,P)							\
+	if (ATOMstorage(tt) == TYPE_str) {				\
+		group_(Type,						\
+		       allocator *ma = h->allocators[p->wid],		\
+		       BATiter bi = bat_iterator(b),			\
+		       var_t off = VarHeapVal(bi.base,i,bi.width);	\
+		       Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
+		       (gid)str_hsh(bpi),				\
+		       (h->cmp(vals[g], bpi) != 0),			\
+		       vals[g] = ma_strdup(ma, bpi),			\
+		       bat_iterator_end(&bi),				\
+		       nextk						\
+			)						\
+			} else {					\
+		group_(Type,						\
+		       allocator *ma = h->allocators[p->wid],		\
+		       BATiter bi = bat_iterator(b),			\
+		       var_t off = VarHeapVal(bi.base,i,bi.width);	\
+		       Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
+		       (gid)h->hsh(bpi),				\
+		       (h->cmp(vals[g], bpi) != 0),			\
+		       vals[g] = ma_copy(ma, bpi, h->len(bpi)),		\
+		       bat_iterator_end(&bi),				\
+		       nextk						\
+			)						\
+			}						\
 
-#define agroup(Type)													\
-	if (ATOMvarsized(tt)) {												\
-		group_(Type,													\
-			   ,														\
-			   BATiter bi = bat_iterator(b),							\
-			   var_t off = VarHeapVal(bi.base,i,bi.width);				\
-			   Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
-			   (gid)h->hsh(bpi),										\
-			   (h->cmp(vals[g], bpi) != 0),								\
-			   vals[g] = bpi,											\
-			   bat_iterator_end(&bi),									\
-			   nextk													\
-			)															\
+#define agroup(Type)							\
+	if (ATOMvarsized(tt)) {						\
+		group_(Type,						\
+		       ,						\
+		       BATiter bi = bat_iterator(b),			\
+		       var_t off = VarHeapVal(bi.base,i,bi.width);	\
+		       Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
+		       (gid)h->hsh(bpi),				\
+		       (h->cmp(vals[g], bpi) != 0),			\
+		       vals[g] = bpi,					\
+		       bat_iterator_end(&bi),				\
+		       nextk						\
+			)						\
 			}
 
-#define afgroup()									\
-	assert(h->hsh && h->cmp);						\
-	int w = b->twidth;								\
-	group_(char,									\
-		   ,										\
-		   char *ivals = Tloc(b, 0),				\
-		   ,										\
-		   (gid)h->hsh(ivals+(i*w)),				\
-		   (h->cmp(vals+(g*w), ivals+(i*w)) != 0),	\
-		   memcpy(vals+(g*w), ivals+(i*w), w),		\
-		   ,										\
-		   nextk									\
-		)											\
+#define afgroup()					\
+	assert(h->hsh && h->cmp);			\
+	int w = b->twidth;				\
+	group_(char,					\
+	       ,					\
+	       char *ivals = Tloc(b, 0),		\
+	       ,					\
+	       (gid)h->hsh(ivals+(i*w)),		\
+	       (h->cmp(vals+(g*w), ivals+(i*w)) != 0),	\
+	       memcpy(vals+(g*w), ivals+(i*w), w),	\
+	       ,					\
+	       nextk					\
+		)					\
 
 static str
 LALGgroup(Client ctx, bat *rid, bat *uid, bat *bid)
@@ -1625,8 +1625,8 @@ LALGgroup(Client ctx, bat *rid, bat *uid, bat *bid)
 	MT_lock_set(&b->theaplock);
 	if ((ATOMvarsized(u->ttype) && !VIEWvtparent(b)) ||
 	    (ATOMvarsized(u->ttype) && BATcount(b) && u->tvheap->parentid != u->batCacheid && u->tvheap->parentid != b->tvheap->parentid) ||
-		(ATOMvarsized(u->ttype) && u->twidth != b->twidth) ||
-		(ATOMvarsized(u->ttype) && BATcount(b) && BATcount(u) == 0 && u->tvheap->parentid == u->batCacheid && BBPquickdesc(VIEWvtparent(b))->batRole != PERSISTENT)) {
+	    (ATOMvarsized(u->ttype) && u->twidth != b->twidth) ||
+	    (ATOMvarsized(u->ttype) && BATcount(b) && BATcount(u) == 0 && u->tvheap->parentid == u->batCacheid && BBPquickdesc(VIEWvtparent(b))->batRole != PERSISTENT)) {
 		local_storage = true;
 		MT_lock_unset(&b->theaplock);
 		MT_lock_unset(&u->theaplock);
@@ -1677,28 +1677,28 @@ LALGgroup(Client ctx, bat *rid, bat *uid, bat *bid)
 			qry_ctx = qry_ctx ? qry_ctx : &(QryCtx) {.endtime = 0};
 			vgroup()
 			else group(bit)
-			else group(bte)
-			else group(sht)
-			else group(int)
-			else group(date)
-			else group(lng)
-			else group(oid)
-			else group(daytime)
-			else group(timestamp)
+				else group(bte)
+					else group(sht)
+						else group(int)
+							else group(date)
+								else group(lng)
+									else group(oid)
+										else group(daytime)
+											else group(timestamp)
 #ifdef HAVE_HGE
-			else group(hge)
+												else group(hge)
 #endif
-			else group(flt)
-			else group(dbl)
-			else if (ATOMvarsized(tt)) {
-				if (local_storage) {
-					agroup_(str, p)
-				} else {
-					agroup(str)
-				}
-			} else {
-				afgroup()
-			}
+													else group(flt)
+														else group(dbl)
+															else if (ATOMvarsized(tt)) {
+																if (local_storage) {
+																	agroup_(str, p)
+																		} else {
+																	agroup(str)
+																		}
+															} else {
+																afgroup()
+																	}
 			ht_deactivate(h);
 			TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "igroup.group", RUNTIME_QRY_TIMEOUT));
 		}
@@ -1726,140 +1726,140 @@ LALGgroup(Client ctx, bat *rid, bat *uid, bat *bid)
 	}
 	BBPunfix(b->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(b);
 	BBPreclaim(u);
 	return err;
 }
 
 #define derive_(Type, INIT_ALLOCATOR, INIT_ITER, NEW_VAL, HASH_VAL, VAL_NOT_EQUAL, VAL_ASSIGN, ITER_NEXT, NEXTK) \
-	int slots = 0;														\
-	gid slot = 0;														\
-	INIT_ITER;															\
-	Type *vals = h->vals;												\
-	INIT_ALLOCATOR;														\
-	TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {							\
-		bool fnd = 0;													\
-		gid g = 0;														\
-		for(; !fnd; ) {													\
-			NEW_VAL;													\
+	int slots = 0;							\
+	gid slot = 0;							\
+	INIT_ITER;							\
+	Type *vals = h->vals;						\
+	INIT_ALLOCATOR;							\
+	TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {			\
+		bool fnd = 0;						\
+		gid g = 0;						\
+		for(; !fnd; ) {						\
+			NEW_VAL;					\
 			gid hv = (gid)combine(gi[i], HASH_VAL, prime)&h->mask, k = hv; \
-			g = ATOMIC_GET_GID(h->gids+k);								\
+			g = ATOMIC_GET_GID(h->gids+k);			\
 			for(gid l=1; g && (pgids[g] != gi[i] || VAL_NOT_EQUAL); l++) { \
-				NEXTK;													\
-				k &= h->mask;											\
-				g = ATOMIC_GET_GID(h->gids+k);							\
-			}															\
-			if (!g) {													\
-				if (slots == 0) {										\
-					slots = ht_preclaim(private);						\
-					slot = ATOMIC_ADD_GID(&h->last, slots);				\
-					if (((slot*100)/70) >= (gid)h->size)				\
-						hash_rehash(h, p, err); {						\
-						vals = h->vals;									\
-						pgids = h->pgids;								\
-						prime = hash_prime_nr[h->bits-5];				\
-						continue;										\
-					}													\
-				}														\
-				slots--;												\
-				g = ++slot;												\
-				VAL_ASSIGN;												\
-				pgids[g] = gi[i];										\
-				if (!ATOMIC_CAS(h->gids+k, &expected, g)) {				\
-					slot--;												\
-					slots++;											\
-					continue;											\
-				}														\
-			}															\
-			fnd = 1;													\
-		}																\
-		gp[i] = g-1;													\
-	}																	\
+				NEXTK;					\
+				k &= h->mask;				\
+				g = ATOMIC_GET_GID(h->gids+k);		\
+			}						\
+			if (!g) {					\
+				if (slots == 0) {			\
+					slots = ht_preclaim(private);	\
+					slot = ATOMIC_ADD_GID(&h->last, slots);	\
+					if (((slot*100)/70) >= (gid)h->size) \
+						hash_rehash(h, p, err); { \
+						vals = h->vals;		\
+						pgids = h->pgids;	\
+						prime = hash_prime_nr[h->bits-5]; \
+						continue;		\
+					}				\
+				}					\
+				slots--;				\
+				g = ++slot;				\
+				VAL_ASSIGN;				\
+				pgids[g] = gi[i];			\
+				if (!ATOMIC_CAS(h->gids+k, &expected, g)) { \
+					slot--;				\
+					slots++;			\
+					continue;			\
+				}					\
+			}						\
+			fnd = 1;					\
+		}							\
+		gp[i] = g-1;						\
+	}								\
 	ITER_NEXT;
 
-#define derive(Type)								\
-	if (tt == TYPE_##Type) {						\
-		derive_(Type,								\
-				,									\
-				Type *bp = Tloc(b, 0),				\
-				,									\
-				(gid)Type##Hash(bp + i),			\
-				!is_##Type##_eq(vals[g], bp[i]),	\
-				vals[g] = bp[i],					\
-				,									\
-				nextk								\
-			)										\
+#define derive(Type)						\
+	if (tt == TYPE_##Type) {				\
+		derive_(Type,					\
+			,					\
+			Type *bp = Tloc(b, 0),			\
+			,					\
+			(gid)Type##Hash(bp + i),		\
+			!is_##Type##_eq(vals[g], bp[i]),	\
+			vals[g] = bp[i],			\
+			,					\
+			nextk					\
+			)					\
 			}
 
-#define vderive()								\
-	if (tt == TYPE_void) {						\
-		if (BATtdense(b)) {						\
-		    derive_(oid,						\
-				,								\
-				oid bp = b->tseqbase,			\
-				oid bpi = bp+i,					\
-				(gid)oidHash(&bpi),				\
-				vals[g] != bpi,					\
-				vals[g] = bpi,					\
-				,								\
-				nextk							\
-			)									\
-		} else {								\
-		    derive_(oid,						\
-				,								\
-				,								\
-				oid bpi = oid_nil,				\
-				(gid)oidHash(&bpi),				\
-				vals[g] != bpi,					\
-				vals[g] = bpi,					\
-				,								\
-				nextk							\
-			)									\
-		}										\
+#define vderive()					\
+	if (tt == TYPE_void) {				\
+		if (BATtdense(b)) {			\
+			derive_(oid,			\
+				,			\
+				oid bp = b->tseqbase,	\
+				oid bpi = bp+i,		\
+				(gid)oidHash(&bpi),	\
+				vals[g] != bpi,		\
+				vals[g] = bpi,		\
+				,			\
+				nextk			\
+				)			\
+				} else {		\
+			derive_(oid,			\
+				,			\
+				,			\
+				oid bpi = oid_nil,	\
+				(gid)oidHash(&bpi),	\
+				vals[g] != bpi,		\
+				vals[g] = bpi,		\
+				,			\
+				nextk			\
+				)			\
+				}			\
 	}
 
-#define aderive_(Type, P)												\
-	if (ATOMstorage(tt) == TYPE_str) {									\
-		derive_(Type,													\
-				allocator *ma = h->allocators[P->wid],					\
-				BATiter bi = bat_iterator(b),							\
-				var_t off = VarHeapVal(bi.base,i,bi.width);				\
-				Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
-				(gid)str_hsh(bpi),										\
-				(vals[g] && h->cmp(vals[g], bpi) != 0),					\
-				vals[g] = ma_strdup(ma, bpi),							\
-				bat_iterator_end(&bi),									\
-				nextk													\
-			)															\
-			} else {													\
-		derive_(Type,													\
-				allocator *ma = h->allocators[P->wid],					\
-				BATiter bi = bat_iterator(b),							\
-				var_t off = VarHeapVal(bi.base,i,bi.width);				\
-				Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
-				(gid)h->hsh(bpi),										\
-				(vals[g] && h->cmp(vals[g], bpi) != 0),					\
-				vals[g] = ma_copy(ma, bpi, h->len(bpi)),				\
-				bat_iterator_end(&bi),									\
-				nextk													\
-			)															\
-			}															\
+#define aderive_(Type, P)						\
+	if (ATOMstorage(tt) == TYPE_str) {				\
+		derive_(Type,						\
+			allocator *ma = h->allocators[P->wid],		\
+			BATiter bi = bat_iterator(b),			\
+			var_t off = VarHeapVal(bi.base,i,bi.width);	\
+			Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
+			(gid)str_hsh(bpi),				\
+			(vals[g] && h->cmp(vals[g], bpi) != 0),		\
+			vals[g] = ma_strdup(ma, bpi),			\
+			bat_iterator_end(&bi),				\
+			nextk						\
+			)						\
+			} else {					\
+		derive_(Type,						\
+			allocator *ma = h->allocators[P->wid],		\
+			BATiter bi = bat_iterator(b),			\
+			var_t off = VarHeapVal(bi.base,i,bi.width);	\
+			Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
+			(gid)h->hsh(bpi),				\
+			(vals[g] && h->cmp(vals[g], bpi) != 0),		\
+			vals[g] = ma_copy(ma, bpi, h->len(bpi)),	\
+			bat_iterator_end(&bi),				\
+			nextk						\
+			)						\
+			}						\
 
-#define aderive(Type)													\
-	if (ATOMvarsized(tt)) {												\
-		derive_(Type,													\
-				,														\
-				BATiter bi = bat_iterator(b),							\
-				var_t off = VarHeapVal(bi.base,i,bi.width);				\
-				Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
-				(gid)h->hsh(bpi),										\
-				(vals[g] && h->cmp(vals[g], bpi) != 0),					\
-				vals[g] = bpi,											\
-				bat_iterator_end(&bi),									\
-				nextk													\
-			)															\
-	}
+#define aderive(Type)							\
+	if (ATOMvarsized(tt)) {						\
+		derive_(Type,						\
+			,						\
+			BATiter bi = bat_iterator(b),			\
+			var_t off = VarHeapVal(bi.base,i,bi.width);	\
+			Type bpi = off == 0 ? (Type)ATOMnilptr((bi).type) : (Type) ((bi).vh->base + off), \
+			(gid)h->hsh(bpi),				\
+			(vals[g] && h->cmp(vals[g], bpi) != 0),		\
+			vals[g] = bpi,					\
+			bat_iterator_end(&bi),				\
+			nextk						\
+			)						\
+			}
 
 
 static str
@@ -1913,8 +1913,8 @@ LALGderive(Client ctx, bat *rid, bat *uid, bat *Gid, bat *Ph, bat *bid)
 	MT_lock_set(&b->theaplock);
 	if ((ATOMvarsized(u->ttype) && !VIEWvtparent(b)) ||
 	    (ATOMvarsized(u->ttype) && BATcount(b) && u->tvheap->parentid != u->batCacheid && u->tvheap->parentid != b->tvheap->parentid) ||
-		(ATOMvarsized(u->ttype) && u->twidth != b->twidth) ||
-		(ATOMvarsized(u->ttype) && BATcount(b) && BATcount(u) == 0 && u->tvheap->parentid == u->batCacheid && BBPquickdesc(VIEWvtparent(b))->batRole != PERSISTENT)) {
+	    (ATOMvarsized(u->ttype) && u->twidth != b->twidth) ||
+	    (ATOMvarsized(u->ttype) && BATcount(b) && BATcount(u) == 0 && u->tvheap->parentid == u->batCacheid && BBPquickdesc(VIEWvtparent(b))->batRole != PERSISTENT)) {
 		local_storage = true;
 		MT_lock_unset(&b->theaplock);
 		MT_lock_unset(&u->theaplock);
@@ -1969,28 +1969,28 @@ LALGderive(Client ctx, bat *rid, bat *uid, bat *Gid, bat *Ph, bat *bid)
 			qry_ctx = qry_ctx ? qry_ctx : &(QryCtx) {.endtime = 0};
 			vderive()
 			else derive(bit)
-			else derive(bte)
-			else derive(sht)
-			else derive(int)
-			else derive(date)
-			else derive(lng)
-			else derive(oid)
-			else derive(daytime)
-			else derive(timestamp)
+				else derive(bte)
+					else derive(sht)
+						else derive(int)
+							else derive(date)
+								else derive(lng)
+									else derive(oid)
+										else derive(daytime)
+											else derive(timestamp)
 #ifdef HAVE_HGE
-			else derive(hge)
+												else derive(hge)
 #endif
-			else derive(flt)
-			else derive(dbl)
-			else if (ATOMvarsized(tt)) {
-				if (local_storage) {
-					aderive_(str,p)
-				} else {
-					aderive(str)
-				}
-			} else {
-				err = createException(MAL, "igroup.group", "Type (%s) not handled yet\n", ATOMname(tt));
-			}
+													else derive(flt)
+														else derive(dbl)
+															else if (ATOMvarsized(tt)) {
+																if (local_storage) {
+																	aderive_(str,p)
+																		} else {
+																	aderive(str)
+																		}
+															} else {
+																err = createException(MAL, "igroup.group", "Type (%s) not handled yet\n", ATOMname(tt));
+															}
 			ht_deactivate(h);
 			TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "igroup.group", RUNTIME_QRY_TIMEOUT));
 		}
@@ -2019,101 +2019,101 @@ LALGderive(Client ctx, bat *rid, bat *uid, bat *Gid, bat *Ph, bat *bid)
 	BBPunfix(b->batCacheid);
 	BBPunfix(G->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	BBPreclaim(u);
 	BBPreclaim(b);
 	BBPreclaim(G);
 	return err;
 }
 
-#define projectconst(Type)								\
-	do {												\
-		Type v = *getArgReference_##Type(stk, pci, r);	\
-		Type *o = Tloc(r, 0);							\
-		if (g->ttype == TYPE_void) {					\
-			oid gi = g->tseqbase;						\
+#define projectconst(Type)						\
+	do {								\
+		Type v = *getArgReference_##Type(stk, pci, r);		\
+		Type *o = Tloc(r, 0);					\
+		if (g->ttype == TYPE_void) {				\
+			oid gi = g->tseqbase;				\
 			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
-				o[gi + i] = v;							\
-			}											\
-		} else {										\
+				o[gi + i] = v;				\
+			}						\
+		} else {						\
 			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
-				o[gp[i]] = v;							\
-			}											\
-		}												\
+				o[gp[i]] = v;				\
+			}						\
+		}							\
 	} while(0)
 
-#define aprojectconst(Type,w,Toff)										\
-	do {																\
+#define aprojectconst(Type,w,Toff)					\
+	do {								\
 		if ((ATOMvarsized(tt) || ATOMstorage(tt) == TYPE_##Type) && r->twidth == w) { \
-			Toff v = *getArgReference_##Type(stk, pci, r);				\
-			Toff *o = Tloc(r, 0);										\
-			if (g->ttype == TYPE_void) {								\
-				oid gi = g->tseqbase;									\
-				TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)					\
-					o[gi + i] = v;										\
-			} else {													\
-				TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)					\
-					o[gp[i]] = v;										\
-			}															\
-		}																\
+			Toff v = *getArgReference_##Type(stk, pci, r);	\
+			Toff *o = Tloc(r, 0);				\
+			if (g->ttype == TYPE_void) {			\
+				oid gi = g->tseqbase;			\
+				TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)	\
+					o[gi + i] = v;			\
+			} else {					\
+				TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)	\
+					o[gp[i]] = v;			\
+			}						\
+		}							\
 	} while(0)
 
 /* runs locked ie resizes should work */
-#define aprojectconst_(Type)											\
-	do {																\
-		if ((ATOMvarsized(tt) || ATOMstorage(tt) == TYPE_##Type)) {		\
-			BATiter bi = bat_iterator(b);								\
-			int ins = 0;												\
-			if (g->ttype == TYPE_void) {								\
-				oid gi = g->tseqbase;									\
-				TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {				\
-					int w = r->twidth;									\
-					if(w == 1) {										\
-						uint8_t *o = Tloc(r, 0);						\
-						ins = (o[gi + i] == 0);							\
-					} else if (w == 2) {								\
-						uint16_t *o = Tloc(r, 0);						\
-						ins = (o[gi + i] == 0);							\
-					} else if (w == 4) {								\
-						uint32_t *o = Tloc(r, 0);						\
-						ins = (o[gi + i] == 0);							\
-					} else {											\
-						var_t *o = Tloc(r, 0);							\
-						ins = (o[gi + i] == 0);							\
-					}													\
+#define aprojectconst_(Type)						\
+	do {								\
+		if ((ATOMvarsized(tt) || ATOMstorage(tt) == TYPE_##Type)) { \
+			BATiter bi = bat_iterator(b);			\
+			int ins = 0;					\
+			if (g->ttype == TYPE_void) {			\
+				oid gi = g->tseqbase;			\
+				TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
+					int w = r->twidth;		\
+					if(w == 1) {			\
+						uint8_t *o = Tloc(r, 0); \
+						ins = (o[gi + i] == 0);	\
+					} else if (w == 2) {		\
+						uint16_t *o = Tloc(r, 0); \
+						ins = (o[gi + i] == 0);	\
+					} else if (w == 4) {		\
+						uint32_t *o = Tloc(r, 0); \
+						ins = (o[gi + i] == 0);	\
+					} else {			\
+						var_t *o = Tloc(r, 0);	\
+						ins = (o[gi + i] == 0);	\
+					}				\
 					if (ins && tfastins_nocheckVAR( r, gi + i, BUNtvar(&bi, i)) != GDK_SUCCEED) { \
 						err = createException(MAL, "ialgebra.project", MAL_MALLOC_FAIL); \
-						goto error;										\
-					}													\
-					if (err)											\
-						TIMEOUT_LOOP_BREAK;								\
-				}														\
-			} else {													\
-				TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {				\
-					int w = r->twidth;									\
-					if(w == 1) {										\
-						uint8_t *o = Tloc(r, 0);						\
-						ins = (o[gp[i]] == 0);							\
-					} else if (w == 2) {								\
-						uint16_t *o = Tloc(r, 0);						\
-						ins = (o[gp[i]] == 0);							\
-					} else if (w == 4) {								\
-						uint32_t *o = Tloc(r, 0);						\
-						ins = (o[gp[i]] == 0);							\
-					} else {											\
-						var_t *o = Tloc(r, 0);							\
-						ins = (o[gp[i]] == 0);							\
-					}													\
+						goto error;		\
+					}				\
+					if (err)			\
+						TIMEOUT_LOOP_BREAK;	\
+				}					\
+			} else {					\
+				TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
+					int w = r->twidth;		\
+					if(w == 1) {			\
+						uint8_t *o = Tloc(r, 0); \
+						ins = (o[gp[i]] == 0);	\
+					} else if (w == 2) {		\
+						uint16_t *o = Tloc(r, 0); \
+						ins = (o[gp[i]] == 0);	\
+					} else if (w == 4) {		\
+						uint32_t *o = Tloc(r, 0); \
+						ins = (o[gp[i]] == 0);	\
+					} else {			\
+						var_t *o = Tloc(r, 0);	\
+						ins = (o[gp[i]] == 0);	\
+					}				\
 					if (ins && tfastins_nocheckVAR( r, gp[i], BUNtvar(&bi, i)) != GDK_SUCCEED) { \
 						err = createException(MAL, "ialgebra.project", MAL_MALLOC_FAIL); \
-						goto error;										\
-					}													\
-					if (err)											\
-						TIMEOUT_LOOP_BREAK;								\
-				}														\
-			}															\
-			bat_iterator_end(&bi);										\
-		}																\
+						goto error;		\
+					}				\
+					if (err)			\
+						TIMEOUT_LOOP_BREAK;	\
+				}					\
+			}						\
+			bat_iterator_end(&bi);				\
+		}							\
 	} while(0)
 
 /* inout := algebra.project(groupid, val) */
@@ -2226,7 +2226,7 @@ LALGconstant(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	BBPunfix(g->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked)
 		pipeline_unlock1(r);
 	if (g) BBPunfix(g->batCacheid);
@@ -2234,103 +2234,103 @@ error:
 	return err;
 }
 
-#define project(Type)								\
+#define project(Type)						\
 	if (ATOMstorage(tt) == TYPE_##Type) {			\
-		Type *v = Tloc(b, 0);						\
-		Type *o = Tloc(r, 0);						\
-		if (g->ttype == TYPE_void) {				\
-			oid gi = g->tseqbase;					\
+		Type *v = Tloc(b, 0);				\
+		Type *o = Tloc(r, 0);				\
+		if (g->ttype == TYPE_void) {			\
+			oid gi = g->tseqbase;			\
 			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)	\
-				o[gi + i] = v[i];					\
-		} else {									\
+				o[gi + i] = v[i];		\
+		} else {					\
 			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)	\
-				o[gp[i]] = v[i];					\
-		}											\
+				o[gp[i]] = v[i];		\
+		}						\
 	}
 
-#define vproject()									\
-	if (tt == TYPE_void) {							\
-		oid vi = b->tseqbase;						\
-		oid *o = Tloc(r, 0);						\
-		if (g->ttype == TYPE_void) {				\
-			oid gi = g->tseqbase;					\
+#define vproject()						\
+	if (tt == TYPE_void) {					\
+		oid vi = b->tseqbase;				\
+		oid *o = Tloc(r, 0);				\
+		if (g->ttype == TYPE_void) {			\
+			oid gi = g->tseqbase;			\
 			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)	\
-				o[gi + i] = vi + i;					\
-		} else {									\
+				o[gi + i] = vi + i;		\
+		} else {					\
 			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)	\
-				o[gp[i]] = vi + i;					\
-		}											\
+				o[gp[i]] = vi + i;		\
+		}						\
 	}
 
-#define aproject(Type,w,Toff)											\
+#define aproject(Type,w,Toff)						\
 	if ((ATOMvarsized(tt) || ATOMstorage(tt) == TYPE_##Type) && b->twidth == w) { \
-		assert(b->twidth == r->twidth);									\
-		Toff *v = Tloc(b, 0);											\
-		Toff *o = Tloc(r, 0);											\
-		if (g->ttype == TYPE_void) {									\
-			oid gi = g->tseqbase;										\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)						\
-				o[gi + i] = v[i];										\
-		} else {														\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)						\
-				o[gp[i]] = v[i];										\
-		}																\
+		assert(b->twidth == r->twidth);				\
+		Toff *v = Tloc(b, 0);					\
+		Toff *o = Tloc(r, 0);					\
+		if (g->ttype == TYPE_void) {				\
+			oid gi = g->tseqbase;				\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
+				o[gi + i] = v[i];			\
+		} else {						\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
+				o[gp[i]] = v[i];			\
+		}							\
 	}
 
 /* runs locked ie resizes should work */
-#define aproject_(Type)													\
-	if ((ATOMvarsized(tt) || ATOMstorage(tt) == TYPE_##Type)) {			\
-		BATiter bi = bat_iterator(b);									\
-		int ins = 0;													\
-		if (g->ttype == TYPE_void) {									\
-			oid gi = g->tseqbase;										\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {					\
-				int w = r->twidth;										\
-				if(w == 1) {											\
-					uint8_t *o = Tloc(r, 0);							\
-					ins = (o[gi + i] == 0);								\
-				} else if (w == 2) {									\
-					uint16_t *o = Tloc(r, 0);							\
-					ins = (o[gi + i] == 0);								\
-				} else if (w == 4) {									\
-					uint32_t *o = Tloc(r, 0);							\
-					ins = (o[gi + i] == 0);								\
-				} else {												\
-					var_t *o = Tloc(r, 0);								\
-					ins = (o[gi + i] == 0);								\
-				}														\
+#define aproject_(Type)							\
+	if ((ATOMvarsized(tt) || ATOMstorage(tt) == TYPE_##Type)) {	\
+		BATiter bi = bat_iterator(b);				\
+		int ins = 0;						\
+		if (g->ttype == TYPE_void) {				\
+			oid gi = g->tseqbase;				\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				int w = r->twidth;			\
+				if(w == 1) {				\
+					uint8_t *o = Tloc(r, 0);	\
+					ins = (o[gi + i] == 0);		\
+				} else if (w == 2) {			\
+					uint16_t *o = Tloc(r, 0);	\
+					ins = (o[gi + i] == 0);		\
+				} else if (w == 4) {			\
+					uint32_t *o = Tloc(r, 0);	\
+					ins = (o[gi + i] == 0);		\
+				} else {				\
+					var_t *o = Tloc(r, 0);		\
+					ins = (o[gi + i] == 0);		\
+				}					\
 				if (ins && tfastins_nocheckVAR( r, gi + i, BUNtvar(&bi, i)) != GDK_SUCCEED) { \
-					err = createException(MAL, "ialgebra.projection", MAL_MALLOC_FAIL);	\
-					goto error;											\
-				}														\
-				if (err)												\
-					TIMEOUT_LOOP_BREAK;									\
-			}															\
-		} else {														\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {					\
-				int w = r->twidth;										\
-				if(w == 1) {											\
-					uint8_t *o = Tloc(r, 0);							\
-					ins = (o[gp[i]] == 0);								\
-				} else if (w == 2) {									\
-					uint16_t *o = Tloc(r, 0);							\
-					ins = (o[gp[i]] == 0);								\
-				} else if (w == 4) {									\
-					uint32_t *o = Tloc(r, 0);							\
-					ins = (o[gp[i]] == 0);								\
-				} else {												\
-					var_t *o = Tloc(r, 0);								\
-					ins = (o[gp[i]] == 0);								\
-				}														\
+					err = createException(MAL, "ialgebra.projection", MAL_MALLOC_FAIL); \
+					goto error;			\
+				}					\
+				if (err)				\
+					TIMEOUT_LOOP_BREAK;		\
+			}						\
+		} else {						\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				int w = r->twidth;			\
+				if(w == 1) {				\
+					uint8_t *o = Tloc(r, 0);	\
+					ins = (o[gp[i]] == 0);		\
+				} else if (w == 2) {			\
+					uint16_t *o = Tloc(r, 0);	\
+					ins = (o[gp[i]] == 0);		\
+				} else if (w == 4) {			\
+					uint32_t *o = Tloc(r, 0);	\
+					ins = (o[gp[i]] == 0);		\
+				} else {				\
+					var_t *o = Tloc(r, 0);		\
+					ins = (o[gp[i]] == 0);		\
+				}					\
 				if (ins && tfastins_nocheckVAR( r, gp[i], BUNtvar(&bi, i)) != GDK_SUCCEED) { \
-					err = createException(MAL, "ialgebra.projection", MAL_MALLOC_FAIL);	\
-					goto error;											\
-				}														\
-				if (err)												\
-					TIMEOUT_LOOP_BREAK;									\
-			}															\
-		}																\
-		bat_iterator_end(&bi);											\
+					err = createException(MAL, "ialgebra.projection", MAL_MALLOC_FAIL); \
+					goto error;			\
+				}					\
+				if (err)				\
+					TIMEOUT_LOOP_BREAK;		\
+			}						\
+		}							\
+		bat_iterator_end(&bi);					\
 	}
 
 /* result := ialgebra.projection(groupid, input) */
@@ -2391,12 +2391,12 @@ LALGprojection(Client ctx, bat *rid, bat *gid, bat *bid)
 			err = createException(MAL, "ialgebra.projection", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto error;
 		} else if (ATOMvarsized(r->ttype) && r->tvheap->parentid == r->batCacheid && (BATcount(r) ||
-																					  (!VIEWvtparent(b) || BBP_desc(VIEWvtparent(b))->batRestricted != BAT_READ))) {
+											      (!VIEWvtparent(b) || BBP_desc(VIEWvtparent(b))->batRestricted != BAT_READ))) {
 			MT_lock_unset(&b->theaplock);
 			MT_lock_unset(&r->theaplock);
 			local_storage = true;
 		} else if (ATOMvarsized(r->ttype) && r->tvheap->parentid != r->batCacheid &&
-				   r->tvheap->parentid != b->tvheap->parentid) {
+			   r->tvheap->parentid != b->tvheap->parentid) {
 			MT_lock_unset(&b->theaplock);
 			MT_lock_unset(&r->theaplock);
 			if (unshare_varsized_heap(r) != GDK_SUCCEED) {
@@ -2433,7 +2433,7 @@ LALGprojection(Client ctx, bat *rid, bat *gid, bat *bid)
 				goto error;
 			}
 			if (r->tvheap && r->tvheap->base == NULL &&
-				ATOMheap(r->ttype, r->tvheap, r->batCapacity) != GDK_SUCCEED) {
+			    ATOMheap(r->ttype, r->tvheap, r->batCapacity) != GDK_SUCCEED) {
 				err = createException(MAL, "ialgebra.projection", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto error;
 			}
@@ -2463,32 +2463,32 @@ LALGprojection(Client ctx, bat *rid, bat *gid, bat *bid)
 		QryCtx *qry_ctx = MT_thread_get_qry_ctx();
 		qry_ctx = qry_ctx ? qry_ctx : &(QryCtx) {.endtime = 0};
 		vproject()
-		project(bte)
-		project(sht)
-		project(int)
-		project(inet4)
-		project(lng)
+			project(bte)
+			project(sht)
+			project(int)
+			project(inet4)
+			project(lng)
 #ifdef HAVE_HGE
-		project(hge)
+			project(hge)
 #endif
-		project(inet6)
-		project(flt)
-		project(dbl)
-		project(uuid)
-		if (local_storage) {
-			if (!private)
-				pipeline_lock2(r);
-			if (BATcount(r) < max)
-				BATsetcount(r, max);
-			if (!private)
-				pipeline_unlock2(r);
-			aproject_(str)
-		} else {
-			aproject(str,1,uint8_t)
-			aproject(str,2,uint16_t)
-			aproject(str,4,uint32_t)
-			aproject(str,8,var_t)
-		}
+			project(inet6)
+			project(flt)
+			project(dbl)
+			project(uuid)
+			if (local_storage) {
+				if (!private)
+					pipeline_lock2(r);
+				if (BATcount(r) < max)
+					BATsetcount(r, max);
+				if (!private)
+					pipeline_unlock2(r);
+				aproject_(str)
+					} else {
+				aproject(str,1,uint8_t)
+					aproject(str,2,uint16_t)
+					aproject(str,4,uint32_t)
+					aproject(str,8,var_t)
+					}
 		TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "ialgebra.projection", RUNTIME_QRY_TIMEOUT));
 	}
 	if (err)
@@ -2510,7 +2510,7 @@ LALGprojection(Client ctx, bat *rid, bat *gid, bat *bid)
 	BBPunfix(b->batCacheid);
 	BBPunfix(g->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked)
 		pipeline_unlock1(r);
 	if (g) BBPunfix(g->batCacheid);
@@ -2604,37 +2604,37 @@ LALGcountstar(Client ctx, bat *rid, bat *gid, bat *pid)
 	if (!private)
 		pipeline_unlock1(r);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(r);
 	if (g) BBPunfix(g->batCacheid);
 	if (r) BBPunfix(r->batCacheid);
 	return err;
 }
 
-#define gcount(Type)								\
-	if (tt == TYPE_##Type) {						\
-		Type *in = Tloc(b, 0);						\
+#define gcount(Type)						\
+	if (tt == TYPE_##Type) {				\
+		Type *in = Tloc(b, 0);				\
 		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
 			o[v[i]]+= (!is_##Type##_nil(in[i]));	\
 	}
 
-#define gfcount(Type)													\
-	if (tt == TYPE_##Type) {											\
-		Type *in = Tloc(b, 0);											\
-		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(tt);	\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)							\
-			o[v[i]]+= cmp(in+i, &Type##_nil) != 0;						\
+#define gfcount(Type)							\
+	if (tt == TYPE_##Type) {					\
+		Type *in = Tloc(b, 0);					\
+		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(tt); \
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)			\
+			o[v[i]]+= cmp(in+i, &Type##_nil) != 0;		\
 	}
 
-#define gacount(Type)													\
-	if (tt == TYPE_##Type) {											\
-		BATiter bi = bat_iterator(b);									\
-		const void *nil = ATOMnilptr(tt);								\
-		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(tt);	\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {						\
-			o[v[i]]+= cmp(BUNtvar(&bi, i), nil)!=0;						\
-		}																\
-		bat_iterator_end(&bi);											\
+#define gacount(Type)							\
+	if (tt == TYPE_##Type) {					\
+		BATiter bi = bat_iterator(b);				\
+		const void *nil = ATOMnilptr(tt);			\
+		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(tt); \
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {		\
+			o[v[i]]+= cmp(BUNtvar(&bi, i), nil)!=0;		\
+		}							\
+		bat_iterator_end(&bi);					\
 	}
 
 static str
@@ -2746,7 +2746,7 @@ LALGcount(Client ctx, bat *rid, bat *gid, bat *bid, bit *nonil, bat *pid)
 	if (!private)
 		pipeline_unlock1(r);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(r);
 	if (g) BBPunfix(g->batCacheid);
 	if (b) BBPunfix(b->batCacheid);
@@ -2755,17 +2755,17 @@ error:
 }
 
 /* TODO do we need to split out the nil check, ie for when we know there are no nils */
-#define gsum(OutType, InType)							\
-	if (tt == TYPE_##InType && ot == TYPE_##OutType) {	\
-		InType *in = Tloc(b, 0);						\
-		OutType *o = Tloc(r, 0);						\
+#define gsum(OutType, InType)						\
+	if (tt == TYPE_##InType && ot == TYPE_##OutType) {		\
+		InType *in = Tloc(b, 0);				\
+		OutType *o = Tloc(r, 0);				\
 		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)			\
-			if (!is_##InType##_nil(in[i])) {			\
-				if (is_##OutType##_nil(o[grp[i]]))		\
-					o[grp[i]] = in[i];					\
-				else									\
-					o[grp[i]] += in[i];					\
-			}											\
+			if (!is_##InType##_nil(in[i])) {		\
+				if (is_##OutType##_nil(o[grp[i]]))	\
+					o[grp[i]] = in[i];		\
+				else					\
+					o[grp[i]] += in[i];		\
+			}						\
 	}
 
 static str
@@ -2878,7 +2878,7 @@ LALGsum(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!private)
 		pipeline_unlock1(r);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(r);
 	if (g) BBPunfix(g->batCacheid);
 	if (b) BBPunfix(b->batCacheid);
@@ -2886,17 +2886,17 @@ error:
 	return err;
 }
 
-#define gprod(OutType, InType)							\
-	if (tt == TYPE_##InType && ot == TYPE_##OutType) {	\
-		InType *in = Tloc(b, 0);						\
-		OutType *o = Tloc(r, 0);						\
+#define gprod(OutType, InType)						\
+	if (tt == TYPE_##InType && ot == TYPE_##OutType) {		\
+		InType *in = Tloc(b, 0);				\
+		OutType *o = Tloc(r, 0);				\
 		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)			\
-			if (!is_##InType##_nil(in[i])) {			\
-				if (is_##OutType##_nil(o[grp[i]]))		\
-					o[grp[i]] = in[i];					\
-				else									\
-					o[grp[i]] *= in[i];					\
-			}											\
+			if (!is_##InType##_nil(in[i])) {		\
+				if (is_##OutType##_nil(o[grp[i]]))	\
+					o[grp[i]] = in[i];		\
+				else					\
+					o[grp[i]] *= in[i];		\
+			}						\
 	}
 
 static str
@@ -3003,7 +3003,7 @@ LALGprod(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!private)
 		pipeline_unlock1(r);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(r);
 	if (g) BBPunfix(g->batCacheid);
 	if (b) BBPunfix(b->batCacheid);
@@ -3045,12 +3045,12 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	}
 
 	if (b == NULL ||
-		g == NULL ||
-		(cid && c == NULL) ||
-		(rem && r == NULL) ||
-		((*rid && !is_bat_nil(*rid)) && bn == NULL) ||
-		(bn && cn == NULL) ||
-		((bn && rrem) && rn == NULL)) {
+	    g == NULL ||
+	    (cid && c == NULL) ||
+	    (rem && r == NULL) ||
+	    ((*rid && !is_bat_nil(*rid)) && bn == NULL) ||
+	    (bn && cn == NULL) ||
+	    ((bn && rrem) && rn == NULL)) {
 		err = createException(MAL, "ilockedaggr.avg", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto error;
 	}
@@ -3078,9 +3078,9 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			rn->tprivate_bat = 1;
 		}
 		if (bn->batCount < max &&
-			(BATextend(bn, max) != GDK_SUCCEED ||
-			 BATextend(cn, max) != GDK_SUCCEED ||
-			 BATextend(rn, max) != GDK_SUCCEED)) {
+		    (BATextend(bn, max) != GDK_SUCCEED ||
+		     BATextend(cn, max) != GDK_SUCCEED ||
+		     BATextend(rn, max) != GDK_SUCCEED)) {
 			err = createException(MAL, "ilockedaggr.avg", GDK_EXCEPTION);
 			goto error;
 		}
@@ -3140,9 +3140,9 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	} else if ((b->ttype == TYPE_flt || b->ttype == TYPE_dbl) && pci->argc == 8) {
 		/* float avg combine */
 		if (bn->batCount < max &&
-			(BATextend(bn, max) != GDK_SUCCEED ||
-			 BATextend(cn, max) != GDK_SUCCEED ||
-			 BATextend(rn, max) != GDK_SUCCEED)) {
+		    (BATextend(bn, max) != GDK_SUCCEED ||
+		     BATextend(cn, max) != GDK_SUCCEED ||
+		     BATextend(rn, max) != GDK_SUCCEED)) {
 			err = createException(MAL, "ilockedaggr.avg", GDK_EXCEPTION);
 			goto error;
 		}
@@ -3201,9 +3201,9 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		pipeline_unlock2(cn);
 	} else if (pci->retc == 3 && pci->argc == 8) {
 		if (bn->batCount < max &&
-			(BATextend(bn, max) != GDK_SUCCEED ||
-			 BATextend(cn, max) != GDK_SUCCEED ||
-			 BATextend(rn, max) != GDK_SUCCEED)) {
+		    (BATextend(bn, max) != GDK_SUCCEED ||
+		     BATextend(cn, max) != GDK_SUCCEED ||
+		     BATextend(rn, max) != GDK_SUCCEED)) {
 			err = createException(MAL, "ilockedaggr.avg", GDK_EXCEPTION);
 			goto error;
 		}
@@ -3225,7 +3225,7 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			}
 			TIMEOUT_LOOP_IDX_DECL(i, b->batCount, qry_ctx) {
 				avg_aggr_comb(bte, vals[i], rems[i], cnts[i],
-							  rvals[grps[i]], rrems[grps[i]], rcnts[grps[i]]);
+					      rvals[grps[i]], rrems[grps[i]], rcnts[grps[i]]);
 			}
 			break;
 		}
@@ -3239,7 +3239,7 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			}
 			TIMEOUT_LOOP_IDX_DECL(i, b->batCount, qry_ctx) {
 				avg_aggr_comb(sht, vals[i], rems[i], cnts[i],
-							  rvals[grps[i]], rrems[grps[i]], rcnts[grps[i]]);
+					      rvals[grps[i]], rrems[grps[i]], rcnts[grps[i]]);
 			}
 			break;
 		}
@@ -3253,7 +3253,7 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			}
 			TIMEOUT_LOOP_IDX_DECL(i, b->batCount, qry_ctx) {
 				avg_aggr_comb(int, vals[i], rems[i], cnts[i],
-							  rvals[grps[i]], rrems[grps[i]], rcnts[grps[i]]);
+					      rvals[grps[i]], rrems[grps[i]], rcnts[grps[i]]);
 			}
 			break;
 		}
@@ -3267,7 +3267,7 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			}
 			TIMEOUT_LOOP_IDX_DECL(i, b->batCount, qry_ctx) {
 				avg_aggr_comb(lng, vals[i], rems[i], cnts[i],
-							  rvals[grps[i]], rrems[grps[i]], rcnts[grps[i]]);
+					      rvals[grps[i]], rrems[grps[i]], rcnts[grps[i]]);
 			}
 			break;
 		}
@@ -3282,7 +3282,7 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			}
 			TIMEOUT_LOOP_IDX_DECL(i, b->batCount, qry_ctx) {
 				avg_aggr_comb(hge, vals[i], rems[i], cnts[i],
-							  rvals[grps[i]], rrems[grps[i]], rcnts[grps[i]]);
+					      rvals[grps[i]], rrems[grps[i]], rcnts[grps[i]]);
 			}
 			break;
 		}
@@ -3336,7 +3336,7 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void)cntxt;
 	(void)mb;
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(bn);
 	if (b) BBPunfix(b->batCacheid);
 	if (g) BBPunfix(g->batCacheid);
@@ -3420,7 +3420,7 @@ compute_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		*ravg = res->batCacheid;
 		BBPkeepref(res);
 	}
-bail:
+  bail:
 	BBPreclaim(a);
 	BBPreclaim(r);
 	BBPreclaim(c);
@@ -3455,12 +3455,12 @@ LALGsum_float(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	}
 
 	if (b == NULL ||
-		g == NULL ||
-		(cid && c == NULL) ||
-		(rem && r == NULL) ||
-		((*rid && !is_bat_nil(*rid)) && bn == NULL) ||
-		(bn && cn == NULL) ||
-		((bn && rrem) && rn == NULL)) {
+	    g == NULL ||
+	    (cid && c == NULL) ||
+	    (rem && r == NULL) ||
+	    ((*rid && !is_bat_nil(*rid)) && bn == NULL) ||
+	    (bn && cn == NULL) ||
+	    ((bn && rrem) && rn == NULL)) {
 		err = createException(MAL, "ilockedaggr.sum", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto error;
 	}
@@ -3488,9 +3488,9 @@ LALGsum_float(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			rn->tprivate_bat = 1;
 		}
 		if (bn->batCount < max &&
-			(BATextend(bn, max) != GDK_SUCCEED ||
-			 BATextend(cn, max) != GDK_SUCCEED ||
-			 BATextend(rn, max) != GDK_SUCCEED)) {
+		    (BATextend(bn, max) != GDK_SUCCEED ||
+		     BATextend(cn, max) != GDK_SUCCEED ||
+		     BATextend(rn, max) != GDK_SUCCEED)) {
 			err = createException(MAL, "ilockedaggr.sum", GDK_EXCEPTION);
 			goto error;
 		}
@@ -3547,9 +3547,9 @@ LALGsum_float(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	} else if ((b->ttype == TYPE_flt || b->ttype == TYPE_dbl) && pci->argc == 8) {
 		/* float avg combine */
 		if (bn->batCount < max &&
-			(BATextend(bn, max) != GDK_SUCCEED ||
-			 BATextend(cn, max) != GDK_SUCCEED ||
-			 BATextend(rn, max) != GDK_SUCCEED)) {
+		    (BATextend(bn, max) != GDK_SUCCEED ||
+		     BATextend(cn, max) != GDK_SUCCEED ||
+		     BATextend(rn, max) != GDK_SUCCEED)) {
 			err = createException(MAL, "ilockedaggr.avg", GDK_EXCEPTION);
 			goto error;
 		}
@@ -3637,7 +3637,7 @@ LALGsum_float(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void)cntxt;
 	(void)mb;
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(bn);
 	if (b) BBPunfix(b->batCacheid);
 	if (g) BBPunfix(g->batCacheid);
@@ -3696,7 +3696,7 @@ compute_sum(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		*rsum = res->batCacheid;
 		BBPkeepref(res);
 	}
-bail:
+  bail:
 	BBPreclaim(a);
 	BBPreclaim(r);
 	BBPreclaim(c);
@@ -3705,124 +3705,124 @@ bail:
 
 
 /* TODO handle nil based on argument 'skipnil' */
-#define gfunc(Type, f)									\
-	if (tt == TYPE_##Type) {							\
-		Type *in = Tloc(b, 0);							\
-		Type *o = Tloc(r, 0);							\
-		if (g->ttype == TYPE_void) {					\
+#define gfunc(Type, f)							\
+	if (tt == TYPE_##Type) {					\
+		Type *in = Tloc(b, 0);					\
+		Type *o = Tloc(r, 0);					\
+		if (g->ttype == TYPE_void) {				\
 			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
-				if (is_##Type##_nil(o[i]))				\
-					o[i] = in[i];						\
-				else if (!is_##Type##_nil(in[i]))		\
-					o[i] = f(o[i], in[i]);				\
-		} else {										\
+				if (is_##Type##_nil(o[i]))		\
+					o[i] = in[i];			\
+				else if (!is_##Type##_nil(in[i]))	\
+					o[i] = f(o[i], in[i]);		\
+		} else {						\
 			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
-				if (is_##Type##_nil(o[grp[i]]))			\
-					o[grp[i]] = in[i];					\
-				else if (!is_##Type##_nil(in[i]))		\
-					o[grp[i]] = f(o[grp[i]], in[i]);	\
-		}												\
+				if (is_##Type##_nil(o[grp[i]]))		\
+					o[grp[i]] = in[i];		\
+				else if (!is_##Type##_nil(in[i]))	\
+					o[grp[i]] = f(o[grp[i]], in[i]); \
+		}							\
 	}
 
-#define gfunc2(Type, f)													\
-	if (tt == TYPE_##Type) {											\
-		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(tt);	\
-		Type *in = Tloc(b, 0);											\
-		Type *o = Tloc(r, 0);											\
-		if (g->ttype == TYPE_void) {									\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)						\
-				if (is_##Type##_nil(o[i]))								\
-					o[i] = in[i];										\
-				else if (!is_##Type##_nil(in[i]))						\
-					o[i] = f(o[i], in[i]);								\
-		} else {														\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)						\
-				if (is_##Type##_nil(o[grp[i]]))							\
-					o[grp[i]] = in[i];									\
-				else if (!is_##Type##_nil(in[i]))						\
-					o[grp[i]] = f(o[grp[i]], in[i]);					\
-		}																\
+#define gfunc2(Type, f)							\
+	if (tt == TYPE_##Type) {					\
+		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(tt); \
+		Type *in = Tloc(b, 0);					\
+		Type *o = Tloc(r, 0);					\
+		if (g->ttype == TYPE_void) {				\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
+				if (is_##Type##_nil(o[i]))		\
+					o[i] = in[i];			\
+				else if (!is_##Type##_nil(in[i]))	\
+					o[i] = f(o[i], in[i]);		\
+		} else {						\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
+				if (is_##Type##_nil(o[grp[i]]))		\
+					o[grp[i]] = in[i];		\
+				else if (!is_##Type##_nil(in[i]))	\
+					o[grp[i]] = f(o[grp[i]], in[i]); \
+		}							\
 	}
 
 /* from now on assume shared heap */
-#define vamin(cmp, o, opos, op, in, i, bp)  \
-	if (!o[opos] || (in[i] != 0 && cmp(op+o[opos], bp+in[i]) > 0))		\
+#define vamin(cmp, o, opos, op, in, i, bp)				\
+	if (!o[opos] || (in[i] != 0 && cmp(op+o[opos], bp+in[i]) > 0))	\
 		o[opos] = in[i];
-#define vamax(cmp, o, opos, op, in, i, bp)  \
-	if (!o[opos] || (in[i] != 0 && cmp(op+o[opos], bp+in[i]) < 0))		\
+#define vamax(cmp, o, opos, op, in, i, bp)				\
+	if (!o[opos] || (in[i] != 0 && cmp(op+o[opos], bp+in[i]) < 0))	\
 		o[opos] = in[i];
 
-#define gafunc(f)														\
-	if (ATOMextern(tt) && ATOMvarsized(tt)) {							\
-		BATiter bi = bat_iterator(b);									\
-		BATiter ri = bat_iterator(r);									\
-		char *bp = bi.vh->base;											\
-		char *op = ri.vh->base;											\
-		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(tt);	\
-		if (b->twidth == 1) {											\
-			bp += GDK_VAROFFSET;										\
-			op += GDK_VAROFFSET;										\
-			uint8_t *in = Tloc(b, 0);									\
-			uint8_t *o = Tloc(r, 0);									\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)						\
-				f(cmp, o, grp[i], op, in, i, bp);						\
-		} else if (b->twidth == 2) {									\
-			bp += GDK_VAROFFSET;										\
-			op += GDK_VAROFFSET;										\
-			uint16_t *in = Tloc(b, 0);									\
-			uint16_t *o = Tloc(r, 0);									\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)						\
-				f(cmp, o, grp[i], op, in, i, bp);						\
-		} else if (b->twidth == 4) {									\
-			uint32_t *in = Tloc(b, 0);									\
-			uint32_t *o = Tloc(r, 0);									\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)						\
-				f(cmp, o, grp[i], op, in, i, bp);						\
-		} else if (b->twidth == 8) {									\
-			var_t *in = Tloc(b, 0);										\
-			var_t *o = Tloc(r, 0);										\
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)						\
-				f(cmp, o, grp[i], op, in, i, bp);						\
-		}																\
-		bat_iterator_end(&bi);											\
-		bat_iterator_end(&ri);											\
+#define gafunc(f)							\
+	if (ATOMextern(tt) && ATOMvarsized(tt)) {			\
+		BATiter bi = bat_iterator(b);				\
+		BATiter ri = bat_iterator(r);				\
+		char *bp = bi.vh->base;					\
+		char *op = ri.vh->base;					\
+		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(tt); \
+		if (b->twidth == 1) {					\
+			bp += GDK_VAROFFSET;				\
+			op += GDK_VAROFFSET;				\
+			uint8_t *in = Tloc(b, 0);			\
+			uint8_t *o = Tloc(r, 0);			\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
+				f(cmp, o, grp[i], op, in, i, bp);	\
+		} else if (b->twidth == 2) {				\
+			bp += GDK_VAROFFSET;				\
+			op += GDK_VAROFFSET;				\
+			uint16_t *in = Tloc(b, 0);			\
+			uint16_t *o = Tloc(r, 0);			\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
+				f(cmp, o, grp[i], op, in, i, bp);	\
+		} else if (b->twidth == 4) {				\
+			uint32_t *in = Tloc(b, 0);			\
+			uint32_t *o = Tloc(r, 0);			\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
+				f(cmp, o, grp[i], op, in, i, bp);	\
+		} else if (b->twidth == 8) {				\
+			var_t *in = Tloc(b, 0);				\
+			var_t *o = Tloc(r, 0);				\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)		\
+				f(cmp, o, grp[i], op, in, i, bp);	\
+		}							\
+		bat_iterator_end(&bi);					\
+		bat_iterator_end(&ri);					\
 	}
 
 /* private (changing) heap */
-#define vamin_(cmp, opos, in, i, bp)									\
-{																		\
-	var_t ooff = VarHeapVal(r->theap->base, opos, r->twidth);			\
-	var_t ioff = VarHeapVal(b->theap->base, i, b->twidth);				\
-	if (ioff && (!ooff || cmp(r->tvheap->base+ooff, bp+ioff) > 0)) {		\
-		if (ioff && tfastins_nocheckVAR( r, opos, bp+ioff) != GDK_SUCCEED) {	\
-			err = createException(MAL, "ilockedaggr.min", MAL_MALLOC_FAIL);	\
-			goto error;													\
-		}\
-	} \
-}
+#define vamin_(cmp, opos, in, i, bp)					\
+	{								\
+		var_t ooff = VarHeapVal(r->theap->base, opos, r->twidth); \
+		var_t ioff = VarHeapVal(b->theap->base, i, b->twidth);	\
+		if (ioff && (!ooff || cmp(r->tvheap->base+ooff, bp+ioff) > 0)) { \
+			if (ioff && tfastins_nocheckVAR( r, opos, bp+ioff) != GDK_SUCCEED) { \
+				err = createException(MAL, "ilockedaggr.min", MAL_MALLOC_FAIL);	\
+				goto error;				\
+			}						\
+		}							\
+	}
 
-#define vamax_(cmp, opos, in, i, bp)									\
-{																		\
-	var_t ooff = VarHeapVal(r->theap->base, opos, r->twidth);			\
-	var_t ioff = VarHeapVal(b->theap->base, i, b->twidth);				\
-	if (ioff && (!ooff || cmp(r->tvheap->base+ooff, bp+ioff) < 0)) {		\
-		if (ioff && tfastins_nocheckVAR( r, opos, bp+ioff) != GDK_SUCCEED) {	\
-			err = createException(MAL, "ilockedaggr.max", MAL_MALLOC_FAIL);	\
-			goto error;													\
-		}\
-	} \
-}
+#define vamax_(cmp, opos, in, i, bp)					\
+	{								\
+		var_t ooff = VarHeapVal(r->theap->base, opos, r->twidth); \
+		var_t ioff = VarHeapVal(b->theap->base, i, b->twidth);	\
+		if (ioff && (!ooff || cmp(r->tvheap->base+ooff, bp+ioff) < 0)) { \
+			if (ioff && tfastins_nocheckVAR( r, opos, bp+ioff) != GDK_SUCCEED) { \
+				err = createException(MAL, "ilockedaggr.max", MAL_MALLOC_FAIL);	\
+				goto error;				\
+			}						\
+		}							\
+	}
 
-#define gafunc_(f)														\
-	if (ATOMextern(tt) && ATOMvarsized(tt)) {							\
-		BATiter bi = bat_iterator(b);									\
-		BATiter ri = bat_iterator(r);									\
-		char *bp = bi.vh->base;											\
-		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(tt);	\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)						\
-			f##_(cmp, grp[i], in, i, bp);							\
-		bat_iterator_end(&bi);											\
-		bat_iterator_end(&ri);											\
+#define gafunc_(f)							\
+	if (ATOMextern(tt) && ATOMvarsized(tt)) {			\
+		BATiter bi = bat_iterator(b);				\
+		BATiter ri = bat_iterator(r);				\
+		char *bp = bi.vh->base;					\
+		int (*cmp)(const void *v1,const void *v2) = ATOMcompare(tt); \
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx)			\
+			f##_(cmp, grp[i], in, i, bp);			\
+		bat_iterator_end(&bi);					\
+		bat_iterator_end(&ri);					\
 	}
 
 static str
@@ -3871,7 +3871,7 @@ LALGmin(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 			err = createException(MAL, "ilockedaggr.min", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto error;
 		} else if (ATOMvarsized(r->ttype) && ((BATcount(r) && r->tvheap->parentid == r->batCacheid) ||
-											  (!VIEWvtparent(b) || BBP_desc(VIEWvtparent(b))->batRestricted != BAT_READ))) {
+						      (!VIEWvtparent(b) || BBP_desc(VIEWvtparent(b))->batRestricted != BAT_READ))) {
 			MT_lock_unset(&b->theaplock);
 			MT_lock_unset(&r->theaplock);
 			local_storage = true;
@@ -3903,7 +3903,7 @@ LALGmin(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 				goto error;
 			}
 			if (r->tvheap && r->tvheap->base == NULL &&
-				ATOMheap(r->ttype, r->tvheap, r->batCapacity) != GDK_SUCCEED) {
+			    ATOMheap(r->ttype, r->tvheap, r->batCapacity) != GDK_SUCCEED) {
 				err = createException(MAL, "ilockedaggr.min", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto error;
 			}
@@ -3978,7 +3978,7 @@ LALGmin(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 	if (!private)
 		pipeline_unlock1(r);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(r);
 	if (g) BBPunfix(g->batCacheid);
 	if (b) BBPunfix(b->batCacheid);
@@ -4032,7 +4032,7 @@ LALGmax(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 			err = createException(MAL, "ilockedaggr.max", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto error;
 		} else if (ATOMvarsized(r->ttype) && ((BATcount(r) && r->tvheap->parentid == r->batCacheid) ||
-											  (!VIEWvtparent(b) || BBP_desc(VIEWvtparent(b))->batRestricted != BAT_READ))) {
+						      (!VIEWvtparent(b) || BBP_desc(VIEWvtparent(b))->batRestricted != BAT_READ))) {
 			MT_lock_unset(&b->theaplock);
 			MT_lock_unset(&r->theaplock);
 			local_storage = true;
@@ -4064,7 +4064,7 @@ LALGmax(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 				goto error;
 			}
 			if (r->tvheap && r->tvheap->base == NULL &&
-				ATOMheap(r->ttype, r->tvheap, r->batCapacity) != GDK_SUCCEED)
+			    ATOMheap(r->ttype, r->tvheap, r->batCapacity) != GDK_SUCCEED)
 				err = "ERROR";
 		}
 		r->tprivate_bat = 1;
@@ -4136,7 +4136,7 @@ LALGmax(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 	if (!private)
 		pipeline_unlock1(r);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(r);
 	if (g) BBPunfix(g->batCacheid);
 	if (b) BBPunfix(b->batCacheid);
@@ -4144,12 +4144,12 @@ error:
 	return err;
 }
 
-#define gNull(Type)														\
-	do {																\
-		Type *restrict in = (Type *)bi.base;							\
-		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {						\
+#define gNull(Type)							\
+	do {								\
+		Type *restrict in = (Type *)bi.base;			\
+		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {		\
 			o[grp[i]] = o[grp[i]] == true? o[grp[i]] : is_##Type##_nil(in[i]); \
-		}																\
+		}							\
 	} while (0)
 static str
 LALGnull(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
@@ -4274,7 +4274,7 @@ LALGnull(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 	if (!private)
 		pipeline_unlock1(r);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(r);
 	if (g) BBPunfix(g->batCacheid);
 	if (b) BBPunfix(b->batCacheid);
@@ -4363,7 +4363,7 @@ LALGcnull(Client ctx, bat *rid, bat *gid, bat *bid, bat *pid)
 
 	pipeline_unlock1(r);
 	return MAL_SUCCEED;
-error:
+  error:
 	if (locked) pipeline_unlock1(r);
 	BBPreclaim(g);
 	BBPreclaim(b);
@@ -4372,23 +4372,23 @@ error:
 }
 
 /* return value position groupcount*p/100 */
-#define qfunc(Type, p, f)							\
-	if (tt == TYPE_##Type) {						\
-		Type *in = Tloc(b, 0);						\
-		Type *o = Tloc(r, 0);						\
-		BUN s = 0;									\
-		oid cur = grp[0];							\
+#define qfunc(Type, p, f)					\
+	if (tt == TYPE_##Type) {				\
+		Type *in = Tloc(b, 0);				\
+		Type *o = Tloc(r, 0);				\
+		BUN s = 0;					\
+		oid cur = grp[0];				\
 		TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
-			if (grp[i] != cur) {					\
-				BUN pos = ((i-s-1)*p/100);			\
-				o[grp[s]] = in[pos];				\
-				s = i;								\
-			}										\
-		}											\
-		if (s != cnt) {								\
-			BUN pos = ((cnt-s-1)*p/100);			\
-			o[grp[s]] = in[pos];					\
-		}											\
+			if (grp[i] != cur) {			\
+				BUN pos = ((i-s-1)*p/100);	\
+				o[grp[s]] = in[pos];		\
+				s = i;				\
+			}					\
+		}						\
+		if (s != cnt) {					\
+			BUN pos = ((cnt-s-1)*p/100);		\
+			o[grp[s]] = in[pos];			\
+		}						\
 	}
 
 /* TODO this implementation is unfinisehd, therefore its corresponding MAL
@@ -4415,9 +4415,9 @@ IALGquantile(Client ctx, bat *rid, bat *gid, bat *bid, bte *perc)
 	int tt = b->ttype;
 	if (tt != TYPE_bte && tt != TYPE_sht && tt != TYPE_int && tt != TYPE_lng &&
 #ifdef HAVE_HGE
-		tt != TYPE_hge &&
+	    tt != TYPE_hge &&
 #endif
-		tt != TYPE_flt && tt != TYPE_dbl) {
+	    tt != TYPE_flt && tt != TYPE_dbl) {
 		err = createException(MAL, "iaggr.quantile", SQLSTATE(HY002) "incompatible type");
 		goto error;
 	}
@@ -4475,7 +4475,7 @@ IALGquantile(Client ctx, bat *rid, bat *gid, bat *bid, bte *perc)
 	BBPkeepref(r);
 
 	return MAL_SUCCEED;
-error:
+  error:
 	if (g) BBPunfix(g->batCacheid);
 	if (b) BBPunfix(b->batCacheid);
 	if (r) BBPunfix(r->batCacheid);
@@ -4625,15 +4625,15 @@ IALGmaxany(Client ctx, ptr result, const bat *bid)
 	return IALGmaxany_skipnil(ctx, result, bid, &skipnil);
 }
 
-#define ALGnull_impl(TPE)						\
-	do {										\
-		TPE *restrict bp = (TPE*)bi.base;		\
+#define ALGnull_impl(TPE)				\
+	do {						\
+		TPE *restrict bp = (TPE*)bi.base;	\
 		TIMEOUT_LOOP_IDX_DECL(q, o, qry_ctx) {	\
-			if (is_##TPE##_nil(bp[q])) {		\
-				hasnull = TRUE;					\
-				break;							\
-			}									\
-		}										\
+			if (is_##TPE##_nil(bp[q])) {	\
+				hasnull = TRUE;		\
+				break;			\
+			}				\
+		}					\
 	} while (0)
 
 static str

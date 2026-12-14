@@ -28,9 +28,9 @@ BATupgrade(BAT *r, BAT *b, bool locked)
 	if (!locked)
 		MT_lock_set(&b->theaplock);
 	if (ATOMvarsized(r->ttype) &&
-		BATcount(r) == 0 &&
-		r->tvheap->parentid == r->batCacheid &&
-		r->twidth < b->twidth) {
+	    BATcount(r) == 0 &&
+	    r->tvheap->parentid == r->batCacheid &&
+	    r->twidth < b->twidth) {
 		if (locked)
 			MT_lock_unset(&r->theaplock);
 		if (r->twidth < b->twidth)
@@ -40,15 +40,15 @@ BATupgrade(BAT *r, BAT *b, bool locked)
 		assert (r->twidth == b->twidth);
 	}
 	/*
-	if (ATOMvarsized(r->ttype) && BATcount(r) == 0 && r->tvheap->parentid == r->batCacheid) {
-		   	if (r->twidth < b->twidth) {
-				int m = b->twidth / r->twidth;
-				r->twidth = b->twidth;
-				r->tshift = b->tshift;
-				r->batCapacity /= m;
-				printf("%s %d\n", b->T.heap->filename, b->twidth);
-			}
-	}
+	  if (ATOMvarsized(r->ttype) && BATcount(r) == 0 && r->tvheap->parentid == r->batCacheid) {
+	  if (r->twidth < b->twidth) {
+	  int m = b->twidth / r->twidth;
+	  r->twidth = b->twidth;
+	  r->tshift = b->tshift;
+	  r->batCapacity /= m;
+	  printf("%s %d\n", b->T.heap->filename, b->twidth);
+	  }
+	  }
 	*/
 	if (!locked)
 		MT_lock_unset(&b->theaplock);
@@ -250,8 +250,8 @@ PPcounter(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		else
 			nr = (int)((cnt+SLICE_SIZE-1)/SLICE_SIZE);
 		FORCEMITODEBUG
-		if (nr < GDKnr_pipeline_threads)
-			nr = MIN((int)GDKnr_pipeline_threads,(int)cnt);
+			if (nr < GDKnr_pipeline_threads)
+				nr = MIN((int)GDKnr_pipeline_threads,(int)cnt);
 	} else { /* get nparts */
 		nr = *getArgReference_int(stk, pci, 1);
 	}

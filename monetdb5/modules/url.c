@@ -64,8 +64,8 @@ skip_scheme(const char *uri)
 	if (('a' <= *uri && *uri <= 'z') || ('A' <= *uri && *uri <= 'Z')) {
 		uri++;
 		while (('a' <= *uri && *uri <= 'z') || ('A' <= *uri && *uri <= 'Z')
-			   || isdigit((unsigned char) *uri) || *uri == '+' || *uri == '-'
-			   || *uri == '.')
+		       || isdigit((unsigned char) *uri) || *uri == '+' || *uri == '-'
+		       || *uri == '.')
 			uri++;
 		if (*uri == ':')
 			return uri + 1;
@@ -74,23 +74,23 @@ skip_scheme(const char *uri)
 }
 
 #define ishex(c)		isxdigit((unsigned char) (c))
-#define isreserved(c)	((c) == ';' || (c) == '/' || (c) == '?' || \
-						 (c) == ':' || (c) == '@' || (c) == '&' || \
-						 (c) == '=' || (c) == '+' || (c) == '$' || \
-						 (c) == ',')
-#define isunreserved(c) (('a' <= (c) && (c) <= 'z') || \
-						 ('A' <= (c) && (c) <= 'Z') || \
-						 isdigit((unsigned char) (c)) || \
-						 (c) == '-' || (c) == '_' || (c) == '.' || \
-						 (c) == '!' || (c) == '~' || (c) == '*' || \
-						 (c) == '\'' || (c) == '(' || (c) == ')')
+#define isreserved(c)	((c) == ';' || (c) == '/' || (c) == '?' ||	\
+			 (c) == ':' || (c) == '@' || (c) == '&' ||	\
+			 (c) == '=' || (c) == '+' || (c) == '$' ||	\
+			 (c) == ',')
+#define isunreserved(c) (('a' <= (c) && (c) <= 'z') ||			\
+			 ('A' <= (c) && (c) <= 'Z') ||			\
+			 isdigit((unsigned char) (c)) ||		\
+			 (c) == '-' || (c) == '_' || (c) == '.' ||	\
+			 (c) == '!' || (c) == '~' || (c) == '*' ||	\
+			 (c) == '\'' || (c) == '(' || (c) == ')')
 
 /* return pointer to string after the authority, filling in pointers
  * to start of user, password, host, and port, if provided; input:
  * result of skip_scheme() */
 static const char *
 skip_authority(const char *uri, const char **userp, const char **passp,
-			   const char **hostp, const char **portp)
+	       const char **hostp, const char **portp)
 {
 	const char *user = NULL, *pass = NULL, *host = NULL, *port = NULL;
 
@@ -98,9 +98,9 @@ skip_authority(const char *uri, const char **userp, const char **passp,
 		uri += 2;
 		user = host = uri;
 		while (isunreserved(*uri)
-			   || (*uri == '%' && ishex(uri[1]) && ishex(uri[2])) || *uri == ';'
-			   || *uri == ':' || *uri == '=' || *uri == '+' || *uri == '$'
-			   || *uri == ',' || *uri == '@') {
+		       || (*uri == '%' && ishex(uri[1]) && ishex(uri[2])) || *uri == ';'
+		       || *uri == ':' || *uri == '=' || *uri == '+' || *uri == '$'
+		       || *uri == ',' || *uri == '@') {
 			if (*uri == ':') {
 				if (user == host)
 					port = pass = uri + 1;
@@ -145,9 +145,9 @@ skip_path(const char *uri, const char **basep, const char **extp)
 		uri++;
 		base = uri;
 		while (isunreserved(*uri)
-			   || (*uri == '%' && ishex(uri[1]) && ishex(uri[2])) || *uri == ':'
-			   || *uri == '@' || *uri == '&' || *uri == '=' || *uri == '+'
-			   || *uri == '$' || *uri == ',' || *uri == ';' || *uri == '/') {
+		       || (*uri == '%' && ishex(uri[1]) && ishex(uri[2])) || *uri == ':'
+		       || *uri == '@' || *uri == '&' || *uri == '=' || *uri == '+'
+		       || *uri == '$' || *uri == ',' || *uri == ';' || *uri == '/') {
 			if (*uri == '/') {
 				base = uri + 1;
 				ext = NULL;
@@ -172,7 +172,7 @@ skip_search(const char *uri)
 	if (*uri == '?') {
 		uri++;
 		while (isreserved(*uri) || isunreserved(*uri)
-			   || (*uri == '%' && ishex(uri[1]) && ishex(uri[2]))) {
+		       || (*uri == '%' && ishex(uri[1]) && ishex(uri[2]))) {
 			uri += *uri == '%' ? 3 : 1;
 		}
 	}
@@ -201,7 +201,7 @@ needEscape(char c)
 	if (isalnum((unsigned char) c))
 		return 0;
 	if (c == '#' || c == '-' || c == '_' || c == '.' || c == '!' || c == '~'
-		|| c == '*' || c == '\'' || c == '(' || c == ')')
+	    || c == '*' || c == '\'' || c == '(' || c == ')')
 		return 0;
 	return 1;
 }
@@ -355,9 +355,9 @@ URLgetAnchor(Client ctx, str *retval, const url *val)
 		s = str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
-			|| (s = skip_path(s, NULL, NULL)) == NULL
-			|| (s = skip_search(s)) == NULL)
+		    || (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
+		    || (s = skip_path(s, NULL, NULL)) == NULL
+		    || (s = skip_search(s)) == NULL)
 			throw(ILLARG, "url.getAnchor", "bad url");
 		if (*s == '#')
 			s++;
@@ -388,8 +388,8 @@ URLgetBasename(Client ctx, str *retval, const url *val)
 		*retval = (char *) str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
-			|| (s = skip_path(s, &b, &e)) == NULL)
+		    || (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
+		    || (s = skip_path(s, &b, &e)) == NULL)
 			throw(ILLARG, "url.getBasename", "bad url");
 		if (b == NULL) {
 			*retval = (char *) str_nil;
@@ -426,8 +426,8 @@ URLgetContext(Client ctx, str *retval, const url *val)
 		*retval = (char *) str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (p = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
-			|| (s = skip_path(p, NULL, NULL)) == NULL)
+		    || (p = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
+		    || (s = skip_path(p, NULL, NULL)) == NULL)
 			throw(ILLARG, "url.getContext", "bad url");
 		if (p == s) {
 			*retval = (char *) str_nil;
@@ -457,8 +457,8 @@ URLgetExtension(Client ctx, str *retval, const url *val)
 		*retval = (char *) str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
-			|| (s = skip_path(s, NULL, &e)) == NULL)
+		    || (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
+		    || (s = skip_path(s, NULL, &e)) == NULL)
 			throw(ILLARG, "url.getExtension", "bad url");
 		if (e == NULL) {
 			*retval = (char *) str_nil;
@@ -491,8 +491,8 @@ URLgetFile(Client ctx, str *retval, const url *val)
 		*retval = (char *) str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
-			|| (s = skip_path(s, &b, NULL)) == NULL)
+		    || (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
+		    || (s = skip_path(s, &b, NULL)) == NULL)
 			throw(ILLARG, "url.getFile", "bad url");
 		if (b == NULL) {
 			*retval = (char *) str_nil;
@@ -526,7 +526,7 @@ URLgetHost(Client ctx, str *retval, const url *val)
 		*retval = (char *) str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (s = skip_authority(s, NULL, NULL, &h, &p)) == NULL)
+		    || (s = skip_authority(s, NULL, NULL, &h, &p)) == NULL)
 			throw(ILLARG, "url.getHost", "bad url");
 		if (h == NULL) {
 			*retval = (char *) str_nil;
@@ -564,7 +564,7 @@ URLgetDomain(Client ctx, str *retval, const url *val)
 		*retval = (char *) str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (s = skip_authority(s, NULL, NULL, &h, &p)) == NULL)
+		    || (s = skip_authority(s, NULL, NULL, &h, &p)) == NULL)
 			throw(ILLARG, "url.getDomain", "bad url");
 		if (h == NULL) {
 			*retval = (char *) str_nil;
@@ -605,7 +605,7 @@ URLgetPort(Client ctx, str *retval, const url *val)
 		*retval = (char *) str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (s = skip_authority(s, NULL, NULL, NULL, &p)) == NULL)
+		    || (s = skip_authority(s, NULL, NULL, NULL, &p)) == NULL)
 			throw(ILLARG, "url.getPort", "bad url");
 		if (p == NULL) {
 			*retval = (char *) str_nil;
@@ -663,9 +663,9 @@ URLgetQuery(Client ctx, str *retval, const url *val)
 		*retval = (char *) str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
-			|| (q = skip_path(s, NULL, NULL)) == NULL
-			|| (s = skip_search(q)) == NULL)
+		    || (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL
+		    || (q = skip_path(s, NULL, NULL)) == NULL
+		    || (s = skip_search(q)) == NULL)
 			throw(ILLARG, "url.getQuery", "bad url");
 		if (*q == '?') {
 			size_t l;
@@ -699,7 +699,7 @@ URLgetRobotURL(Client ctx, str *retval, const url *val)
 		*retval = (char *) str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL)
+		    || (s = skip_authority(s, NULL, NULL, NULL, NULL)) == NULL)
 			throw(ILLARG, "url.getQuery", "bad url");
 		l = s - *val;
 
@@ -729,7 +729,7 @@ URLgetUser(Client ctx, str *retval, const url *val)
 		*retval = (char *) str_nil;
 	} else {
 		if ((s = skip_scheme(*val)) == NULL
-			|| (s = skip_authority(s, &u, &p, &h, NULL)) == NULL)
+		    || (s = skip_authority(s, &u, &p, &h, NULL)) == NULL)
 			throw(ILLARG, "url.getHost", "bad url");
 		if (u == NULL || h == NULL) {
 			*retval = (char *) str_nil;
@@ -853,8 +853,8 @@ extractURLHost(Client ctx, str *retval, const char *const *url, const bit *no_ww
 
 	if (url != NULL && *url != NULL && !strNil(*url)) {
 		if ((s = skip_scheme(*url)) != NULL
-			&& (s = skip_authority(s, NULL, NULL, &h, &p)) != NULL
-			&& h != NULL) {
+		    && (s = skip_authority(s, NULL, NULL, &h, &p)) != NULL
+		    && h != NULL) {
 			ssize_t l;
 			const char *pos = s;
 			const char *domain = NULL;
@@ -922,7 +922,7 @@ BATextractURLHost(Client ctx, bat *res, const bat *bid, const bit *no_www)
 
 	if (!(b = BATdescriptor(*bid))) {
 		throw(MAL, "baturl.extractURLHost",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if ((bn = COLnew(b->hseqbase, TYPE_str, BATcount(b), TRANSIENT)) == NULL) {
 		BBPunfix(b->batCacheid);
@@ -935,14 +935,14 @@ BATextractURLHost(Client ctx, bat *res, const bat *bid, const bit *no_www)
 		if (strNil(url)) {
 			if (bunfastapp_nocheckVAR(bn, str_nil) != GDK_SUCCEED) {
 				msg = createException(MAL, "baturl.extractURLHost",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			nils = true;
 		} else {
 			if ((s = skip_scheme(url)) != NULL
-				&& (s = skip_authority(s, NULL, NULL, &host, &port)) != NULL
-				&& host != NULL) {
+			    && (s = skip_authority(s, NULL, NULL, &host, &port)) != NULL
+			    && host != NULL) {
 				ssize_t l;
 				const char *pos = s;
 				const char *domain = NULL;
@@ -968,12 +968,12 @@ BATextractURLHost(Client ctx, bat *res, const bat *bid, const bit *no_www)
 						// if ((msg = str_Sub_String(&buf, &buflen, host, 0, l)) != MAL_SUCCEED)
 						//  break;
 						if ((msg = str_buf_copy(&buf, &buflen, host,
-												(size_t) (l + 1))) != MAL_SUCCEED)
+									(size_t) (l + 1))) != MAL_SUCCEED)
 							break;
 						if (bunfastapp_nocheckVAR(bn, buf) != GDK_SUCCEED) {
 							msg = createException(MAL, "baturl.extractURLHost",
-												  SQLSTATE(HY013)
-												  MAL_MALLOC_FAIL);
+									      SQLSTATE(HY013)
+									      MAL_MALLOC_FAIL);
 							break;
 						}
 						continue;
@@ -983,7 +983,7 @@ BATextractURLHost(Client ctx, bat *res, const bat *bid, const bit *no_www)
 			// fall back insert nil str if no valid host
 			if (bunfastapp_nocheckVAR(bn, str_nil) != GDK_SUCCEED) {
 				msg = createException(MAL, "baturl.extractURLHost",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			nils = true;

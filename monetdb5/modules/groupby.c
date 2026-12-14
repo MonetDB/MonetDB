@@ -184,7 +184,7 @@ GROUPmulticolumngroup(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			*ext = 0;
 			*hist = 0;
 			msg = GRPsubgroup5(cntxt, grp, ext, hist, &aggr->bid[i], NULL, &oldgrp,
-							   &oldext, &oldhist);
+					   &oldext, &oldhist);
 			BBPrelease(oldgrp);
 			BBPrelease(oldext);
 			BBPrelease(oldhist);

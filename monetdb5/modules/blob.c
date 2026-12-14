@@ -68,12 +68,12 @@ BLOBnitems_bulk(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!(b = BATdescriptor(*bid))) {
 		msg = createException(MAL, "blob.nitems_bulk",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "blob.nitems_bulk",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -81,7 +81,7 @@ BLOBnitems_bulk(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "blob.nitems_bulk",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -177,7 +177,7 @@ BLOBblob_blob_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 	if (sid && !is_bat_nil(*sid)) {
 		if ((s = BATdescriptor(*sid)) == NULL) {
 			msg = createException(SQL, "batcalc.blob_blob_bulk",
-								  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+					      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
 	} else {
@@ -186,7 +186,7 @@ BLOBblob_blob_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 	}
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(SQL, "batcalc.blob_blob_bulk",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	off = b->hseqbase;
@@ -195,7 +195,7 @@ BLOBblob_blob_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 	if (!(dst = COLnew(ci.hseq, TYPE_blob, ci.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(SQL, "batcalc.blob_blob_bulk",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -206,7 +206,7 @@ BLOBblob_blob_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 
 			if (tfastins_nocheckVAR(dst, i, v) != GDK_SUCCEED) {
 				msg = createException(SQL, "batcalc.blob_blob_bulk",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto bailout1;
 			}
 			nils |= is_blob_nil(v);
@@ -218,7 +218,7 @@ BLOBblob_blob_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 
 			if (tfastins_nocheckVAR(dst, i, v) != GDK_SUCCEED) {
 				msg = createException(SQL, "batcalc.blob_blob_bulk",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto bailout1;
 			}
 			nils |= is_blob_nil(v);

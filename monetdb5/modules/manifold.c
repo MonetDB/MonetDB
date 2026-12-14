@@ -66,69 +66,69 @@ typedef struct {
 #define MALfcn4ptr (str (*) (Client, void **, void *, void *, void *, void *))
 #define MALfcn5ptr (str (*) (Client, void **, void *, void *, void *, void *, void *))
 
-#define Manifoldbody(N,...)												\
-	do {																\
-		if (ATOMextern(mut->args[0].b->ttype)) {						\
-			for (;;) {													\
-				void *v = NULL;											\
+#define Manifoldbody(N,...)						\
+	do {								\
+		if (ATOMextern(mut->args[0].b->ttype)) {		\
+			for (;;) {					\
+				void *v = NULL;				\
 				msg = (*(MALfcn##N##ptr mfcn))(mut->cntxt, &v, __VA_ARGS__); \
-				if (msg)												\
-					goto bunins_failed;									\
-				if (bunfastapp(mut->args[0].b, v) != GDK_SUCCEED) {		\
-					goto bunins_failed;									\
-				}														\
-				if (++oo == olimit)										\
-					break;												\
-				for (i = mut->fvar; i <= mut->lvar; i++) {				\
-					if (ATOMstorage(mut->args[i].type) == TYPE_void) {	\
-						args[i] = (void *) &mut->args[i].o;				\
-						mut->args[i].o++;								\
-					} else if(mut->args[i].size == 0) {					\
-						;												\
+				if (msg)				\
+					goto bunins_failed;		\
+				if (bunfastapp(mut->args[0].b, v) != GDK_SUCCEED) { \
+					goto bunins_failed;		\
+				}					\
+				if (++oo == olimit)			\
+					break;				\
+				for (i = mut->fvar; i <= mut->lvar; i++) { \
+					if (ATOMstorage(mut->args[i].type) == TYPE_void) { \
+						args[i] = (void *) &mut->args[i].o; \
+						mut->args[i].o++;	\
+					} else if(mut->args[i].size == 0) { \
+						;			\
 					} else if (ATOMstorage(mut->args[i].type) < TYPE_str) {	\
-						args[i] += mut->args[i].size;					\
-					} else if (ATOMvarsized(mut->args[i].type)) {		\
-						mut->args[i].o++;								\
+						args[i] += mut->args[i].size; \
+					} else if (ATOMvarsized(mut->args[i].type)) { \
+						mut->args[i].o++;	\
 						mut->args[i].s = (const str *) BUNtvar(&mut->args[i].bi, mut->args[i].o); \
-						args[i] = (void *) &mut->args[i].s;				\
-					} else {											\
-						mut->args[i].o++;								\
+						args[i] = (void *) &mut->args[i].s; \
+					} else {			\
+						mut->args[i].o++;	\
 						mut->args[i].s = (const str *) BUNtloc(&mut->args[i].bi, mut->args[i].o); \
-						args[i] = (void*) &mut->args[i].s;				\
-					}													\
-				}														\
-			}															\
-		} else {														\
-			void *v = mut->args[0].first;								\
-			size_t w = mut->args[0].b->twidth;							\
-			for (;;) {													\
-				msg = (*(MALfcn##N mfcn))(mut->cntxt, v, __VA_ARGS__);		\
-				if (msg)												\
-					goto bunins_failed;									\
-				if (++oo == olimit)										\
-					break;												\
-				for (i = mut->fvar; i <= mut->lvar; i++) {				\
-					if (ATOMstorage(mut->args[i].type) == TYPE_void) {	\
-						args[i] = (void *) &mut->args[i].o;				\
-						mut->args[i].o++;								\
-					} else if(mut->args[i].size == 0) {					\
-						;												\
+						args[i] = (void*) &mut->args[i].s; \
+					}				\
+				}					\
+			}						\
+		} else {						\
+			void *v = mut->args[0].first;			\
+			size_t w = mut->args[0].b->twidth;		\
+			for (;;) {					\
+				msg = (*(MALfcn##N mfcn))(mut->cntxt, v, __VA_ARGS__); \
+				if (msg)				\
+					goto bunins_failed;		\
+				if (++oo == olimit)			\
+					break;				\
+				for (i = mut->fvar; i <= mut->lvar; i++) { \
+					if (ATOMstorage(mut->args[i].type) == TYPE_void) { \
+						args[i] = (void *) &mut->args[i].o; \
+						mut->args[i].o++;	\
+					} else if(mut->args[i].size == 0) { \
+						;			\
 					} else if (ATOMstorage(mut->args[i].type) < TYPE_str) { \
-						args[i] += mut->args[i].size;					\
-					} else if (ATOMvarsized(mut->args[i].type)) {		\
-						mut->args[i].o++;								\
+						args[i] += mut->args[i].size; \
+					} else if (ATOMvarsized(mut->args[i].type)) { \
+						mut->args[i].o++;	\
 						mut->args[i].s = (const str *) BUNtvar(&mut->args[i].bi, mut->args[i].o); \
-						args[i] = (void *) &mut->args[i].s;				\
-					} else {											\
-						mut->args[i].o++;								\
+						args[i] = (void *) &mut->args[i].s; \
+					} else {			\
+						mut->args[i].o++;	\
 						mut->args[i].s = (const str *) BUNtloc(&mut->args[i].bi, mut->args[i].o); \
-						args[i] = (void*) &mut->args[i].s;				\
-					}													\
-				}														\
+						args[i] = (void*) &mut->args[i].s; \
+					}				\
+				}					\
 				v = (void *) ((char *) v + w); /* v += w if v were char * */ \
-			}															\
-		}																\
-	 } while (0)
+			}						\
+		}							\
+	} while (0)
 
 // single argument is preparatory step for GDK_mapreduce
 // Only the last error message is returned, the value of
@@ -225,8 +225,8 @@ MANIFOLDtypecheck(Client cntxt, MalBlkPtr mb, InstrPtr pci, int checkprops)
 	}
 	// the scalar function
 	q = newStmt(nmb,
-				getVarConstant(mb, getArg(pci, pci->retc)).val.sval,
-				getVarConstant(mb, getArg(pci, pci->retc + 1)).val.sval);
+		    getVarConstant(mb, getArg(pci, pci->retc)).val.sval,
+		    getVarConstant(mb, getArg(pci, pci->retc + 1)).val.sval);
 	if (q == NULL) {
 		goto bailout;
 	}
@@ -258,7 +258,7 @@ MANIFOLDtypecheck(Client cntxt, MalBlkPtr mb, InstrPtr pci, int checkprops)
 	if (nmb->errors)
 		goto bailout;
 	if (q->fcn == NULL || q->token != CMDcall ||
-		(checkprops && q->blk && q->blk->unsafeProp))
+	    (checkprops && q->blk && q->blk->unsafeProp))
 		fcn = NULL;
 	else {
 		fcn = q->fcn;
@@ -327,7 +327,7 @@ MANIFOLDevaluate(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			mat[i].b = BATdescriptor(*getArgReference_bat(stk, pci, i));
 			if (mat[i].b == NULL) {
 				msg = createException(MAL, "mal.manifold",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto wrapup;
 			}
 			mat[i].bi = bat_iterator(mat[i].b);
@@ -337,7 +337,7 @@ MANIFOLDevaluate(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				cnt = BATcount(mat[i].b);
 			} else if (BATcount(mat[i].b) != cnt) {
 				msg = createException(MAL, "mal.manifold",
-									  "Columns must be of same length");
+						      "Columns must be of same length");
 				goto wrapup;
 			}
 			mut.lvar = i;
@@ -361,15 +361,15 @@ MANIFOLDevaluate(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	// Then iterator over all BATs
 	if (mut.fvar == 0) {
 		msg = createException(MAL, "mal.manifold",
-							  "At least one column required");
+				      "At least one column required");
 		goto wrapup;
 	}
 	// prepare result variable
 	mat[0].b = COLnew(mat[mut.fvar].b->hseqbase,
-					  getBatType(getArgType(mb, pci, 0)), cnt, TRANSIENT);
+			  getBatType(getArgType(mb, pci, 0)), cnt, TRANSIENT);
 	if (mat[0].b == NULL) {
 		msg = createException(MAL, "mal.manifold",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto wrapup;
 	}
 	mat[0].b->tnonil = false;
@@ -411,8 +411,8 @@ MANIFOLDremapMultiplex(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 	(void) mb;
 	(void) cntxt;
 	throw(MAL, "mal.multiplex", "Function '%s.%s' not defined",
-		  *getArgReference_str(stk, p, p->retc),
-		  *getArgReference_str(stk, p, p->retc + 1));
+	      *getArgReference_str(stk, p, p->retc),
+	      *getArgReference_str(stk, p, p->retc + 1));
 }
 
 #include "mel.h"

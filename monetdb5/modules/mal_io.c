@@ -73,7 +73,7 @@ io_stdout(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 static str
 IOprintBoth(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, int indx,
-			str hd, str tl, int nobat)
+	    str hd, str tl, int nobat)
 {
 	int tpe = getArgType(mb, pci, indx);
 	ptr val = getArgReference(stk, pci, indx);
@@ -164,56 +164,56 @@ IOprint_val(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
  * New implementation that repeatedly invokes sprintf => hacking the va_alist
  * for using vfsprintf proved to be too compiler-dependent (OLD approach).
  */
-#define writemem(X1)													\
-	do {																\
-		if (dst+X1 > buf+size) {										\
-			size_t osize = size;										\
-			ptrdiff_t offset = dst - buf;								\
-			do {														\
-				size *= 2;												\
-			} while (dst+X1 > buf+size);								\
-			buf = ma_realloc(ma, buf, size, osize);						\
-			if (buf == NULL) {											\
-				va_end(ap);												\
+#define writemem(X1)							\
+	do {								\
+		if (dst+X1 > buf+size) {				\
+			size_t osize = size;				\
+			ptrdiff_t offset = dst - buf;			\
+			do {						\
+				size *= 2;				\
+			} while (dst+X1 > buf+size);			\
+			buf = ma_realloc(ma, buf, size, osize);		\
+			if (buf == NULL) {				\
+				va_end(ap);				\
 				throw(MAL, "io.printf", SQLSTATE(HY013) MAL_MALLOC_FAIL); \
-			}															\
-			dst = buf + offset;											\
-		}																\
+			}						\
+			dst = buf + offset;				\
+		}							\
 	} while (0)
 
-#define m5sprintf(X1)												\
-	do {															\
-		if (width > adds) {											\
-			add = ma_realloc(ma, add, width + 10, adds);			\
-			if (add != NULL) {										\
-				adds = width + 10;									\
-			}														\
-		}															\
-		n = snprintf(add, adds, meta, X1);							\
-		while (n < 0 || (size_t) n >= adds) {						\
-			size_t newadds;											\
-																	\
-			if (n >= 0)     /* glibc 2.1 */							\
-				newadds = n + 1;   /* precisely what is needed */	\
-			else            /* glibc 2.0 */							\
-				newadds = n * 2;     /* twice the old size */		\
-																	\
-			add = ma_realloc(ma, add, newadds, adds);				\
-			if (add == NULL)										\
-				break;												\
-																	\
-			adds = newadds;											\
-			n = snprintf(add, adds, meta, X1);						\
-		}															\
+#define m5sprintf(X1)							\
+	do {								\
+		if (width > adds) {					\
+			add = ma_realloc(ma, add, width + 10, adds);	\
+			if (add != NULL) {				\
+				adds = width + 10;			\
+			}						\
+		}							\
+		n = snprintf(add, adds, meta, X1);			\
+		while (n < 0 || (size_t) n >= adds) {			\
+			size_t newadds;					\
+									\
+			if (n >= 0)     /* glibc 2.1 */			\
+				newadds = n + 1;   /* precisely what is needed */ \
+			else            /* glibc 2.0 */			\
+				newadds = n * 2;     /* twice the old size */ \
+									\
+			add = ma_realloc(ma, add, newadds, adds);	\
+			if (add == NULL)				\
+				break;					\
+									\
+			adds = newadds;					\
+			n = snprintf(add, adds, meta, X1);		\
+		}							\
 	} while (0)
 
 
 static const char toofew_error[] =
-		OPERATION_FAILED " At least %d parameter(s) expected.\n";
+	OPERATION_FAILED " At least %d parameter(s) expected.\n";
 static const char format_error[] =
-		OPERATION_FAILED " Error in format before param %d.\n";
+	OPERATION_FAILED " Error in format before param %d.\n";
 static const char type_error[] =
-		OPERATION_FAILED " Illegal type in param %d.\n";
+	OPERATION_FAILED " Illegal type in param %d.\n";
 
 static const char niltext[] = "nil";
 
@@ -231,7 +231,7 @@ IOprintf_(allocator *ma, str *res, const char *format, ...)
 
 	if (format == NULL) {
 		throw(MAL, "io.printf",
-			  ILLEGAL_ARGUMENT " NULL pointer passed as format.\n");
+		      ILLEGAL_ARGUMENT " NULL pointer passed as format.\n");
 	} else if (strchr(format, '%') == NULL) {
 		*res = ma_strdup(ma, format);
 		if (*res == NULL)
@@ -266,7 +266,7 @@ IOprintf_(allocator *ma, str *res, const char *format, ...)
 				dotseen = 1;
 				continue;
 			} else if (cur == paramseen + 1
-					   && (*cur == '+' || *cur == '-' || *cur == ' ')) {
+				   && (*cur == '+' || *cur == '-' || *cur == ' ')) {
 				continue;
 			} else if (*cur == 'l') {
 				cur++;
@@ -338,7 +338,7 @@ IOprintf_(allocator *ma, str *res, const char *format, ...)
 					va_end(ap);
 					throw(MAL, "io.printf", format_error, argc);
 				}
-  largetypes:
+			  largetypes:
 				if (type == TYPE_bte) {
 					lval = (lng) *(bte *) p;
 				} else if (type == TYPE_sht) {
@@ -443,9 +443,9 @@ IOprintf_(allocator *ma, str *res, const char *format, ...)
 	}
 
 /*
-	if ( va_arg(ap, char *) != NULL){
-		throw(MAL,"io.printf", "params %d and beyond ignored %s.\n",argc);
-	}
+  if ( va_arg(ap, char *) != NULL){
+  throw(MAL,"io.printf", "params %d and beyond ignored %s.\n",argc);
+  }
 */
 
 	writemem(1);
@@ -497,7 +497,7 @@ IOprintf(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		break;
 	case 10:
 		msg = IOprintf_(ta, &fmt2, *fmt, G(2), G(3), G(4), G(5), G(6), G(7), G(8),
-						G(9));
+				G(9));
 		break;
 	default:
 		msg = createException(MAL, "io.printf", "Too many arguments to io.printf");
@@ -549,7 +549,7 @@ IOprintfStream(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		break;
 	case 11:
 		msg = IOprintf_(ta, &fmt2, *fmt, G(3), G(4), G(5), G(6), G(7), G(8), G(9),
-						G(10));
+				G(10));
 		break;
 	default:
 		msg = createException(MAL, "io.printf", "Too many arguments to io.printf");
@@ -577,8 +577,8 @@ IOtable(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) cntxt;
 	if (pci->retc != 1 || pci->argc < 2 || pci->argc >= MAXPARAMS)
 		throw(MAL, "io.table",
-			  "INTERNAL ERROR" " assertion error  retc %d  argc %d", pci->retc,
-			  pci->argc);
+		      "INTERNAL ERROR" " assertion error  retc %d  argc %d", pci->retc,
+		      pci->argc);
 
 	memset(piv, 0, sizeof(BAT *) * MAXPARAMS);
 	for (i = 1; i < pci->argc; i++) {

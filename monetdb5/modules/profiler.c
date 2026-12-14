@@ -59,7 +59,7 @@ CMDcpustats(Client ctx, lng *user, lng *nice, lng *sys, lng *idle, lng *iowait)
 
 static str
 CMDcpuloadPercentage(Client ctx, int *cycles, int *io, const lng *user, const lng *nice,
-					 const lng *sys, const lng *idle, const lng *iowait)
+		     const lng *sys, const lng *idle, const lng *iowait)
 {
 	(void) ctx;
 	lng userN, niceN, sysN, idleN, iowaitN, N;
@@ -70,7 +70,7 @@ CMDcpuloadPercentage(Client ctx, int *cycles, int *io, const lng *user, const ln
 	if (N) {
 		*cycles = (int) (((double) N) / (N + idleN - *idle + iowaitN - *iowait) * 100);
 		*io = (int) (((double) iowaitN - *iowait) / (N + idleN - *idle +
-													 iowaitN - *iowait) * 100);
+							     iowaitN - *iowait) * 100);
 	}
 	return MAL_SUCCEED;
 }

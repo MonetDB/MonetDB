@@ -62,7 +62,7 @@ date_sub_msec_interval(date *ret, date d, lng ms)
 	if (days < INT_MIN || days > INT_MAX ||
 	    is_date_nil((*ret = date_add_day(d, (int) days))))
 		throw(MAL, "mtime.date_sub_msec_interval",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -78,7 +78,7 @@ date_add_msec_interval(date *ret, date d, lng ms)
 	if (days < INT_MIN || days > INT_MAX ||
 	    is_date_nil((*ret = date_add_day(d, (int) days))))
 		throw(MAL, "mtime.date_add_msec_interval",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -93,7 +93,7 @@ timestamp_sub_msec_interval(timestamp *ret, timestamp ts, lng ms)
 	if (ms < GDK_lng_min / 1000 || ms > GDK_lng_max / 1000 ||
 	    is_timestamp_nil((*ret = timestamp_add_usec(ts, -(ms * 1000)))))
 		throw(MAL, "mtime.timestamp_sub_msec_interval",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -106,7 +106,7 @@ timestamp_sub_month_interval(timestamp *ret, timestamp ts, int m)
 	}
 	if (is_timestamp_nil((*ret = timestamp_add_month(ts, -m))))
 		throw(MAL, "mtime.timestamp_sub_month_interval",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -119,7 +119,7 @@ timestamp_add_month_interval(timestamp *ret, timestamp ts, int m)
 	}
 	if (is_timestamp_nil((*ret = timestamp_add_month(ts, m))))
 		throw(MAL, "mtime.timestamp_add_month_interval",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -134,7 +134,7 @@ timestamp_add_msec_interval(timestamp *ret, timestamp ts, lng ms)
 	if (ms < GDK_lng_min / 1000 || ms > GDK_lng_max / 1000 ||
 	    is_timestamp_nil((*ret = timestamp_add_usec(ts, ms * 1000))))
 		throw(MAL, "mtime.timestamp_add_msec_interval",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -147,7 +147,7 @@ odbc_timestamp_add_msec_interval_time(timestamp *ret, daytime t, lng ms)
 	if (is_lng_nil(ms) || ms < GDK_lng_min / 1000 || ms > GDK_lng_max / 1000 ||
 	    is_timestamp_nil((*ret = timestamp_add_usec(ts, ms * 1000))))
 		throw(MAL, "mtime.odbc_timestamp_add_msec_interval_time",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -159,7 +159,7 @@ odbc_timestamp_add_month_interval_time(timestamp *ret, daytime t, int m)
 	timestamp ts = timestamp_create(today, t);
 	if (is_timestamp_nil((*ret = timestamp_add_month(ts, m))))
 		throw(MAL, "mtime.odbc_timestamp_add_month_interval_time",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -171,7 +171,7 @@ odbc_timestamp_add_msec_interval_date(timestamp *ret, date d, lng ms)
 	if (is_lng_nil(ms) || ms < GDK_lng_min / 1000 || ms > GDK_lng_max / 1000 ||
 	    is_timestamp_nil((*ret = timestamp_add_usec(ts, ms * 1000))))
 		throw(MAL, "mtime.odbc_timestamp_add_msec_interval_date",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -185,7 +185,7 @@ date_submonths(date *ret, date d, int m)
 	}
 	if (is_date_nil((*ret = date_add_month(d, -m))))
 		throw(MAL, "mtime.date_submonths",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -198,7 +198,7 @@ date_addmonths(date *ret, date d, int m)
 	}
 	if (is_date_nil((*ret = date_add_month(d, m))))
 		throw(MAL, "mtime.date_addmonths",
-			  SQLSTATE(22003) "overflow in calculation");
+		      SQLSTATE(22003) "overflow in calculation");
 	return MAL_SUCCEED;
 }
 
@@ -209,7 +209,7 @@ date_to_msec_since_epoch(date t)
 	return is_date_nil(t)
 		? lng_nil
 		: (timestamp_diff(timestamp_create(t, daytime_create(0, 0, 0, 0)),
-						  unixepoch)
+				  unixepoch)
 		   / 1000);
 }
 
@@ -223,15 +223,15 @@ daytime_to_msec_since_epoch(daytime t)
 #ifdef TRUNCATE_NUMBERS
 #define DIVIDE(v, div, TYPE)	(is_##TYPE##_nil(v) ? (v) : (v) / (div))
 #else
-#define DIVIDE(v, div, TYPE)	(is_##TYPE##_nil(v)						\
-								 ? (v)									\
-								 : ((v) < 0								\
-									? (-(TYPE) (((u##TYPE) -(v)			\
-												 + ((u##TYPE) (div) >> 1)) \
-												/ (div)))				\
-									: ((TYPE) (((u##TYPE) (v)			\
-												+ ((u##TYPE) (div) >> 1)) \
-											   / (div)))))
+#define DIVIDE(v, div, TYPE)	(is_##TYPE##_nil(v)			\
+				 ? (v)					\
+				 : ((v) < 0				\
+				    ? (-(TYPE) (((u##TYPE) -(v)		\
+						 + ((u##TYPE) (div) >> 1)) \
+						/ (div)))		\
+				    : ((TYPE) (((u##TYPE) (v)		\
+						+ ((u##TYPE) (div) >> 1)) \
+					       / (div)))))
 #endif
 
 ATTR_CONST

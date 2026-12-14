@@ -37,16 +37,16 @@ ALARMusec(Client ctx, lng *ret)
 	return MAL_SUCCEED;
 }
 
-#define SLEEP_SINGLE(TPE)												\
-	do {																\
-		TPE *res = getArgReference_##TPE(stk, pci, 0);					\
-		const TPE *msecs = getArgReference_##TPE(stk,pci,1);			\
-		if (is_##TPE##_nil(*msecs))										\
+#define SLEEP_SINGLE(TPE)						\
+	do {								\
+		TPE *res = getArgReference_##TPE(stk, pci, 0);		\
+		const TPE *msecs = getArgReference_##TPE(stk,pci,1);	\
+		if (is_##TPE##_nil(*msecs))				\
 			throw(MAL, "alarm.sleep", "NULL values not allowed for sleeping time"); \
-		if (*msecs < 0)													\
+		if (*msecs < 0)						\
 			throw(MAL, "alarm.sleep", "Cannot sleep for a negative time"); \
-		MT_sleep_ms((unsigned int) *msecs);								\
-		*res = *msecs;													\
+		MT_sleep_ms((unsigned int) *msecs);			\
+		*res = *msecs;						\
 	} while (0)
 
 static str
@@ -65,8 +65,8 @@ ALARMsleep(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		break;
 	default:
 		throw(MAL, "alarm.sleep",
-			  SQLSTATE(42000) "Sleep function not available for type %s",
-			  ATOMname(getArgType(mb, pci, 1)));
+		      SQLSTATE(42000) "Sleep function not available for type %s",
+		      ATOMname(getArgType(mb, pci, 1)));
 	}
 	return MAL_SUCCEED;
 }

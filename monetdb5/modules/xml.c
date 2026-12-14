@@ -30,7 +30,7 @@
    * D - an XML document (possibly including <?xml?> and DOCTYPE);
    * C - XML content, i.e. something that can occur inside an XML element;
    * A - XML name/attribute pair.
-*/
+   */
 
 size_t
 XMLquotestring(const char *s, char *buf, size_t len)
@@ -223,7 +223,7 @@ XMLxmltext(Client ctx, str *s, const xml *x)
 	} else if (**x == 'C') {
 		doc = xmlParseMemory("<doc/>", 6);
 		xmlParseInNodeContext(xmlDocGetRootElement(doc), *x + 1,
-							  (int) strlen(*x + 1), 0, &elem);
+				      (int) strlen(*x + 1), 0, &elem);
 		xmlChar *cont = xmlNodeGetContent(elem);
 		xmlFreeNodeList(elem);
 		xmlFreeDoc(doc);
@@ -311,7 +311,7 @@ XMLcontent(Client ctx, xml *x, const char * const *val)
 	/* call the libxml2 library to perform the test */
 	doc = xmlParseMemory("<doc/>", 6);
 	err = xmlParseInNodeContext(xmlDocGetRootElement(doc), *val,
-								(int) strlen(*val), 0, &elem);
+				    (int) strlen(*val), 0, &elem);
 	if (err != XML_ERR_OK) {
 		xmlFreeDoc(doc);
 		throw(MAL, "xml.content", "Content parse error");
@@ -395,7 +395,7 @@ XMLpi(Client ctx, xml *ret, const char * const *target, const char * const *valu
 		return MAL_SUCCEED;
 	}
 	if (xmlValidateName((xmlChar *) *target, 0) != 0
-		|| strcasecmp(*target, "xml") == 0)
+	    || strcasecmp(*target, "xml") == 0)
 		throw(MAL, "xml.attribute", "invalid processing instruction target");
 	len = strlen(*target) + 6;
 	if (strNil(*value) || **value == 0) {
@@ -504,7 +504,7 @@ XMLelement(Client ctx, xml *ret, const char * const *name, const xml *nspace, co
 		throw(MAL, "xml.element", "invalid element name");
 	/* len is composed of several parts:
 	   "C" + "<" + name + (nspace ? " " + nspace : "") + (attr ? " " + attr : "") + (val ? ">" + val + "</" + name + ">" : "/>")
-	 */
+	*/
 	namelen = strlen(*name);
 	len = namelen + 5;			/* "C", "<", "/", ">", terminating NUL */
 	if (nspace && !strNil(*nspace)) {
@@ -577,7 +577,7 @@ XMLconcat(Client ctx, xml *ret, const xml *left, const xml *right)
 		snprintf(buf, len, "C%s%s", *left + 1, *right + 1);
 	} else
 		throw(MAL, "xml.concat",
-			  "can only concatenate attributes and element content");
+		      "can only concatenate attributes and element content");
 	if (buf == NULL)
 		throw(MAL, "xml.concat", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	*ret = buf;
@@ -758,7 +758,7 @@ XMLdocument(Client ctx, xml *x, const char * const *s)
 	(void) s;
 	(void) x;
 	return createException(MAL, "xml.document",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 str
@@ -777,7 +777,7 @@ XMLisdocument(Client ctx, bit *x, const char * const *s)
 	(void) s;
 	(void) x;
 	return createException(MAL, "xml.isdocument",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 str
@@ -829,7 +829,7 @@ XMLattribute(Client ctx, xml *ret, const char * const *name, const char * const 
 	(void) name;
 	(void) val;
 	return createException(MAL, "xml.attribute",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 str
@@ -852,7 +852,7 @@ XMLelementSmall(Client ctx, xml *ret, const char * const *name, const xml *val)
 	(void) name;
 	(void) val;
 	return createException(MAL, "xml.elementSmall",
-						   SQLSTATE(HY005) NO_LIBXML_FATAL);
+			       SQLSTATE(HY005) NO_LIBXML_FATAL);
 }
 
 str

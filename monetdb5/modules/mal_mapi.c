@@ -134,7 +134,7 @@ generateChallenge(str buf, int min, int max)
 #if defined(HAVE_GETENTROPY)
 	if (getentropy(&size, sizeof(size)) < 0)
 #elif defined(HAVE_RAND_S)
-	unsigned int r;
+		unsigned int r;
 	if (rand_s(&r) == 0)
 		size = (size_t) r;
 	else
@@ -147,10 +147,10 @@ generateChallenge(str buf, int min, int max)
 			buf[i] = seedChars[((unsigned char *) buf)[i] % 62];
 	else
 #elif defined(HAVE_RAND_S)
-	if (!gen_win_challenge(buf, size))
+		if (!gen_win_challenge(buf, size))
 #endif
-		for (i = 0; i < size; i++)
-			buf[i] = seedChars[rand() % 62];
+			for (i = 0; i < size; i++)
+				buf[i] = seedChars[rand() % 62];
 	buf[size] = '\0';
 #endif
 }
@@ -245,7 +245,7 @@ cleanUpScheduleClient(Client c, str *command, str *err)
 
 static void
 MSscheduleClient(str command, str peer, str challenge, bstream *fin, stream *fout,
-				 protocol_version protocol, size_t blocksize)
+		 protocol_version protocol, size_t blocksize)
 {
 	char *user = command, *algo = NULL, *passwd = NULL, *lang = NULL,
 		*handshake_opts = NULL;
@@ -339,11 +339,11 @@ MSscheduleClient(str command, str peer, str challenge, bstream *fin, stream *fou
 	}
 	dbname = GDKgetenv("gdk_dbname");
 	if (database != NULL && database[0] != '\0' &&
-		strcmp(database, dbname) != 0) {
+	    strcmp(database, dbname) != 0) {
 		mnstr_printf(fout, "!request for database '%s', "
-					 "but this is database '%s', "
-					 "did you mean to connect to monetdbd instead?\n",
-					 database, dbname);
+			     "but this is database '%s', "
+			     "did you mean to connect to monetdbd instead?\n",
+			     database, dbname);
 		/* flush the error to the client, and abort further execution */
 		exit_streams(fin, fout);
 		GDKfree(command);
@@ -353,10 +353,10 @@ MSscheduleClient(str command, str peer, str challenge, bstream *fin, stream *fou
 		if (c == NULL) {
 			if (MCshutdowninprogress())
 				mnstr_printf(fout,
-							 "!system shutdown in progress, please try again later\n");
+					     "!system shutdown in progress, please try again later\n");
 			else
 				mnstr_printf(fout, "!maximum concurrent client limit reached "
-							 "(%d), please try again later\n", MAL_MAXCLIENTS);
+					     "(%d), please try again later\n", MAL_MAXCLIENTS);
 			exit_streams(fin, fout);
 			GDKfree(command);
 			return;
@@ -380,12 +380,12 @@ MSscheduleClient(str command, str peer, str challenge, bstream *fin, stream *fou
 			return;
 		}
 		if (strncasecmp("sql", lang, strlen(lang)) != 0
-			&& strncasecmp("msql", lang, strlen(lang)) != 0
-			&& strcmp(user, "monetdb") != 0) {
+		    && strncasecmp("msql", lang, strlen(lang)) != 0
+		    && strcmp(user, "monetdb") != 0) {
 			mnstr_printf(fout,
-						 "!only the 'monetdb' user can use non-sql languages. "
-						 "run mserver5 with --set %s=yes to change this.\n",
-						 mal_enableflag);
+				     "!only the 'monetdb' user can use non-sql languages. "
+				     "run mserver5 with --set %s=yes to change this.\n",
+				     mal_enableflag);
 			cleanUpScheduleClient(c, &command, &msg);
 			return;
 		}
@@ -455,11 +455,11 @@ doChallenge(void *data)
 		char *p = &peerbuf[1];
 		char service[20];
 		if (0 == getnameinfo(
-				(struct sockaddr*)&chdata->peer, chdata->peerlen,
-				p, (int)(peer_end - p - 10),
-				service, sizeof(service),
-				NI_NUMERICSERV | NI_NUMERICHOST)
-		) {
+			    (struct sockaddr*)&chdata->peer, chdata->peerlen,
+			    p, (int)(peer_end - p - 10),
+			    service, sizeof(service),
+			    NI_NUMERICSERV | NI_NUMERICHOST)
+			) {
 			p += strlen(p);
 			*p++ = ']';
 			*p++ = ':';
@@ -487,13 +487,13 @@ doChallenge(void *data)
 	 * We can do binary transfers, and we can interrupt queries using
 	 * out-of-band messages */
 	mnstr_printf(fdout, "%s:mserver:9:%s:%s:%s:sql=%d:BINARY=1:OOBINTR=1:CLIENTINFO:",
-				 challenge, mcrypt_getHashAlgorithms(),
+		     challenge, mcrypt_getHashAlgorithms(),
 #ifdef WORDS_BIGENDIAN
-				 "BIG",
+		     "BIG",
 #else
-				 "LIT",
+		     "LIT",
 #endif
-				 MONETDB5_PASSWDHASH, MAPI_HANDSHAKE_OPTIONS_LEVEL);
+		     MONETDB5_PASSWDHASH, MAPI_HANDSHAKE_OPTIONS_LEVEL);
 	mnstr_flush(fdout, MNSTR_FLUSH_DATA);
 	/* get response */
 	if ((len = mnstr_read_block(fdin, buf, 1, BLOCK)) < 0) {
@@ -553,7 +553,7 @@ SERVERlistenThread(SOCKET *Sock)
 		}
 		/* Wait up to 0.1 seconds (0.01 if testing) */
 		retval = poll(pfd, npfd,
-					  ATOMIC_GET(&GDKdebug) & TESTINGMASK ? 10 : 100);
+			      ATOMIC_GET(&GDKdebug) & TESTINGMASK ? 10 : 100);
 		if (retval == -1 && errno == EINTR)
 			continue;
 #else
@@ -584,11 +584,11 @@ SERVERlistenThread(SOCKET *Sock)
 		if (retval == SOCKET_ERROR) {
 			if (
 #ifdef _MSC_VER
-				   WSAGetLastError() != WSAEINTR
+				WSAGetLastError() != WSAEINTR
 #else
-				   errno != EINTR
+				errno != EINTR
 #endif
-					) {
+				) {
 				msg = "select failed";
 				goto error;
 			}
@@ -618,11 +618,11 @@ SERVERlistenThread(SOCKET *Sock)
 		if ((msgsock = accept4(msgsock, NULL, NULL, SOCK_CLOEXEC)) == INVALID_SOCKET) {
 			if (
 #ifdef _MSC_VER
-				   WSAGetLastError() != WSAEINTR
+				WSAGetLastError() != WSAEINTR
 #else
-				   errno != EINTR
+				errno != EINTR
 #endif
-				   || !ATOMIC_GET(&serveractive)) {
+				|| !ATOMIC_GET(&serveractive)) {
 				msg = "accept failed";
 				goto error;
 			}
@@ -687,7 +687,7 @@ SERVERlistenThread(SOCKET *Sock)
 				closesocket(msgsock);
 				if (!cmsg || cmsg->cmsg_type != SCM_RIGHTS) {
 					TRC_CRITICAL(MAL_SERVER,
-								 "Expected file descriptor, but received something else\n");
+						     "Expected file descriptor, but received something else\n");
 					continue;
 				}
 				/* HACK to avoid
@@ -700,12 +700,12 @@ SERVERlistenThread(SOCKET *Sock)
 				(void) fcntl(msgsock, F_SETFD, FD_CLOEXEC);
 #endif
 			}
-				break;
+			break;
 			default:
 				/* some unknown state */
 				closesocket(msgsock);
 				TRC_CRITICAL(MAL_SERVER,
-							 "Unknown command type in first byte\n");
+					     "Unknown command type in first byte\n");
 				continue;
 			}
 		}
@@ -722,13 +722,13 @@ SERVERlistenThread(SOCKET *Sock)
 			data->peer.ss_family = AF_UNSPEC;
 		data->in = socket_rstream(msgsock, "Server read");
 		if (data->in == NULL) {
-  stream_alloc_fail:
+		  stream_alloc_fail:
 			mnstr_destroy(data->in);
 			mnstr_destroy(data->out);
 			GDKfree(data);
 			closesocket(msgsock);
 			TRC_ERROR(MAL_SERVER, "Cannot allocate stream: %s\n",
-					  mnstr_peek_error(NULL));
+				  mnstr_peek_error(NULL));
 			continue;
 		}
 		data->out = socket_wstream(msgsock, "Server write");
@@ -781,7 +781,7 @@ SERVERlistenThread(SOCKET *Sock)
 
 static char *
 start_listen(SOCKET *sockp, int *portp, const char *listenaddr,
-			 char *host, size_t hostlen, int maxusers)
+	     char *host, size_t hostlen, int maxusers)
 {
 	struct addrinfo *result = NULL;
 	struct addrinfo hints = {
@@ -839,17 +839,17 @@ start_listen(SOCKET *sockp, int *portp, const char *listenaddr,
 			err = gai_strerror(check);
 #endif
 			throw(IO, "mal_mapi.listen",
-				  OPERATION_FAILED ": cannot get address "
-				  "information for %s and port %s: %s",
-				  listenaddr ? listenaddr : hints.ai_family == AF_INET6 ? "::" : "0.0.0.0", sport, err);
+			      OPERATION_FAILED ": cannot get address "
+			      "information for %s and port %s: %s",
+			      listenaddr ? listenaddr : hints.ai_family == AF_INET6 ? "::" : "0.0.0.0", sport, err);
 		}
 
 		for (struct addrinfo * rp = result; rp; rp = rp->ai_next) {
 			sock = socket(rp->ai_family, rp->ai_socktype
 #ifdef SOCK_CLOEXEC
-						  | SOCK_CLOEXEC
+				      | SOCK_CLOEXEC
 #endif
-						  , rp->ai_protocol);
+				      , rp->ai_protocol);
 			if (sock == INVALID_SOCKET) {
 #ifdef _MSC_VER
 				e = WSAGetLastError();
@@ -863,14 +863,14 @@ start_listen(SOCKET *sockp, int *portp, const char *listenaddr,
 #endif
 			if (ipv6_vs6only >= 0)
 				if (setsockopt(sock, IPPROTO_IPV6, IPV6_V6ONLY,
-							   (const char *) &ipv6_vs6only,
-							   (SOCKLEN) sizeof(int)) == -1)
+					       (const char *) &ipv6_vs6only,
+					       (SOCKLEN) sizeof(int)) == -1)
 					perror("setsockopt IPV6_V6ONLY");
 
 			/* do not reuse addresses for ephemeral (autosense) ports */
 			if (setsockopt(sock, SOL_SOCKET, SO_REUSEADDR,
-						   (const char *) &(int) { 1 },
-						   (SOCKLEN) sizeof(int)) == SOCKET_ERROR) {
+				       (const char *) &(int) { 1 },
+				       (SOCKLEN) sizeof(int)) == SOCKET_ERROR) {
 #ifdef _MSC_VER
 				e = WSAGetLastError();
 #else
@@ -926,9 +926,9 @@ start_listen(SOCKET *sockp, int *portp, const char *listenaddr,
 				continue;
 			}
 			if (getnameinfo((struct sockaddr *) &addr, addrlen,
-							NULL, (SOCKLEN) 0,
-							sport, (SOCKLEN) sizeof(sport),
-							NI_NUMERICSERV) == 0)
+					NULL, (SOCKLEN) 0,
+					sport, (SOCKLEN) sizeof(sport),
+					NI_NUMERICSERV) == 0)
 				*portp = (int) strtol(sport, NULL, 10);
 			sockp[nsock++] = sock;
 			break;
@@ -950,8 +950,8 @@ start_listen(SOCKET *sockp, int *portp, const char *listenaddr,
 		err = GDKstrerror(e, (char[128]) { 0 }, 128);
 #endif
 		throw(IO, "mal_mapi.listen", OPERATION_FAILED ": bind to "
-			  "stream socket on address %s and port %s failed: %s",
-			  listenaddr ? listenaddr : hints.ai_family == AF_INET6 ? "::" : "0.0.0.0", sport, err);
+		      "stream socket on address %s and port %s failed: %s",
+		      listenaddr ? listenaddr : hints.ai_family == AF_INET6 ? "::" : "0.0.0.0", sport, err);
 	}
 	if (host[0] == 0)
 		gethostname(host, (HOSTLEN) hostlen);
@@ -984,26 +984,26 @@ SERVERlisten(int port, const char *usockfile, int maxusers)
 #ifndef HAVE_SYS_UN_H
 	} else {
 		throw(IO, "mal_mapi.listen",
-			  OPERATION_FAILED ": UNIX domain sockets are not supported");
+		      OPERATION_FAILED ": UNIX domain sockets are not supported");
 #endif
 	}
 	maxusers = (maxusers ? maxusers : SERVERMAXUSERS);
 
 	if (listenaddr && strcmp(listenaddr, "none") == 0 && usockfile == NULL) {
 		throw(ILLARG, "mal_mapi.listen",
-			  OPERATION_FAILED ": no port or socket file specified");
+		      OPERATION_FAILED ": no port or socket file specified");
 	}
 
 	if (port > 65535) {
 		throw(ILLARG, "mal_mapi.listen",
-			  OPERATION_FAILED ": port number should be between 0 and 65535");
+		      OPERATION_FAILED ": port number should be between 0 and 65535");
 	}
 
 	socks[0] = socks[1] = socks[2] = INVALID_SOCKET;
 
 	if (listenaddr == NULL || strcmp(listenaddr, "none") != 0) {
 		char *msg = start_listen(socks, &port, listenaddr, host, sizeof(host),
-								 maxusers);
+					 maxusers);
 		if (msg != MAL_SUCCEED) {
 			return msg;
 		}
@@ -1032,15 +1032,15 @@ SERVERlisten(int port, const char *usockfile, int maxusers)
 				closesocket(socks[1]);
 			ma_close(&ta_state);
 			throw(MAL, "mal_mapi.listen",
-				  OPERATION_FAILED ": UNIX socket path too long: %s",
-				  usockfile);
+			      OPERATION_FAILED ": UNIX socket path too long: %s",
+			      usockfile);
 		}
 
 		socks[2] = socket(AF_UNIX, SOCK_STREAM
 #ifdef SOCK_CLOEXEC
-						  | SOCK_CLOEXEC
+				  | SOCK_CLOEXEC
 #endif
-						  , 0);
+				  , 0);
 		if (socks[2] == INVALID_SOCKET) {
 #ifdef _MSC_VER
 			const char *err = wsaerror(WSAGetLastError());
@@ -1053,7 +1053,7 @@ SERVERlisten(int port, const char *usockfile, int maxusers)
 				closesocket(socks[1]);
 			ma_close(&ta_state);
 			throw(IO, "mal_mapi.listen",
-				  OPERATION_FAILED ": creation of UNIX socket failed: %s", err);
+			      OPERATION_FAILED ": creation of UNIX socket failed: %s", err);
 		}
 #if !defined(SOCK_CLOEXEC) && defined(HAVE_FCNTL)
 		(void) fcntl(socks[2], F_SETFD, FD_CLOEXEC);
@@ -1067,8 +1067,8 @@ SERVERlisten(int port, const char *usockfile, int maxusers)
 			 * representation of a port number ("65535") */
 			if (usockfilenew) {
 				snprintf(usockfilenew, ulen + 1,
-						 "%.*s%d%s", (int) (p - usockfile), usockfile,
-						 port < 0 ? 0 : port, p + 7);
+					 "%.*s%d%s", (int) (p - usockfile), usockfile,
+					 port < 0 ? 0 : port, p + 7);
 				usockfile = usockfilenew;
 				ulen = strlen(usockfile);
 			}
@@ -1077,9 +1077,9 @@ SERVERlisten(int port, const char *usockfile, int maxusers)
 		length = (SOCKLEN) sizeof(userver);
 		if (MT_remove(usockfile) == -1 && errno != ENOENT) {
 			char *e = createException(IO, "mal_mapi.listen",
-									  OPERATION_FAILED
-									  ": remove UNIX socket file: %s",
-									  GDKstrerror(errno, (char[128]) { 0 }, 128));
+						  OPERATION_FAILED
+						  ": remove UNIX socket file: %s",
+						  GDKstrerror(errno, (char[128]) { 0 }, 128));
 			if (socks[0] != INVALID_SOCKET)
 				closesocket(socks[0]);
 			if (socks[1] != INVALID_SOCKET)
@@ -1101,9 +1101,9 @@ SERVERlisten(int port, const char *usockfile, int maxusers)
 			closesocket(socks[2]);
 			(void) MT_remove(usockfile);
 			buf = createException(IO, "mal_mapi.listen",
-								  OPERATION_FAILED
-								  ": binding to UNIX socket file %s failed: %s",
-								  usockfile, err);
+					      OPERATION_FAILED
+					      ": binding to UNIX socket file %s failed: %s",
+					      usockfile, err);
 			ma_close(&ta_state);
 			return buf;
 		}
@@ -1120,9 +1120,9 @@ SERVERlisten(int port, const char *usockfile, int maxusers)
 			closesocket(socks[2]);
 			(void) MT_remove(usockfile);
 			buf = createException(IO, "mal_mapi.listen",
-								  OPERATION_FAILED
-								  ": setting UNIX socket file %s to listen failed: %s",
-								  usockfile, err);
+					      OPERATION_FAILED
+					      ": setting UNIX socket file %s to listen failed: %s",
+					      usockfile, err);
 			ma_close(&ta_state);
 			return buf;
 		}
@@ -1154,7 +1154,7 @@ SERVERlisten(int port, const char *usockfile, int maxusers)
 	}
 	memcpy(psock, socks, sizeof(socks));
 	if (MT_create_thread(&pid, (void (*)(void *)) SERVERlistenThread, psock,
-						 MT_THR_DETACHED, "listenThread") != 0) {
+			     MT_THR_DETACHED, "listenThread") != 0) {
 		for (int i = 0; i < 3; i++) {
 			if (socks[i] != INVALID_SOCKET)
 				closesocket(socks[i]);
@@ -1164,11 +1164,11 @@ SERVERlisten(int port, const char *usockfile, int maxusers)
 		ma_close(&ta_state);
 #endif
 		throw(MAL, "mal_mapi.listen",
-			  OPERATION_FAILED ": starting thread failed");
+		      OPERATION_FAILED ": starting thread failed");
 	}
 
 	TRC_DEBUG(MAL_SERVER, "Ready to accept connections on: %s:%d\n", host,
-			  port);
+		  port);
 
 	if (socks[0] != INVALID_SOCKET || socks[1] != INVALID_SOCKET) {
 		if (!GDKinmemory(0) && (buf = msab_marchConnection(host, port)) != NULL)
@@ -1176,17 +1176,17 @@ SERVERlisten(int port, const char *usockfile, int maxusers)
 		else
 			/* announce that we're now reachable */
 			printf("# Listening for connection requests on "
-				   "mapi:monetdb://%s:%i/\n", host, port);
+			       "mapi:monetdb://%s:%i/\n", host, port);
 	}
 #ifdef HAVE_SYS_UN_H
 	if (socks[2] != INVALID_SOCKET) {
 		if (!GDKinmemory(0)
-			&& (buf = msab_marchConnection(usockfile, 0)) != NULL)
+		    && (buf = msab_marchConnection(usockfile, 0)) != NULL)
 			free(buf);
 		else
 			/* announce that we're now reachable */
 			printf("# Listening for UNIX domain connection requests on "
-				   "mapi:monetdb://%s\n", usockfile);
+			       "mapi:monetdb://%s\n", usockfile);
 	}
 	ma_close(&ta_state);
 #endif
@@ -1337,55 +1337,55 @@ SERVERclient(Client ctx, void *res, const Stream *In, const Stream *Out)
  * with a series of error lines. These contain
  * then a starting !. They are all stripped here.
  */
-#define catchErrors(fcn)												\
-	do {																\
-		int rn = mapi_error(mid);										\
-		if ((rn == -4 && hdl && mapi_result_error(hdl)) || rn) {		\
-			const char *err, *e;										\
-			str newerr;													\
-			str ret;													\
-			size_t l;													\
-			char *f;													\
-			allocator *ta = MT_thread_getallocator();					\
-			allocator_state ta_state = ma_open(ta);						\
-																		\
-			if (hdl && mapi_result_error(hdl))							\
-				err = mapi_result_error(hdl);							\
-			else														\
-				err = mapi_result_error(SERVERsessions[i].hdl);			\
-																		\
-			if (err == NULL)											\
-				err = "(no additional error message)";					\
-																		\
-			l = 2 * strlen(err) + 8192;									\
-			newerr = ma_alloc(ta, l);									\
-			if (newerr == NULL) {										\
-				newerr = SQLSTATE(HY013) MAL_MALLOC_FAIL;				\
-			}															\
-																		\
-			f = newerr;													\
-			/* I think this code tries to deal with multiple errors, */	\
+#define catchErrors(fcn)						\
+	do {								\
+		int rn = mapi_error(mid);				\
+		if ((rn == -4 && hdl && mapi_result_error(hdl)) || rn) { \
+			const char *err, *e;				\
+			str newerr;					\
+			str ret;					\
+			size_t l;					\
+			char *f;					\
+			allocator *ta = MT_thread_getallocator();	\
+			allocator_state ta_state = ma_open(ta);		\
+									\
+			if (hdl && mapi_result_error(hdl))		\
+				err = mapi_result_error(hdl);		\
+			else						\
+				err = mapi_result_error(SERVERsessions[i].hdl);	\
+									\
+			if (err == NULL)				\
+				err = "(no additional error message)";	\
+									\
+			l = 2 * strlen(err) + 8192;			\
+			newerr = ma_alloc(ta, l);			\
+			if (newerr == NULL) {				\
+				newerr = SQLSTATE(HY013) MAL_MALLOC_FAIL; \
+			}						\
+									\
+			f = newerr;					\
+			/* I think this code tries to deal with multiple errors, */ \
 			/* this will fail this way if it does, since no ! is in the */ \
-			/* error string, only newlines to separate them */			\
-			for (e = err; *e && l > 1; e++) {							\
-				if (*e == '!' && *(e - 1) == '\n') {					\
+			/* error string, only newlines to separate them */ \
+			for (e = err; *e && l > 1; e++) {		\
+				if (*e == '!' && *(e - 1) == '\n') {	\
 					snprintf(f, l, "MALException:" fcn ":remote error:"); \
-					l -= strlen(f);										\
-					while (*f)											\
-						f++;											\
-				} else {												\
-					*f++ = *e;											\
-					l--;												\
-				}														\
-			}															\
-																		\
-			*f = 0;														\
-			ret = createException(MAL, fcn,								\
-								  OPERATION_FAILED ": remote error: %s", \
-								  newerr);								\
-			ma_close(&ta_state);										\
-			return ret;													\
-		}																\
+					l -= strlen(f);			\
+					while (*f)			\
+						f++;			\
+				} else {				\
+					*f++ = *e;			\
+					l--;				\
+				}					\
+			}						\
+									\
+			*f = 0;						\
+			ret = createException(MAL, fcn,			\
+					      OPERATION_FAILED ": remote error: %s", \
+					      newerr);			\
+			ma_close(&ta_state);				\
+			return ret;					\
+		}							\
 	} while (0)
 
 #define MAXSESSIONS 32
@@ -1403,7 +1403,7 @@ static int sessionkey = 0;
 
 static str
 SERVERconnectAll(Client ctx, int *key, const char *host, int port, const char *username,
-				 const char *password, const char *lang)
+		 const char *password, const char *lang)
 {
 	Mapi mid;
 	int i;
@@ -1441,7 +1441,7 @@ SERVERconnectAll(Client ctx, int *key, const char *host, int port, const char *u
 
 #ifdef MAPI_TEST
 	mnstr_printf(SERVERsessions[i].c->fdout,
-				 "Succeeded to establish session\n");
+		     "Succeeded to establish session\n");
 #endif
 	SERVERsessions[i].mid = mid;
 	*key = SERVERsessions[i].key;
@@ -1487,7 +1487,7 @@ SERVERdisconnectWithAlias(Client ctx, int *key, const char *const *dbalias)
 
 	for (i = 0; i < MAXSESSIONS; i++)
 		if (SERVERsessions[i].dbalias &&
-			strcmp(SERVERsessions[i].dbalias, *dbalias) == 0) {
+		    strcmp(SERVERsessions[i].dbalias, *dbalias) == 0) {
 			SERVERsessions[i].c = 0;
 			if (SERVERsessions[i].dbalias)
 				GDKfree(SERVERsessions[i].dbalias);
@@ -1503,7 +1503,7 @@ SERVERdisconnectWithAlias(Client ctx, int *key, const char *const *dbalias)
 	if (i == MAXSESSIONS) {
 		MT_lock_unset(&mal_contextLock);
 		throw(IO, "mapi.disconnect",
-			  "Impossible to close session for db_alias: '%s'", *dbalias);
+		      "Impossible to close session for db_alias: '%s'", *dbalias);
 	}
 
 	MT_lock_unset(&mal_contextLock);
@@ -1542,8 +1542,8 @@ SERVERreconnectAlias(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	for (i = 0; i < MAXSESSIONS; i++)
 		if (SERVERsessions[i].key &&
-			SERVERsessions[i].dbalias &&
-			strcmp(SERVERsessions[i].dbalias, dbalias) == 0) {
+		    SERVERsessions[i].dbalias &&
+		    strcmp(SERVERsessions[i].dbalias, dbalias) == 0) {
 			*key = SERVERsessions[i].key;
 			return msg;
 		}
@@ -1556,7 +1556,7 @@ SERVERreconnectAlias(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 static str
 SERVERreconnectWithoutAlias(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-							InstrPtr pci)
+			    InstrPtr pci)
 {
 	int *key = getArgReference_int(stk, pci, 0);
 	const char *host = *getArgReference_str(stk, pci, 1);
@@ -1582,16 +1582,16 @@ SERVERreconnectWithoutAlias(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	return msg;
 }
 
-#define accessTest(val, fcn)										\
-	do {															\
-		for(i=0; i< MAXSESSIONS; i++)								\
-			if( SERVERsessions[i].c &&								\
-				SERVERsessions[i].key == (val)) break;				\
-		if( i== MAXSESSIONS)										\
-			throw(MAL, "mapi." fcn, "Access violation,"				\
-				  " could not find matching session descriptor");	\
-		mid= SERVERsessions[i].mid;									\
-		(void) mid; /* silence compilers */							\
+#define accessTest(val, fcn)						\
+	do {								\
+		for(i=0; i< MAXSESSIONS; i++)				\
+			if( SERVERsessions[i].c &&			\
+			    SERVERsessions[i].key == (val)) break;	\
+		if( i== MAXSESSIONS)					\
+			throw(MAL, "mapi." fcn, "Access violation,"	\
+			      " could not find matching session descriptor"); \
+		mid= SERVERsessions[i].mid;				\
+		(void) mid; /* silence compilers */			\
 	} while (0)
 
 static str
@@ -1615,7 +1615,7 @@ SERVERlookup(Client ctx, int *ret, const char *const *dbalias)
 	int i;
 	for (i = 0; i < MAXSESSIONS; i++)
 		if (SERVERsessions[i].dbalias &&
-			strcmp(SERVERsessions[i].dbalias, *dbalias) == 0) {
+		    strcmp(SERVERsessions[i].dbalias, *dbalias) == 0) {
 			*ret = SERVERsessions[i].key;
 			return MAL_SUCCEED;
 		}
@@ -1747,7 +1747,7 @@ SERVERprepare(Client ctx, int *ret, const int *key, const char *const *qry)
 	SERVERsessions[i].hdl = mapi_prepare(mid, *qry);
 	if (mapi_error(mid))
 		throw(MAL, "mapi.prepare", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	*ret = *key;
 	return MAL_SUCCEED;
 }
@@ -1762,7 +1762,7 @@ SERVERfinish(Client ctx, int *ret, const int *key)
 	mapi_finish(SERVERsessions[i].hdl);
 	if (mapi_error(mid))
 		throw(MAL, "mapi.finish", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	*ret = *key;
 	return MAL_SUCCEED;
 }
@@ -1777,7 +1777,7 @@ SERVERget_row_count(Client ctx, lng *ret, const int *key)
 	*ret = (lng) mapi_get_row_count(SERVERsessions[i].hdl);
 	if (mapi_error(mid))
 		throw(MAL, "mapi.get_row_count", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	return MAL_SUCCEED;
 }
 
@@ -1791,7 +1791,7 @@ SERVERget_field_count(Client ctx, int *ret, const int *key)
 	*ret = mapi_get_field_count(SERVERsessions[i].hdl);
 	if (mapi_error(mid))
 		throw(MAL, "mapi.get_field_count", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	return MAL_SUCCEED;
 }
 
@@ -1843,7 +1843,7 @@ SERVERfetch_field_str(Client ctx, str *ret, const int *key, const int *fnr)
 		throw(MAL, "mapi.fetch_field_str", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	if (mapi_error(mid))
 		throw(MAL, "mapi.fetch_field_str", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	return MAL_SUCCEED;
 }
 
@@ -1859,7 +1859,7 @@ SERVERfetch_field_int(Client ctx, int *ret, const int *key, const int *fnr)
 	*ret = fld ? (int) atol(fld) : int_nil;
 	if (mapi_error(mid))
 		throw(MAL, "mapi.fetch_field_int", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	return MAL_SUCCEED;
 }
 
@@ -1875,7 +1875,7 @@ SERVERfetch_field_lng(Client ctx, lng *ret, const int *key, const int *fnr)
 	*ret = fld ? atol(fld) : lng_nil;
 	if (mapi_error(mid))
 		throw(MAL, "mapi.fetch_field_lng", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	return MAL_SUCCEED;
 }
 
@@ -1892,7 +1892,7 @@ SERVERfetch_field_hge(Client ctx, hge *ret, const int *key, const int *fnr)
 	*ret = fld ? atol(fld) : hge_nil;
 	if (mapi_error(mid))
 		throw(MAL, "mapi.fetch_field_hge", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	return MAL_SUCCEED;
 }
 #endif
@@ -1909,7 +1909,7 @@ SERVERfetch_field_sht(Client ctx, sht *ret, const int *key, const int *fnr)
 	*ret = fld ? (sht) atol(fld) : sht_nil;
 	if (mapi_error(mid))
 		throw(MAL, "mapi.fetch_field", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	return MAL_SUCCEED;
 }
 
@@ -1936,7 +1936,7 @@ SERVERfetch_field_oid(Client ctx, oid *ret, const int *key, const int *fnr)
 	fld = mapi_fetch_field(SERVERsessions[i].hdl, *fnr);
 	if (mapi_error(mid))
 		throw(MAL, "mapi.fetch_field_oid", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	if (fld == 0 || strcmp(fld, "nil") == 0)
 		*(oid *) ret = void_nil;
 	else
@@ -1955,7 +1955,7 @@ SERVERfetch_field_bte(Client ctx, bte *ret, const int *key, const int *fnr)
 	fld = mapi_fetch_field(SERVERsessions[i].hdl, *fnr);
 	if (mapi_error(mid))
 		throw(MAL, "mapi.fetch_field_bte", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	if (fld == 0 || strcmp(fld, "nil") == 0)
 		*(bte *) ret = bte_nil;
 	else
@@ -1975,7 +1975,7 @@ SERVERfetch_line(Client ctx, str *ret, const int *key)
 	fld = mapi_fetch_line(SERVERsessions[i].hdl);
 	if (mapi_error(mid))
 		throw(MAL, "mapi.fetch_line", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	*ret = fld ? ma_strdup(ma, fld) : (char *) str_nil;
 	if (*ret == NULL)
 		throw(MAL, "mapi.fetch_line", SQLSTATE(HY013) MAL_MALLOC_FAIL);
@@ -1992,7 +1992,7 @@ SERVERnext_result(Client ctx, int *ret, const int *key)
 	mapi_next_result(SERVERsessions[i].hdl);
 	if (mapi_error(mid))
 		throw(MAL, "mapi.next_result", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	*ret = *key;
 	return MAL_SUCCEED;
 }
@@ -2007,7 +2007,7 @@ SERVERfetch_reset(Client ctx, int *ret, const int *key)
 	mapi_fetch_reset(SERVERsessions[i].hdl);
 	if (mapi_error(mid))
 		throw(MAL, "mapi.fetch_reset", "%s",
-			  mapi_result_error(SERVERsessions[i].hdl));
+		      mapi_result_error(SERVERsessions[i].hdl));
 	*ret = *key;
 	return MAL_SUCCEED;
 }
@@ -2031,7 +2031,7 @@ SERVERfetch_field_bat(Client ctx, bat *bid, const int *key)
 		if (mapi_error(mid)) {
 			BBPreclaim(b);
 			throw(MAL, "mapi.fetch_field_bat", "%s",
-				  mapi_result_error(SERVERsessions[i].hdl));
+			      mapi_result_error(SERVERsessions[i].hdl));
 		}
 		if (BUNappend(b, fld, false) != GDK_SUCCEED) {
 			BBPreclaim(b);
@@ -2178,7 +2178,7 @@ SERVERfieldAnalysis(str fld, int tpe, ValPtr v)
 
 static str
 SERVERmapi_rpc_single_row(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-						  InstrPtr pci)
+			  InstrPtr pci)
 {
 	(void) ctx;
 	int key, i, j;
@@ -2238,7 +2238,7 @@ SERVERmapi_rpc_single_row(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			case TYPE_dbl:
 			case TYPE_str:
 				if (SERVERfieldAnalysis(fld, getVarType(mb, getArg(pci, j)),
-										&stk->stk[pci->argv[j]]) < 0) {
+							&stk->stk[pci->argv[j]]) < 0) {
 					mapi_close_handle(hdl);
 					throw(MAL, "mapi.rpc", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				}
@@ -2342,7 +2342,7 @@ SERVERput(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		snprintf(buf, sizeof(buf), "%s:= bat.new(:%s,%s);", *nme, ht, tt);
 		len = strlen(buf);
 		snprintf(buf + len, sizeof(buf) - len, "%s:= io.import(%s,tuples);", *nme,
-				 *nme);
+			 *nme);
 
 		/* and execute the request */
 		if (SERVERsessions[i].hdl)
@@ -2425,19 +2425,19 @@ SERVERbindBAT(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		i = *getArgReference_int(stk, pci, pci->retc + 4);
 		tn = getTypeName(mb->ma, getBatType(getVarType(mb, getDestVar(pci))));
 		snprintf(buf, sizeof(buf), "%s:bat[:%s]:=sql.bind(\"%s\",\"%s\",\"%s\",%d);",
-				 getVarNameIntoBuffer(mb, getDestVar(pci), name), tn, *nme, *tab, *col, i);
+			 getVarNameIntoBuffer(mb, getDestVar(pci), name), tn, *nme, *tab, *col, i);
 	} else if (pci->argc == 5) {
 		tab = getArgReference_str(stk, pci, pci->retc + 2);
 		i = *getArgReference_int(stk, pci, pci->retc + 3);
 		snprintf(buf, sizeof(buf), "%s:bat[:oid]:=sql.bind(\"%s\",\"%s\",0,%d);",
-				 getVarNameIntoBuffer(mb, getDestVar(pci), name), *nme, *tab, i);
+			 getVarNameIntoBuffer(mb, getDestVar(pci), name), *nme, *tab, i);
 	} else {
 		str hn, tn;
 		(void) hn;
 		int target = getArgType(mb, pci, 0);
 		tn = getTypeName(mb->ma, getBatType(target));
 		snprintf(buf, sizeof(buf), "%s:bat[:%s]:=bbp.bind(\"%s\");",
-				 getVarNameIntoBuffer(mb, getDestVar(pci), name), tn, *nme);
+			 getVarNameIntoBuffer(mb, getDestVar(pci), name), tn, *nme);
 	}
 	if (SERVERsessions[i].hdl)
 		mapi_close_handle(SERVERsessions[i].hdl);

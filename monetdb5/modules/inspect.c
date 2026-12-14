@@ -392,7 +392,7 @@ INSPECTgetComment(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	while (s != NULL) {
 		if (strcmp(s->name, *fcn) == 0 &&
-			BUNappend(b, s->def->help, false) != GDK_SUCCEED)
+		    BUNappend(b, s->def->help, false) != GDK_SUCCEED)
 			goto bailout;
 		s = s->peer;
 	}
@@ -434,16 +434,16 @@ INSPECTgetSource(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 		for (i = 0; i < s->def->stop; i++) {
 			if ((ps = instruction2str(s->def, 0, getInstrPtr(s->def, i),
-									  LIST_MAL_NAME)) == NULL) {
+						  LIST_MAL_NAME)) == NULL) {
 				throw(MAL, "inspect.getSource",
-					  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 			if (strlen(ps) >= lim - len) {
 				/* expand the buffer */
 				buf = ma_realloc(mb->ma, buf, lim + BUFSIZ, lim);
 				if (buf == NULL) {
 					throw(MAL, "inspect.getSource",
-						  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				}
 				lim += BUFSIZ;
 			}
@@ -509,7 +509,7 @@ INSPECTgetEnvironmentKey(Client ctx, str *ret, const char *const *key)
 	s = GDKgetenv(*key);
 	if (s == 0)
 		throw(MAL, "inspect.getEnvironment",
-			  "environment variable '%s' not found", *key);
+		      "environment variable '%s' not found", *key);
 	*ret = ma_strdup(ma, s);
 	if (*ret == NULL)
 		throw(MAL, "inspect.getEnvironment", SQLSTATE(HY013) MAL_MALLOC_FAIL);

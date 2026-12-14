@@ -84,13 +84,13 @@ simpleFlow(InstrPtr *old, int start, int last, region_state *state)
 		if (old[start]) {
 			p = old[start];
 			simple = getModuleId(p) == calcRef || getModuleId(p) == mtimeRef
-					|| getModuleId(p) == strRef || getModuleId(p) == mmathRef;
+				|| getModuleId(p) == strRef || getModuleId(p) == mmathRef;
 		}
 	for (i = start; i < last; i++)
 		if (old[i]) {
 			q = old[i];
 			simple = getModuleId(q) == calcRef || getModuleId(q) == mtimeRef
-					|| getModuleId(q) == strRef || getModuleId(q) == mmathRef;
+				|| getModuleId(q) == strRef || getModuleId(q) == mmathRef;
 			if (!simple) {
 				/* if not arithmetic than we should consume the previous result directly */
 				for (j = q->retc; j < q->argc; j++)
@@ -110,7 +110,7 @@ simpleFlow(InstrPtr *old, int start, int last, region_state *state)
  * As far as we know, no SQL nor MAL test re-uses the
  * target BAT to insert again and subsequently calls dataflow.
  * In MAL scripts, they still can occur.
-*/
+ */
 
 /* a limited set of MAL instructions may appear in the dataflow block*/
 static int
@@ -119,14 +119,14 @@ dataflowBreakpoint(Client ctx, MalBlkPtr mb, InstrPtr p, States states)
 	int j;
 
 	if (p->token == ENDsymbol || p->barrier || isUnsafeFunction(p)
-		|| (isMultiplex(p) && MANIFOLDtypecheck(ctx, mb, p, 0) == NULL)) {
+	    || (isMultiplex(p) && MANIFOLDtypecheck(ctx, mb, p, 0) == NULL)) {
 		return TRUE;
 	}
 
 	/* flow blocks should be closed when we reach a point
 	   where a variable is assigned  more then once or already
 	   being read.
-	 */
+	*/
 	for (j = 0; j < p->retc; j++)
 		if (getState(states, p, j) & (VARWRITE | VARREAD | VARBLOCK)) {
 			return 1;
@@ -204,7 +204,7 @@ isSqlAppendUpdate(MalBlkPtr mb, InstrPtr p)
 	//                        argany("upd",0)))
 
 	if ((p->fcnname == appendRef && p->argc != 8)
-		|| (p->fcnname == updateRef && p->argc != 7))
+	    || (p->fcnname == updateRef && p->argc != 7))
 		return false;
 
 	int mvc_var = getArg(p, 1);
@@ -262,7 +262,7 @@ sqlBreakpoint(MalBlkPtr mb, InstrPtr *first, InstrPtr *p)
 
 static bool
 checkBreakpoint(Client ctx, MalBlkPtr mb, InstrPtr *first, InstrPtr *p,
-				States states, region_state *state)
+		States states, region_state *state)
 {
 	InstrPtr instr = *p;
 	switch (state->type) {
@@ -295,7 +295,7 @@ checkBreakpoint(Client ctx, MalBlkPtr mb, InstrPtr *first, InstrPtr *p,
 
 static void
 decideRegionType(Client ctx, MalBlkPtr mb, InstrPtr p, States states,
-				 region_state *state)
+		 region_state *state)
 {
 	(void) ctx;
 
@@ -312,8 +312,8 @@ decideRegionType(Client ctx, MalBlkPtr mb, InstrPtr p, States states,
 	} else if (isUnsafeFunction(p)) {
 		state->type = singleton_region;
 	} else if (isUpdateInstruction(p)
-			   && getModuleId(p) != sqlRef
-			   && (getState(states, p, p->retc) & (VARREAD | VARBLOCK)) == 0) {
+		   && getModuleId(p) != sqlRef
+		   && (getState(states, p, p->retc) & (VARREAD | VARBLOCK)) == 0) {
 		// Special case. Unless they're from the sql module, instructions with
 		// names like 'append', 'update', 'delete', 'grow', etc., are expected
 		// to express their side effects as data dependencies, for example,
@@ -388,9 +388,9 @@ OPTdataflowImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 			if (!simple) {
 				if ((flowblock = newTmpVariable(mb, TYPE_bit)) < 0
-					|| (q = newFcnCall(mb, languageRef, dataflowRef)) == NULL) {
+				    || (q = newFcnCall(mb, languageRef, dataflowRef)) == NULL) {
 					msg = createException(MAL, "optimizer.dataflow",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				q->barrier = BARRIERsymbol;
@@ -407,22 +407,22 @@ OPTdataflowImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				if (!simple)
 					for (k = q->retc; k < q->argc; k++) {
 						if (getState(states, q, k) & VAR2READ
-							&& getEndScope(mb, getArg(q, k)) == j
-							&& isaBatType(getVarType(mb, getArg(q, k)))) {
+						    && getEndScope(mb, getArg(q, k)) == j
+						    && isaBatType(getVarType(mb, getArg(q, k)))) {
 							InstrPtr r;
 							r = newInstruction(mb, languageRef, passRef);
 							if (r == NULL) {
 								msg = createException(MAL, "optimizer.dataflow",
-													  SQLSTATE(HY013)
-													  MAL_MALLOC_FAIL);
+										      SQLSTATE(HY013)
+										      MAL_MALLOC_FAIL);
 								break;
 							}
 							getArg(r, 0) = newTmpVariable(mb, TYPE_void);
 							if (getArg(r, 0) < 0) {
 								freeInstruction(mb, r);
 								msg = createException(MAL, "optimizer.dataflow",
-													  SQLSTATE(HY013)
-													  MAL_MALLOC_FAIL);
+										      SQLSTATE(HY013)
+										      MAL_MALLOC_FAIL);
 								break;
 							}
 							r = pushArgument(mb, r, getArg(q, k));
@@ -439,7 +439,7 @@ OPTdataflowImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				q = newAssignment(mb);
 				if (q == NULL) {
 					msg = createException(MAL, "optimizer.dataflow",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				q->barrier = EXITsymbol;
@@ -458,8 +458,8 @@ OPTdataflowImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		for (k = 0; k < p->retc; k++)
 			setState(states, p, k, VARWRITE);
 		if (isUpdateInstruction(p)
-			&& (getState(states, p, 1) == 0
-				|| getState(states, p, 1) & VARWRITE))
+		    && (getState(states, p, 1) == 0
+			|| getState(states, p, 1) & VARWRITE))
 			setState(states, p, 1, VARBLOCK);
 		for (k = p->retc; k < p->argc; k++)
 			if (!isVarConstant(mb, getArg(p, k))) {

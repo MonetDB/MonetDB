@@ -304,8 +304,8 @@ DFLOWworker(void *T)
 			flow = fe->flow;
 			assert(flow);
 			MT_thread_set_qry_ctx(flow->set_qry_ctx
-								  ? &flow->cntxt->qryctx
-								  : NULL);
+					      ? &flow->cntxt->qryctx
+					      : NULL);
 
 			/* whenever we have a (concurrent) error, skip it */
 			if (ATOMIC_PTR_GET(&flow->error)) {
@@ -316,7 +316,7 @@ DFLOWworker(void *T)
 			p = getInstrPtr(flow->mb, fe->pc);
 			claim = fe->argclaim;
 			if (p->fcn != (MALfcn) deblockdataflow &&	/* never block on deblockdataflow() */
-				!MALadmission_claim(flow->cntxt, flow->mb, flow->stk, p, claim)) {
+			    !MALadmission_claim(flow->cntxt, flow->mb, flow->stk, p, claim)) {
 				fe->hotclaim = 0;	/* don't assume priority anymore */
 				fe->maxclaim = 0;
 				MT_lock_set(&todo->l);
@@ -335,7 +335,7 @@ DFLOWworker(void *T)
 			}
 
 			error = runMALsequence(flow->cntxt, flow->mb, fe->pc, fe->pc + 1,
-								   flow->stk, 0, 0);
+					       flow->stk, 0, 0);
 			if (error)
 				error = ma_strdup(flow->mb->ma, error);
 			ma_reset(ma);
@@ -386,10 +386,10 @@ DFLOWworker(void *T)
 
 			MT_lock_set(&flow->flowlock);
 			for (last = fe->pc - flow->start;
-				 last >= 0 && (i = flow->nodes[last]) > 0;
-				 last = flow->edges[last]) {
+			     last >= 0 && (i = flow->nodes[last]) > 0;
+			     last = flow->edges[last]) {
 				if (flow->status[i].state == DFLOWpending
-					&& flow->status[i].blocks == 1) {
+				    && flow->status[i].blocks == 1) {
 					/* find the one with the largest footprint */
 					if (nxt == -1 || flow->status[i].argclaim > nxtclaim) {
 						nxt = i;
@@ -470,7 +470,7 @@ DFLOWinitialize(void)
 		return 0;
 	}
 	free_max = GDKgetenv_int("dataflow_max_free",
-							 GDKnr_threads < 4 ? 4 : GDKnr_threads);
+				 GDKnr_threads < 4 ? 4 : GDKnr_threads);
 	todo = q_create("todo");
 	if (todo == NULL) {
 		MT_lock_unset(&dataflowLock);
@@ -491,7 +491,7 @@ DFLOWinitialize(void)
 		};
 		MT_sema_init(&t->s, 0, "DFLOWsema"); /* placeholder name */
 		if (MT_create_thread(&t->id, DFLOWworker, t,
-							 MT_THR_JOINABLE, "DFLOWworkerXXXX") < 0) {
+				     MT_THR_JOINABLE, "DFLOWworkerXXXX") < 0) {
 			MT_sema_destroy(&t->s);
 			GDKfree(t);
 		} else {
@@ -538,7 +538,7 @@ DFLOWinitBlk(DataFlow flow, MalBlkPtr mb, int size)
 		p = getInstrPtr(mb, pc);
 		if (p == NULL) {
 			throw(MAL, "dataflow",
-				  "DFLOWinitBlk(): getInstrPtr() returned NULL");
+			      "DFLOWinitBlk(): getInstrPtr() returned NULL");
 		}
 
 		/* initial state, ie everything can run */
@@ -569,12 +569,12 @@ DFLOWinitBlk(DataFlow flow, MalBlkPtr mb, int size)
 						flow->nodes = (int *) ma_realloc(mb->ma, flow->nodes, nsz, sizeof(int) * size);
 						if (flow->nodes == NULL) {
 							throw(MAL, "dataflow",
-								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						}
 						flow->edges = (int *) ma_realloc(mb->ma, flow->edges, nsz, sizeof(int) * size);
 						if (flow->edges == NULL) {
 							throw(MAL, "dataflow",
-								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						}
 						size *= 2;
 					}
@@ -608,12 +608,12 @@ DFLOWinitBlk(DataFlow flow, MalBlkPtr mb, int size)
 							flow->nodes = (int *) ma_realloc(mb->ma, flow->nodes, nsz, sizeof(int) * size);
 							if (flow->nodes == NULL) {
 								throw(MAL, "dataflow",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 							}
 							flow->edges = (int *) ma_realloc(mb->ma, flow->edges, nsz, sizeof(int) * size);
 							if (flow->edges == NULL) {
 								throw(MAL, "dataflow",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 							}
 							size *= 2;
 						}
@@ -670,12 +670,12 @@ DFLOWscheduler(DataFlow flow, struct worker *w)
 				MT_lock_unset(&flow->flowlock);
 				ATOMIC_INC(&flow->cntxt->workers);
 				throw(MAL, "dataflow",
-					  "DFLOWscheduler(): getInstrPtr(flow->mb,fe[i].pc) returned NULL");
+				      "DFLOWscheduler(): getInstrPtr(flow->mb,fe[i].pc) returned NULL");
 			}
 			fe[i].argclaim = 0;
 			for (j = p->retc; j < p->argc; j++)
 				fe[i].argclaim += getMemoryClaim(fe[0].flow->mb,
-												 fe[0].flow->stk, p, j, FALSE);
+								 fe[0].flow->stk, p, j, FALSE);
 			flow->status[i].state = DFLOWrunning;
 			q_enqueue(todo, flow->status + i);
 		}
@@ -689,7 +689,7 @@ DFLOWscheduler(DataFlow flow, struct worker *w)
 		if (f == NULL) {
 			ATOMIC_INC(&flow->cntxt->workers);
 			throw(MAL, "dataflow",
-				  "DFLOWscheduler(): q_dequeue(flow->done) returned NULL");
+			      "DFLOWscheduler(): q_dequeue(flow->done) returned NULL");
 		}
 
 		/*
@@ -701,7 +701,7 @@ DFLOWscheduler(DataFlow flow, struct worker *w)
 		MT_lock_set(&flow->flowlock);
 		tasks++;
 		for (last = f->pc - flow->start;
-			 last >= 0 && (i = flow->nodes[last]) > 0; last = flow->edges[last])
+		     last >= 0 && (i = flow->nodes[last]) > 0; last = flow->edges[last])
 			if (flow->status[i].state == DFLOWpending) {
 				flow->status[i].argclaim += f->hotclaim;
 				if (flow->status[i].blocks == 1) {
@@ -755,7 +755,7 @@ finish_worker(struct worker *t)
  * workers. */
 str
 runMALdataflow(Client cntxt, MalBlkPtr mb, int startpc, int stoppc,
-			   MalStkPtr stk)
+	       MalStkPtr stk)
 {
 	DataFlow flow = NULL;
 	str msg = MAL_SUCCEED;
@@ -812,7 +812,7 @@ runMALdataflow(Client cntxt, MalBlkPtr mb, int startpc, int stoppc,
 			};
 			MT_sema_init(&t->s, 0, "DFLOWsema"); /* placeholder name */
 			if (MT_create_thread(&t->id, DFLOWworker, t,
-								 MT_THR_JOINABLE, "DFLOWworkerXXXX") < 0) {
+					     MT_THR_JOINABLE, "DFLOWworkerXXXX") < 0) {
 				MT_sema_destroy(&t->s);
 				GDKfree(t);
 				t = NULL;
@@ -848,7 +848,7 @@ runMALdataflow(Client cntxt, MalBlkPtr mb, int startpc, int stoppc,
 		.stop = stoppc,
 		.done = q_create("flow->done"),
 		.status = (FlowEvent) ma_zalloc(mb->ma, (stoppc - startpc + 1) *
-										sizeof(FlowEventRec)),
+						sizeof(FlowEventRec)),
 		.error = ATOMIC_PTR_VAR_INIT(NULL),
 		.nodes = (int *) ma_zalloc(mb->ma, sizeof(int) * size),
 		.edges = (int *) ma_zalloc(mb->ma, sizeof(int) * size),
@@ -856,7 +856,7 @@ runMALdataflow(Client cntxt, MalBlkPtr mb, int startpc, int stoppc,
 
 	if (flow->done == NULL) {
 		throw(MAL, "dataflow",
-			  "runMALdataflow(): Failed to create flow->done queue");
+		      "runMALdataflow(): Failed to create flow->done queue");
 	}
 
 	if (flow->status == NULL || flow->nodes == NULL || flow->edges == NULL) {

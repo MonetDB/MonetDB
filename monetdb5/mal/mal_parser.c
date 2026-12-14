@@ -9,7 +9,7 @@
  */
 
 /* (c): M. L. Kersten
-*/
+ */
 
 #include "monetdb_config.h"
 #include "mal_parser.h"
@@ -35,7 +35,7 @@ static str strCopy(allocator *va, Client ctx, int len);
  * For error reporting we may have to find the start of the previous line,
  * which, ofcourse, is easy given the client buffer.
  * The remaining functions are self-explanatory.
-*/
+ */
 static str
 lastline(Client ctx)
 {
@@ -129,7 +129,7 @@ parseError(Client ctx, const char *msg)
 /* Before a line is parsed we check for a request to echo it.
  * This command should be executed at the beginning of a parse
  * request and each time we encounter EOL.
-*/
+ */
 static void
 echoInput(Client ctx)
 {
@@ -176,7 +176,7 @@ advance(Client ctx, size_t length)
  * the cursor into the input pool.
  * IdCopy subsequently prepares a GDK string for inclusion in the
  * instruction datastructures.
-*/
+ */
 
 static const bool opCharacter[256] = {
 	['$'] = true,
@@ -363,8 +363,8 @@ typeidLength(Client ctx)
 	l = 1;
 	*t++ = *s++;
 	while (l < IDLENGTH
-		   && (idCharacter[(unsigned char) (*s)]
-			   || isdigit((unsigned char) *s))) {
+	       && (idCharacter[(unsigned char) (*s)]
+		   || isdigit((unsigned char) *s))) {
 		*t++ = *s++;
 		l++;
 	}
@@ -396,9 +396,9 @@ MALlookahead(Client ctx, str kw, int length)
 
 	/* avoid double test or use lowercase only. */
 	if (currChar(ctx) == *kw &&
-		strncmp(CURRENT(ctx), kw, length) == 0 &&
-		!idCharacter[(unsigned char) (CURRENT(ctx)[length])] &&
-		!isdigit((unsigned char) (CURRENT(ctx)[length]))) {
+	    strncmp(CURRENT(ctx), kw, length) == 0 &&
+	    !idCharacter[(unsigned char) (CURRENT(ctx)[length])] &&
+	    !isdigit((unsigned char) (CURRENT(ctx)[length]))) {
 		return 1;
 	}
 	/* check for capitalized versions */
@@ -406,7 +406,7 @@ MALlookahead(Client ctx, str kw, int length)
 		if (tolower(CURRENT(ctx)[i]) != kw[i])
 			return 0;
 	if (!idCharacter[(unsigned char) (CURRENT(ctx)[length])] &&
-		!isdigit((unsigned char) (CURRENT(ctx)[length]))) {
+	    !isdigit((unsigned char) (CURRENT(ctx)[length]))) {
 		return 1;
 	}
 	return 0;
@@ -426,7 +426,7 @@ MALkeyword(Client ctx, str kw, int length)
 /*
  * Keyphrase testing is limited to a few characters only
  * (check manually). To speed this up we use a pipelined and inline macros.
-*/
+ */
 
 static inline int
 keyphrase1(Client ctx, str kw)
@@ -456,7 +456,7 @@ keyphrase2(Client ctx, str kw)
  * brackets and escapes. They are eaten away in strCopy.
  * We should provide the C-method to split strings and
  * concatenate them upon retrieval[todo]
-*/
+ */
 static int
 stringLength(Client ctx)
 {
@@ -500,7 +500,7 @@ strCopy(allocator *va, Client ctx, int length)
  * And a similar approach is used for operator names.
  * A lookup table is considered, because it generally is
  * faster then a non-dense switch.
-*/
+ */
 static int
 operatorLength(Client ctx)
 {
@@ -621,9 +621,9 @@ cstToken(allocator *ma, Client ctx, MalBlkPtr mb, ValPtr cst)
 			}
 			if (is_lng_nil(l) || l < 0
 #if SIZEOF_OID < SIZEOF_LNG
-				|| l > GDK_oid_max
+			    || l > GDK_oid_max
 #endif
-					)
+				)
 				cst->val.oval = oid_nil;
 			else
 				cst->val.oval = (oid) l;
@@ -682,7 +682,7 @@ cstToken(allocator *ma, Client ctx, MalBlkPtr mb, ValPtr cst)
 			return i;
 		}
 #endif
-  handleInts:
+	handleInts:
 		assert(cst->vtype != TYPE_lng);
 #ifdef HAVE_HGE
 		assert(cst->vtype != TYPE_hge);
@@ -723,7 +723,7 @@ cstToken(allocator *ma, Client ctx, MalBlkPtr mb, ValPtr cst)
 
 	case 'f':
 		if (strncmp(s, "false", 5) == 0 && !isalnum((unsigned char) *(s + 5)) &&
-			*(s + 5) != '_') {
+		    *(s + 5) != '_') {
 			cst->vtype = TYPE_bit;
 			cst->val.btval = 0;
 			cst->len = 1;
@@ -732,7 +732,7 @@ cstToken(allocator *ma, Client ctx, MalBlkPtr mb, ValPtr cst)
 		return 0;
 	case 't':
 		if (strncmp(s, "true", 4) == 0 && !isalnum((unsigned char) *(s + 4)) &&
-			*(s + 4) != '_') {
+		    *(s + 4) != '_') {
 			cst->vtype = TYPE_bit;
 			cst->val.btval = 1;
 			cst->len = 1;
@@ -741,7 +741,7 @@ cstToken(allocator *ma, Client ctx, MalBlkPtr mb, ValPtr cst)
 		return 0;
 	case 'n':
 		if (strncmp(s, "nil", 3) == 0 && !isalnum((unsigned char) *(s + 3)) &&
-			*(s + 3) != '_') {
+		    *(s + 3) != '_') {
 			cst->vtype = TYPE_void;
 			cst->len = 0;
 			cst->val.oval = oid_nil;
@@ -887,42 +887,42 @@ typeElm(Client ctx, int def)
 	return parseTypeId(ctx);
 }
 
- /*
-  * The Parser
-  * The client is responsible to collect the
-  * input for parsing in a single string before calling the parser.
-  * Once the input is available parsing runs in a critical section for
-  * a single client thread.
-  *
-  * The parser uses the rigid structure of the language to speedup
-  * analysis. In particular, each input line is translated into
-  * a MAL instruction record as quickly as possible. Its context is
-  * manipulated during the parsing process, by keeping the  curPrg,
-  * curBlk, and curInstr variables.
-  *
-  * The language statements of the parser are gradually introduced, with
-  * the overall integration framework last.
-  * The convention is to return a zero when an error has been
-  * reported or when the structure can not be recognized.
-  * Furthermore, we assume that blancs have been skipped before entering
-  * recognition of a new token.
-  *
-  * Module statement.
-  * The module and import commands have immediate effect.
-  * The module statement switches the location for symbol table update
-  * to a specific named area. The effect is that all definitions may become
-  * globally known (?) and symbol table should be temporarily locked
-  * for updates by concurrent users.
-  *
-  * @multitable @columnfractions 0.15 0.8
-  * @item moduleStmt
-  * @tab :  @sc{atom} ident [':'ident]
-  * @item
-  * @tab | @sc{module} ident
-  * @end multitable
-  *
-  * An atom statement does not introduce a new module.
-  */
+/*
+ * The Parser
+ * The client is responsible to collect the
+ * input for parsing in a single string before calling the parser.
+ * Once the input is available parsing runs in a critical section for
+ * a single client thread.
+ *
+ * The parser uses the rigid structure of the language to speedup
+ * analysis. In particular, each input line is translated into
+ * a MAL instruction record as quickly as possible. Its context is
+ * manipulated during the parsing process, by keeping the  curPrg,
+ * curBlk, and curInstr variables.
+ *
+ * The language statements of the parser are gradually introduced, with
+ * the overall integration framework last.
+ * The convention is to return a zero when an error has been
+ * reported or when the structure can not be recognized.
+ * Furthermore, we assume that blancs have been skipped before entering
+ * recognition of a new token.
+ *
+ * Module statement.
+ * The module and import commands have immediate effect.
+ * The module statement switches the location for symbol table update
+ * to a specific named area. The effect is that all definitions may become
+ * globally known (?) and symbol table should be temporarily locked
+ * for updates by concurrent users.
+ *
+ * @multitable @columnfractions 0.15 0.8
+ * @item moduleStmt
+ * @tab :  @sc{atom} ident [':'ident]
+ * @item
+ * @tab | @sc{module} ident
+ * @end multitable
+ *
+ * An atom statement does not introduce a new module.
+ */
 static void
 helpInfo(Client ctx, allocator *va, str *help)
 {
@@ -1021,7 +1021,7 @@ term(allocator *ma, Client ctx, MalBlkPtr curBlk, InstrPtr *curInstr, int ret)
 	if ((i = cstToken(ma, ctx, curBlk, &cst))) {
 		advance(ctx, i);
 		if (currChar(ctx) != ':' && cst.vtype == TYPE_dbl
-			&& cst.val.dval > FLT_MIN && cst.val.dval <= FLT_MAX) {
+		    && cst.val.dval > FLT_MIN && cst.val.dval <= FLT_MAX) {
 			float dummy = (flt) cst.val.dval;
 			cst.vtype = TYPE_flt;
 			cst.val.fval = dummy;
@@ -1452,10 +1452,10 @@ fcnCommandPatternHeader(Client ctx, int kind)
 	}
 	advance(ctx, 1);			/* skip ')' */
 /*
-   The return type is either a single type or multiple return type structure.
-   We simply keep track of the number of arguments added and
-   during the final phase reshuffle the return values to the beginning (?)
- */
+  The return type is either a single type or multiple return type structure.
+  We simply keep track of the number of arguments added and
+  during the final phase reshuffle the return values to the beginning (?)
+*/
 	if (currChar(ctx) == ':') {
 		tpe = typeElm(ctx, TYPE_void);
 		curFunc->args[0].vargs = 0;
@@ -1719,10 +1719,10 @@ fcnHeader(Client ctx, int kind)
 	}
 	advance(ctx, 1);			/* skip ')' */
 /*
-   The return type is either a single type or multiple return type structure.
-   We simply keep track of the number of arguments added and
-   during the final phase reshuffle the return values to the beginning (?)
- */
+  The return type is either a single type or multiple return type structure.
+  We simply keep track of the number of arguments added and
+  during the final phase reshuffle the return values to the beginning (?)
+*/
 	if (currChar(ctx) == ':') {
 		tpe = typeElm(ctx, TYPE_void);
 		setPolymorphic(curInstr, tpe, TRUE);
@@ -1766,7 +1766,7 @@ fcnHeader(Client ctx, int kind)
 		max = curInstr->maxarg;
 		newarg = ma_alloc(ma, max * sizeof(newarg[0]));
 		static_assert(sizeof(newarg[0]) == sizeof(curInstr->argv[0]),
-					  "size mismatch");
+			      "size mismatch");
 		if (newarg == NULL) {
 			parseError(ctx, SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			if (ctx->backup)
@@ -1869,7 +1869,7 @@ parseEnd(Client ctx)
 		}
 		/* parse fcn */
 		if ((l == strlen(curPrg->name) &&
-			 strncmp(CURRENT(ctx), curPrg->name, l) == 0) || l == 0)
+		     strncmp(CURRENT(ctx), curPrg->name, l) == 0) || l == 0)
 			advance(ctx, l);
 		else
 			parseError(ctx, "non matching end label\n");
@@ -1889,7 +1889,7 @@ parseEnd(Client ctx)
 		} else {
 			str msg;
 			if ((msg = MSinitClientPrg(ctx, ctx->curmodule->name,
-									   mainRef)) != MAL_SUCCEED) {
+						   mainRef)) != MAL_SUCCEED) {
 				errors = msg;
 			}
 		}
@@ -1907,17 +1907,17 @@ parseEnd(Client ctx)
  * This makes it easier to communicate types to MAL patterns.
  */
 
-#define GETvariable(FREE)												\
-	do {																\
+#define GETvariable(FREE)						\
+	do {								\
 		if ((varid = findVariableLength(curBlk, CURRENT(ctx), l)) == -1) { \
-			varid = newVariable(curBlk, CURRENT(ctx), l, TYPE_any);		\
-			advance(ctx, l);											\
-			if (varid <  0) {											\
-				FREE;													\
-				return;													\
-			}															\
-		} else															\
-			advance(ctx, l);											\
+			varid = newVariable(curBlk, CURRENT(ctx), l, TYPE_any);	\
+			advance(ctx, l);				\
+			if (varid <  0) {				\
+				FREE;					\
+				return;					\
+			}						\
+		} else							\
+			advance(ctx, l);				\
 	} while (0)
 
 /* The parameter of parseArguments is the return value of the enclosing function. */
@@ -2007,7 +2007,7 @@ parseAssign(allocator *ma, Client ctx, int cntrl)
 		if (curInstr->retc == 0) {
 			/* add dummy variable */
 			curInstr = pushArgument(curBlk, curInstr,
-									newTmpVariable(curBlk, TYPE_any));
+						newTmpVariable(curBlk, TYPE_any));
 			curInstr->retc++;
 		}
 	} else {
@@ -2021,12 +2021,12 @@ parseAssign(allocator *ma, Client ctx, int cntrl)
 			if (i && cst.vtype == TYPE_str)
 				GDKfree(cst.val.sval);
 			if (cntrl == LEAVEsymbol || cntrl == REDOsymbol ||
-				cntrl == RETURNsymbol || cntrl == EXITsymbol) {
+			    cntrl == RETURNsymbol || cntrl == EXITsymbol) {
 				curInstr->argv[0] = getBarrierEnvelop(curBlk);
 				if (currChar(ctx) != ';') {
 					freeInstruction(curBlk, curInstr);
 					parseError(ctx,
-							   "<identifier> or <literal> expected in control statement\n");
+						   "<identifier> or <literal> expected in control statement\n");
 					return;
 				}
 				pushInstruction(curBlk, curInstr);
@@ -2107,7 +2107,7 @@ parseAssign(allocator *ma, Client ctx, int cntrl)
 		i = idLength(ctx);
 		if (i == 0)
 			i = operatorLength(ctx);
-  FCNcallparse2:
+	  FCNcallparse2:
 		if (i) {
 			setFunctionId(curInstr, putNameLen(((char *) CURRENT(ctx)), i));
 			if (getFunctionId(curInstr) == NULL) {
@@ -2156,7 +2156,7 @@ parseAssign(allocator *ma, Client ctx, int cntrl)
 		advance(ctx, i);
 		curInstr->modname = calcRef;
 		if ((l = idLength(ctx))
-			&& !(l == 3 && strncmp(CURRENT(ctx), "nil", 3) == 0)) {
+		    && !(l == 3 && strncmp(CURRENT(ctx), "nil", 3) == 0)) {
 			GETvariable(freeInstruction(curBlk, curInstr));
 			curInstr = pushArgument(curBlk, curInstr, varid);
 			goto part3;
@@ -2194,7 +2194,7 @@ parseAssign(allocator *ma, Client ctx, int cntrl)
 	}
 	skipToEnd(ctx);
 	if (cntrl == RETURNsymbol
-		&& !(curInstr->token == ASSIGNsymbol || getModuleId(curInstr) != 0)) {
+	    && !(curInstr->token == ASSIGNsymbol || getModuleId(curInstr) != 0)) {
 		freeInstruction(curBlk, curInstr);
 		parseError(ctx, "return assignment expected\n");
 		return;
@@ -2204,7 +2204,7 @@ parseAssign(allocator *ma, Client ctx, int cntrl)
 
 void
 parseMAL(Client ctx, Symbol curPrg, int skipcomments, int lines,
-		 MALfcn address)
+	 MALfcn address)
 {
 	int cntrl = 0;
 	/*Symbol curPrg= ctx->curprg; */

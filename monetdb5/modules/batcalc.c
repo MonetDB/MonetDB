@@ -37,7 +37,7 @@ mythrow(enum malexception type, const char *fcn, const char *msg)
 
 static str
 CMDbatUNARY(MalStkPtr stk, InstrPtr pci,
-			BAT *(*batfunc)(BAT *, BAT *), const char *malfunc)
+	    BAT *(*batfunc)(BAT *, BAT *), const char *malfunc)
 {
 	bat bid;
 	BAT *bn, *b, *s = NULL;
@@ -68,7 +68,7 @@ CMDbatUNARY(MalStkPtr stk, InstrPtr pci,
 
 static str
 CMDbatUNARY1(MalStkPtr stk, InstrPtr pci,
-			 BAT *(*batfunc)(BAT *, BAT *), const char *malfunc)
+	     BAT *(*batfunc)(BAT *, BAT *), const char *malfunc)
 {
 	bat bid;
 	BAT *bn, *b, *s = NULL;
@@ -285,10 +285,10 @@ calcmodtype(int tp1, int tp2)
  */
 static str
 CMDbatBINARY2(MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-			  BAT *(*batfunc)(BAT *, BAT *, BAT *, BAT *, int),
-			  BAT * (batfunc1)(BAT *, const ValRecord *, BAT *, int),
-			  BAT * (batfunc2)(const ValRecord *, BAT *, BAT *, int),
-			  int(*typefunc)(int, int), const char *malfunc)
+	      BAT *(*batfunc)(BAT *, BAT *, BAT *, BAT *, int),
+	      BAT * (batfunc1)(BAT *, const ValRecord *, BAT *, int),
+	      BAT * (batfunc2)(const ValRecord *, BAT *, BAT *, int),
+	      int(*typefunc)(int, int), const char *malfunc)
 {
 	bat bid;
 	BAT *bn, *b1 = NULL, *b2 = NULL, *s1 = NULL, *s2 = NULL;
@@ -364,7 +364,7 @@ CMDbatBINARY2(MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	BBPreclaim(b1);
 	BBPreclaim(b2);
 /* cannot happen
-	BBPreclaim(s1);
+   BBPreclaim(s1);
 */
 	BBPreclaim(s2);
 	throw(MAL, malfunc, SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
@@ -383,10 +383,10 @@ CMDbatBINARY2(MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
  */
 static str
 CMDbatBINARY1(MalStkPtr stk, InstrPtr pci,
-			  BAT *(*batfunc)(BAT *, BAT *, BAT *, BAT *),
-			  BAT * (*batfunc1)(BAT *, const ValRecord *, BAT *),
-			  BAT * (*batfunc2)(const ValRecord *, BAT *, BAT *),
-			  const char *malfunc)
+	      BAT *(*batfunc)(BAT *, BAT *, BAT *, BAT *),
+	      BAT * (*batfunc1)(BAT *, const ValRecord *, BAT *),
+	      BAT * (*batfunc2)(const ValRecord *, BAT *, BAT *),
+	      const char *malfunc)
 {
 	bat bid;
 	BAT *bn, *b1 = NULL, *b2 = NULL, *s1 = NULL, *s2 = NULL;
@@ -449,7 +449,7 @@ CMDbatBINARY1(MalStkPtr stk, InstrPtr pci,
 	BBPreclaim(b1);
 	BBPreclaim(b2);
 /* cannot happen
-	BBPreclaim(s1);
+   BBPreclaim(s1);
 */
 	BBPreclaim(s2);
 	throw(MAL, malfunc, SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
@@ -468,10 +468,10 @@ CMDbatBINARY1(MalStkPtr stk, InstrPtr pci,
  */
 static str
 CMDbatBINARY1a(MalStkPtr stk, InstrPtr pci,
-			   BAT *(*batfunc)(BAT *, BAT *, BAT *, BAT *, bool),
-			   BAT * (*batfunc1)(BAT *, const ValRecord *, BAT *, bool),
-			   BAT * (*batfunc2)(const ValRecord *, BAT *, BAT *, bool),
-			   bool nil_matches, const char *malfunc)
+	       BAT *(*batfunc)(BAT *, BAT *, BAT *, BAT *, bool),
+	       BAT * (*batfunc1)(BAT *, const ValRecord *, BAT *, bool),
+	       BAT * (*batfunc2)(const ValRecord *, BAT *, BAT *, bool),
+	       bool nil_matches, const char *malfunc)
 {
 	bat bid;
 	BAT *bn, *b1 = NULL, *b2 = NULL, *s1 = NULL, *s2 = NULL;
@@ -547,7 +547,7 @@ CMDbatBINARY1a(MalStkPtr stk, InstrPtr pci,
 	BBPreclaim(b1);
 	BBPreclaim(b2);
 /* cannot happen
-	BBPreclaim(s1);
+   BBPreclaim(s1);
 */
 	BBPreclaim(s2);
 	throw(MAL, malfunc, SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
@@ -557,10 +557,10 @@ CMDbatBINARY1a(MalStkPtr stk, InstrPtr pci,
  */
 static str
 CMDbatBINARY0(MalStkPtr stk, InstrPtr pci,
-			  BAT *(*batfunc)(BAT *, BAT *, BAT *, BAT *),
-			  BAT * (*batfunc1)(BAT *, const ValRecord *, BAT *),
-			  BAT * (*batfunc2)(const ValRecord *, BAT *, BAT *),
-			  const char *malfunc)
+	      BAT *(*batfunc)(BAT *, BAT *, BAT *, BAT *),
+	      BAT * (*batfunc1)(BAT *, const ValRecord *, BAT *),
+	      BAT * (*batfunc2)(const ValRecord *, BAT *, BAT *),
+	      const char *malfunc)
 {
 	bat bid;
 	BAT *bn, *b1 = NULL, *b2 = NULL, *s1 = NULL, *s2 = NULL;
@@ -623,7 +623,7 @@ CMDbatBINARY0(MalStkPtr stk, InstrPtr pci,
 	BBPreclaim(b1);
 	BBPreclaim(b2);
 /* cannot happen
-	BBPreclaim(s1);
+   BBPreclaim(s1);
 */
 	BBPreclaim(s2);
 	throw(MAL, malfunc, SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
@@ -636,7 +636,7 @@ CMDbatMIN(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalcmin, BATcalcmincst, BATcalccstmin,
-						 "batcalc.min");
+			     "batcalc.min");
 }
 
 static str
@@ -646,7 +646,7 @@ CMDbatMIN_no_nil(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalcmin_no_nil, BATcalcmincst_no_nil,
-						 BATcalccstmin_no_nil, "batcalc.min_no_nil");
+			     BATcalccstmin_no_nil, "batcalc.min_no_nil");
 }
 
 static str
@@ -656,7 +656,7 @@ CMDbatMAX(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalcmax, BATcalcmaxcst, BATcalccstmax,
-						 "batcalc.max");
+			     "batcalc.max");
 }
 
 static str
@@ -666,7 +666,7 @@ CMDbatMAX_no_nil(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalcmax_no_nil, BATcalcmaxcst_no_nil,
-						 BATcalccstmax_no_nil, "batcalc.max_no_nil");
+			     BATcalccstmax_no_nil, "batcalc.max_no_nil");
 }
 
 static str
@@ -675,7 +675,7 @@ CMDbatADDsignal(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) cntxt;
 
 	return CMDbatBINARY2(mb, stk, pci, BATcalcadd, BATcalcaddcst, BATcalccstadd,
-						 calctype, "batcalc.+");
+			     calctype, "batcalc.+");
 }
 
 static str
@@ -684,7 +684,7 @@ CMDbatADDenlarge(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) cntxt;
 
 	return CMDbatBINARY2(mb, stk, pci, BATcalcadd, BATcalcaddcst, BATcalccstadd,
-						 calctypeenlarge, "batcalc.add_enlarge");
+			     calctypeenlarge, "batcalc.add_enlarge");
 }
 
 static str
@@ -693,7 +693,7 @@ CMDbatSUBsignal(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) cntxt;
 
 	return CMDbatBINARY2(mb, stk, pci, BATcalcsub, BATcalcsubcst, BATcalccstsub,
-						 calctype, "batcalc.-");
+			     calctype, "batcalc.-");
 }
 
 static str
@@ -702,7 +702,7 @@ CMDbatSUBenlarge(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) cntxt;
 
 	return CMDbatBINARY2(mb, stk, pci, BATcalcsub, BATcalcsubcst, BATcalccstsub,
-						 calctypeenlarge, "batcalc.sub_enlarge");
+			     calctypeenlarge, "batcalc.sub_enlarge");
 }
 
 static str
@@ -711,7 +711,7 @@ CMDbatMULsignal(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) cntxt;
 
 	return CMDbatBINARY2(mb, stk, pci, BATcalcmul, BATcalcmulcst, BATcalccstmul,
-						 calctype, "batcalc.*");
+			     calctype, "batcalc.*");
 }
 
 static str
@@ -720,7 +720,7 @@ CMDbatMULenlarge(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) cntxt;
 
 	return CMDbatBINARY2(mb, stk, pci, BATcalcmul, BATcalcmulcst, BATcalccstmul,
-						 calctypeenlarge, "batcalc.mul_enlarge");
+			     calctypeenlarge, "batcalc.mul_enlarge");
 }
 
 static str
@@ -729,7 +729,7 @@ CMDbatDIVsignal(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) cntxt;
 
 	return CMDbatBINARY2(mb, stk, pci, BATcalcdiv, BATcalcdivcst, BATcalccstdiv,
-						 calcdivtype, "batcalc./");
+			     calcdivtype, "batcalc./");
 }
 
 static str
@@ -738,7 +738,7 @@ CMDbatMODsignal(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) cntxt;
 
 	return CMDbatBINARY2(mb, stk, pci, BATcalcmod, BATcalcmodcst, BATcalccstmod,
-						 calcmodtype, "batcalc.%");
+			     calcmodtype, "batcalc.%");
 }
 
 static str
@@ -748,7 +748,7 @@ CMDbatXOR(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalcxor, BATcalcxorcst, BATcalccstxor,
-						 "batcalc.xor");
+			     "batcalc.xor");
 }
 
 static str
@@ -758,7 +758,7 @@ CMDbatOR(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalcor, BATcalcorcst, BATcalccstor,
-						 "batcalc.or");
+			     "batcalc.or");
 }
 
 static str
@@ -768,7 +768,7 @@ CMDbatAND(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalcand, BATcalcandcst, BATcalccstand,
-						 "batcalc.and");
+			     "batcalc.and");
 }
 
 static str
@@ -778,7 +778,7 @@ CMDbatLSHsignal(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY1(stk, pci, BATcalclsh, BATcalclshcst, BATcalccstlsh,
-						 "batcalc.<<");
+			     "batcalc.<<");
 }
 
 static str
@@ -788,7 +788,7 @@ CMDbatRSHsignal(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY1(stk, pci, BATcalcrsh, BATcalcrshcst, BATcalccstrsh,
-						 "batcalc.>>");
+			     "batcalc.>>");
 }
 
 static str
@@ -798,7 +798,7 @@ CMDbatLT(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalclt, BATcalcltcst, BATcalccstlt,
-						 "batcalc.<");
+			     "batcalc.<");
 }
 
 static str
@@ -808,7 +808,7 @@ CMDbatLE(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalcle, BATcalclecst, BATcalccstle,
-						 "batcalc.<=");
+			     "batcalc.<=");
 }
 
 static str
@@ -818,7 +818,7 @@ CMDbatGT(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalcgt, BATcalcgtcst, BATcalccstgt,
-						 "batcalc.>");
+			     "batcalc.>");
 }
 
 static str
@@ -828,7 +828,7 @@ CMDbatGE(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalcge, BATcalcgecst, BATcalccstge,
-						 "batcalc.>=");
+			     "batcalc.>=");
 }
 
 static str
@@ -838,7 +838,7 @@ CMDbatEQ(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY1a(stk, pci, BATcalceq, BATcalceqcst, BATcalccsteq,
-						  false, "batcalc.==");
+			      false, "batcalc.==");
 }
 
 static str
@@ -848,7 +848,7 @@ CMDbatNE(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY1a(stk, pci, BATcalcne, BATcalcnecst, BATcalccstne,
-						  false, "batcalc.!=");
+			      false, "batcalc.!=");
 }
 
 static str
@@ -858,7 +858,7 @@ CMDbatCMP(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	return CMDbatBINARY0(stk, pci, BATcalccmp, BATcalccmpcst, BATcalccstcmp,
-						 "batcalc.cmp");
+			     "batcalc.cmp");
 }
 
 static str
@@ -946,17 +946,17 @@ CMDbatBETWEEN(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	if (b && lo && hi)
 		bn = BATcalcbetween(b, lo, hi, s, slo, shi,
-							symmetric, linc, hinc, nils_false, anti);
+				    symmetric, linc, hinc, nils_false, anti);
 	else if (b && lo)
 		bn = BATcalcbetweenbatcst(b, lo, &stk->stk[getArg(pci, 3)], s, slo,
-								  symmetric, linc, hinc, nils_false, anti);
+					  symmetric, linc, hinc, nils_false, anti);
 	else if (b && hi)
 		bn = BATcalcbetweencstbat(b, &stk->stk[getArg(pci, 2)], hi, s, shi,
-								  symmetric, linc, hinc, nils_false, anti);
+					  symmetric, linc, hinc, nils_false, anti);
 	else
 		bn = BATcalcbetweencstcst(b, &stk->stk[getArg(pci, 2)],
-								  &stk->stk[getArg(pci, 3)], s,
-								  symmetric, linc, hinc, nils_false, anti);
+					  &stk->stk[getArg(pci, 3)], s,
+					  symmetric, linc, hinc, nils_false, anti);
 	BBPunfix(b->batCacheid);
 	BBPreclaim(lo);
 	BBPreclaim(hi);
@@ -976,7 +976,7 @@ CMDbatBETWEEN(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	BBPreclaim(s);
 	BBPreclaim(slo);
 /* cannot happen
-	BBPreclaim(shi);
+   BBPreclaim(shi);
 */
 	throw(MAL, "batcalc.between", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 }
@@ -999,8 +999,8 @@ CMDcalcavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if ((b = BATdescriptor(bid)) == NULL)
 		throw(MAL, "aggr.avg", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	if ((pci->argc == pci->retc + 2 &&
-		 stk->stk[pci->argv[pci->retc + 1]].bat) ||
-		pci->argc == pci->retc + 3) {
+	     stk->stk[pci->argv[pci->retc + 1]].bat) ||
+	    pci->argc == pci->retc + 3) {
 		bid = *getArgReference_bat(stk, pci, pci->retc + 1);
 		if (!is_bat_nil(bid) && (s = BATdescriptor(bid)) == NULL) {
 			BBPunfix(b->batCacheid);
@@ -1008,7 +1008,7 @@ CMDcalcavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		}
 	}
 	if (pci->argc >= pci->retc + 2 &&
-		stk->stk[pci->argv[pci->argc - 1]].vtype == TYPE_int) {
+	    stk->stk[pci->argv[pci->argc - 1]].vtype == TYPE_int) {
 		scale = *getArgReference_int(stk, pci, pci->argc - 1);
 	}
 	if (inout) {
@@ -1045,7 +1045,7 @@ CMDconvertbat(MalStkPtr stk, InstrPtr pci, int tp)
 		if (!is_bat_nil(bid) && (s = BATdescriptor(bid)) == NULL) {
 			BBPunfix(b->batCacheid);
 			throw(MAL, "batcalc.convert",
-				  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+			      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		}
 		if (s && ATOMtype(s->ttype) != TYPE_oid) {
 			BBPunfix(b->batCacheid);
@@ -1181,7 +1181,7 @@ CMDifthen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		b = BATdescriptor(*getArgReference_bat(stk, pci, 1));
 		if (b == NULL)
 			throw(MAL, "batcalc.ifthenelse",
-				  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+			      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		cnt = BATcount(b);
 	}
 	if (isaBatType(tp1)) {
@@ -1189,7 +1189,7 @@ CMDifthen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (b1 == NULL) {
 			BBPreclaim(b);
 			throw(MAL, "batcalc.ifthenelse",
-				  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+			      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		}
 		if (cnt == BUN_NONE)
 			cnt = BATcount(b1);
@@ -1204,7 +1204,7 @@ CMDifthen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			BBPreclaim(b);
 			BBPreclaim(b1);
 			throw(MAL, "batcalc.ifthenelse",
-				  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+			      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		}
 		if (cnt == BUN_NONE)
 			cnt = BATcount(b2);
@@ -1230,7 +1230,7 @@ CMDifthen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				bn = BATcalcifthencstelse(b, &stk->stk[getArg(pci, 2)], b2);
 			} else {
 				bn = BATcalcifthencstelsecst(b, &stk->stk[getArg(pci, 2)],
-											 &stk->stk[getArg(pci, 3)]);
+							     &stk->stk[getArg(pci, 3)]);
 			}
 		}
 	} else {
@@ -1242,24 +1242,24 @@ CMDifthen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (is_bit_nil(v)) {
 			if (b1 != NULL)
 				bn = BATconstant(b1->hseqbase, b1->ttype, ATOMnilptr(b1->ttype),
-								 BATcount(b1), TRANSIENT);
+						 BATcount(b1), TRANSIENT);
 			else
 				bn = BATconstant(b2->hseqbase, b2->ttype, ATOMnilptr(b2->ttype),
-								 BATcount(b2), TRANSIENT);
+						 BATcount(b2), TRANSIENT);
 		} else if (v) {
 			if (b1 != NULL)
 				bn = COLcopy(b1, b1->ttype, false, TRANSIENT);
 			else
 				bn = BATconstant(b2->hseqbase, b2->ttype,
-								 VALptr(&stk->stk[getArg(pci, 2)]),
-								 BATcount(b2), TRANSIENT);
+						 VALptr(&stk->stk[getArg(pci, 2)]),
+						 BATcount(b2), TRANSIENT);
 		} else {
 			if (b2 != NULL)
 				bn = COLcopy(b2, b2->ttype, false, TRANSIENT);
 			else
 				bn = BATconstant(b1->hseqbase, b1->ttype,
-								 VALptr(&stk->stk[getArg(pci, 3)]),
-								 BATcount(b1), TRANSIENT);
+						 VALptr(&stk->stk[getArg(pci, 3)]),
+						 BATcount(b1), TRANSIENT);
 		}
 	}
 	BBPreclaim(b);

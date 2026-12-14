@@ -23,8 +23,8 @@
  * scale for functions with a large number of arguments, so we keep a
  * blacklist for functions without candidate versions. */
 static const char *batstr_funcs_with_no_cands[7] =
-		{ "lpad3", "rpad3", "splitpart", "substitute", "locate3", "insert",
-NULL };
+{ "lpad3", "rpad3", "splitpart", "substitute", "locate3", "insert",
+  NULL };
 
 bool
 batstr_func_has_candidates(const char *func)
@@ -73,7 +73,7 @@ str_prefix(str *buf, size_t *buflen, const char *s, int l)
 
 static str
 do_batstr_int(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-			  const char *name, int (*func)(const char *))
+	      const char *name, int (*func)(const char *))
 {
 	BATiter bi;
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
@@ -90,12 +90,12 @@ do_batstr_int(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	(void) mb;
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (!is_bat_nil(sid) && !(bs = BATdescriptor(sid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -186,12 +186,12 @@ STRbatAscii(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -199,7 +199,7 @@ STRbatAscii(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -255,17 +255,17 @@ STRbatFromWChr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.unicode",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, "batstr.unicode",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.unicode",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -273,7 +273,7 @@ STRbatFromWChr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.unicode",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -287,7 +287,7 @@ STRbatFromWChr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (is_int_nil(x)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.unicode",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -297,7 +297,7 @@ STRbatFromWChr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				}
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.unicode",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -310,7 +310,7 @@ STRbatFromWChr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (is_int_nil(x)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.unicode",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -320,7 +320,7 @@ STRbatFromWChr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				}
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.unicode",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -358,17 +358,17 @@ STRbatSpace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.space",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, "batstr.space",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.search",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -376,7 +376,7 @@ STRbatSpace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.space",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -390,7 +390,7 @@ STRbatSpace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (is_int_nil(x) || x < 0) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.space",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -399,7 +399,7 @@ STRbatSpace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.space",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -412,7 +412,7 @@ STRbatSpace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (is_int_nil(x) || x < 0) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.space",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -421,7 +421,7 @@ STRbatSpace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.space",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -438,7 +438,7 @@ STRbatSpace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 static str
 do_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-			  const char *name, str (*func)(str *, size_t *, const char *))
+	      const char *name, str (*func)(str *, size_t *, const char *))
 {
 	BATiter bi;
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
@@ -461,12 +461,12 @@ do_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -486,7 +486,7 @@ do_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -495,7 +495,7 @@ do_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -508,7 +508,7 @@ do_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -517,7 +517,7 @@ do_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -537,8 +537,8 @@ do_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
  */
 static str
 do_batstr_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					   const char *name, size_t buflen,
-					   str (*func)(str *, size_t *, const char *, const char *))
+		       const char *name, size_t buflen,
+		       str (*func)(str *, size_t *, const char *, const char *))
 {
 	BATiter bi;
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
@@ -561,12 +561,12 @@ do_batstr_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -586,7 +586,7 @@ do_batstr_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || strNil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -595,7 +595,7 @@ do_batstr_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -608,7 +608,7 @@ do_batstr_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || strNil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -617,7 +617,7 @@ do_batstr_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -637,8 +637,8 @@ do_batstr_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
  */
 static str
 do_batstr_str_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					   const char *name, size_t buflen,
-					   str (*func)(str *, size_t *, const char *, const char *))
+		       const char *name, size_t buflen,
+		       str (*func)(str *, size_t *, const char *, const char *))
 {
 	BATiter bi;
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
@@ -661,12 +661,12 @@ do_batstr_str_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -686,7 +686,7 @@ do_batstr_str_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || strNil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -695,7 +695,7 @@ do_batstr_str_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -708,7 +708,7 @@ do_batstr_str_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || strNil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -717,7 +717,7 @@ do_batstr_str_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -737,8 +737,8 @@ do_batstr_str_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
  */
 static str
 do_batstr_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					 const char *name, size_t buflen,
-					 str (*func)(str *, size_t *, const char *, const char *))
+		     const char *name, size_t buflen,
+		     str (*func)(str *, size_t *, const char *, const char *))
 {
 	BATiter lefti, righti;
 	BAT *bn = NULL, *left = NULL, *lefts = NULL, *right = NULL, *rights = NULL;
@@ -762,13 +762,13 @@ do_batstr_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	}
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(l2))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(lefts = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -779,8 +779,8 @@ do_batstr_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&righti);
 		msg = createException(MAL, name,
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -802,7 +802,7 @@ do_batstr_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || strNil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -811,7 +811,7 @@ do_batstr_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -826,7 +826,7 @@ do_batstr_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || strNil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -835,7 +835,7 @@ do_batstr_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -856,8 +856,8 @@ do_batstr_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
  */
 static str
 do_batstr_constint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					   const char *name,
-					   str (*func)(str *, size_t *, const char *, int))
+		       const char *name,
+		       str (*func)(str *, size_t *, const char *, int))
 {
 	BATiter bi;
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
@@ -881,12 +881,12 @@ do_batstr_constint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -906,7 +906,7 @@ do_batstr_constint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -915,7 +915,7 @@ do_batstr_constint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -928,7 +928,7 @@ do_batstr_constint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -937,7 +937,7 @@ do_batstr_constint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -957,8 +957,8 @@ do_batstr_constint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
  */
 static str
 do_batstr_int_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					   const char *name,
-					   str (*func)(str *, size_t *, const char *, int))
+		       const char *name,
+		       str (*func)(str *, size_t *, const char *, int))
 {
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
 	size_t buflen = INITIAL_STR_BUFFER_LENGTH;
@@ -983,12 +983,12 @@ do_batstr_int_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -1009,7 +1009,7 @@ do_batstr_int_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1018,7 +1018,7 @@ do_batstr_int_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1031,7 +1031,7 @@ do_batstr_int_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1040,7 +1040,7 @@ do_batstr_int_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1060,8 +1060,8 @@ do_batstr_int_conststr(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
  */
 static str
 do_batstr_batint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					 const char *name,
-					 str (*func)(str *, size_t *, const char *, int))
+		     const char *name,
+		     str (*func)(str *, size_t *, const char *, int))
 {
 	BATiter lefti;
 	BAT *bn = NULL, *left = NULL, *ls = NULL, *right = NULL, *rs = NULL;
@@ -1088,13 +1088,13 @@ do_batstr_batint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	}
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(n))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(ls = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2)))) {
+	    (sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -1105,8 +1105,8 @@ do_batstr_batint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, name,
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -1129,7 +1129,7 @@ do_batstr_batint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1138,7 +1138,7 @@ do_batstr_batint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1153,7 +1153,7 @@ do_batstr_batint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1162,7 +1162,7 @@ do_batstr_batint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1183,8 +1183,8 @@ do_batstr_batint_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
  */
 static str
 do_batstr_constint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-								InstrPtr pci, const char *name,
-								str (*func)(str *, size_t *, const char *, int, const char *))
+				InstrPtr pci, const char *name,
+				str (*func)(str *, size_t *, const char *, int, const char *))
 {
 	BATiter bi;
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
@@ -1209,12 +1209,12 @@ do_batstr_constint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	}
 	if (!(b = BATdescriptor(l))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -1234,7 +1234,7 @@ do_batstr_constint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || strNil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1243,7 +1243,7 @@ do_batstr_constint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1256,7 +1256,7 @@ do_batstr_constint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || strNil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1265,7 +1265,7 @@ do_batstr_constint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1285,9 +1285,9 @@ do_batstr_constint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
  */
 static str
 do_batstr_batint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-							  InstrPtr pci, const char *name,
-							  str (*func)(str *, size_t *, const char *,
-										  int, const char *))
+			      InstrPtr pci, const char *name,
+			      str (*func)(str *, size_t *, const char *,
+					  int, const char *))
 {
 	BATiter lefti;
 	BAT *bn = NULL, *left = NULL, *ls = NULL, *right = NULL, *rs = NULL;
@@ -1315,13 +1315,13 @@ do_batstr_batint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	}
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(n))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(ls = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2)))) {
+	    (sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -1332,8 +1332,8 @@ do_batstr_batint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, name,
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -1356,7 +1356,7 @@ do_batstr_batint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || strNil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1365,7 +1365,7 @@ do_batstr_batint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1380,7 +1380,7 @@ do_batstr_batint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || strNil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1389,7 +1389,7 @@ do_batstr_batint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1410,9 +1410,9 @@ do_batstr_batint_conststr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
  */
 static str
 do_batstr_constint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-							  InstrPtr pci, const char *name,
-							  str (*func)(str *, size_t *, const char *,
-										  int, const char *))
+			      InstrPtr pci, const char *name,
+			      str (*func)(str *, size_t *, const char *,
+					  int, const char *))
 {
 	BATiter lefti, righti;
 	BAT *bn = NULL, *left = NULL, *ls = NULL, *right = NULL, *rs = NULL;
@@ -1438,13 +1438,13 @@ do_batstr_constint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	}
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(l2))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(ls = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2)))) {
+	    (sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -1455,8 +1455,8 @@ do_batstr_constint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&righti);
 		msg = createException(MAL, name,
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -1478,7 +1478,7 @@ do_batstr_constint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || strNil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1487,7 +1487,7 @@ do_batstr_constint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1502,7 +1502,7 @@ do_batstr_constint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || strNil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1511,7 +1511,7 @@ do_batstr_constint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1532,9 +1532,9 @@ do_batstr_constint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
  */
 static str
 do_batstr_batint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-							InstrPtr pci, const char *name,
-							str (*func)(str *, size_t *, const char *,
-										int, const char *))
+			    InstrPtr pci, const char *name,
+			    str (*func)(str *, size_t *, const char *,
+					int, const char *))
 {
 	BATiter arg1i, arg3i, bi;
 	BAT *bn = NULL, *arg1 = NULL, *arg1s = NULL, *arg2 = NULL, *arg2s = NULL,
@@ -1562,16 +1562,16 @@ do_batstr_batint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		goto bailout;
 	}
 	if (!(arg1 = BATdescriptor(l)) || !(arg2 = BATdescriptor(n))
-		|| !(arg3 = BATdescriptor(l2))) {
+	    || !(arg3 = BATdescriptor(l2))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(arg1s = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2)))
-		|| (sid3 && !is_bat_nil(*sid3) && ! (arg3s = BATdescriptor(*sid3)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2)))
+	    || (sid3 && !is_bat_nil(*sid3) && ! (arg3s = BATdescriptor(*sid3)))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	arg1i = bat_iterator(arg1);
@@ -1581,13 +1581,13 @@ do_batstr_batint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	canditer_init_bi(&ci2, &bi, arg2s);
 	canditer_init_bi(&ci3, &arg3i, arg3s);
 	if (ci2.ncand != ci1.ncand || ci1.hseq != ci2.hseq || ci3.ncand != ci1.ncand
-		|| ci2.hseq != ci3.hseq) {
+	    || ci2.hseq != ci3.hseq) {
 		bat_iterator_end(&arg1i);
 		bat_iterator_end(&bi);
 		bat_iterator_end(&arg3i);
 		msg = createException(MAL, name,
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -1614,7 +1614,7 @@ do_batstr_batint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || strNil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1623,7 +1623,7 @@ do_batstr_batint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1640,7 +1640,7 @@ do_batstr_batint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || strNil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -1649,7 +1649,7 @@ do_batstr_batint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -1668,7 +1668,7 @@ do_batstr_batint_batstr_str(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 
 static str
 STRbatConvert(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-			  BAT *(*func)(BAT *, BAT *), const char *malfunc)
+	      BAT *(*func)(BAT *, BAT *), const char *malfunc)
 {
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
 	bat *res = getArgReference_bat(stk, pci, 0),
@@ -1733,72 +1733,72 @@ static str
 STRbatStrip2_const(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_conststr_str(cntxt, mb, stk, pci, "batstr.strip",
-								  INITIAL_STR_BUFFER_LENGTH * sizeof(int),
-								  str_strip2);
+				      INITIAL_STR_BUFFER_LENGTH * sizeof(int),
+				      str_strip2);
 }
 
 static str
 STRbatLtrim2_const(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_conststr_str(cntxt, mb, stk, pci, "batstr.ltrim",
-								  INITIAL_STR_BUFFER_LENGTH * sizeof(int),
-								  str_ltrim2);
+				      INITIAL_STR_BUFFER_LENGTH * sizeof(int),
+				      str_ltrim2);
 }
 
 static str
 STRbatRtrim2_const(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_conststr_str(cntxt, mb, stk, pci, "batstr.rtrim",
-								  INITIAL_STR_BUFFER_LENGTH * sizeof(int),
-								  str_rtrim2);
+				      INITIAL_STR_BUFFER_LENGTH * sizeof(int),
+				      str_rtrim2);
 }
 
 static str
 STRbatStrip2_1st_const(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_str_conststr(cntxt, mb, stk, pci, "batstr.strip",
-								  INITIAL_STR_BUFFER_LENGTH * sizeof(int),
-								  str_strip2);
+				      INITIAL_STR_BUFFER_LENGTH * sizeof(int),
+				      str_strip2);
 }
 
 static str
 STRbatLtrim2_1st_const(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_str_conststr(cntxt, mb, stk, pci, "batstr.ltrim",
-								  INITIAL_STR_BUFFER_LENGTH * sizeof(int),
-								  str_ltrim2);
+				      INITIAL_STR_BUFFER_LENGTH * sizeof(int),
+				      str_ltrim2);
 }
 
 static str
 STRbatRtrim2_1st_const(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_str_conststr(cntxt, mb, stk, pci, "batstr.rtrim",
-								  INITIAL_STR_BUFFER_LENGTH * sizeof(int),
-								  str_rtrim2);
+				      INITIAL_STR_BUFFER_LENGTH * sizeof(int),
+				      str_rtrim2);
 }
 
 static str
 STRbatStrip2_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_batstr_str(cntxt, mb, stk, pci, "batstr.strip",
-								INITIAL_STR_BUFFER_LENGTH * sizeof(int),
-								str_strip2);
+				    INITIAL_STR_BUFFER_LENGTH * sizeof(int),
+				    str_strip2);
 }
 
 static str
 STRbatLtrim2_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_batstr_str(cntxt, mb, stk, pci, "batstr.ltrim",
-								INITIAL_STR_BUFFER_LENGTH * sizeof(int),
-								str_ltrim2);
+				    INITIAL_STR_BUFFER_LENGTH * sizeof(int),
+				    str_ltrim2);
 }
 
 static str
 STRbatRtrim2_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_batstr_str(cntxt, mb, stk, pci, "batstr.rtrim",
-								INITIAL_STR_BUFFER_LENGTH * sizeof(int),
-								str_rtrim2);
+				    INITIAL_STR_BUFFER_LENGTH * sizeof(int),
+				    str_rtrim2);
 }
 
 static str
@@ -1841,56 +1841,56 @@ static str
 STRbatLpad3_const_const(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_constint_conststr_str(cntxt, mb, stk, pci, "batstr.lpad",
-										   str_lpad3);
+					       str_lpad3);
 }
 
 static str
 STRbatRpad3_const_const(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_constint_conststr_str(cntxt, mb, stk, pci, "batstr.rpad",
-										   str_rpad3);
+					       str_rpad3);
 }
 
 static str
 STRbatLpad3_bat_const(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_batint_conststr_str(cntxt, mb, stk, pci, "batstr.lpad",
-										 str_lpad3);
+					     str_lpad3);
 }
 
 static str
 STRbatRpad3_bat_const(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_batint_conststr_str(cntxt, mb, stk, pci, "batstr.rpad",
-										 str_rpad3);
+					     str_rpad3);
 }
 
 static str
 STRbatLpad3_const_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_constint_batstr_str(cntxt, mb, stk, pci, "batstr.lpad",
-										 str_lpad3);
+					     str_lpad3);
 }
 
 static str
 STRbatRpad3_const_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_constint_batstr_str(cntxt, mb, stk, pci, "batstr.rpad",
-										 str_rpad3);
+					     str_rpad3);
 }
 
 static str
 STRbatLpad3_bat_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_batint_batstr_str(cntxt, mb, stk, pci, "batstr.lpad",
-									   str_lpad3);
+					   str_lpad3);
 }
 
 static str
 STRbatRpad3_bat_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_batint_batstr_str(cntxt, mb, stk, pci, "batstr.rpad",
-									   str_rpad3);
+					   str_rpad3);
 }
 
 /*
@@ -1900,10 +1900,10 @@ STRbatRpad3_bat_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
  */
 static str
 prefix_or_suffix(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-				 const char *name, int (*func)(const char *, const char *, size_t),
-				 bit *icase)
+		 const char *name, int (*func)(const char *, const char *, size_t),
+		 bit *icase)
 {
-	 (void) cntxt;
+	(void) cntxt;
 	(void) mb;
 
 	BATiter lefti, righti;
@@ -1921,13 +1921,13 @@ prefix_or_suffix(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(r))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(lefts = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
+	    (sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	lefti = bat_iterator(left);
@@ -1938,8 +1938,8 @@ prefix_or_suffix(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&righti);
 		msg = createException(MAL, name,
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto exit2;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_bit, ci1.ncand, TRANSIENT))) {
@@ -1998,9 +1998,9 @@ BATSTRstarts_with(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		icase = getArgReference_bit(stk, pci, 3);
 	}
 	return prefix_or_suffix(cntxt, mb, stk, pci, "batstr.startswith",
-							(icase
-							 && *icase) ? str_is_iprefix : str_is_prefix,
-							icase);
+				(icase
+				 && *icase) ? str_is_iprefix : str_is_prefix,
+				icase);
 }
 
 static str
@@ -2012,9 +2012,9 @@ BATSTRends_with(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		icase = getArgReference_bit(stk, pci, 3);
 	}
 	return prefix_or_suffix(cntxt, mb, stk, pci, "batstr.endswith",
-							(icase
-							 && *icase) ? str_is_isuffix : str_is_suffix,
-							icase);
+				(icase
+				 && *icase) ? str_is_isuffix : str_is_suffix,
+				icase);
 }
 
 static str
@@ -2026,16 +2026,16 @@ BATSTRcontains(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		icase = getArgReference_bit(stk, pci, 3);
 	}
 	return prefix_or_suffix(cntxt, mb, stk, pci, "batstr.contains",
-							(icase
-							 && *icase) ? str_icontains : str_contains, icase);
+				(icase
+				 && *icase) ? str_icontains : str_contains, icase);
 }
 
 static str
 prefix_or_suffix_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					 const char *name, int (*func)(const char *, const char *,
-												   size_t), bit *icase)
+		     const char *name, int (*func)(const char *, const char *,
+						   size_t), bit *icase)
 {
-	 (void) cntxt;
+	(void) cntxt;
 	(void) mb;
 
 	BATiter bi;
@@ -2047,7 +2047,7 @@ prefix_or_suffix_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	struct canditer ci1 = { 0 };
 	oid off1;
 	bat *res = getArgReference_bat(stk, pci, 0),
-			bid = *getArgReference_bat(stk, pci, 1), *sid1 = NULL;
+		bid = *getArgReference_bat(stk, pci, 1), *sid1 = NULL;
 	int ynil;
 	size_t ylen;
 
@@ -2058,12 +2058,12 @@ prefix_or_suffix_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	bi = bat_iterator(b);
@@ -2115,14 +2115,14 @@ BATSTRstarts_with_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	bit *icase = NULL;
 	if ((pci->argc == 4 && getArgType(mb, pci, 3) == TYPE_bit)
-		|| pci->argc == 5) {
+	    || pci->argc == 5) {
 		assert(getArgType(mb, pci, 3) == TYPE_bit);
 		icase = getArgReference_bit(stk, pci, 3);
 	}
 	return prefix_or_suffix_cst(cntxt, mb, stk, pci, "batstr.startswith",
-								(icase
-								 && *icase) ? str_is_iprefix : str_is_prefix,
-								icase);
+				    (icase
+				     && *icase) ? str_is_iprefix : str_is_prefix,
+				    icase);
 }
 
 static str
@@ -2130,14 +2130,14 @@ BATSTRends_with_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	bit *icase = NULL;
 	if ((pci->argc == 4 && getArgType(mb, pci, 3) == TYPE_bit)
-		|| pci->argc == 5) {
+	    || pci->argc == 5) {
 		assert(getArgType(mb, pci, 3) == TYPE_bit);
 		icase = getArgReference_bit(stk, pci, 3);
 	}
 	return prefix_or_suffix_cst(cntxt, mb, stk, pci, "batstr.endswith",
-								(icase
-								 && *icase) ? str_is_isuffix : str_is_suffix,
-								icase);
+				    (icase
+				     && *icase) ? str_is_isuffix : str_is_suffix,
+				    icase);
 }
 
 static str
@@ -2145,23 +2145,23 @@ BATSTRcontains_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	bit *icase = NULL;
 	if ((pci->argc == 4 && getArgType(mb, pci, 3) == TYPE_bit)
-		|| pci->argc == 5) {
+	    || pci->argc == 5) {
 		assert(getArgType(mb, pci, 3) == TYPE_bit);
 		icase = getArgReference_bit(stk, pci, 3);
 	}
 	return prefix_or_suffix_cst(cntxt, mb, stk, pci, "batstr.contains",
-								(icase
-								 && *icase) ? str_icontains : str_contains,
-								icase);
+				    (icase
+				     && *icase) ? str_icontains : str_contains,
+				    icase);
 }
 
 static str
 prefix_or_suffix_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-						const char *name, int (*func)(const char *,
-													  const char *, size_t),
-						bit *icase)
+			const char *name, int (*func)(const char *,
+						      const char *, size_t),
+			bit *icase)
 {
-	 (void) cntxt;
+	(void) cntxt;
 	(void) mb;
 
 	BATiter bi;
@@ -2173,7 +2173,7 @@ prefix_or_suffix_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	struct canditer ci1 = { 0 };
 	oid off1;
 	bat *res = getArgReference_bat(stk, pci, 0),
-			bid = *getArgReference_bat(stk, pci, 2), *sid1 = NULL;
+		bid = *getArgReference_bat(stk, pci, 2), *sid1 = NULL;
 	int xnil;
 
 	if ((!icase && (pci->argc == 4)) || pci->argc == 5) {
@@ -2183,12 +2183,12 @@ prefix_or_suffix_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	bi = bat_iterator(b);
@@ -2236,18 +2236,18 @@ prefix_or_suffix_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 
 static str
 BATSTRstarts_with_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						 InstrPtr pci)
+			 InstrPtr pci)
 {
 	bit *icase = NULL;
 	if ((pci->argc == 4 && getArgType(mb, pci, 3) == TYPE_bit)
-		|| pci->argc == 5) {
+	    || pci->argc == 5) {
 		assert(getArgType(mb, pci, 3) == TYPE_bit);
 		icase = getArgReference_bit(stk, pci, 3);
 	}
 	return prefix_or_suffix_strcst(cntxt, mb, stk, pci, "batstr.startsWith",
-								   (icase
-									&& *icase) ? str_is_iprefix : str_is_prefix,
-								   icase);
+				       (icase
+					&& *icase) ? str_is_iprefix : str_is_prefix,
+				       icase);
 }
 
 static str
@@ -2255,14 +2255,14 @@ BATSTRends_with_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	bit *icase = NULL;
 	if ((pci->argc == 4 && getArgType(mb, pci, 3) == TYPE_bit)
-		|| pci->argc == 5) {
+	    || pci->argc == 5) {
 		assert(getArgType(mb, pci, 3) == TYPE_bit);
 		icase = getArgReference_bit(stk, pci, 3);
 	}
 	return prefix_or_suffix_strcst(cntxt, mb, stk, pci, "batstr.endsWith",
-								   (icase
-									&& *icase) ? str_is_isuffix : str_is_suffix,
-								   icase);
+				       (icase
+					&& *icase) ? str_is_isuffix : str_is_suffix,
+				       icase);
 }
 
 static str
@@ -2270,22 +2270,22 @@ BATSTRcontains_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	bit *icase = NULL;
 	if ((pci->argc == 4 && getArgType(mb, pci, 3) == TYPE_bit)
-		|| pci->argc == 5) {
+	    || pci->argc == 5) {
 		assert(getArgType(mb, pci, 3) == TYPE_bit);
 		icase = getArgReference_bit(stk, pci, 3);
 	}
 	return prefix_or_suffix_strcst(cntxt, mb, stk, pci, "batstr.contains",
-								   (icase
-									&& *icase) ? str_icontains : str_contains,
-								   icase);
+				       (icase
+					&& *icase) ? str_icontains : str_contains,
+				       icase);
 }
 
 static str
 search_string_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-				  const char *name, int (*func)(const char *, const char *),
-				  bit *icase)
+		  const char *name, int (*func)(const char *, const char *),
+		  bit *icase)
 {
-	 (void) cntxt;
+	(void) cntxt;
 	(void) mb;
 
 	BATiter lefti, righti;
@@ -2303,13 +2303,13 @@ search_string_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(r))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(lefts = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
+	    (sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	lefti = bat_iterator(left);
@@ -2320,8 +2320,8 @@ search_string_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&righti);
 		msg = createException(MAL, name,
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto exit2;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
@@ -2386,8 +2386,8 @@ BATSTRstr_search(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		break;
 	}
 	return search_string_bat(cntxt, mb, stk, pci, "batstr.search",
-							 (icase
-							  && *icase) ? str_isearch : str_search, icase);
+				 (icase
+				  && *icase) ? str_isearch : str_search, icase);
 }
 
 static str
@@ -2405,17 +2405,17 @@ BATSTRrevstr_search(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		break;
 	}
 	return search_string_bat(cntxt, mb, stk, pci, "batstr.r_search",
-							 (icase && *icase) ?
-							 str_reverse_str_isearch :
-							 str_reverse_str_search, icase);
+				 (icase && *icase) ?
+				 str_reverse_str_isearch :
+				 str_reverse_str_search, icase);
 }
 
 static str
 search_string_bat_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					  const char *name, int (*func)(const char *, const char *),
-					  bit *icase)
+		      const char *name, int (*func)(const char *, const char *),
+		      bit *icase)
 {
-	 (void) cntxt;
+	(void) cntxt;
 	(void) mb;
 
 	BATiter bi;
@@ -2438,12 +2438,12 @@ search_string_bat_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	bi = bat_iterator(b);
@@ -2504,8 +2504,8 @@ BATSTRstr_search_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		break;
 	}
 	return search_string_bat_cst(cntxt, mb, stk, pci, "batstr.search",
-								 (icase
-								  && *icase) ? str_isearch : str_search, icase);
+				     (icase
+				      && *icase) ? str_isearch : str_search, icase);
 }
 
 static str
@@ -2523,16 +2523,16 @@ BATSTRrevstr_search_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		break;
 	}
 	return search_string_bat_cst(cntxt, mb, stk, pci, "batstr.r_search",
-								 (icase
-								  && *icase) ? str_reverse_str_isearch :
-								 str_reverse_str_search, icase);
+				     (icase
+				      && *icase) ? str_reverse_str_isearch :
+				     str_reverse_str_search, icase);
 }
 
 static str
 search_string_bat_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						 InstrPtr pci, const char *name,
-						 int (*func)(const char *, const char *),
-						 bit *icase)
+			 InstrPtr pci, const char *name,
+			 int (*func)(const char *, const char *),
+			 bit *icase)
 {
 	(void) cntxt;
 	(void) mb;
@@ -2546,7 +2546,7 @@ search_string_bat_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	struct canditer ci1 = { 0 };
 	oid off1;
 	bat *res = getArgReference_bat(stk, pci, 0),
-			bid = *getArgReference_bat(stk, pci, 2), *sid1 = NULL;
+		bid = *getArgReference_bat(stk, pci, 2), *sid1 = NULL;
 	int xnil;
 
 	if ((!icase && (pci->argc == 4)) || pci->argc == 5) {
@@ -2556,12 +2556,12 @@ search_string_bat_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit2;
 	}
 	bi = bat_iterator(b);
@@ -2622,14 +2622,14 @@ BATSTRstr_search_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		break;
 	}
 	return search_string_bat_strcst(cntxt, mb, stk, pci, "batstr.search",
-									(icase
-									 && *icase) ? str_isearch : str_search,
-									icase);
+					(icase
+					 && *icase) ? str_isearch : str_search,
+					icase);
 }
 
 static str
 BATSTRrevstr_search_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						   InstrPtr pci)
+			   InstrPtr pci)
 {
 	bit *icase = NULL;
 	switch (pci->argc) {
@@ -2643,9 +2643,9 @@ BATSTRrevstr_search_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		break;
 	}
 	return search_string_bat_strcst(cntxt, mb, stk, pci, "batstr.r_search",
-									(icase
-									 && *icase) ? str_reverse_str_isearch :
-									str_reverse_str_search, icase);
+					(icase
+					 && *icase) ? str_reverse_str_isearch :
+					str_reverse_str_search, icase);
 }
 
 static str
@@ -2671,18 +2671,18 @@ STRbatWChrAt(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(r))) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(lefts = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -2693,15 +2693,15 @@ STRbatWChrAt(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.unicodeAt",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -2765,17 +2765,17 @@ STRbatWChrAtcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(l))) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -2783,7 +2783,7 @@ STRbatWChrAtcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -2841,17 +2841,17 @@ STRbatWChrAt_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(l))) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -2859,7 +2859,7 @@ STRbatWChrAt_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.unicodeAt",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -2898,8 +2898,8 @@ STRbatWChrAt_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 static str
 do_batstr_str_int_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					  const char *name, str (*func)(str *, size_t *,
-													const char *, int))
+		      const char *name, str (*func)(str *, size_t *,
+						    const char *, int))
 {
 	BATiter bi;
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
@@ -2923,12 +2923,12 @@ do_batstr_str_int_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	}
 	if (!(b = BATdescriptor(l))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -2948,7 +2948,7 @@ do_batstr_str_int_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -2957,7 +2957,7 @@ do_batstr_str_int_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -2970,7 +2970,7 @@ do_batstr_str_int_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -2979,7 +2979,7 @@ do_batstr_str_int_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -2998,14 +2998,14 @@ static str
 STRbatprefixcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_str_int_cst(cntxt, mb, stk, pci, "batstr.prefix",
-								 str_prefix);
+				     str_prefix);
 }
 
 static str
 STRbatsuffixcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_str_int_cst(cntxt, mb, stk, pci, "batstr.suffix",
-								 str_suffix);
+				     str_suffix);
 }
 
 static str
@@ -3018,7 +3018,7 @@ static str
 STRbatsubstringTailcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_str_int_cst(cntxt, mb, stk, pci, "batstr.substring",
-								 str_substring_tail);
+				     str_substring_tail);
 }
 
 static str
@@ -3042,17 +3042,17 @@ STRbatrepeatcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(l))) {
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -3060,7 +3060,7 @@ STRbatrepeatcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -3073,7 +3073,7 @@ STRbatrepeatcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || y < 0) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3082,7 +3082,7 @@ STRbatrepeatcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3095,7 +3095,7 @@ STRbatrepeatcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || y < 0) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3104,7 +3104,7 @@ STRbatrepeatcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3121,8 +3121,8 @@ STRbatrepeatcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 static str
 do_batstr_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-				 const char *name,
-				 str (*func)(str *, size_t *, const char *, int))
+		 const char *name,
+		 str (*func)(str *, size_t *, const char *, int))
 {
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
 	size_t buflen = INITIAL_STR_BUFFER_LENGTH;
@@ -3147,12 +3147,12 @@ do_batstr_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	}
 	if (!(b = BATdescriptor(l))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -3173,7 +3173,7 @@ do_batstr_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3182,7 +3182,7 @@ do_batstr_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3195,7 +3195,7 @@ do_batstr_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3204,7 +3204,7 @@ do_batstr_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3239,10 +3239,10 @@ STRbatTail_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 static str
 STRbatsubstringTail_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						   InstrPtr pci)
+			   InstrPtr pci)
 {
 	return do_batstr_strcst(cntxt, mb, stk, pci, "batstr.substring",
-							str_substring_tail);
+				str_substring_tail);
 }
 
 static str
@@ -3267,17 +3267,17 @@ STRbatrepeat_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(l))) {
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -3285,7 +3285,7 @@ STRbatrepeat_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -3299,7 +3299,7 @@ STRbatrepeat_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || y < 0) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3308,7 +3308,7 @@ STRbatrepeat_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3321,7 +3321,7 @@ STRbatrepeat_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || y < 0) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3330,7 +3330,7 @@ STRbatrepeat_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3347,8 +3347,8 @@ STRbatrepeat_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 static str
 do_batstr_str_int(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-				  const char *name, str (*func)(str *, size_t *, const char *,
-												int))
+		  const char *name, str (*func)(str *, size_t *, const char *,
+						int))
 {
 	BATiter lefti;
 	BAT *bn = NULL, *left = NULL, *lefts = NULL, *right = NULL, *rights = NULL;
@@ -3375,13 +3375,13 @@ do_batstr_str_int(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	}
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(r))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(lefts = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, name,
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -3392,8 +3392,8 @@ do_batstr_str_int(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, name,
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -3416,7 +3416,7 @@ do_batstr_str_int(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3425,7 +3425,7 @@ do_batstr_str_int(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3440,7 +3440,7 @@ do_batstr_str_int(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || is_int_nil(y)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3449,7 +3449,7 @@ do_batstr_str_int(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, name,
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3487,7 +3487,7 @@ static str
 STRbatsubstringTail(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	return do_batstr_str_int(cntxt, mb, stk, pci, "batstr.substring",
-							 str_substring_tail);
+				 str_substring_tail);
 }
 
 static str
@@ -3514,18 +3514,18 @@ STRbatrepeat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(r))) {
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(lefts = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(rights = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -3536,15 +3536,15 @@ STRbatrepeat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.repeat",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.repeat",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -3561,7 +3561,7 @@ STRbatrepeat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || y < 0) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3570,7 +3570,7 @@ STRbatrepeat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3585,7 +3585,7 @@ STRbatrepeat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || y < 0) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3594,7 +3594,7 @@ STRbatrepeat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.repeat",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3612,7 +3612,7 @@ STRbatrepeat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 static str
 STRbatSubstitutecst_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-						int cand_nargs, const bit *rep)
+			int cand_nargs, const bit *rep)
 {
 	BATiter bi;
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
@@ -3632,17 +3632,17 @@ STRbatSubstitutecst_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 
 	if (!buf) {
 		msg = createException(MAL, "batstr.substritute",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, "batstr.substritute",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -3650,7 +3650,7 @@ STRbatSubstitutecst_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.substritute",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -3665,7 +3665,7 @@ STRbatSubstitutecst_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || strNil(y) || strNil(z) || is_bit_nil(w)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substritute",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3674,7 +3674,7 @@ STRbatSubstitutecst_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substritute",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3687,7 +3687,7 @@ STRbatSubstitutecst_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			if (strNil(x) || strNil(y) || strNil(z) || is_bit_nil(w)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substritute",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3696,7 +3696,7 @@ STRbatSubstitutecst_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substritute",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3745,21 +3745,21 @@ STRbatSubstitute(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	if (!buf) {
 		msg = createException(MAL, "batstr.substritute",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(arg1 = BATdescriptor(l)) || !(arg2 = BATdescriptor(r))
-		|| !(arg3 = BATdescriptor(s)) || !(arg4 = BATdescriptor(rep))) {
+	    || !(arg3 = BATdescriptor(s)) || !(arg4 = BATdescriptor(rep))) {
 		msg = createException(MAL, "batstr.substritute",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(arg1s = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2)))
-		|| (sid3 && !is_bat_nil(*sid3) && !(arg2s = BATdescriptor(*sid3)))
-		|| (sid4 && !is_bat_nil(*sid4) && !(arg4s = BATdescriptor(*sid4)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2)))
+	    || (sid3 && !is_bat_nil(*sid3) && !(arg2s = BATdescriptor(*sid3)))
+	    || (sid4 && !is_bat_nil(*sid4) && !(arg4s = BATdescriptor(*sid4)))) {
 		msg = createException(MAL, "batstr.substritute",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	arg1i = bat_iterator(arg1);
@@ -3771,15 +3771,15 @@ STRbatSubstitute(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	canditer_init_bi(&ci3, &arg3i, arg3s);
 	canditer_init_bi(&ci4, &bi, arg4s);
 	if (ci2.ncand != ci1.ncand || ci1.hseq != ci2.hseq || ci3.ncand != ci1.ncand
-		|| ci2.hseq != ci3.hseq || ci4.ncand != ci1.ncand
-		|| ci3.hseq != ci4.hseq) {
+	    || ci2.hseq != ci3.hseq || ci4.ncand != ci1.ncand
+	    || ci3.hseq != ci4.hseq) {
 		bat_iterator_end(&arg1i);
 		bat_iterator_end(&arg2i);
 		bat_iterator_end(&arg3i);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.substritute",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -3788,7 +3788,7 @@ STRbatSubstitute(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&arg3i);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.substritute",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -3800,7 +3800,7 @@ STRbatSubstitute(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	off4 = arg4->hseqbase;
 	arg4i = bi.base;
 	if (ci1.tpe == cand_dense && ci2.tpe == cand_dense && ci3.tpe == cand_dense
-		&& ci4.tpe == cand_dense) {
+	    && ci4.tpe == cand_dense) {
 		for (BUN i = 0; i < ci1.ncand; i++) {
 			oid p1 = (canditer_next_dense(&ci1) - off1),
 				p2 = (canditer_next_dense(&ci2) - off2),
@@ -3814,7 +3814,7 @@ STRbatSubstitute(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || strNil(y) || strNil(z) || is_bit_nil(w)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substritute",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3823,7 +3823,7 @@ STRbatSubstitute(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substritute",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3842,7 +3842,7 @@ STRbatSubstitute(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || strNil(y) || strNil(z) || is_bit_nil(w)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substritute",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3851,7 +3851,7 @@ STRbatSubstitute(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substritute",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3891,17 +3891,17 @@ STRbatsplitpartcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -3909,7 +3909,7 @@ STRbatsplitpartcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -3922,7 +3922,7 @@ STRbatsplitpartcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || strNil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3931,7 +3931,7 @@ STRbatsplitpartcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3944,7 +3944,7 @@ STRbatsplitpartcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || strNil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -3953,7 +3953,7 @@ STRbatsplitpartcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -3970,7 +3970,7 @@ STRbatsplitpartcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 static str
 STRbatsplitpart_needlecst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						  InstrPtr pci)
+			  InstrPtr pci)
 {
 	BATiter bi, fi;
 	BAT *bn = NULL, *b = NULL, *bs = NULL, *f = NULL, *fs = NULL;
@@ -3991,18 +3991,18 @@ STRbatsplitpart_needlecst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 
 	if (!buf) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid)) || !(f = BATdescriptor(fid))) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(fs = BATdescriptor(*sid2)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(fs = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -4013,15 +4013,15 @@ STRbatsplitpart_needlecst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		bat_iterator_end(&bi);
 		bat_iterator_end(&fi);
 		msg = createException(MAL, "batstr.splitpart",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		bat_iterator_end(&fi);
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -4040,7 +4040,7 @@ STRbatsplitpart_needlecst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || strNil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4049,7 +4049,7 @@ STRbatsplitpart_needlecst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4064,7 +4064,7 @@ STRbatsplitpart_needlecst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || strNil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4073,7 +4073,7 @@ STRbatsplitpart_needlecst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4091,7 +4091,7 @@ STRbatsplitpart_needlecst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 
 static str
 STRbatsplitpart_fieldcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						 InstrPtr pci)
+			 InstrPtr pci)
 {
 	BATiter bi, ni;
 	BAT *bn = NULL, *b = NULL, *bs = NULL, *n = NULL, *ns = NULL;
@@ -4113,18 +4113,18 @@ STRbatsplitpart_fieldcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid)) || !(n = BATdescriptor(nid))) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(ns = BATdescriptor(*sid2)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(ns = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -4135,15 +4135,15 @@ STRbatsplitpart_fieldcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		bat_iterator_end(&bi);
 		bat_iterator_end(&ni);
 		msg = createException(MAL, "batstr.splitpart",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		bat_iterator_end(&ni);
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -4159,7 +4159,7 @@ STRbatsplitpart_fieldcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || strNil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4168,7 +4168,7 @@ STRbatsplitpart_fieldcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4183,7 +4183,7 @@ STRbatsplitpart_fieldcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || strNil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4192,7 +4192,7 @@ STRbatsplitpart_fieldcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4235,21 +4235,21 @@ STRbatsplitpart(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(arg1 = BATdescriptor(l)) || !(arg2 = BATdescriptor(r))
-		|| !(arg3 = BATdescriptor(t))) {
+	    || !(arg3 = BATdescriptor(t))) {
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(arg1s = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2))) ||
-		(sid3 && !is_bat_nil(*sid3) && ! (arg3s = BATdescriptor(*sid3))))
+	    (sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2))) ||
+	    (sid3 && !is_bat_nil(*sid3) && ! (arg3s = BATdescriptor(*sid3))))
 	{
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	arg1i = bat_iterator(arg1);
@@ -4259,13 +4259,13 @@ STRbatsplitpart(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	canditer_init_bi(&ci2, &arg2i, arg2s);
 	canditer_init_bi(&ci3, &bi, arg3s);
 	if (ci2.ncand != ci1.ncand || ci1.hseq != ci2.hseq || ci3.ncand != ci1.ncand
-		|| ci2.hseq != ci3.hseq) {
+	    || ci2.hseq != ci3.hseq) {
 		bat_iterator_end(&arg1i);
 		bat_iterator_end(&arg2i);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.splitpart",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -4273,7 +4273,7 @@ STRbatsplitpart(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&arg2i);
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.splitpart",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -4293,7 +4293,7 @@ STRbatsplitpart(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || strNil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4302,7 +4302,7 @@ STRbatsplitpart(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4319,7 +4319,7 @@ STRbatsplitpart(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || strNil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4328,7 +4328,7 @@ STRbatsplitpart(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.splitpart",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4378,21 +4378,21 @@ STRbatReplace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.replace",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(arg1 = BATdescriptor(l)) || !(arg2 = BATdescriptor(s))
-		|| !(arg3 = BATdescriptor(s2))) {
+	    || !(arg3 = BATdescriptor(s2))) {
 		msg = createException(MAL, "batstr.replace",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(arg1s = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2))) ||
-		(sid3 && !is_bat_nil(*sid3) && ! (arg3s = BATdescriptor(*sid3))))
+	    (sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2))) ||
+	    (sid3 && !is_bat_nil(*sid3) && ! (arg3s = BATdescriptor(*sid3))))
 	{
 		msg = createException(MAL, "batstr.replace",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	arg1i = bat_iterator(arg1);
@@ -4402,13 +4402,13 @@ STRbatReplace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	canditer_init_bi(&ci2, &arg2i, arg2s);
 	canditer_init_bi(&ci3, &arg3i, arg3s);
 	if (ci2.ncand != ci1.ncand || ci1.hseq != ci2.hseq || ci3.ncand != ci1.ncand
-		|| ci2.hseq != ci3.hseq) {
+	    || ci2.hseq != ci3.hseq) {
 		bat_iterator_end(&arg1i);
 		bat_iterator_end(&arg2i);
 		bat_iterator_end(&arg3i);
 		msg = createException(MAL, "batstr.replace",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -4416,7 +4416,7 @@ STRbatReplace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&arg2i);
 		bat_iterator_end(&arg3i);
 		msg = createException(MAL, "batstr.replace",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -4435,7 +4435,7 @@ STRbatReplace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || strNil(y) || strNil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.replace",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4444,7 +4444,7 @@ STRbatReplace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.replace",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4461,7 +4461,7 @@ STRbatReplace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || strNil(y) || strNil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.replace",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4470,7 +4470,7 @@ STRbatReplace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.replace",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4492,7 +4492,7 @@ STRbatReplace(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
  * second BAT and cstarg the index of the constant. */
 static str
 STRbatReplace_2bat_1cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						InstrPtr pci, int batarg, int cstarg)
+			InstrPtr pci, int batarg, int cstarg)
 {
 	BATiter arg1i, arg2i;
 	BAT *bn = NULL, *arg1 = NULL, *arg1s = NULL, *arg2 = NULL, *arg2s = NULL;
@@ -4514,18 +4514,18 @@ STRbatReplace_2bat_1cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.replace",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(arg1 = BATdescriptor(l)) || !(arg2 = BATdescriptor(l2))) {
 		msg = createException(MAL, "batstr.replace",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(arg1s = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2)))) {
+	    (sid2 && !is_bat_nil(*sid2) && !(arg2s = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, "batstr.replace",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	arg1i = bat_iterator(arg1);
@@ -4536,15 +4536,15 @@ STRbatReplace_2bat_1cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		bat_iterator_end(&arg1i);
 		bat_iterator_end(&arg2i);
 		msg = createException(MAL, "batstr.replace",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&arg1i);
 		bat_iterator_end(&arg2i);
 		msg = createException(MAL, "batstr.replace",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -4562,7 +4562,7 @@ STRbatReplace_2bat_1cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || strNil(pat) || strNil(rep)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.replace",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4571,7 +4571,7 @@ STRbatReplace_2bat_1cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.replace",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4588,7 +4588,7 @@ STRbatReplace_2bat_1cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || strNil(pat) || strNil(rep)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.replace",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4597,7 +4597,7 @@ STRbatReplace_2bat_1cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.replace",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4653,21 +4653,21 @@ STRbatInsert(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.insert",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(left = BATdescriptor(l)) || !(start = BATdescriptor(s))
-		|| !(nchars = BATdescriptor(chars)) || !(right = BATdescriptor(s2))) {
+	    || !(nchars = BATdescriptor(chars)) || !(right = BATdescriptor(s2))) {
 		msg = createException(MAL, "batstr.insert",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(ls = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2)))
-		|| (sid3 && !is_bat_nil(*sid3) && !(ss = BATdescriptor(*sid3)))
-		|| (sid4 && !is_bat_nil(*sid4) && !(ns = BATdescriptor(*sid4)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2)))
+	    || (sid3 && !is_bat_nil(*sid3) && !(ss = BATdescriptor(*sid3)))
+	    || (sid4 && !is_bat_nil(*sid4) && !(ns = BATdescriptor(*sid4)))) {
 		msg = createException(MAL, "batstr.insert",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -4679,15 +4679,15 @@ STRbatInsert(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	canditer_init_bi(&ci3, &ncharsi, ns);
 	canditer_init_bi(&ci4, &righti, rs);
 	if (ci2.ncand != ci1.ncand || ci1.hseq != ci2.hseq || ci3.ncand != ci1.ncand
-		|| ci2.hseq != ci3.hseq || ci4.ncand != ci1.ncand
-		|| ci3.hseq != ci4.hseq) {
+	    || ci2.hseq != ci3.hseq || ci4.ncand != ci1.ncand
+	    || ci3.hseq != ci4.hseq) {
 		bat_iterator_end(&starti);
 		bat_iterator_end(&ncharsi);
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&righti);
 		msg = createException(MAL, "batstr.insert",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -4696,7 +4696,7 @@ STRbatInsert(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&righti);
 		msg = createException(MAL, "batstr.insert",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -4707,7 +4707,7 @@ STRbatInsert(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	sval = starti.base;
 	lval = ncharsi.base;
 	if (ci1.tpe == cand_dense && ci2.tpe == cand_dense && ci3.tpe == cand_dense
-		&& ci4.tpe == cand_dense) {
+	    && ci4.tpe == cand_dense) {
 		for (BUN i = 0; i < ci1.ncand; i++) {
 			oid p1 = (canditer_next_dense(&ci1) - off1),
 				p2 = (canditer_next_dense(&ci2) - off2),
@@ -4721,7 +4721,7 @@ STRbatInsert(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z) || strNil(w)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.insert",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4730,7 +4730,7 @@ STRbatInsert(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.insert",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4749,7 +4749,7 @@ STRbatInsert(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z) || strNil(w)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.insert",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4758,7 +4758,7 @@ STRbatInsert(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.insert",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4799,17 +4799,17 @@ STRbatInsertcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.insert",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, "batstr.insert",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.insert",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -4817,7 +4817,7 @@ STRbatInsertcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.insert",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -4830,7 +4830,7 @@ STRbatInsertcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z) || strNil(w)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.insert",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4839,7 +4839,7 @@ STRbatInsertcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.insert",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4852,7 +4852,7 @@ STRbatInsertcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z) || strNil(w)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.insert",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4861,7 +4861,7 @@ STRbatInsertcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.insert",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4881,7 +4881,7 @@ STRbatInsertcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
  */
 static str
 STRbatsubstring_2nd_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-							InstrPtr pci)
+			    InstrPtr pci)
 {
 	BATiter bi;
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
@@ -4902,17 +4902,17 @@ STRbatsubstring_2nd_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -4920,7 +4920,7 @@ STRbatsubstring_2nd_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -4933,7 +4933,7 @@ STRbatsubstring_2nd_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4942,7 +4942,7 @@ STRbatsubstring_2nd_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4955,7 +4955,7 @@ STRbatsubstring_2nd_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -4964,7 +4964,7 @@ STRbatsubstring_2nd_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -4981,7 +4981,7 @@ STRbatsubstring_2nd_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 
 static str
 STRbatsubstring_1st_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-							InstrPtr pci)
+			    InstrPtr pci)
 {
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
 	size_t buflen = INITIAL_STR_BUFFER_LENGTH;
@@ -5002,17 +5002,17 @@ STRbatsubstring_1st_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -5020,7 +5020,7 @@ STRbatsubstring_1st_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -5034,7 +5034,7 @@ STRbatsubstring_1st_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5043,7 +5043,7 @@ STRbatsubstring_1st_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5056,7 +5056,7 @@ STRbatsubstring_1st_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5065,7 +5065,7 @@ STRbatsubstring_1st_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5082,7 +5082,7 @@ STRbatsubstring_1st_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 
 static str
 STRbatsubstring_1st_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-							InstrPtr pci)
+			    InstrPtr pci)
 {
 	BAT *bn = NULL, *b = NULL, *bs = NULL;
 	size_t buflen = INITIAL_STR_BUFFER_LENGTH;
@@ -5103,17 +5103,17 @@ STRbatsubstring_1st_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -5121,7 +5121,7 @@ STRbatsubstring_1st_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -5135,7 +5135,7 @@ STRbatsubstring_1st_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5144,7 +5144,7 @@ STRbatsubstring_1st_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5157,7 +5157,7 @@ STRbatsubstring_1st_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5166,7 +5166,7 @@ STRbatsubstring_1st_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5206,18 +5206,18 @@ STRbatsubstring_1st_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid)) || !(lb = BATdescriptor(l))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(lbs = BATdescriptor(*sid2)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(lbs = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -5228,15 +5228,15 @@ STRbatsubstring_1st_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&bi);
 		bat_iterator_end(&lbi);
 		msg = createException(MAL, "batstr.substring",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		bat_iterator_end(&lbi);
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -5254,7 +5254,7 @@ STRbatsubstring_1st_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5263,7 +5263,7 @@ STRbatsubstring_1st_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5278,7 +5278,7 @@ STRbatsubstring_1st_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5287,7 +5287,7 @@ STRbatsubstring_1st_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5327,18 +5327,18 @@ STRbatsubstring_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid)) || !(lb = BATdescriptor(l))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(lbs = BATdescriptor(*sid2)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(lbs = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -5349,15 +5349,15 @@ STRbatsubstring_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&bi);
 		bat_iterator_end(&lbi);
 		msg = createException(MAL, "batstr.substring",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		bat_iterator_end(&lbi);
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -5374,7 +5374,7 @@ STRbatsubstring_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5383,7 +5383,7 @@ STRbatsubstring_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5398,7 +5398,7 @@ STRbatsubstring_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5407,7 +5407,7 @@ STRbatsubstring_2nd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5446,18 +5446,18 @@ STRbatsubstring_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(b = BATdescriptor(bid)) || !(lb = BATdescriptor(l))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1)))
-		|| (sid2 && !is_bat_nil(*sid2) && !(lbs = BATdescriptor(*sid2)))) {
+	    || (sid2 && !is_bat_nil(*sid2) && !(lbs = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -5468,15 +5468,15 @@ STRbatsubstring_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&bi);
 		bat_iterator_end(&lbi);
 		msg = createException(MAL, "batstr.substring",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		bat_iterator_end(&lbi);
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -5493,7 +5493,7 @@ STRbatsubstring_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5502,7 +5502,7 @@ STRbatsubstring_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5517,7 +5517,7 @@ STRbatsubstring_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5526,7 +5526,7 @@ STRbatsubstring_3rd_cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5568,20 +5568,20 @@ STRbatsubstring(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!buf) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (!(left = BATdescriptor(l)) || !(start = BATdescriptor(r))
-		|| !(length = BATdescriptor(t))) {
+	    || !(length = BATdescriptor(t))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(ls = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(ss = BATdescriptor(*sid2))) ||
-		(sid3 && !is_bat_nil(*sid3) && !(lens = BATdescriptor(*sid3)))) {
+	    (sid2 && !is_bat_nil(*sid2) && !(ss = BATdescriptor(*sid2))) ||
+	    (sid3 && !is_bat_nil(*sid3) && !(lens = BATdescriptor(*sid3)))) {
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -5591,13 +5591,13 @@ STRbatsubstring(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	canditer_init_bi(&ci2, &starti, ss);
 	canditer_init_bi(&ci3, &lengthi, lens);
 	if (ci2.ncand != ci1.ncand || ci1.hseq != ci2.hseq || ci3.ncand != ci1.ncand
-		|| ci2.hseq != ci3.hseq) {
+	    || ci2.hseq != ci3.hseq) {
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&starti);
 		bat_iterator_end(&lengthi);
 		msg = createException(MAL, "batstr.substring",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_str, ci1.ncand, TRANSIENT))) {
@@ -5605,7 +5605,7 @@ STRbatsubstring(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&starti);
 		bat_iterator_end(&lengthi);
 		msg = createException(MAL, "batstr.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -5626,7 +5626,7 @@ STRbatsubstring(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5635,7 +5635,7 @@ STRbatsubstring(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5652,7 +5652,7 @@ STRbatsubstring(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (strNil(x) || is_int_nil(y) || is_int_nil(z)) {
 				if (tfastins_nocheckVAR(bn, i, str_nil) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 				nils = true;
@@ -5661,7 +5661,7 @@ STRbatsubstring(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					goto bailout1;
 				if (tfastins_nocheckVAR(bn, i, buf) != GDK_SUCCEED) {
 					msg = createException(MAL, "batstr.substring",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout1;
 				}
 			}
@@ -5697,12 +5697,12 @@ STRbatstrLocatecst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!(b = BATdescriptor(l))) {
 		msg = createException(MAL, "batstr.locate",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.locate",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -5710,7 +5710,7 @@ STRbatstrLocatecst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.locate",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -5767,12 +5767,12 @@ STRbatstrLocate_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!(b = BATdescriptor(l))) {
 		msg = createException(MAL, "batstr.locate",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.locate",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -5780,7 +5780,7 @@ STRbatstrLocate_strcst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.locate",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -5838,13 +5838,13 @@ STRbatstrLocate(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(r))) {
 		msg = createException(MAL, "batstr.locate",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(ls = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2)))) {
+	    (sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2)))) {
 		msg = createException(MAL, "batstr.locate",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -5855,15 +5855,15 @@ STRbatstrLocate(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&righti);
 		msg = createException(MAL, "batstr.locate",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&righti);
 		msg = createException(MAL, "batstr.locate",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -5926,12 +5926,12 @@ STRbatstrLocate3cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (!(b = BATdescriptor(l))) {
 		msg = createException(MAL, "batstr.locate2",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid1 && !is_bat_nil(*sid1) && !(bs = BATdescriptor(*sid1))) {
 		msg = createException(MAL, "batstr.locate2",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	bi = bat_iterator(b);
@@ -5939,7 +5939,7 @@ STRbatstrLocate3cst(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(MAL, "batstr.locate2",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -5999,16 +5999,16 @@ STRbatstrLocate3(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) cntxt;
 	(void) mb;
 	if (!(left = BATdescriptor(l)) || !(right = BATdescriptor(r))
-		|| !(start = BATdescriptor(s))) {
+	    || !(start = BATdescriptor(s))) {
 		msg = createException(MAL, "batstr.locate2",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if ((sid1 && !is_bat_nil(*sid1) && !(ls = BATdescriptor(*sid1))) ||
-		(sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2))) ||
-		(sid3 && !is_bat_nil(*sid3) && !(ss = BATdescriptor(*sid3)))) {
+	    (sid2 && !is_bat_nil(*sid2) && !(rs = BATdescriptor(*sid2))) ||
+	    (sid3 && !is_bat_nil(*sid3) && !(ss = BATdescriptor(*sid3)))) {
 		msg = createException(MAL, "batstr.locate2",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	lefti = bat_iterator(left);
@@ -6018,13 +6018,13 @@ STRbatstrLocate3(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	canditer_init_bi(&ci2, &righti, rs);
 	canditer_init_bi(&ci3, &starti, ss);
 	if (ci2.ncand != ci1.ncand || ci1.hseq != ci2.hseq || ci3.ncand != ci1.ncand
-		|| ci2.hseq != ci3.hseq) {
+	    || ci2.hseq != ci3.hseq) {
 		bat_iterator_end(&lefti);
 		bat_iterator_end(&righti);
 		bat_iterator_end(&starti);
 		msg = createException(MAL, "batstr.locate2",
-							  ILLEGAL_ARGUMENT
-							  " Requires bats of identical size");
+				      ILLEGAL_ARGUMENT
+				      " Requires bats of identical size");
 		goto bailout;
 	}
 	if (!(bn = COLnew(ci1.hseq, TYPE_int, ci1.ncand, TRANSIENT))) {
@@ -6032,7 +6032,7 @@ STRbatstrLocate3(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		bat_iterator_end(&righti);
 		bat_iterator_end(&starti);
 		msg = createException(MAL, "batstr.locate2",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 

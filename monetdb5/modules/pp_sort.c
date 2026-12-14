@@ -56,10 +56,10 @@ PPsubmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, BAT *zzl,
 	if (BATcount(lcol) && BATcount(rcol) == 0) {
 		int v1 = (int)BATcount(lcol), v2 = (int)0;
 		if (BUNappend(rzzl, &v1, TRUE) != GDK_SUCCEED ||
-			BUNappend(rzzb, &v2, TRUE) != GDK_SUCCEED ||
-			BUNappend(rzza, &v2, TRUE) != GDK_SUCCEED) {
-				err = createException(MAL, "sort.merge", SQLSTATE(HY013) MAL_MALLOC_FAIL);
-				goto error;
+		    BUNappend(rzzb, &v2, TRUE) != GDK_SUCCEED ||
+		    BUNappend(rzza, &v2, TRUE) != GDK_SUCCEED) {
+			err = createException(MAL, "sort.merge", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+			goto error;
 		}
 		goto done;
 	}
@@ -139,8 +139,8 @@ PPsubmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, BAT *zzl,
 					//printf("v1 -3  %d\n", v1);
 					if (cnt == BATcapacity(rzzl)) {
 						if (BATextend(rzzl, BATgrows(rzzl)) != GDK_SUCCEED ||
-							BATextend(rzzb, BATgrows(rzzb)) != GDK_SUCCEED ||
-							BATextend(rzza, BATgrows(rzza)) != GDK_SUCCEED) {
+						    BATextend(rzzb, BATgrows(rzzb)) != GDK_SUCCEED ||
+						    BATextend(rzza, BATgrows(rzza)) != GDK_SUCCEED) {
 							err = createException(MAL, "sort.merge", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 							goto error_iter;
 						}
@@ -178,8 +178,8 @@ PPsubmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, BAT *zzl,
 			}
 			if ((cnt+2) >= BATcapacity(rzzl)) {
 				if (BATextend(rzzl, BATgrows(rzzl)) != GDK_SUCCEED ||
-					BATextend(rzzb, BATgrows(rzzb)) != GDK_SUCCEED ||
-					BATextend(rzza, BATgrows(rzza)) != GDK_SUCCEED) {
+				    BATextend(rzzb, BATgrows(rzzb)) != GDK_SUCCEED ||
+				    BATextend(rzza, BATgrows(rzza)) != GDK_SUCCEED) {
 					err = createException(MAL, "sort.merge", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto error_iter;
 				}
@@ -222,8 +222,8 @@ PPsubmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, BAT *zzl,
 			//printf("len %d\n", len);
 			if (cnt == BATcapacity(rzzl)) {
 				if (BATextend(rzzl, BATgrows(rzzl)) != GDK_SUCCEED ||
-					BATextend(rzzb, BATgrows(rzzb)) != GDK_SUCCEED ||
-					BATextend(rzza, BATgrows(rzza)) != GDK_SUCCEED) {
+				    BATextend(rzzb, BATgrows(rzzb)) != GDK_SUCCEED ||
+				    BATextend(rzza, BATgrows(rzza)) != GDK_SUCCEED) {
 					err = createException(MAL, "sort.merge", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto error_iter;
 				}
@@ -249,15 +249,15 @@ PPsubmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, BAT *zzl,
 	(void)ilen; (void)rlen;
 	assert (ilen == rlen && ilen == tsz);
 	/*
-	printf("sub\n");
-	BATprint(GDKstdout, zzl);
-	BATprint(GDKstdout, zzb);
-	BATprint(GDKstdout, zza);
-	BATprint(GDKstdout, lcol);
-	BATprint(GDKstdout, rcol);
-	BATprint(GDKstdout, rzzl);
-	printf("sub done\n");
-	fflush(stdout);
+	  printf("sub\n");
+	  BATprint(GDKstdout, zzl);
+	  BATprint(GDKstdout, zzb);
+	  BATprint(GDKstdout, zza);
+	  BATprint(GDKstdout, lcol);
+	  BATprint(GDKstdout, rcol);
+	  BATprint(GDKstdout, rzzl);
+	  printf("sub done\n");
+	  fflush(stdout);
 	*/
 
 	BATsetcount(rzzl, cnt);
@@ -269,7 +269,7 @@ PPsubmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, BAT *zzl,
 
 	bat_iterator_end(&li);
 	bat_iterator_end(&ri);
-done:
+  done:
 	BBPreclaim(zzl);
 	BBPreclaim(zzb);
 	BBPreclaim(zza);
@@ -282,10 +282,10 @@ done:
 	*Rzza = rzza->batCacheid;
 	BBPkeepref(rzza);
 	return MAL_SUCCEED;
-error_iter:
+  error_iter:
 	bat_iterator_end(&li);
 	bat_iterator_end(&ri);
-error:
+  error:
 	BBPreclaim(zzl);
 	BBPreclaim(zzb);
 	BBPreclaim(zza);
@@ -323,10 +323,10 @@ PPmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, bit desc, bi
 	if (BATcount(lcol) && BATcount(rcol) == 0) {
 		int v1 = (int)BATcount(lcol), v2 = (int)0;
 		if (BUNappend(rzzl, &v1, TRUE) != GDK_SUCCEED ||
-			BUNappend(rzzb, &v2, TRUE) != GDK_SUCCEED ||
-			BUNappend(rzza, &v2, TRUE) != GDK_SUCCEED) {
-				err = createException(MAL, "sort.merge", SQLSTATE(HY013) MAL_MALLOC_FAIL);
-				goto error;
+		    BUNappend(rzzb, &v2, TRUE) != GDK_SUCCEED ||
+		    BUNappend(rzza, &v2, TRUE) != GDK_SUCCEED) {
+			err = createException(MAL, "sort.merge", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+			goto error;
 		}
 		goto done;
 	}
@@ -378,8 +378,8 @@ PPmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, bit desc, bi
 			/* a store number of equal values at start of next run */
 			if (cnt == BATcapacity(rzzl)) {
 				if (BATextend(rzzl, BATgrows(rzzl)) != GDK_SUCCEED ||
-					BATextend(rzzb, BATgrows(rzzb)) != GDK_SUCCEED ||
-					BATextend(rzza, BATgrows(rzza)) != GDK_SUCCEED) {
+				    BATextend(rzzb, BATgrows(rzzb)) != GDK_SUCCEED ||
+				    BATextend(rzza, BATgrows(rzza)) != GDK_SUCCEED) {
 					err = createException(MAL, "sort.merge", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto error_iter;
 				}
@@ -417,8 +417,8 @@ PPmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, bit desc, bi
 	}
 	if ((cnt+2) >= BATcapacity(rzzl)) {
 		if (BATextend(rzzl, BATgrows(rzzl)) != GDK_SUCCEED ||
-			BATextend(rzzb, BATgrows(rzzb)) != GDK_SUCCEED ||
-			BATextend(rzza, BATgrows(rzza)) != GDK_SUCCEED) {
+		    BATextend(rzzb, BATgrows(rzzb)) != GDK_SUCCEED ||
+		    BATextend(rzza, BATgrows(rzza)) != GDK_SUCCEED) {
 			err = createException(MAL, "sort.merge", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto error_iter;
 		}
@@ -450,7 +450,7 @@ PPmerge_any( bat *Rzzl, bat *Rzzb, bat *Rzza, BAT *lcol, BAT *rcol, bit desc, bi
 	BATclearprops(rzza);
 	bat_iterator_end(&li);
 	bat_iterator_end(&ri);
-done:
+  done:
 	BBPreclaim(lcol);
 	BBPreclaim(rcol);
 	*Rzzl = rzzl->batCacheid;
@@ -460,10 +460,10 @@ done:
 	*Rzza = rzza->batCacheid;
 	BBPkeepref(rzza);
 	return MAL_SUCCEED;
-error_iter:
+  error_iter:
 	bat_iterator_end(&li);
 	bat_iterator_end(&ri);
-error:
+  error:
 	BBPreclaim(lcol);
 	BBPreclaim(rcol);
 	BBPreclaim(rzzl);
@@ -513,113 +513,113 @@ PPmerge(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	}
 }
 
-#define zzl_vvproject(T, res, zzl, lcol, rcol) \
-	do { \
-		oid *o = (oid*)Tloc(res, 0); \
-		oid l = lcol->tseqbase; \
-		oid r = rcol->tseqbase; \
-		oid v = side?r:l; \
-		BUN p = side?rp:lp; \
-		for (BUN k = 0; k<sz; k++) { \
-			int nr = z[k]; \
-			for (int j = 0; j<nr; j++, p++, op++) \
-				o[op] = v+p; \
-			if (side) { \
-				rp = p; \
-				p = lp; \
-			} else { \
-				lp = p; \
-				p = rp; \
-			} \
-			side = !side; \
-			v = side?r:l; \
-		} \
+#define zzl_vvproject(T, res, zzl, lcol, rcol)			\
+	do {							\
+		oid *o = (oid*)Tloc(res, 0);			\
+		oid l = lcol->tseqbase;				\
+		oid r = rcol->tseqbase;				\
+		oid v = side?r:l;				\
+		BUN p = side?rp:lp;				\
+		for (BUN k = 0; k<sz; k++) {			\
+			int nr = z[k];				\
+			for (int j = 0; j<nr; j++, p++, op++)	\
+				o[op] = v+p;			\
+			if (side) {				\
+				rp = p;				\
+				p = lp;				\
+			} else {				\
+				lp = p;				\
+				p = rp;				\
+			}					\
+			side = !side;				\
+			v = side?r:l;				\
+		}						\
 	} while (0)
 
-#define zzl_vproject(T, res, zzl, lcol, rcol) \
-	do { \
-		oid *o = (oid*)Tloc(res, 0); \
-		oid l = lcol->tseqbase; \
-		oid *r = Tloc(rcol, 0); \
-		BUN p = side?rp:lp; \
-		for (BUN k = 0; k<sz; k++) { \
-			int nr = z[k]; \
-			for (int j = 0; j<nr; j++, p++, op++) \
-				o[op] = side?r[p]:l+p; \
-			if (side) { \
-				rp = p; \
-				p = lp; \
-			} else { \
-				lp = p; \
-				p = rp; \
-			} \
-			side = !side; \
-		} \
+#define zzl_vproject(T, res, zzl, lcol, rcol)			\
+	do {							\
+		oid *o = (oid*)Tloc(res, 0);			\
+		oid l = lcol->tseqbase;				\
+		oid *r = Tloc(rcol, 0);				\
+		BUN p = side?rp:lp;				\
+		for (BUN k = 0; k<sz; k++) {			\
+			int nr = z[k];				\
+			for (int j = 0; j<nr; j++, p++, op++)	\
+				o[op] = side?r[p]:l+p;		\
+			if (side) {				\
+				rp = p;				\
+				p = lp;				\
+			} else {				\
+				lp = p;				\
+				p = rp;				\
+			}					\
+			side = !side;				\
+		}						\
 	} while (0)
 
-#define zzl_project(T, res, zzl, lcol, rcol) \
-	do { \
-		T *o = Tloc(res, 0); \
-		T *l = Tloc(lcol, 0); \
-		T *r = Tloc(rcol, 0); \
-		T *v = side?r:l; \
-		BUN p = side?rp:lp; \
-		for (BUN k = 0; k<sz; k++) { \
-			int nr = z[k]; \
-			for (int j = 0; j<nr; j++, p++, op++) \
-				o[op] = v[p]; \
-			if (side) { \
-				rp = p; \
-				p = lp; \
-			} else { \
-				lp = p; \
-				p = rp; \
-			} \
-			side = !side; \
-			v = side?r:l; \
-		} \
+#define zzl_project(T, res, zzl, lcol, rcol)			\
+	do {							\
+		T *o = Tloc(res, 0);				\
+		T *l = Tloc(lcol, 0);				\
+		T *r = Tloc(rcol, 0);				\
+		T *v = side?r:l;				\
+		BUN p = side?rp:lp;				\
+		for (BUN k = 0; k<sz; k++) {			\
+			int nr = z[k];				\
+			for (int j = 0; j<nr; j++, p++, op++)	\
+				o[op] = v[p];			\
+			if (side) {				\
+				rp = p;				\
+				p = lp;				\
+			} else {				\
+				lp = p;				\
+				p = rp;				\
+			}					\
+			side = !side;				\
+			v = side?r:l;				\
+		}						\
 	} while (0)
 
-#define zzl_project_rnil(T, res, zzl, lcol, rcol) \
-	do { \
-		T *o = Tloc(res, 0); \
-		T *l = Tloc(lcol, 0); \
-		bte *r = Tloc(rcol, 0); \
-		BUN p = side?rp:lp; \
-		for (BUN k = 0; k<sz; k++) { \
-			int nr = z[k]; \
-			for (int j = 0; j<nr; j++, p++, op++) \
-				o[op] = side?r[p]:l[p]; \
-			if (side) { \
-				rp = p; \
-				p = lp; \
-			} else { \
-				lp = p; \
-				p = rp; \
-			} \
-			side = !side; \
-		} \
+#define zzl_project_rnil(T, res, zzl, lcol, rcol)		\
+	do {							\
+		T *o = Tloc(res, 0);				\
+		T *l = Tloc(lcol, 0);				\
+		bte *r = Tloc(rcol, 0);				\
+		BUN p = side?rp:lp;				\
+		for (BUN k = 0; k<sz; k++) {			\
+			int nr = z[k];				\
+			for (int j = 0; j<nr; j++, p++, op++)	\
+				o[op] = side?r[p]:l[p];		\
+			if (side) {				\
+				rp = p;				\
+				p = lp;				\
+			} else {				\
+				lp = p;				\
+				p = rp;				\
+			}					\
+			side = !side;				\
+		}						\
 	} while (0)
 
-#define zzl_project_lnil(T, res, zzl, lcol, rcol) \
-	do { \
-		T *o = Tloc(res, 0); \
-		bte *l = Tloc(lcol, 0); \
-		T *r = Tloc(rcol, 0); \
-		BUN p = side?rp:lp; \
-		for (BUN k = 0; k<sz; k++) { \
-			int nr = z[k]; \
-			for (int j = 0; j<nr; j++, p++, op++) \
-				o[op] = side?r[p]:l[p]; \
-			if (side) { \
-				rp = p; \
-				p = lp; \
-			} else { \
-				lp = p; \
-				p = rp; \
-			} \
-			side = !side; \
-		} \
+#define zzl_project_lnil(T, res, zzl, lcol, rcol)		\
+	do {							\
+		T *o = Tloc(res, 0);				\
+		bte *l = Tloc(lcol, 0);				\
+		T *r = Tloc(rcol, 0);				\
+		BUN p = side?rp:lp;				\
+		for (BUN k = 0; k<sz; k++) {			\
+			int nr = z[k];				\
+			for (int j = 0; j<nr; j++, p++, op++)	\
+				o[op] = side?r[p]:l[p];		\
+			if (side) {				\
+				rp = p;				\
+				p = lp;				\
+			} else {				\
+				lp = p;				\
+				p = rp;				\
+			}					\
+			side = !side;				\
+		}						\
 	} while (0)
 
 
@@ -670,8 +670,8 @@ PPmproject_any( BAT *res, BAT *zzl, BAT *lcol, BAT *rcol)
 		BATsetcount(res, cnt);
 		return MAL_SUCCEED;
 	} else if (tt == TYPE_str &&
-			(res->tvheap->parentid == lcol->tvheap->parentid ||
-			 res->tvheap->parentid == rcol->tvheap->parentid)) {
+		   (res->tvheap->parentid == lcol->tvheap->parentid ||
+		    res->tvheap->parentid == rcol->tvheap->parentid)) {
 		if (lcol->twidth == rcol->twidth) {
 			switch (lcol->twidth) {
 			case 1:
@@ -780,7 +780,7 @@ PPmproject(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	}
 	BUN sz = BATcount(cl) + BATcount(cr);
 	if (cl->ttype == TYPE_void && cr->ttype == TYPE_void &&
-			(!BATtdense(cl) || !BATcount(cl)) && (!BATtdense(cr) || !BATcount(cr))) { /* const void */
+	    (!BATtdense(cl) || !BATcount(cl)) && (!BATtdense(cr) || !BATcount(cr))) { /* const void */
 		res = COLnew(0, TYPE_void, sz, TRANSIENT);
 		BBPreclaim(cl);
 		BBPreclaim(cr);

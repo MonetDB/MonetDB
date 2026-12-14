@@ -45,15 +45,15 @@
  */
 
 
-#define derefStr(b, v)							\
-	do {										\
+#define derefStr(b, v)						\
+	do {							\
 		int _tpe= ATOMstorage((b)->ttype);		\
-		if (_tpe >= TYPE_str) {					\
+		if (_tpe >= TYPE_str) {				\
 			if ((v) == 0 || *(str*) (v) == 0)	\
-				(v) = (str) str_nil;			\
-			else								\
-				(v) = *(str *) (v);				\
-		}										\
+				(v) = (str) str_nil;		\
+			else					\
+				(v) = *(str *) (v);		\
+		}						\
 	} while (0)
 
 str
@@ -168,7 +168,7 @@ BKCdelete_all(Client ctx, bat *r, const bat *bid)
 
 static str
 BKCappend_cand_force_wrap(Client ctx, bat *r, const bat *bid, const bat *uid,
-						  const bat *sid, const bit *force)
+			  const bat *sid, const bit *force)
 {
 	(void) ctx;
 	BAT *b, *u, *s = NULL;
@@ -239,7 +239,7 @@ BKCappend_force_wrap(Client ctx, bat *r, const bat *bid, const bat *uid, const b
 
 static str
 BKCappend_val_force_wrap(Client ctx, bat *r, const bat *bid, const void *u,
-						 const bit *force)
+			 const bit *force)
 {
 	(void) ctx;
 	BAT *b;
@@ -294,7 +294,7 @@ BKCbun_inplace(Client ctx, bat *r, const bat *bid, const oid *id, const void *t)
 
 static str
 BKCbun_inplace_force(Client ctx, bat *r, const bat *bid, const oid *id, const void *t,
-					 const bit *force)
+		     const bit *force)
 {
 	(void) ctx;
 	BAT *b;
@@ -315,7 +315,7 @@ BKCbun_inplace_force(Client ctx, bat *r, const bat *bid, const oid *id, const vo
 
 static str
 BKCbat_inplace_force(Client ctx, bat *r, const bat *bid, const bat *rid, const bat *uid,
-					 const bit *force)
+		     const bit *force)
 {
 	(void) ctx;
 	BAT *b, *p, *u;
@@ -427,7 +427,7 @@ BKCgetKey(Client ctx, bit *ret, const bat *bid)
 
 	if ((b = BATdescriptor(*bid)) == NULL)
 		throw(MAL, "bat.setPersistence",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	MT_lock_set(&b->theaplock);
 	*ret = b->tkey;
 	MT_lock_unset(&b->theaplock);
@@ -443,7 +443,7 @@ BKCpersists(void *r, const bat *bid, const bit *flg)
 	(void) r;
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		throw(MAL, "bat.setPersistence",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if (BATmode(b, (*flg != TRUE)) != GDK_SUCCEED) {
 		BBPunfix(b->batCacheid);
@@ -469,7 +469,7 @@ BKCisPersistent(Client ctx, bit *res, const bat *bid)
 
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		throw(MAL, "bat.setPersistence",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	MT_lock_set(&b->theaplock);
 	*res = !b->batTransient;
@@ -525,8 +525,8 @@ BKCsetAccess(Client ctx, bat *res, const bat *bid, const char *const *param)
 		*res = 0;
 		BBPunfix(b->batCacheid);
 		throw(MAL, "bat.setAccess",
-			  ILLEGAL_ARGUMENT " Got %c" " expected 'r','a', or 'w'",
-			  *param[0]);
+		      ILLEGAL_ARGUMENT " Got %c" " expected 'r','a', or 'w'",
+		      *param[0]);
 	}
 	if ((b = BATsetaccess(b, m)) == NULL)
 		throw(MAL, "bat.setAccess", OPERATION_FAILED);
@@ -600,20 +600,20 @@ infoHeap(BAT *bk, BAT *bv, Heap *hp, const char *nme)
 		return GDK_SUCCEED;
 	strtconcat(kbuf, sizeof(kbuf), nme, "free", NULL);
 	if (BUNappend(bk, kbuf, false) != GDK_SUCCEED ||
-		BUNappend(bv, local_utoa(hp->free, vbuf), false) != GDK_SUCCEED)
+	    BUNappend(bv, local_utoa(hp->free, vbuf), false) != GDK_SUCCEED)
 		return GDK_FAIL;
 	strtconcat(kbuf, sizeof(kbuf), nme, "size", NULL);
 	if (BUNappend(bk, kbuf, false) != GDK_SUCCEED ||
-		BUNappend(bv, local_utoa(hp->size, vbuf), false) != GDK_SUCCEED)
+	    BUNappend(bv, local_utoa(hp->size, vbuf), false) != GDK_SUCCEED)
 		return GDK_FAIL;
 	strtconcat(kbuf, sizeof(kbuf), nme, "storage", NULL);
 	if (BUNappend(bk, kbuf, false) != GDK_SUCCEED ||
-		BUNappend(bv, (hp->base == NULL || hp->base == (char *) 1) ? "absent" : (hp->storage == STORE_MMAP) ? (hp-> filename [0] ? "memory mapped" : "anonymous vm") : "malloced", false) != GDK_SUCCEED)
+	    BUNappend(bv, (hp->base == NULL || hp->base == (char *) 1) ? "absent" : (hp->storage == STORE_MMAP) ? (hp-> filename [0] ? "memory mapped" : "anonymous vm") : "malloced", false) != GDK_SUCCEED)
 		return GDK_FAIL;
 	strtconcat(kbuf, sizeof(kbuf), nme, "filename", NULL);
 	if (BUNappend(bk, kbuf, false) != GDK_SUCCEED ||
-		BUNappend(bv, hp->filename[0] ? hp->filename : "no file",
-				  false) != GDK_SUCCEED)
+	    BUNappend(bv, hp->filename[0] ? hp->filename : "no file",
+		      false) != GDK_SUCCEED)
 		return GDK_FAIL;
 	return GDK_SUCCEED;
 }
@@ -622,9 +622,9 @@ static gdk_return
 HASHinfo(BAT *bk, BAT *bv, Hash *h)
 {
 	if (BUNappend(bk, "thash->type", false) != GDK_SUCCEED ||
-		BUNappend(bv, ATOMname(h->type), false) != GDK_SUCCEED ||
-		BUNappend(bk, "thash->mask", false) != GDK_SUCCEED ||
-		BUNappend(bv, local_utoa(h->nbucket, (char[32]){0}), false) != GDK_SUCCEED)
+	    BUNappend(bv, ATOMname(h->type), false) != GDK_SUCCEED ||
+	    BUNappend(bk, "thash->mask", false) != GDK_SUCCEED ||
+	    BUNappend(bv, local_utoa(h->nbucket, (char[32]){0}), false) != GDK_SUCCEED)
 		return GDK_FAIL;
 
 	return GDK_SUCCEED;
@@ -674,85 +674,85 @@ BKCinfo(Client ctx, bat *ret1, bat *ret2, const bat *bid)
 	}
 
 	if (BUNappend(bk, "batId", false) != GDK_SUCCEED
-		|| BUNappend(bv, BATgetId(b), false) != GDK_SUCCEED
-		|| BUNappend(bk, "batCacheid", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_itoa((ssize_t) b->batCacheid, buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "tparentid", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_itoa((ssize_t) bi.h->parentid, buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "batCount", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_utoa((size_t) bi.count, buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "batCapacity", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_utoa((size_t) b->batCapacity, buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "head", false) != GDK_SUCCEED
-		|| BUNappend(bv, ATOMname(TYPE_void), false) != GDK_SUCCEED
-		|| BUNappend(bk, "tail", false) != GDK_SUCCEED
-		|| BUNappend(bv, ATOMname(bi.type), false) != GDK_SUCCEED
-		|| BUNappend(bk, "batPersistence", false) != GDK_SUCCEED
-		|| BUNappend(bv, mode, false) != GDK_SUCCEED
-		|| BUNappend(bk, "batRestricted", false) != GDK_SUCCEED
-		|| BUNappend(bv, accessmode, false) != GDK_SUCCEED
-		|| BUNappend(bk, "batRefcnt", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_itoa((ssize_t) BBP_refs(b->batCacheid), buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "batLRefcnt", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_itoa((ssize_t) BBP_lrefs(b->batCacheid), buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "batDirty", false) != GDK_SUCCEED
-		|| BUNappend(bv, BATdirtybi(bi) ? "dirty" : "clean",
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "hseqbase", false) != GDK_SUCCEED
-		|| BUNappend(bv, oidtostr(ma, b->hseqbase, bf, sizeof(bf)),
-					 FALSE) != GDK_SUCCEED
-		|| BUNappend(bk, "tdense", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_itoa((ssize_t) BATtdensebi(&bi), buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "tseqbase", false) != GDK_SUCCEED
-		|| BUNappend(bv, oidtostr(ma, bi.tseq, bf, sizeof(bf)),
-					 FALSE) != GDK_SUCCEED
-		|| BUNappend(bk, "tsorted", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_itoa((ssize_t) bi.sorted, buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "trevsorted", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_itoa((ssize_t) bi.revsorted, buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "tkey", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_itoa((ssize_t) bi.key, buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "tvarsized", false) != GDK_SUCCEED
-		|| BUNappend(bv,
-					 local_itoa((ssize_t)
-								(bi.type == TYPE_void
-								 || bi.vh != NULL), buf), false) != GDK_SUCCEED
-		|| BUNappend(bk, "tnosorted", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_utoa(bi.nosorted, buf), false) != GDK_SUCCEED
-		|| BUNappend(bk, "tnorevsorted", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_utoa(bi.norevsorted, buf), false) != GDK_SUCCEED
-		|| BUNappend(bk, "tnokey[0]", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_utoa(bi.nokey[0], buf), false) != GDK_SUCCEED
-		|| BUNappend(bk, "tnokey[1]", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_utoa(bi.nokey[1], buf), false) != GDK_SUCCEED
-		|| BUNappend(bk, "tnonil", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_utoa(bi.nonil, buf), false) != GDK_SUCCEED
-		|| BUNappend(bk, "tnil", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_utoa(bi.nil, buf), false) != GDK_SUCCEED
-		|| BUNappend(bk, "batInserted", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_utoa(b->batInserted, buf), false) != GDK_SUCCEED
-		|| BUNappend(bk, "ttop", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_utoa(bi.hfree, buf), false) != GDK_SUCCEED
-		|| BUNappend(bk, "batCopiedtodisk", false) != GDK_SUCCEED
-		|| BUNappend(bv, local_itoa((ssize_t) bi.copiedtodisk, buf),
-					 false) != GDK_SUCCEED
-		|| BUNappend(bk, "tail.dirty", false) != GDK_SUCCEED
-		|| BUNappend(bv, bi.hdirty ? "dirty" : "clean", false) != GDK_SUCCEED
-		|| infoHeap(bk, bv, bi.h, "tail.") != GDK_SUCCEED
-		|| (bi.vh
-			&& (BUNappend(bk, "tvheap.dirty", false) != GDK_SUCCEED
-				|| BUNappend(bv, bi.vhdirty ? "dirty" : "clean", false) != GDK_SUCCEED
-				|| infoHeap(bk, bv, bi.vh, "tvheap.") != GDK_SUCCEED))) {
+	    || BUNappend(bv, BATgetId(b), false) != GDK_SUCCEED
+	    || BUNappend(bk, "batCacheid", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_itoa((ssize_t) b->batCacheid, buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "tparentid", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_itoa((ssize_t) bi.h->parentid, buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "batCount", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_utoa((size_t) bi.count, buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "batCapacity", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_utoa((size_t) b->batCapacity, buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "head", false) != GDK_SUCCEED
+	    || BUNappend(bv, ATOMname(TYPE_void), false) != GDK_SUCCEED
+	    || BUNappend(bk, "tail", false) != GDK_SUCCEED
+	    || BUNappend(bv, ATOMname(bi.type), false) != GDK_SUCCEED
+	    || BUNappend(bk, "batPersistence", false) != GDK_SUCCEED
+	    || BUNappend(bv, mode, false) != GDK_SUCCEED
+	    || BUNappend(bk, "batRestricted", false) != GDK_SUCCEED
+	    || BUNappend(bv, accessmode, false) != GDK_SUCCEED
+	    || BUNappend(bk, "batRefcnt", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_itoa((ssize_t) BBP_refs(b->batCacheid), buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "batLRefcnt", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_itoa((ssize_t) BBP_lrefs(b->batCacheid), buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "batDirty", false) != GDK_SUCCEED
+	    || BUNappend(bv, BATdirtybi(bi) ? "dirty" : "clean",
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "hseqbase", false) != GDK_SUCCEED
+	    || BUNappend(bv, oidtostr(ma, b->hseqbase, bf, sizeof(bf)),
+			 FALSE) != GDK_SUCCEED
+	    || BUNappend(bk, "tdense", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_itoa((ssize_t) BATtdensebi(&bi), buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "tseqbase", false) != GDK_SUCCEED
+	    || BUNappend(bv, oidtostr(ma, bi.tseq, bf, sizeof(bf)),
+			 FALSE) != GDK_SUCCEED
+	    || BUNappend(bk, "tsorted", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_itoa((ssize_t) bi.sorted, buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "trevsorted", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_itoa((ssize_t) bi.revsorted, buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "tkey", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_itoa((ssize_t) bi.key, buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "tvarsized", false) != GDK_SUCCEED
+	    || BUNappend(bv,
+			 local_itoa((ssize_t)
+				    (bi.type == TYPE_void
+				     || bi.vh != NULL), buf), false) != GDK_SUCCEED
+	    || BUNappend(bk, "tnosorted", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_utoa(bi.nosorted, buf), false) != GDK_SUCCEED
+	    || BUNappend(bk, "tnorevsorted", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_utoa(bi.norevsorted, buf), false) != GDK_SUCCEED
+	    || BUNappend(bk, "tnokey[0]", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_utoa(bi.nokey[0], buf), false) != GDK_SUCCEED
+	    || BUNappend(bk, "tnokey[1]", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_utoa(bi.nokey[1], buf), false) != GDK_SUCCEED
+	    || BUNappend(bk, "tnonil", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_utoa(bi.nonil, buf), false) != GDK_SUCCEED
+	    || BUNappend(bk, "tnil", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_utoa(bi.nil, buf), false) != GDK_SUCCEED
+	    || BUNappend(bk, "batInserted", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_utoa(b->batInserted, buf), false) != GDK_SUCCEED
+	    || BUNappend(bk, "ttop", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_utoa(bi.hfree, buf), false) != GDK_SUCCEED
+	    || BUNappend(bk, "batCopiedtodisk", false) != GDK_SUCCEED
+	    || BUNappend(bv, local_itoa((ssize_t) bi.copiedtodisk, buf),
+			 false) != GDK_SUCCEED
+	    || BUNappend(bk, "tail.dirty", false) != GDK_SUCCEED
+	    || BUNappend(bv, bi.hdirty ? "dirty" : "clean", false) != GDK_SUCCEED
+	    || infoHeap(bk, bv, bi.h, "tail.") != GDK_SUCCEED
+	    || (bi.vh
+		&& (BUNappend(bk, "tvheap.dirty", false) != GDK_SUCCEED
+		    || BUNappend(bv, bi.vhdirty ? "dirty" : "clean", false) != GDK_SUCCEED
+		    || infoHeap(bk, bv, bi.vh, "tvheap.") != GDK_SUCCEED))) {
 		bat_iterator_end(&bi);
 		BBPreclaim(bk);
 		BBPreclaim(bv);
@@ -877,7 +877,7 @@ BKCsetName(Client ctx, void *r, const bat *bid, const char *const *s)
 		if (c != '_' && !GDKisalnum(c)) {
 			BBPunfix(b->batCacheid);
 			throw(MAL, "bat.setName",
-				  ILLEGAL_ARGUMENT ": identifier expected: %s", *s);
+			      ILLEGAL_ARGUMENT ": identifier expected: %s", *s);
 		}
 
 	t = *s;
@@ -887,7 +887,7 @@ BKCsetName(Client ctx, void *r, const bat *bid, const char *const *s)
 	case BBPRENAME_ILLEGAL:
 		GDKclrerr();
 		throw(MAL, "bat.setName",
-			  ILLEGAL_ARGUMENT ": illegal temporary name: '%s'", t);
+		      ILLEGAL_ARGUMENT ": illegal temporary name: '%s'", t);
 	case BBPRENAME_LONG:
 		GDKclrerr();
 		throw(MAL, "bat.setName", ILLEGAL_ARGUMENT ": name too long: '%s'", t);
@@ -915,8 +915,8 @@ BKCgetBBPname(Client ctx, str *ret, const bat *bid)
 	*ret = ma_strdup(ma, BBP_logical(b->batCacheid));
 	BBPunfix(b->batCacheid);
 	return *ret ? MAL_SUCCEED : createException(MAL, "bat.getName",
-												SQLSTATE(HY013)
-												MAL_MALLOC_FAIL);
+						    SQLSTATE(HY013)
+						    MAL_MALLOC_FAIL);
 }
 
 static str
@@ -991,7 +991,7 @@ BKCgetSequenceBase(Client ctx, oid *r, const bat *bid)
 
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		throw(MAL, "bat.setSequenceBase",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	*r = b->hseqbase;
 	BBPunfix(b->batCacheid);

@@ -32,13 +32,13 @@
 #define nextk linear_probing
 //#define nextk quadratic_probing
 
-#define hash_rehash(ht, pl, err)		\
+#define hash_rehash(ht, pl, err)					\
 	{ 								\
-		if (ht_rehash(ht)) {		\
-			pl->p->status = 1; 		\
-			err = createException(MAL, "oahash.rehash", MAL_MALLOC_FAIL); 	\
-			break;					\
-		}							\
+									if (ht_rehash(ht)) { \
+										pl->p->status = 1; \
+										err = createException(MAL, "oahash.rehash", MAL_MALLOC_FAIL); \
+										break; \
+									} \
 	}
 
 #define bitHash(x)			bteHash(x)

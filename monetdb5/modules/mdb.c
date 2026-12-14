@@ -55,10 +55,10 @@
 #include "mal_authorize.h"
 #include "mal_function.h"
 
-#define MDBstatus(X) \
-	if( stk->cmd && X==0 ) \
-		mnstr_printf(cntxt->fdout,"#Monet Debugger off\n"); \
-	else if(stk->cmd==0 && X) \
+#define MDBstatus(X)							\
+	if( stk->cmd && X==0 )						\
+		mnstr_printf(cntxt->fdout,"#Monet Debugger off\n");	\
+	else if(stk->cmd==0 && X)					\
 		mnstr_printf(cntxt->fdout,"#Monet Debugger on\n");
 
 static str
@@ -114,13 +114,13 @@ MDBsetDebug(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 	return MAL_SUCCEED;
 }
 
-#define addFlag(NME, FLG, DSET)									\
-	do {														\
-		state = (DSET & (FLG)) != 0;							\
+#define addFlag(NME, FLG, DSET)						\
+	do {								\
+		state = (DSET & (FLG)) != 0;				\
 		if (BUNappend(flg, (void*) NME, false) != GDK_SUCCEED)	\
-			goto bailout;										\
-		if (BUNappend(val, &state, false) != GDK_SUCCEED)		\
-			goto bailout;										\
+			goto bailout;					\
+		if (BUNappend(val, &state, false) != GDK_SUCCEED)	\
+			goto bailout;					\
 	} while (0)
 
 static str
@@ -255,8 +255,8 @@ MDBgetFrame(BAT *b, BAT *bn, MalBlkPtr mb, MalStkPtr s, int depth, const char *n
 			v = &s->stk[i];
 			if ((v->bat && (buf = ATOMformat(mb->ma, TYPE_int, &v->val.ival)) == NULL) ||
 			    (!v->bat && (buf = ATOMformat(mb->ma, v->vtype, VALptr(v))) == NULL) ||
-				BUNappend(b, getVarNameIntoBuffer(mb, i, namebuf), false) != GDK_SUCCEED ||
-				BUNappend(bn, buf, false) != GDK_SUCCEED) {
+			    BUNappend(b, getVarNameIntoBuffer(mb, i, namebuf), false) != GDK_SUCCEED ||
+			    BUNappend(bn, buf, false) != GDK_SUCCEED) {
 				BBPunfix(b->batCacheid);
 				BBPunfix(bn->batCacheid);
 				throw(MAL, name, SQLSTATE(HY013) MAL_MALLOC_FAIL);
@@ -363,19 +363,19 @@ MDBStkTrace(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 		throw(MAL, "mdb.setTrace", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
 	snprintf(buf, len + 1024, "%s at %s.%s[%d]", msg,
-			 getModuleId(getInstrPtr(m, 0)),
-			 getFunctionId(getInstrPtr(m, 0)), getPC(m, p));
+		 getModuleId(getInstrPtr(m, 0)),
+		 getFunctionId(getInstrPtr(m, 0)), getPC(m, p));
 	if (BUNappend(b, &k, false) != GDK_SUCCEED ||
-		BUNappend(bn, buf, false) != GDK_SUCCEED) {
+	    BUNappend(bn, buf, false) != GDK_SUCCEED) {
 		BBPreclaim(b);
 		BBPreclaim(bn);
 		throw(MAL, "mdb.setTrace", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
 
 	for (pcup = s->pcup, s = s->up, k++; s != NULL;
-		 pcup = s->pcup, s = s->up, k++) {
+	     pcup = s->pcup, s = s->up, k++) {
 		if ((msg = instruction2str(s->blk, s, getInstrPtr(s->blk, pcup),
-								   LIST_MAL_DEBUG)) == NULL) {
+					   LIST_MAL_DEBUG)) == NULL) {
 			BBPunfix(b->batCacheid);
 			BBPunfix(bn->batCacheid);
 			throw(MAL, "mdb.setTrace", SQLSTATE(HY013) MAL_MALLOC_FAIL);
@@ -391,10 +391,10 @@ MDBStkTrace(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 			}
 		}
 		snprintf(buf, len + 1024, "%s at %s.%s[%d]", msg,
-				 getModuleId(getInstrPtr(s->blk, 0)),
-				 getFunctionId(getInstrPtr(s->blk, 0)), pcup);
+			 getModuleId(getInstrPtr(s->blk, 0)),
+			 getFunctionId(getInstrPtr(s->blk, 0)), pcup);
 		if (BUNappend(b, &k, false) != GDK_SUCCEED ||
-			BUNappend(bn, buf, false) != GDK_SUCCEED) {
+		    BUNappend(bn, buf, false) != GDK_SUCCEED) {
 			BBPunfix(b->batCacheid);
 			BBPunfix(bn->batCacheid);
 			throw(MAL, "mdb.setTrace", SQLSTATE(HY013) MAL_MALLOC_FAIL);
@@ -485,7 +485,7 @@ printStackHdr(stream *f, MalBlkPtr mb, const ValRecord *v, int index)
 		v = &getVarConstant(mb, index);
 	mnstr_printf(f, "#[%2d] %5s", index, getVarNameIntoBuffer(mb, index, name));
 	mnstr_printf(f, " (%d,%d,%d) = ", getBeginScope(mb, index),
-				 getLastUpdate(mb, index), getEndScope(mb, index));
+		     getLastUpdate(mb, index), getEndScope(mb, index));
 	if (v)
 		ATOMprint(v->vtype, VALptr(v), f);
 }
@@ -494,15 +494,15 @@ static void
 printBATproperties(stream *f, BAT *b)
 {
 	mnstr_printf(f, " count=" BUNFMT " lrefs=%d ",
-				 BATcount(b), BBP_lrefs(b->batCacheid));
+		     BATcount(b), BBP_lrefs(b->batCacheid));
 	if (BBP_refs(b->batCacheid) - 1)
 		mnstr_printf(f, " refs=%d ", BBP_refs(b->batCacheid));
 	if (b->theap->refs)
 		mnstr_printf(f, " views=%llu",
-					 (unsigned long long) ATOMIC_GET(&b->theap->refs));
+			     (unsigned long long) ATOMIC_GET(&b->theap->refs));
 	if (b->tvheap->refs)
 		mnstr_printf(f, " shared vheaps=%llu",
-					 (unsigned long long) ATOMIC_GET(&b->tvheap->refs));
+			     (unsigned long long) ATOMIC_GET(&b->tvheap->refs));
 	if (b->theap->parentid != b->batCacheid)
 		mnstr_printf(f, "view on %s ", BBP_logical(b->theap->parentid));
 }
@@ -527,7 +527,7 @@ printBATelm(stream *f, bat i, BUN cnt, BUN first)
 		if (cnt && BATcount(b) > 0) {
 			if (cnt < BATcount(b)) {
 				mnstr_printf(f, "Sample " BUNFMT " out of " BUNFMT "\n", cnt,
-							 BATcount(b));
+					     BATcount(b));
 			}
 			/* cut out a portion of the BAT for display */
 			bs = BATslice(b, first, first + cnt);
@@ -536,7 +536,7 @@ printBATelm(stream *f, bat i, BUN cnt, BUN first)
 				mnstr_printf(f, "Failed to take chunk\n");
 			else {
 				if (BATprint(f, bs) != GDK_SUCCEED)
-					 mnstr_printf(f, "Failed to print chunk\n");
+					mnstr_printf(f, "Failed to print chunk\n");
 				BBPunfix(bs->batCacheid);
 			}
 		}
@@ -590,7 +590,7 @@ printStack(stream *f, MalBlkPtr mb, MalStkPtr s)
 	setVariableScope(mb);
 	if (s) {
 		mnstr_printf(f, "#Stack '%s' size=%d top=%d\n",
-					 getInstrPtr(mb, 0)->fcnname, s->stksize, s->stktop);
+			     getInstrPtr(mb, 0)->fcnname, s->stksize, s->stktop);
 		for (; i < mb->vtop; i++)
 			printStackElm(f, mb, s->stk + i, i, 0, 0);
 	} else
@@ -667,7 +667,7 @@ MDBgetExceptionVariable(Client ctx, str *ret, const char *const *msg)
 	tail = strchr(*msg, ':');
 	if (tail == 0)
 		throw(MAL, "mdb.getExceptionVariable",
-			  OPERATION_FAILED " ':'<name> missing");
+		      OPERATION_FAILED " ':'<name> missing");
 
 	*ret = ma_strndup(ma, *msg, tail - *msg);
 	if (*ret == NULL)
@@ -684,12 +684,12 @@ MDBgetExceptionContext(Client ctx, str *ret, const char *const *msg)
 	tail = strchr(*msg, ':');
 	if (tail == 0)
 		throw(MAL, "mdb.getExceptionContext",
-			  OPERATION_FAILED " ':'<name> missing");
+		      OPERATION_FAILED " ':'<name> missing");
 	tail++;
 	tail2 = strchr(tail, ':');
 	if (tail2 == 0)
 		throw(MAL, "mdb.getExceptionContext",
-			  OPERATION_FAILED " <name> missing");
+		      OPERATION_FAILED " <name> missing");
 
 	*ret = ma_strndup(ma, tail, tail2 - tail);
 	if (*ret == NULL)

@@ -253,82 +253,82 @@ PARTpartition(Client ctx, bat *pos, const bat *part, const bat *glen )
 	return MAL_SUCCEED;
 }
 
-#define mat_project(T)										\
-	do {													\
+#define mat_project(T)							\
+	do {								\
 		T **cp = (T**)GDKzalloc(mt->nr * sizeof(T*));		\
-		if (cp) {											\
-			bool extend = false;							\
-			for(int i = 0; i<mt->nr && !extend; i++) {					\
-				if (BATcapacity(mt->bat[i]) < (curpos[i]+lp[i]))	\
-					extend = true;										\
-			}												\
-			if (extend) {									\
-				mat_deactivate(mt);							\
-				MT_rwlock_wrlock(&mt->rwlock);				\
-				for(int i = 0; i<mt->nr; i++) {				\
-					if (BATcapacity(mt->bat[i]) < (curpos[i]+lp[i])) {		\
-						if (BATextend(mt->bat[i], curpos[i]+lp[i]) != GDK_SUCCEED) {	\
-							err = createException(MAL, "mat.project", SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-							break;							\
-						}									\
-					}										\
-				}											\
-				MT_rwlock_wrunlock(&mt->rwlock);			\
-				mat_activate(mt);							\
-			}												\
-			if (!ATOMvarsized(d->ttype))					\
-				MT_lock_set(&m->theaplock);					\
-			for(int i = 0; i<mt->nr; i++) {					\
-				if (BATcount(mt->bat[i]) < (curpos[i]+lp[i]))		\
-					BATsetcount(mt->bat[i], curpos[i]+lp[i]);		\
-				cp[i] = (T*)Tloc(mt->bat[i], 0);			\
-			}												\
-			if (!ATOMvarsized(d->ttype))					\
-				MT_lock_unset(&m->theaplock);				\
-			if (err == NULL) {								\
-				T *dp = (T*)Tloc(d, 0);						\
-				for(BUN i = 0; i<BATcount(d); i++) {		\
-					oid g = (oid) grp[i];							\
-					cp[g][curpos[g]] = dp[i];				\
-					curpos[g]++;							\
-				}											\
-			}												\
-			GDKfree(cp);									\
-		} else {											\
-			err = createException(MAL, "mat.project", SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-		}													\
-	} while (0)												\
+		if (cp) {						\
+			bool extend = false;				\
+			for(int i = 0; i<mt->nr && !extend; i++) {	\
+				if (BATcapacity(mt->bat[i]) < (curpos[i]+lp[i])) \
+					extend = true;			\
+			}						\
+			if (extend) {					\
+				mat_deactivate(mt);			\
+				MT_rwlock_wrlock(&mt->rwlock);		\
+				for(int i = 0; i<mt->nr; i++) {		\
+					if (BATcapacity(mt->bat[i]) < (curpos[i]+lp[i])) { \
+						if (BATextend(mt->bat[i], curpos[i]+lp[i]) != GDK_SUCCEED) { \
+							err = createException(MAL, "mat.project", SQLSTATE(HY013) MAL_MALLOC_FAIL); \
+							break;		\
+						}			\
+					}				\
+				}					\
+				MT_rwlock_wrunlock(&mt->rwlock);	\
+				mat_activate(mt);			\
+			}						\
+			if (!ATOMvarsized(d->ttype))			\
+				MT_lock_set(&m->theaplock);		\
+			for(int i = 0; i<mt->nr; i++) {			\
+				if (BATcount(mt->bat[i]) < (curpos[i]+lp[i])) \
+					BATsetcount(mt->bat[i], curpos[i]+lp[i]); \
+				cp[i] = (T*)Tloc(mt->bat[i], 0);	\
+			}						\
+			if (!ATOMvarsized(d->ttype))			\
+				MT_lock_unset(&m->theaplock);		\
+			if (err == NULL) {				\
+				T *dp = (T*)Tloc(d, 0);			\
+				for(BUN i = 0; i<BATcount(d); i++) {	\
+					oid g = (oid) grp[i];		\
+					cp[g][curpos[g]] = dp[i];	\
+					curpos[g]++;			\
+				}					\
+			}						\
+			GDKfree(cp);					\
+		} else {						\
+			err = createException(MAL, "mat.project", SQLSTATE(HY013) MAL_MALLOC_FAIL); \
+		}							\
+	} while (0)							\
 
-#define mat_project_() \
-	do {	\
-		for(int i = 0; i<mt->nr; i++) {										\
-			if (BATcapacity(mt->bat[i]) < (curpos[i]+lp[i])) {						\
-				if (BATextend(mt->bat[i], curpos[i]+lp[i]) != GDK_SUCCEED) {				\
-					err = createException(MAL, "mat.project", SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-					break;										\
-				}											\
-			}												\
-			if (BATcount(mt->bat[i]) < (curpos[i]+lp[i]))						\
-				BATsetcount(mt->bat[i], curpos[i]+lp[i]);						\
-		}													\
-		if (err == NULL) {											\
-			BATiter di = bat_iterator(d); \
-			BUN cnt = BATcount(d); \
-			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) { \
-				oid g = (oid) grp[i];						\
+#define mat_project_()							\
+	do {								\
+		for(int i = 0; i<mt->nr; i++) {				\
+			if (BATcapacity(mt->bat[i]) < (curpos[i]+lp[i])) { \
+				if (BATextend(mt->bat[i], curpos[i]+lp[i]) != GDK_SUCCEED) { \
+					err = createException(MAL, "mat.project", SQLSTATE(HY013) MAL_MALLOC_FAIL); \
+					break;				\
+				}					\
+			}						\
+			if (BATcount(mt->bat[i]) < (curpos[i]+lp[i]))	\
+				BATsetcount(mt->bat[i], curpos[i]+lp[i]); \
+		}							\
+		if (err == NULL) {					\
+			BATiter di = bat_iterator(d);			\
+			BUN cnt = BATcount(d);				\
+			TIMEOUT_LOOP_IDX_DECL(i, cnt, qry_ctx) {	\
+				oid g = (oid) grp[i];			\
 				if (tfastins_nocheckVAR( mt->bat[g], curpos[g], BUNtvar(&di, i)) != GDK_SUCCEED) { \
 					err = createException(MAL, "pp algebra.projection", MAL_MALLOC_FAIL); \
-					goto error; \
-				} \
-				if (err) \
-					TIMEOUT_LOOP_BREAK; \
-				curpos[g]++; \
-			} \
-			bat_iterator_end(&di); 	\
-		} \
-		for(int i = 0; i<mt->nr; i++) {	  \
-			mt->bat[i]->ttype = TYPE_str; \
-		}								  \
+					goto error;			\
+				}					\
+				if (err)				\
+					TIMEOUT_LOOP_BREAK;		\
+				curpos[g]++;				\
+			}						\
+			bat_iterator_end(&di);				\
+		}							\
+		for(int i = 0; i<mt->nr; i++) {				\
+			mt->bat[i]->ttype = TYPE_str;			\
+		}							\
 	} while (0)
 
 /*
@@ -388,7 +388,7 @@ MATproject(Client ctx, bat *mat, const bat *pos, const bat *lid, const bat *gid,
 		} else if (ATOMvarsized(r->ttype) && hcnt && r->tvheap->parentid == r->batCacheid) {
 			local_storage = true;
 		} else if (ATOMvarsized(r->ttype) && hcnt && r->tvheap->parentid != r->batCacheid &&
-			(r->tvheap->parentid != d->tvheap->parentid || (!VIEWvtparent(d) || BBP_desc(VIEWvtparent(d))->batRestricted != BAT_READ))) {
+			   (r->tvheap->parentid != d->tvheap->parentid || (!VIEWvtparent(d) || BBP_desc(VIEWvtparent(d))->batRestricted != BAT_READ))) {
 			for (int i = 0; i < mt->nr; i++) {
 				BAT *r = mt->bat[i];
 				if (unshare_varsized_heap(r) != GDK_SUCCEED) {
@@ -445,7 +445,7 @@ MATproject(Client ctx, bat *mat, const bat *pos, const bat *lid, const bat *gid,
 	BBPunfix(g->batCacheid);
 	BBPunfix(d->batCacheid);
 	return MAL_SUCCEED;
-error:
+  error:
 	ma_close(&ma_state);
 	BBPreclaim(m);
 	BBPreclaim(p);

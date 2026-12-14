@@ -114,7 +114,7 @@ chkFlow(MalBlkPtr mb)
 		case CATCHsymbol:
 			if (btop == DEPTH)
 				throw(MAL, "chkFlow", "%s.%s Too many nested MAL blocks",
-					  getModuleId(sig), getFunctionId(sig));
+				      getModuleId(sig), getFunctionId(sig));
 			pc[btop] = i;
 			v = var[btop] = getDestVar(p);
 			stmt[btop] = p;
@@ -122,9 +122,9 @@ chkFlow(MalBlkPtr mb)
 			for (j = btop - 1; j >= 0; j--)
 				if (v == var[j])
 					throw(MAL, "chkFlow",
-						  "%s.%s recursive %s[%d] shields %s[%d]",
-						  getModuleId(sig), getFunctionId(sig), getVarNameIntoBuffer(mb, v, name),
-						  pc[j], getFcnName(mb), pc[i]);
+					      "%s.%s recursive %s[%d] shields %s[%d]",
+					      getModuleId(sig), getFunctionId(sig), getVarNameIntoBuffer(mb, v, name),
+					      pc[j], getFcnName(mb), pc[i]);
 
 			btop++;
 			break;
@@ -133,14 +133,14 @@ chkFlow(MalBlkPtr mb)
 			if (btop > 0 && var[btop - 1] != v) {
 				char name2[IDLENGTH];
 				throw(MAL, "chkFlow",
-					  "%s.%s exit-label '%s' does not match '%s'",
-					  getModuleId(sig), getFunctionId(sig), getVarNameIntoBuffer(mb, v, name),
-					  getVarNameIntoBuffer(mb, var[btop - 1], name2));
+				      "%s.%s exit-label '%s' does not match '%s'",
+				      getModuleId(sig), getFunctionId(sig), getVarNameIntoBuffer(mb, v, name),
+				      getVarNameIntoBuffer(mb, var[btop - 1], name2));
 			}
 			if (btop == 0)
 				throw(MAL, "chkFlow",
-					  "%s.%s exit-label '%s' without begin-label",
-					  getModuleId(sig), getFunctionId(sig), getVarNameIntoBuffer(mb, v, name));
+				      "%s.%s exit-label '%s' without begin-label",
+				      getModuleId(sig), getFunctionId(sig), getVarNameIntoBuffer(mb, v, name));
 			/* search the matching block */
 			for (j = btop - 1; j >= 0; j--)
 				if (var[j] == v)
@@ -174,8 +174,8 @@ chkFlow(MalBlkPtr mb)
 					break;
 			if (j < 0) {
 				throw(MAL, "chkFlow", "%s.%s label '%s' not in guarded block",
-					  getModuleId(sig), getFunctionId(sig),
-					  getVarNameIntoBuffer(mb, v, name));
+				      getModuleId(sig), getFunctionId(sig),
+				      getVarNameIntoBuffer(mb, v, name));
 			}
 			break;
 		case RETURNsymbol: {
@@ -183,17 +183,17 @@ chkFlow(MalBlkPtr mb)
 			int e;
 			if (ps->retc != p->retc) {
 				throw(MAL, "chkFlow", "%s.%s invalid return target!",
-					  getModuleId(sig), getFunctionId(sig));
+				      getModuleId(sig), getFunctionId(sig));
 			} else if (ps->typeresolved)
 				for (e = 0; e < p->retc; e++) {
 					if (resolvedType(getArgType(mb, ps, e), getArgType(mb, p, e)) < 0) {
 						str tpname = getTypeName(mb->ma, getArgType(mb, p, e));
 						msg = createException(MAL, "chkFlow",
-											  "%s.%s RETURN type mismatch at type '%s'\n",
-											  getModuleId(p) ? getModuleId(p) :
-											  "",
-											  getFunctionId(p) ?
-											  getFunctionId(p) : "", tpname);
+								      "%s.%s RETURN type mismatch at type '%s'\n",
+								      getModuleId(p) ? getModuleId(p) :
+								      "",
+								      getFunctionId(p) ?
+								      getFunctionId(p) : "", tpname);
 						return msg;
 					}
 				}
@@ -215,8 +215,8 @@ chkFlow(MalBlkPtr mb)
 				} else if (i) {
 					str l = instruction2str(mb, 0, p, TRUE);
 					msg = createException(MAL, "chkFlow",
-										  "%s.%s signature misplaced\n!%s",
-										  getModuleId(p), getFunctionId(p), l);
+							      "%s.%s signature misplaced\n!%s",
+							      getModuleId(p), getFunctionId(p), l);
 					return msg;
 				}
 			}
@@ -225,19 +225,19 @@ chkFlow(MalBlkPtr mb)
 
 	if (lastInstruction < mb->stop - 1)
 		throw(MAL, "chkFlow", "%s.%s instructions after END", getModuleId(sig),
-			  getFunctionId(sig));
+		      getFunctionId(sig));
 
 	if (endseen && btop > 0)
 		throw(MAL, "chkFlow", "barrier '%s' without exit in %s[%d]",
-			  getVarNameIntoBuffer(mb, var[btop - 1], name), getFcnName(mb), i);
+		      getVarNameIntoBuffer(mb, var[btop - 1], name), getFcnName(mb), i);
 	p = getInstrPtr(mb, 0);
 	if (!isaSignature(p))
 		throw(MAL, "chkFlow", "%s.%s signature missing", getModuleId(sig),
-			  getFunctionId(sig));
+		      getFunctionId(sig));
 	if (retseen == 0) {
 		if (getArgType(mb, p, 0) != TYPE_void && (p->token == FUNCTIONsymbol))
 			throw(MAL, "chkFlow", "%s.%s RETURN missing", getModuleId(sig),
-				  getFunctionId(sig));
+			      getFunctionId(sig));
 	}
 	return MAL_SUCCEED;
 }
@@ -400,7 +400,7 @@ cloneFunction(Module scope, Symbol proc, MalBlkPtr mb, InstrPtr p)
  */
 void
 debugFunction(stream *fd, MalBlkPtr mb, MalStkPtr stk, int flg, int first,
-			  int step)
+	      int step)
 {
 	int i, j;
 	str ps;
@@ -422,7 +422,7 @@ debugFunction(stream *fd, MalBlkPtr mb, MalStkPtr stk, int flg, int first,
 				mnstr_printf(fd, "%-40s\n", ps);
 			else {
 				mnstr_printf(fd, "%-40s\t#[%d] %s ", ps, i,
-							 (p->blk ? p->blk->binding : ""));
+					     (p->blk ? p->blk->binding : ""));
 				if (flg & LIST_MAL_FLOW) {
 					for (j = 0; j < p->retc; j++)
 						mnstr_printf(fd, "%d ", getArg(p, j));
@@ -440,7 +440,7 @@ debugFunction(stream *fd, MalBlkPtr mb, MalStkPtr stk, int flg, int first,
 
 void
 listFunction(stream *fd, MalBlkPtr mb, MalStkPtr stk, int flg, int first,
-			 int size)
+	     int size)
 {
 	int i;
 	int sample = 256;
@@ -458,7 +458,7 @@ listFunction(stream *fd, MalBlkPtr mb, MalStkPtr stk, int flg, int first,
 		size_t len = 0;
 		str ps;
 		mnstr_printf(fd, "&1 0 %d 1 %d\n",	/* type id rows columns tuples */
-					 mb->stop, mb->stop);
+			     mb->stop, mb->stop);
 		mnstr_printf(fd, "%% .explain # table_name\n");
 		mnstr_printf(fd, "%% mal # name\n");
 		mnstr_printf(fd, "%% clob # type\n");
@@ -529,7 +529,7 @@ setVariableScope(MalBlkPtr mb)
 			if (getModuleId(p) == languageRef && (getFunctionId(p) == dataflowRef || getFunctionId(p) == pipelinesRef)) {
 				if (dflow != -1)
 					addMalException(mb,
-									"setLifeSpan nested dataflow blocks not allowed");
+							"setLifeSpan nested dataflow blocks not allowed");
 				dflow = depth;
 				if (getFunctionId(p) == pipelinesRef) {
 					pp = pc;
@@ -625,7 +625,7 @@ getBlockBegin(MalBlkPtr mb, int pc)
 	for (; pc > 0; pc--) {
 		p = getInstrPtr(mb, pc);
 		if ((p->barrier == BARRIERsymbol || p->barrier == CATCHsymbol) &&
-			getDestVar(p) == varid)
+		    getDestVar(p) == varid)
 			return pc;
 	}
 	return 0;
@@ -710,8 +710,8 @@ chkDeclarations(MalBlkPtr mb)
 			l = getArg(p, k);
 			if (l < 0)
 				throw(MAL, "chkFlow",
-					  "%s.%s Non-declared variable: pc=%d, var= %d",
-					  getModuleId(sig), getFunctionId(sig), pc, k);
+				      "%s.%s Non-declared variable: pc=%d, var= %d",
+				      getModuleId(sig), getFunctionId(sig), pc, k);
 			setVarUsed(mb, l);
 			if (getVarScope(mb, l) == 0) {
 				/*
@@ -726,10 +726,10 @@ chkDeclarations(MalBlkPtr mb)
 				if (p->barrier == CATCHsymbol) {
 					setVarScope(mb, l, blks[0]);
 				} else if (!(isVarConstant(mb, l) || isVarTypedef(mb, l))
-						   && !isVarInit(mb, l)) {
+					   && !isVarInit(mb, l)) {
 					throw(MAL, "chkFlow",
-						  "%s.%s '%s' may not be used before being initialized",
-						  getModuleId(sig), getFunctionId(sig), getVarNameIntoBuffer(mb, l, name));
+					      "%s.%s '%s' may not be used before being initialized",
+					      getModuleId(sig), getFunctionId(sig), getVarNameIntoBuffer(mb, l, name));
 				}
 			} else if (!isVarInit(mb, l)) {
 				/* is the block still active ? */
@@ -738,7 +738,7 @@ chkDeclarations(MalBlkPtr mb)
 						break;
 				if (i > top || blks[i] != getVarScope(mb, l))
 					throw(MAL, "chkFlow", "%s.%s '%s' used outside scope",
-						  getModuleId(sig), getFunctionId(sig), getVarNameIntoBuffer(mb, l, name));
+					      getModuleId(sig), getFunctionId(sig), getVarNameIntoBuffer(mb, l, name));
 			}
 			if (blockCntrl(p) || blockStart(p))
 				setVarInit(mb, l);
@@ -767,14 +767,14 @@ chkDeclarations(MalBlkPtr mb)
 			if (blockStart(p)) {
 				if (top == MAXDEPTH - 2)
 					throw(MAL, "chkFlow",
-						  "%s.%s too deeply nested  MAL program",
-						  getModuleId(sig), getFunctionId(sig));
+					      "%s.%s too deeply nested  MAL program",
+					      getModuleId(sig), getFunctionId(sig));
 				blkId++;
 				if (getModuleId(p) == languageRef && (getFunctionId(p) == dataflowRef || getFunctionId(p) == pipelinesRef)) {
 					if (dflow != -1)
 						throw(MAL, "chkFlow",
-							  "%s.%s setLifeSpan nested dataflow blocks not allowed",
-							  getModuleId(sig), getFunctionId(sig));
+						      "%s.%s setLifeSpan nested dataflow blocks not allowed",
+						      getModuleId(sig), getFunctionId(sig));
 					dflow = blkId;
 				}
 				blks[++top] = blkId;

@@ -20,7 +20,7 @@
 
 str
 OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						 InstrPtr pci)
+			 InstrPtr pci)
 {
 	int i, j, limit, slimit, pieces = 1, mito_parts = 0;
 	int mito_size = 0, row_size = 0, mt = -1, nr_cols = 0, nr_aggrs = 0;
@@ -50,13 +50,13 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		InstrPtr p = old[i];
 
 		if (getModuleId(p) == sqlRef && getFunctionId(p) == assertRef
-			&& p->argc > 2 && getArgType(mb, p, 2) == TYPE_str
-			&& isVarConstant(mb, getArg(p, 2))
-			&& getVarConstant(mb, getArg(p, 2)).val.sval != NULL
-			&& (strstr(getVarConstant(mb, getArg(p, 2)).val.sval,
-					   "PRIMARY KEY constraint")
-				|| strstr(getVarConstant(mb, getArg(p, 2)).val.sval,
-						  "UNIQUE constraint"))) {
+		    && p->argc > 2 && getArgType(mb, p, 2) == TYPE_str
+		    && isVarConstant(mb, getArg(p, 2))
+		    && getVarConstant(mb, getArg(p, 2)).val.sval != NULL
+		    && (strstr(getVarConstant(mb, getArg(p, 2)).val.sval,
+			       "PRIMARY KEY constraint")
+			|| strstr(getVarConstant(mb, getArg(p, 2)).val.sval,
+				  "UNIQUE constraint"))) {
 			pieces = 0;
 			goto bailout;
 		}
@@ -70,14 +70,14 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		nr_maps += (isMapOp(p));
 
 		if ((getModuleId(p) == algebraRef &&
-		    getFunctionId(p) == groupedfirstnRef) ||
+		     getFunctionId(p) == groupedfirstnRef) ||
 		    (p->argc > 2 && getModuleId(p) == aggrRef
-			&& getFunctionId(p) != subcountRef && getFunctionId(p) != subminRef
-			&& getFunctionId(p) != submaxRef && getFunctionId(p) != subavgRef
-			&& getFunctionId(p) != subsumRef && getFunctionId(p) != subprodRef
-			&& getFunctionId(p) != countRef && getFunctionId(p) != minRef
-			&& getFunctionId(p) != maxRef && getFunctionId(p) != avgRef
-			&& getFunctionId(p) != sumRef && getFunctionId(p) != prodRef)) {
+		     && getFunctionId(p) != subcountRef && getFunctionId(p) != subminRef
+		     && getFunctionId(p) != submaxRef && getFunctionId(p) != subavgRef
+		     && getFunctionId(p) != subsumRef && getFunctionId(p) != subprodRef
+		     && getFunctionId(p) != countRef && getFunctionId(p) != minRef
+		     && getFunctionId(p) != maxRef && getFunctionId(p) != avgRef
+		     && getFunctionId(p) != sumRef && getFunctionId(p) != prodRef)) {
 			pieces = 0;
 			goto bailout;
 		}
@@ -91,15 +91,15 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 
 		/* do not split up floating point bat that is being summed */
 		if (p->retc == 1 &&
-			(((p->argc == 5 || p->argc == 6)
-			  && getModuleId(p) == aggrRef
-			  && getFunctionId(p) == subsumRef)
-			 || (p->argc == 4
-				 && getModuleId(p) == aggrRef
-				 && getFunctionId(p) == sumRef))
-			&& isaBatType(getArgType(mb, p, p->retc))
-			&& (getBatType(getArgType(mb, p, p->retc)) == TYPE_flt
-				|| getBatType(getArgType(mb, p, p->retc)) == TYPE_dbl)) {
+		    (((p->argc == 5 || p->argc == 6)
+		      && getModuleId(p) == aggrRef
+		      && getFunctionId(p) == subsumRef)
+		     || (p->argc == 4
+			 && getModuleId(p) == aggrRef
+			 && getFunctionId(p) == sumRef))
+		    && isaBatType(getArgType(mb, p, p->retc))
+		    && (getBatType(getArgType(mb, p, p->retc)) == TYPE_flt
+			|| getBatType(getArgType(mb, p, p->retc)) == TYPE_dbl)) {
 			pieces = 0;
 			goto bailout;
 		}
@@ -112,9 +112,9 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 
 		/* locate the largest non-partitioned table */
 		if (getModuleId(p) != sqlRef
-			|| (getFunctionId(p) != bindRef
-				&& getFunctionId(p) != bind_idxbatRef
-				&& getFunctionId(p) != tidRef))
+		    || (getFunctionId(p) != bindRef
+			&& getFunctionId(p) != bind_idxbatRef
+			&& getFunctionId(p) != tidRef))
 			continue;
 		/* don't split insert BATs */
 		if (p->argc > 5 && getVarConstant(mb, getArg(p, 5)).val.ival == 1)
@@ -197,13 +197,13 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		/* exploit parallelism, but ensure minimal partition size to
 		 * limit overhead */
 		pieces = MIN((int) ceil((double) rowcnt / MIN_PART_SIZE),
-					 MAX_PARTS2THREADS_RATIO * threads);
+			     MAX_PARTS2THREADS_RATIO * threads);
 	}
 
 	/* when testing, always aim for full parallelism, but avoid
 	 * empty pieces */
 	FORCEMITODEBUG if (pieces < threads)
-		 pieces = (int) MIN((BUN) threads, rowcnt);
+		pieces = (int) MIN((BUN) threads, rowcnt);
 	/* prevent plan explosion */
 	if (pieces > maxparts)
 		pieces = maxparts;
@@ -242,9 +242,9 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		p = old[i];
 
 		if (getModuleId(p) != sqlRef
-			|| !(getFunctionId(p) == bindRef
-				 || getFunctionId(p) == bind_idxbatRef
-				 || getFunctionId(p) == tidRef)) {
+		    || !(getFunctionId(p) == bindRef
+			 || getFunctionId(p) == bind_idxbatRef
+			 || getFunctionId(p) == tidRef)) {
 			pushInstruction(mb, p);
 			continue;
 		}
@@ -267,9 +267,9 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		if (p->retc == 2)
 			upd = 1;
 		if (mt < 0
-			&& (strcmp(schema, getVarConstant(mb, getArg(p, 2 + upd)).val.sval)
-				|| strcmp(table,
-						  getVarConstant(mb, getArg(p, 3 + upd)).val.sval))) {
+		    && (strcmp(schema, getVarConstant(mb, getArg(p, 2 + upd)).val.sval)
+			|| strcmp(table,
+				  getVarConstant(mb, getArg(p, 3 + upd)).val.sval))) {
 			pushInstruction(mb, p);
 			continue;
 		}
@@ -279,7 +279,7 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		matq = newInstructionArgs(mb, matRef, newRef, pieces + 1);
 		if (matq == NULL) {
 			msg = createException(MAL, "optimizer.mitosis",
-								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			break;
 		}
 		getArg(matq, 0) = getArg(p, 0);
@@ -289,7 +289,7 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 			if (matr == NULL) {
 				freeInstruction(mb, matq);
 				msg = createException(MAL, "optimizer.mitosis",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			getArg(matr, 0) = getArg(p, 1);
@@ -305,7 +305,7 @@ OPTmitosisImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 					if (old[i])
 						pushInstruction(mb, old[i]);
 				throw(MAL, "optimizer.mitosis",
-					  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 			q = pushInt(mb, q, j);
 			q = pushInt(mb, q, pieces);

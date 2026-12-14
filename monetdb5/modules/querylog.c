@@ -19,25 +19,25 @@
  *
  * The events being captured are stored in separate BATs.
  *
-create table querylog.catalog (
-    id oid,
-    "user" string,      -- owner of the query
-    defined timestamp,  -- when entered into the cache
-    query string,
-    pipe string,   		-- optimizer pipe-line deployed
-    optimize bigint     -- time in usec
-);
-create table querylog.calls (
-    id oid,
-    "start" timestamp,  -- time the statement was started
-    "stop" timestamp,   -- time the statement was completely finished
-    arguments string,
-    tuples lng,         -- number of tuples in the result set
-    exec bigint,        -- time spent (in usec)  until the result export
-    result bigint,      -- time spent (in usec)  to ship the result set
-    cpuload int,        -- average cpu load percentage during execution
-    iowait int         -- time waiting for IO to finish in usec
-);
+ create table querylog.catalog (
+ id oid,
+ "user" string,      -- owner of the query
+ defined timestamp,  -- when entered into the cache
+ query string,
+ pipe string,   		-- optimizer pipe-line deployed
+ optimize bigint     -- time in usec
+ );
+ create table querylog.calls (
+ id oid,
+ "start" timestamp,  -- time the statement was started
+ "stop" timestamp,   -- time the statement was completely finished
+ arguments string,
+ tuples lng,         -- number of tuples in the result set
+ exec bigint,        -- time spent (in usec)  until the result export
+ result bigint,      -- time spent (in usec)  to ship the result set
+ cpuload int,        -- average cpu load percentage during execution
+ iowait int         -- time waiting for IO to finish in usec
+ );
 */
 
 static bool QLOGtrace = false;
@@ -87,7 +87,7 @@ QLOGcatalog(BAT **r)
 	r[5] = COLcopy(QLOG_cat_plan, QLOG_cat_plan->ttype, false, TRANSIENT);
 	r[6] = COLcopy(QLOG_cat_mal, QLOG_cat_mal->ttype, false, TRANSIENT);
 	r[7] = COLcopy(QLOG_cat_optimize, QLOG_cat_optimize->ttype, false,
-				   TRANSIENT);
+		       TRANSIENT);
 	MT_lock_unset(&QLOGlock);
 	for (i = 0; i < 8; i++)
 		cnt += r[i] != 0;
@@ -119,16 +119,16 @@ QLOGcalls(BAT **r)
 	r[1] = COLcopy(QLOG_calls_start, QLOG_calls_start->ttype, false, TRANSIENT);
 	r[2] = COLcopy(QLOG_calls_stop, QLOG_calls_stop->ttype, false, TRANSIENT);
 	r[3] = COLcopy(QLOG_calls_arguments, QLOG_calls_arguments->ttype, false,
-				   TRANSIENT);
+		       TRANSIENT);
 	r[4] = COLcopy(QLOG_calls_tuples, QLOG_calls_tuples->ttype, false,
-				   TRANSIENT);
+		       TRANSIENT);
 	r[5] = COLcopy(QLOG_calls_exec, QLOG_calls_exec->ttype, false, TRANSIENT);
 	r[6] = COLcopy(QLOG_calls_result, QLOG_calls_result->ttype, false,
-				   TRANSIENT);
+		       TRANSIENT);
 	r[7] = COLcopy(QLOG_calls_cpuload, QLOG_calls_cpuload->ttype, false,
-				   TRANSIENT);
+		       TRANSIENT);
 	r[8] = COLcopy(QLOG_calls_iowait, QLOG_calls_iowait->ttype, false,
-				   TRANSIENT);
+		       TRANSIENT);
 	MT_lock_unset(&QLOGlock);
 	for (i = 0; i < 9; i++)
 		cnt += r[i] != 0;
@@ -178,14 +178,14 @@ QLOGcreate(const char *hnme, const char *tnme, int tt)
 	return b;
 }
 
-#define cleanup(X)								\
-	do {										\
-		if (X) {								\
-			(X)->batTransient = true;			\
-			BBPrename((X), NULL);				\
-			BBPunfix((X)->batCacheid);			\
-		}										\
-		(X) = NULL;								\
+#define cleanup(X)					\
+	do {						\
+		if (X) {				\
+			(X)->batTransient = true;	\
+			BBPrename((X), NULL);		\
+			BBPunfix((X)->batCacheid);	\
+		}					\
+		(X) = NULL;				\
 	} while (0)
 
 static void
@@ -237,17 +237,17 @@ initQlog(void)
 		QLOG_calls_iowait = QLOGcreate("calls", "iowait", TYPE_int);
 
 		if (QLOG_cat_id == NULL || QLOG_cat_user == NULL
-			|| QLOG_cat_defined == NULL || QLOG_cat_query == NULL
-			|| QLOG_cat_pipe == NULL || QLOG_cat_plan == NULL
-			|| QLOG_cat_mal == NULL || QLOG_cat_optimize == NULL
-			|| QLOG_calls_id == NULL || QLOG_calls_start == NULL
-			|| QLOG_calls_stop == NULL || QLOG_calls_arguments == NULL
-			|| QLOG_calls_tuples == NULL || QLOG_calls_exec == NULL
-			|| QLOG_calls_result == NULL || QLOG_calls_cpuload == NULL
-			|| QLOG_calls_iowait == NULL) {
+		    || QLOG_cat_defined == NULL || QLOG_cat_query == NULL
+		    || QLOG_cat_pipe == NULL || QLOG_cat_plan == NULL
+		    || QLOG_cat_mal == NULL || QLOG_cat_optimize == NULL
+		    || QLOG_calls_id == NULL || QLOG_calls_start == NULL
+		    || QLOG_calls_stop == NULL || QLOG_calls_arguments == NULL
+		    || QLOG_calls_tuples == NULL || QLOG_calls_exec == NULL
+		    || QLOG_calls_result == NULL || QLOG_calls_cpuload == NULL
+		    || QLOG_calls_iowait == NULL) {
 			QLOGcleanup();
 			msg = createException(MAL, "querylog.init",
-								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		} else {
 			QLOG_init = true;
 			if (committop > 1) {
@@ -365,13 +365,13 @@ QLOGappend(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (o == BUN_NONE) {
 		*ret = mb->tag;
 		if (BUNappend(QLOG_cat_id, &mb->tag, false) != GDK_SUCCEED ||
-			BUNappend(QLOG_cat_query, *q, false) != GDK_SUCCEED ||
-			BUNappend(QLOG_cat_pipe, *pipe, false) != GDK_SUCCEED ||
-			BUNappend(QLOG_cat_plan, nme, false) != GDK_SUCCEED ||
-			BUNappend(QLOG_cat_mal, &mb->stop, false) != GDK_SUCCEED ||
-			BUNappend(QLOG_cat_optimize, &mb->optimize, false) != GDK_SUCCEED ||
-			BUNappend(QLOG_cat_user, *usr, false) != GDK_SUCCEED ||
-			BUNappend(QLOG_cat_defined, tick, false) != GDK_SUCCEED) {
+		    BUNappend(QLOG_cat_query, *q, false) != GDK_SUCCEED ||
+		    BUNappend(QLOG_cat_pipe, *pipe, false) != GDK_SUCCEED ||
+		    BUNappend(QLOG_cat_plan, nme, false) != GDK_SUCCEED ||
+		    BUNappend(QLOG_cat_mal, &mb->stop, false) != GDK_SUCCEED ||
+		    BUNappend(QLOG_cat_optimize, &mb->optimize, false) != GDK_SUCCEED ||
+		    BUNappend(QLOG_cat_user, *usr, false) != GDK_SUCCEED ||
+		    BUNappend(QLOG_cat_defined, tick, false) != GDK_SUCCEED) {
 			MT_lock_unset(&QLOGlock);
 			throw(MAL, "querylog.append", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		}
@@ -427,14 +427,14 @@ QLOGcall(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		return MAL_SUCCEED;
 	MT_lock_set(&QLOGlock);
 	if (BUNappend(QLOG_calls_id, &mb->tag, false) != GDK_SUCCEED ||
-		BUNappend(QLOG_calls_start, tick1, false) != GDK_SUCCEED ||
-		BUNappend(QLOG_calls_stop, tick2, false) != GDK_SUCCEED ||
-		BUNappend(QLOG_calls_arguments, *arg, false) != GDK_SUCCEED ||
-		BUNappend(QLOG_calls_tuples, tuples, false) != GDK_SUCCEED ||
-		BUNappend(QLOG_calls_exec, xtime, false) != GDK_SUCCEED ||
-		BUNappend(QLOG_calls_result, rtime, false) != GDK_SUCCEED ||
-		BUNappend(QLOG_calls_cpuload, cpu, false) != GDK_SUCCEED ||
-		BUNappend(QLOG_calls_iowait, iowait, false) != GDK_SUCCEED) {
+	    BUNappend(QLOG_calls_start, tick1, false) != GDK_SUCCEED ||
+	    BUNappend(QLOG_calls_stop, tick2, false) != GDK_SUCCEED ||
+	    BUNappend(QLOG_calls_arguments, *arg, false) != GDK_SUCCEED ||
+	    BUNappend(QLOG_calls_tuples, tuples, false) != GDK_SUCCEED ||
+	    BUNappend(QLOG_calls_exec, xtime, false) != GDK_SUCCEED ||
+	    BUNappend(QLOG_calls_result, rtime, false) != GDK_SUCCEED ||
+	    BUNappend(QLOG_calls_cpuload, cpu, false) != GDK_SUCCEED ||
+	    BUNappend(QLOG_calls_iowait, iowait, false) != GDK_SUCCEED) {
 		MT_lock_unset(&QLOGlock);
 		throw(MAL, "querylog.call", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}

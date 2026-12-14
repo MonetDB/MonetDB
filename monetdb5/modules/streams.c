@@ -29,11 +29,11 @@ mnstr_open_rstreamwrap(Client ctx, Stream *S, const char *const *filename)
 	stream *s;
 
 	if ((s = open_rstream(*filename)) == NULL
-		|| mnstr_errnr(s) != MNSTR_NO__ERROR) {
+	    || mnstr_errnr(s) != MNSTR_NO__ERROR) {
 		if (s)
 			close_stream(s);
 		throw(IO, "streams.open", "could not open file '%s': %s",
-			  *filename, mnstr_peek_error(NULL));
+		      *filename, mnstr_peek_error(NULL));
 	} else {
 		*(stream **) S = s;
 	}
@@ -48,11 +48,11 @@ mnstr_open_wstreamwrap(Client ctx, Stream *S, const char *const *filename)
 	stream *s;
 
 	if ((s = open_wstream(*filename)) == NULL
-		|| mnstr_errnr(s) != MNSTR_NO__ERROR) {
+	    || mnstr_errnr(s) != MNSTR_NO__ERROR) {
 		if (s)
 			close_stream(s);
 		throw(IO, "streams.open", "could not open file '%s': %s",
-			  *filename, mnstr_peek_error(NULL));
+		      *filename, mnstr_peek_error(NULL));
 	} else {
 		*(stream **) S = s;
 	}
@@ -67,11 +67,11 @@ mnstr_open_rastreamwrap(Client ctx, Stream *S, const char *const *filename)
 	stream *s;
 
 	if ((s = open_rastream(*filename)) == NULL
-		|| mnstr_errnr(s) != MNSTR_NO__ERROR) {
+	    || mnstr_errnr(s) != MNSTR_NO__ERROR) {
 		if (s)
 			close_stream(s);
 		throw(IO, "streams.open", "could not open file '%s': %s",
-			  *filename, mnstr_peek_error(NULL));
+		      *filename, mnstr_peek_error(NULL));
 	} else {
 		*(stream **) S = s;
 	}
@@ -86,11 +86,11 @@ mnstr_open_wastreamwrap(Client ctx, Stream *S, const char *const *filename)
 	stream *s;
 
 	if ((s = open_wastream(*filename)) == NULL
-		|| mnstr_errnr(s) != MNSTR_NO__ERROR) {
+	    || mnstr_errnr(s) != MNSTR_NO__ERROR) {
 		if (s)
 			close_stream(s);
 		throw(IO, "streams.open", "could not open file '%s': %s",
-			  *filename, mnstr_peek_error(NULL));
+		      *filename, mnstr_peek_error(NULL));
 	} else {
 		*(stream **) S = s;
 	}
@@ -154,7 +154,7 @@ mnstr_read_stringwrap(Client ctx, str *res, const Stream *S)
 		buf = ma_realloc(ma, buf, size, osz);
 		if (buf == NULL) {
 			throw(MAL, "mnstr_read_stringwrap",
-				  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+			      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		}
 		start = buf + size - CHUNK -1;
 
@@ -208,7 +208,7 @@ bstream_create_wrapwrap(Client ctx, Bstream *Bs, const Stream *S, const int *buf
 {
 	(void) ctx;
 	if ((*(bstream **) Bs = bstream_create(*(stream **) S,
-										   (size_t) *bufsize)) == NULL)
+					       (size_t) *bufsize)) == NULL)
 		throw(IO, "bstreams.create", "failed to create block stream");
 
 	return MAL_SUCCEED;

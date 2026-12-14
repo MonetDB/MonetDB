@@ -59,26 +59,26 @@ UUIDgenerateUuid_internal(uuid *u)
 		u->u[6] = (u->u[6] & 0x0F) | 0x40;
 	} else
 #elif defined(HAVE_RAND_S)
-	if (!generate_uuid(u))
+		if (!generate_uuid(u))
 #endif
-	{
-		/* generate something like this:
-		 * cefa7a9c-1dd2-41b2-8350-880020adbeef
-		 * ("%08x-%04x-%04x-%04x-%012x") */
-		for (int i = 0; i < 16; i += 2) {
+		{
+			/* generate something like this:
+			 * cefa7a9c-1dd2-41b2-8350-880020adbeef
+			 * ("%08x-%04x-%04x-%04x-%012x") */
+			for (int i = 0; i < 16; i += 2) {
 #ifdef __COVERITY__
-			int r = 0;
+				int r = 0;
 #else
-			int r = rand();
+				int r = rand();
 #endif
-			u->u[i] = (unsigned char) (r >> 8);
-			u->u[i + 1] = (unsigned char) r;
+				u->u[i] = (unsigned char) (r >> 8);
+				u->u[i + 1] = (unsigned char) r;
+			}
+			/* make sure this is a variant 1 UUID (RFC 4122/DCE 1.1) */
+			u->u[8] = (u->u[8] & 0x3F) | 0x80;
+			/* make sure this is version 4 (random UUID) */
+			u->u[6] = (u->u[6] & 0x0F) | 0x40;
 		}
-		/* make sure this is a variant 1 UUID (RFC 4122/DCE 1.1) */
-		u->u[8] = (u->u[8] & 0x3F) | 0x80;
-		/* make sure this is version 4 (random UUID) */
-		u->u[6] = (u->u[6] & 0x0F) | 0x40;
-	}
 }
 
 static str
@@ -115,7 +115,7 @@ isaUUID(Client ctx, const char *s)
 
 static str
 UUIDgenerateUuidInt_bulk(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						 InstrPtr pci)
+			 InstrPtr pci)
 {
 	BAT *b = NULL, *bn = NULL;
 	BUN n = 0;
@@ -129,7 +129,7 @@ UUIDgenerateUuidInt_bulk(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 		bat *bid = getArgReference_bat(stk, pci, 1);
 		if (!(b = BBPquickdesc(*bid))) {
 			throw(MAL, "uuid.generateuuidint_bulk",
-				  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+			      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		}
 		n = BATcount(b);
 	} else {
@@ -138,7 +138,7 @@ UUIDgenerateUuidInt_bulk(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 
 	if ((bn = COLnew(b ? b->hseqbase : 0, TYPE_uuid, n, TRANSIENT)) == NULL) {
 		throw(MAL, "uuid.generateuuidint_bulk",
-			  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
 	bnt = Tloc(bn, 0);
 	TIMEOUT_LOOP_IDX_DECL(i, n, qry_ctx)
@@ -180,13 +180,13 @@ UUIDisaUUID_bulk(Client ctx, bat *ret, const bat *bid)
 
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(MAL, "uuid.isaUUID_bulk",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	q = BATcount(b);
 	if ((bn = COLnew(b->hseqbase, TYPE_bit, q, TRANSIENT)) == NULL) {
 		msg = createException(MAL, "uuid.isaUUID_bulk",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	dst = Tloc(bn, 0);
@@ -232,7 +232,7 @@ UUIDuuid2uuid_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 	if (sid && !is_bat_nil(*sid)) {
 		if ((s = BATdescriptor(*sid)) == NULL) {
 			msg = createException(SQL, "batcalc.uuid2uuidbulk",
-								  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+					      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
 	} else {
@@ -241,7 +241,7 @@ UUIDuuid2uuid_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 	}
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(SQL, "batcalc.uuid2uuidbulk",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	off = b->hseqbase;
@@ -250,7 +250,7 @@ UUIDuuid2uuid_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 	if (!(dst = COLnew(ci.hseq, TYPE_uuid, ci.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(SQL, "batcalc.uuid2uuidbulk",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -322,12 +322,12 @@ UUIDstr2uuid_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(SQL, "batcalc.str2uuidbulk",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid && !is_bat_nil(*sid) && (s = BATdescriptor(*sid)) == NULL) {
 		msg = createException(SQL, "batcalc.str2uuidbulk",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	off = b->hseqbase;
@@ -336,7 +336,7 @@ UUIDstr2uuid_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 	if (!(dst = COLnew(ci.hseq, TYPE_uuid, ci.ncand, TRANSIENT))) {
 		bat_iterator_end(&bi);
 		msg = createException(SQL, "batcalc.str2uuidbulk",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -349,7 +349,7 @@ UUIDstr2uuid_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 
 			if (conv(ma, v, &l, (void **) pp, false) <= 0) {
 				msg = createException(SQL, "batcalc.str2uuidbulk",
-									  SQLSTATE(42000) "Not a UUID");
+						      SQLSTATE(42000) "Not a UUID");
 				goto bailout1;
 			}
 			nils |= strNil(v);
@@ -362,7 +362,7 @@ UUIDstr2uuid_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 
 			if (conv(ma, v, &l, (void **) pp, false) <= 0) {
 				msg = createException(SQL, "batcalc.str2uuidbulk",
-									  SQLSTATE(42000) "Not a UUID");
+						      SQLSTATE(42000) "Not a UUID");
 				goto bailout1;
 			}
 			nils |= strNil(v);

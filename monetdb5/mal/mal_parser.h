@@ -23,7 +23,7 @@
 #define MAXERRORS 250
 
 extern void parseMAL(Client cntxt, Symbol curPrg, int skipcomments, int lines,
-					 MALfcn address);
+		     MALfcn address);
 #endif
 
 #endif /* _MAL_PARSER_H */

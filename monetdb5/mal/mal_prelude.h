@@ -19,13 +19,13 @@
 mal_export int mal_startup(void);
 
 mal_export void mal_module(const char *name, mel_atom * atoms,
-						   mel_func * funcs);
+			   mel_func * funcs);
 mal_export void mal_module2(const char *name, mel_atom * atoms,
-							mel_func * funcs, mel_init initfunc,
-							const char *code);
+			    mel_func * funcs, mel_init initfunc,
+			    const char *code);
 
 mal_export str malIncludeModules(Client c, const char *const *modules,
-								 int listing, bool embedded,
-								 const char *initpasswd);
+				 int listing, bool embedded,
+				 const char *initpasswd);
 
 #endif /*  _MAL_PRELUDE_H */

@@ -99,16 +99,16 @@ resolveType(int *rtype, int dsttype, int srctype)
  * Since we now know the storage type of the receiving variable, we can
  * set the garbage collection flag.
  */
-#define prepostProcess(tp, p, b, mb)					\
-	do {												\
-		if( isaBatType(tp) ||							\
-			ATOMtype(tp) == TYPE_str ||					\
-			(!isPolyType(tp) && tp < TYPE_any &&		\
-			 tp >= 0 && ATOMextern(tp))) {				\
-			getInstrPtr(mb, 0)->gc = true;				\
-			setVarCleanup(mb, getArg(p, b));			\
-			p->gc = true;								\
-		}												\
+#define prepostProcess(tp, p, b, mb)				\
+	do {							\
+		if( isaBatType(tp) ||				\
+		    ATOMtype(tp) == TYPE_str ||			\
+		    (!isPolyType(tp) && tp < TYPE_any &&	\
+		     tp >= 0 && ATOMextern(tp))) {		\
+			getInstrPtr(mb, 0)->gc = true;		\
+			setVarCleanup(mb, getArg(p, b));	\
+			p->gc = true;				\
+		}						\
 	} while (0)
 
 static malType
@@ -427,7 +427,7 @@ findFunctionType(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 			if (isVarConstant(mb, getArg(p, i))) {
 				if (!silent) {
 					mb->errors = createMalException(mb, idx, TYPE,
-													"Assignment to constant");
+									"Assignment to constant");
 				}
 				p->typeresolved = false;
 				goto wrapup;
@@ -444,11 +444,11 @@ findFunctionType(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 		 */
 		for (i = p->retc; i < p->argc; i++)
 			if (ATOMtype(getArgType(mb, p, i)) == TYPE_str ||
-				isaBatType(getArgType(mb, p, i)) ||
-				(!isPolyType(getArgType(mb, p, i)) &&
-				 getArgType(mb, p, i) < TYPE_any &&
-				 getArgType(mb, p, i) >= 0 &&
-				 ATOMstorage(getArgType(mb, p, i)) == TYPE_str)) {
+			    isaBatType(getArgType(mb, p, i)) ||
+			    (!isPolyType(getArgType(mb, p, i)) &&
+			     getArgType(mb, p, i) < TYPE_any &&
+			     getArgType(mb, p, i) >= 0 &&
+			     ATOMstorage(getArgType(mb, p, i)) == TYPE_str)) {
 				getInstrPtr(mb, 0)->gc = true;
 				p->gc = true;
 			}
@@ -474,7 +474,7 @@ findFunctionType(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 					cnt++;
 			}
 			if (cnt == 0 && s->kind != COMMANDsymbol
-				&& s->kind != PATTERNsymbol) {
+			    && s->kind != PATTERNsymbol) {
 				assert(s->kind == FUNCTIONsymbol);
 				s = cloneFunction(scope, s, mb, p);
 				if (mb->errors)
@@ -487,7 +487,7 @@ findFunctionType(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 		 p->typeresolved = false;
 		 goto wrapup;
 		 }
-		 */
+		*/
 
 		/*
 		 * We found the proper function. Copy some properties. In
@@ -504,8 +504,8 @@ findFunctionType(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 				if (p->fcn == NULL) {
 					if (!silent)
 						mb->errors = createMalException(mb, idx, TYPE,
-														"object code for command %s.%s missing",
-														p->modname, p->fcnname);
+										"object code for command %s.%s missing",
+										p->modname, p->fcnname);
 					p->typeresolved = false;
 					goto wrapup;
 				}
@@ -522,7 +522,7 @@ findFunctionType(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 			default:
 				if (!silent)
 					mb->errors = createMalException(mb, idx, MAL,
-													"MALresolve: unexpected token type");
+									"MALresolve: unexpected token type");
 				goto wrapup;
 			}
 			p->blk = s->def;
@@ -554,7 +554,7 @@ typeMismatch(MalBlkPtr mb, InstrPtr p, int idx, int lhs, int rhs, int silent)
 		n1 = getTypeName(mb->ma, lhs);
 		n2 = getTypeName(mb->ma, rhs);
 		mb->errors = createMalException(mb, idx, TYPE, "type mismatch %s := %s", n1,
-										n2);
+						n2);
 	}
 	p->typeresolved = false;
 }
@@ -601,9 +601,9 @@ typeChecker(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 		if (!m || strcmp(m->name, getModuleId(p)) != 0) {
 			if (!silent)
 				mb->errors = createMalException(mb, idx, TYPE, "'%s%s%s' undefined",
-					(getModuleId(p) ?  getModuleId(p) : ""),
-					(getModuleId(p) ? "." : ""),
-					getFunctionId(p));
+								(getModuleId(p) ?  getModuleId(p) : ""),
+								(getModuleId(p) ? "." : ""),
+								getFunctionId(p));
 			return;
 		}
 		s1 = findFunctionType(m, mb, p, idx, silent);
@@ -625,16 +625,16 @@ typeChecker(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 		if (!isaSignature(p) && !getInstrPtr(mb, 0)->polymorphic) {
 			if (!silent) {
 				char *errsig = instruction2str(mb, 0, p,
-											   (LIST_MAL_NAME | LIST_MAL_TYPE
-												| LIST_MAL_VALUE));
+							       (LIST_MAL_NAME | LIST_MAL_TYPE
+								| LIST_MAL_VALUE));
 				mb->errors = createMalException(mb, idx, TYPE,
-												"'%s%s%s' undefined in: %s",
-												(getModuleId(p) ?
-												 getModuleId(p) : ""),
-												(getModuleId(p) ? "." : ""),
-												getFunctionId(p),
-												errsig ? errsig :
-												"failed instruction2str()");
+								"'%s%s%s' undefined in: %s",
+								(getModuleId(p) ?
+								 getModuleId(p) : ""),
+								(getModuleId(p) ? "." : ""),
+								getFunctionId(p),
+								errsig ? errsig :
+								"failed instruction2str()");
 			}
 			p->typeresolved = false;
 		} else
@@ -653,7 +653,7 @@ typeChecker(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 	if (p->retc >= 1 && p->argc > p->retc && p->argc != 2 * p->retc) {
 		if (!silent) {
 			mb->errors = createMalException(mb, idx, TYPE,
-											"Multiple assignment mismatch");
+							"Multiple assignment mismatch");
 		}
 		p->typeresolved = true;
 	} else
@@ -695,8 +695,8 @@ typeChecker(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 		for (k = 0; k < p->retc; k++) {
 			int tpe = getArgType(mb, p, k);
 			if (isaBatType(tpe) ||
-				ATOMtype(tpe) == TYPE_str ||
-				(!isPolyType(tpe) && tpe < MAXATOMS && ATOMextern(tpe)))
+			    ATOMtype(tpe) == TYPE_str ||
+			    (!isPolyType(tpe) && tpe < MAXATOMS && ATOMextern(tpe)))
 				setVarCleanup(mb, getArg(p, k));
 		}
 }
@@ -759,7 +759,7 @@ chkProgram(Module s, MalBlkPtr mb)
 {
 	str msg;
 /* it is not ready yet, too fragile
-		mb->typefixed = mb->stop == chk; ignored END */
+   mb->typefixed = mb->stop == chk; ignored END */
 /*	if( mb->flowfixed == 0)*/
 
 	if (mb->errors) {
@@ -840,7 +840,7 @@ updateTypeMap(int formal, int actual, int polytype[MAXTYPEVAR])
 
 	if ((h = getTypeIndex(formal))) {
 		if (isaBatType(actual) && !isaBatType(formal) && !getOptBat(formal) &&
-			(polytype[h] == TYPE_any || polytype[h] == actual)) {
+		    (polytype[h] == TYPE_any || polytype[h] == actual)) {
 			polytype[h] = actual;
 			return 0;
 		}

@@ -405,7 +405,7 @@ STRSubString(Client ctx, str *res, const char *const *arg1, const int *offset, c
 
 	if (!*res)
 		msg = createException(MAL, "str.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -447,7 +447,7 @@ STRFromWChr(Client ctx, str *res, const int *c)
 
 	if (!*res)
 		msg = createException(MAL, "str.unicode",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -514,7 +514,7 @@ doStrConvert(allocator *ma, str *res, const char *arg1, gdk_return (*func)(alloc
 
 	if (!*res)
 		msg = createException(MAL, "str.lower",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -773,7 +773,7 @@ str_splitpart(str *buf, size_t *buflen, const char *s, const char *s2, int f)
 
 	if (f <= 0)
 		throw(MAL, "str.splitpart",
-			  SQLSTATE(42000) "field position must be greater than zero");
+		      SQLSTATE(42000) "field position must be greater than zero");
 
 	len = strlen(s2);
 	if (len) {
@@ -827,7 +827,7 @@ STRsplitpart(Client ctx, str *res, const char *const *haystack, const char *cons
 
 	if (!*res)
 		msg = createException(MAL, "str.splitpart",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -952,7 +952,7 @@ STRStrip(Client ctx, str *res, const char *const *arg1)
 
 	if (!*res)
 		msg = createException(MAL, "str.strip",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -995,7 +995,7 @@ STRLtrim(Client ctx, str *res, const char *const *arg1)
 
 	if (!*res)
 		msg = createException(MAL, "str.ltrim",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1038,14 +1038,14 @@ STRRtrim(Client ctx, str *res, const char *const *arg1)
 
 	if (!*res)
 		msg = createException(MAL, "str.rtrim",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
 /* return a list of codepoints in s */
 static str
 trimchars(str *buf, size_t *buflen, size_t *n, const char *s, size_t len_s,
-		  const char *malfunc)
+	  const char *malfunc)
 {
 	size_t len = 0, nlen = len_s * sizeof(int);
 	uint32_t *cbuf;
@@ -1123,7 +1123,7 @@ STRStrip2(Client ctx, str *res, const char *const *arg1, const char *const *arg2
 
 	if (!*res)
 		msg = createException(MAL, "str.strip2",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1179,7 +1179,7 @@ STRLtrim2(Client ctx, str *res, const char *const *arg1, const char *const *arg2
 
 	if (!*res)
 		msg = createException(MAL, "str.ltrim2",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1235,13 +1235,13 @@ STRRtrim2(Client ctx, str *res, const char *const *arg1, const char *const *arg2
 
 	if (!*res)
 		msg = createException(MAL, "str.rtrim2",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
 static str
 pad(str *buf, size_t *buflen, const char *s, const char *pad, int len, int left,
-	const char *malfunc)
+    const char *malfunc)
 {
 	size_t slen, padlen, repeats, residual, i, nlen;
 	char *res;
@@ -1424,7 +1424,7 @@ STRLpad3(Client ctx, str *res, const char *const *arg1, const int *len, const ch
 
 	if (!*res)
 		msg = createException(MAL, "str.lpad2",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1468,13 +1468,13 @@ STRRpad3(Client ctx, str *res, const char *const *arg1, const int *len, const ch
 
 	if (!*res)
 		msg = createException(MAL, "str.rpad2",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
 str
 str_substitute(str *buf, size_t *buflen, const char *s, const char *src,
-			   const char *dst, bit repeat)
+	       const char *dst, bit repeat)
 {
 	size_t lsrc = strlen(src), ldst = strlen(dst), n, l = strlen(s);
 	char *b;
@@ -1518,7 +1518,7 @@ str_substitute(str *buf, size_t *buflen, const char *s, const char *src,
 
 static str
 STRSubstitute(Client ctx, str *res, const char *const *arg1, const char *const *arg2, const char *const *arg3,
-			  const bit *g)
+	      const bit *g)
 {
 	allocator *ma = ctx->curprg->def->ma;
 	str buf = NULL, msg = MAL_SUCCEED;
@@ -1543,7 +1543,7 @@ STRSubstitute(Client ctx, str *res, const char *const *arg1, const char *const *
 
 	if (!*res)
 		msg = createException(MAL, "str.substitute",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1590,7 +1590,7 @@ STRsubstringTail(Client ctx, str *res, const char *const *arg1, const int *start
 
 	if (!*res)
 		msg = createException(MAL, "str.substringTail",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1630,7 +1630,7 @@ STRsubstring(Client ctx, str *res, const char *const *arg1, const int *start, co
 
 	if (!*res)
 		msg = createException(MAL, "str.substring",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1661,7 +1661,7 @@ STRprefix(Client ctx, str *res, const char *const *arg1, const int *ll)
 
 	if (!*res)
 		msg = createException(MAL, "str.prefix",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1699,7 +1699,7 @@ STRsuffix(Client ctx, str *res, const char *const *arg1, const int *ll)
 
 	if (!*res)
 		msg = createException(MAL, "str.suffix",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1740,7 +1740,7 @@ STRlocate(Client ctx, int *ret, const char *const *needle, const char *const *ha
 
 str
 str_insert(str *buf, size_t *buflen, const char *s, int strt, int l,
-		   const char *s2)
+	   const char *s2)
 {
 	str v;
 	int l1 = UTF8_strlen(s);
@@ -1748,8 +1748,8 @@ str_insert(str *buf, size_t *buflen, const char *s, int strt, int l,
 
 	if (l < 0)
 		throw(MAL, "str.insert",
-			  SQLSTATE(42000)
-			  "The number of characters for insert function must be non negative");
+		      SQLSTATE(42000)
+		      "The number of characters for insert function must be non negative");
 	if (strt < 0) {
 		lng pos = (lng) l1 + strt;
 		strt = pos > 0 ? (int) pos : 0;
@@ -1772,7 +1772,7 @@ str_insert(str *buf, size_t *buflen, const char *s, int strt, int l,
 
 static str
 STRinsert(Client ctx, str *res, const char *const *input, const int *start, const int *nchars,
-		  const char *const *input2)
+	  const char *const *input2)
 {
 	allocator *ma = ctx->curprg->def->ma;
 	str buf = NULL, msg = MAL_SUCCEED;
@@ -1798,7 +1798,7 @@ STRinsert(Client ctx, str *res, const char *const *input, const int *start, cons
 
 	if (!*res)
 		msg = createException(MAL, "str.insert",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1865,7 +1865,7 @@ STRrepeat(Client ctx, str *res, const char *const *arg1, const int *c)
 
 	if (!*res)
 		msg = createException(MAL, "str.repeat",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1897,7 +1897,7 @@ STRspace(Client ctx, str *res, const int *ll)
 
 	if (!*res)
 		msg = createException(MAL, "str.space",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	return msg;
 }
 
@@ -1928,20 +1928,20 @@ BBPreclaim_n(int nargs, ...)
 #define VALUE(s, x)  ((off = VarHeapVal(s##_vals, (x), s##i->width)) == 0 ? str_nil : s##_vars + off)
 #define APPEND(b, o) (((oid *) b->theap->base)[b->batCount++] = (o))
 
-#define SCAN_LOOP(STR_CMP)									\
-	do {													\
-		TIMEOUT_LOOP(lci->ncand, qry_ctx) {					\
-			oid lo = canditer_next(lci);					\
-			const char *ls = VALUE(l, lo - l_base);			\
-			if (!strNil(ls) && (STR_CMP))					\
-				APPEND(rl, lo);								\
-		}													\
+#define SCAN_LOOP(STR_CMP)					\
+	do {							\
+		TIMEOUT_LOOP(lci->ncand, qry_ctx) {		\
+			oid lo = canditer_next(lci);		\
+			const char *ls = VALUE(l, lo - l_base);	\
+			if (!strNil(ls) && (STR_CMP))		\
+				APPEND(rl, lo);			\
+		}						\
 	} while (0)
 
 static str
 scan_loop_strselect(BAT *rl, BATiter *li, struct canditer *lci, const char *r,
-					int (*str_cmp)(const char *, const char *, size_t),
-					bool anti, const char *fname, QryCtx *qry_ctx)
+		    int (*str_cmp)(const char *, const char *, size_t),
+		    bool anti, const char *fname, QryCtx *qry_ctx)
 {
 	oid l_base = li->b->hseqbase;
 	const char *l_vars = li->vh->base, *l_vals = li->base;
@@ -1966,17 +1966,17 @@ scan_loop_strselect(BAT *rl, BATiter *li, struct canditer *lci, const char *r,
 	}
 
 	TRC_DEBUG(ALGO, "%s, l=%s #"BUNFMT" [%s], cl=%s #"BUNFMT", time="LLFMT"usecs)\n",
-			  fname,
-			  BATgetId(li->b), li->count, ATOMname(li->b->ttype),
-			  lci->s ? BATgetId(lci->s) : "NULL", lci->ncand,
-			  GDKusec() - t0);
+		  fname,
+		  BATgetId(li->b), li->count, ATOMname(li->b->ttype),
+		  lci->s ? BATgetId(lci->s) : "NULL", lci->ncand,
+		  GDKusec() - t0);
 
 	return MAL_SUCCEED;
 }
 
 static str
 STRselect(MalStkPtr stk, InstrPtr pci, const char *fname,
-		  int (*str_cmp)(const char *, const char *, size_t))
+	  int (*str_cmp)(const char *, const char *, size_t))
 {
 	str msg = MAL_SUCCEED;
 	QryCtx *qry_ctx = MT_thread_get_qry_ctx();
@@ -2154,38 +2154,38 @@ strbat_reverse(BAT *b)
 	return bn;
 }
 
-#define NESTED_LOOP(STR_CMP)											\
-	do {																\
-		canditer_reset(lci);											\
-		TIMEOUT_LOOP(rci->ncand, qry_ctx) {								\
-			or = canditer_next(rci);									\
-			const char *rs = VALUE(r, or - rbase);						\
-			if (strNil(rs))												\
-				continue;												\
-			canditer_reset(lci);										\
-			TIMEOUT_LOOP(lci->ncand, qry_ctx) {							\
-				ol = canditer_next(lci);								\
-				const char *ls = VALUE(l, ol - lbase);					\
-				if (!strNil(ls) && STR_CMP) {							\
-						APPEND(rl, ol);									\
-						if (rr) APPEND(rr, or);							\
-						if (BATcount(rl) == BATcapacity(rl)) {			\
-							new_cap = BATgrows(rl);						\
-							if (BATextend(rl, new_cap) != GDK_SUCCEED || \
-								(rr && BATextend(rr, new_cap) != GDK_SUCCEED)) { \
-								throw(MAL, fname, GDK_EXCEPTION);		\
-							}											\
-						}												\
-				}														\
-			}															\
-		}																\
-	} while (0)															\
+#define NESTED_LOOP(STR_CMP)						\
+	do {								\
+		canditer_reset(lci);					\
+		TIMEOUT_LOOP(rci->ncand, qry_ctx) {			\
+			or = canditer_next(rci);			\
+			const char *rs = VALUE(r, or - rbase);		\
+			if (strNil(rs))					\
+				continue;				\
+			canditer_reset(lci);				\
+			TIMEOUT_LOOP(lci->ncand, qry_ctx) {		\
+				ol = canditer_next(lci);		\
+				const char *ls = VALUE(l, ol - lbase);	\
+				if (!strNil(ls) && STR_CMP) {		\
+					APPEND(rl, ol);			\
+					if (rr) APPEND(rr, or);		\
+					if (BATcount(rl) == BATcapacity(rl)) { \
+						new_cap = BATgrows(rl);	\
+						if (BATextend(rl, new_cap) != GDK_SUCCEED || \
+						    (rr && BATextend(rr, new_cap) != GDK_SUCCEED)) { \
+							throw(MAL, fname, GDK_EXCEPTION); \
+						}			\
+					}				\
+				}					\
+			}						\
+		}							\
+	} while (0)							\
 
 static str
 nested_loop_strjoin(BAT *rl, BAT *rr, BATiter *li, BATiter *ri,
-					struct canditer *lci, struct canditer *rci,
-					int (*str_cmp)(const char *, const char *, size_t),
-					bool anti, const char *fname, QryCtx *qry_ctx)
+		    struct canditer *lci, struct canditer *rci,
+		    int (*str_cmp)(const char *, const char *, size_t),
+		    bool anti, const char *fname, QryCtx *qry_ctx)
 {
 	size_t new_cap;
 	oid lbase = li->b->hseqbase, rbase = ri->b->hseqbase, or, ol;
@@ -2218,12 +2218,12 @@ nested_loop_strjoin(BAT *rl, BAT *rr, BATiter *li, BATiter *ri,
 	}
 
 	TRC_DEBUG(ALGO, "(%s, %s, l=%s #"BUNFMT" [%s], r=%s #"BUNFMT" [%s], cl=%s #"BUNFMT", cr=%s #"BUNFMT", time="LLFMT"usecs)\n",
-			  fname, "nested_loop_strjoin",
-			  BATgetId(li->b), li->count, ATOMname(li->b->ttype),
-			  BATgetId(ri->b), ri->count, ATOMname(ri->b->ttype),
-			  lci->s ? BATgetId(lci->s) : "NULL", lci->ncand,
-			  rci->s ? BATgetId(rci->s) : "NULL", rci->ncand,
-			  GDKusec() - t0);
+		  fname, "nested_loop_strjoin",
+		  BATgetId(li->b), li->count, ATOMname(li->b->ttype),
+		  BATgetId(ri->b), ri->count, ATOMname(ri->b->ttype),
+		  lci->s ? BATgetId(lci->s) : "NULL", lci->ncand,
+		  rci->s ? BATgetId(rci->s) : "NULL", rci->ncand,
+		  GDKusec() - t0);
 
 	return MAL_SUCCEED;
 }
@@ -2278,7 +2278,7 @@ init_bigram_idx(NGrams *ng, BATiter *bi, struct canditer *bci, QryCtx *qry_ctx)
 	}
 
 	GDKqsort(h_tmp_ptr, map, NULL, BIGRAM_SZ,
-			 sizeof(unsigned), sizeof(unsigned), TYPE_int, true, false);
+		 sizeof(unsigned), sizeof(unsigned), TYPE_int, true, false);
 
 	unsigned j = BIGRAM_SZ - 1, sum = 0;
 	for ( ; j; j--) {
@@ -2315,7 +2315,7 @@ init_bigram_idx(NGrams *ng, BATiter *bi, struct canditer *bci, QryCtx *qry_ctx)
 						h[enc_bigram] = 0;
 					}
 					int done = (h[enc_bigram] > 0 &&
-								rids[lists[enc_bigram] + h[enc_bigram] - 1] == (ob - b_base));
+						    rids[lists[enc_bigram] + h[enc_bigram] - 1] == (ob - b_base));
 					if (!done) {
 						rids[lists[enc_bigram] + h[enc_bigram]] = (ob - b_base);
 						h[enc_bigram]++;
@@ -2334,9 +2334,9 @@ init_bigram_idx(NGrams *ng, BATiter *bi, struct canditer *bci, QryCtx *qry_ctx)
 
 static str
 bigram_strjoin(BAT *rl, BAT *rr, BATiter *li, BATiter *ri,
-			   struct canditer *lci, struct canditer *rci,
-			   int (*str_cmp)(const char *, const char *, size_t),
-			   const char *fname, QryCtx *qry_ctx)
+	       struct canditer *lci, struct canditer *rci,
+	       int (*str_cmp)(const char *, const char *, size_t),
+	       const char *fname, QryCtx *qry_ctx)
 {
 	str msg = MAL_SUCCEED;
 	allocator *ta = MT_thread_getallocator();
@@ -2386,7 +2386,7 @@ bigram_strjoin(BAT *rl, BAT *rr, BATiter *li, BATiter *ri,
 					if (BATcount(rl) == BATcapacity(rl)) {
 						new_cap = BATgrows(rl);
 						if (BATextend(rl, new_cap) != GDK_SUCCEED ||
-							(rr && BATextend(rr, new_cap) != GDK_SUCCEED)) {
+						    (rr && BATextend(rr, new_cap) != GDK_SUCCEED)) {
 							ma_close(&ta_state);
 							throw(MAL, fname, GDK_EXCEPTION);
 						}
@@ -2416,7 +2416,7 @@ bigram_strjoin(BAT *rl, BAT *rr, BATiter *li, BATiter *ri,
 							if (BATcount(rl) == BATcapacity(rl)) {
 								new_cap = BATgrows(rl);
 								if (BATextend(rl, new_cap) != GDK_SUCCEED ||
-									(rr && BATextend(rr, new_cap) != GDK_SUCCEED)) {
+								    (rr && BATextend(rr, new_cap) != GDK_SUCCEED)) {
 									ma_close(&ta_state);
 									throw(MAL, fname, GDK_EXCEPTION);
 								}
@@ -2436,7 +2436,7 @@ bigram_strjoin(BAT *rl, BAT *rr, BATiter *li, BATiter *ri,
 							if (BATcount(rl) == BATcapacity(rl)) {
 								new_cap = BATgrows(rl);
 								if (BATextend(rl, new_cap) != GDK_SUCCEED ||
-									(rr && BATextend(rr, new_cap) != GDK_SUCCEED)) {
+								    (rr && BATextend(rr, new_cap) != GDK_SUCCEED)) {
 									ma_close(&ta_state);
 									throw(MAL, fname, GDK_EXCEPTION);
 								}
@@ -2461,21 +2461,21 @@ bigram_strjoin(BAT *rl, BAT *rr, BATiter *li, BATiter *ri,
 	ma_close(&ta_state);
 
 	TRC_DEBUG(ALGO, "(%s, %s, l=%s #"BUNFMT" [%s], r=%s #"BUNFMT" [%s], cl=%s #"BUNFMT", cr=%s #"BUNFMT", time="LLFMT"usecs)\n",
-			  fname, "bigram_strjoin",
-			  BATgetId(li->b), li->count, ATOMname(li->b->ttype),
-			  BATgetId(ri->b), ri->count, ATOMname(ri->b->ttype),
-			  lci->s ? BATgetId(lci->s) : "NULL", lci->ncand,
-			  rci->s ? BATgetId(rci->s) : "NULL", rci->ncand,
-			  GDKusec() - t0);
+		  fname, "bigram_strjoin",
+		  BATgetId(li->b), li->count, ATOMname(li->b->ttype),
+		  BATgetId(ri->b), ri->count, ATOMname(ri->b->ttype),
+		  lci->s ? BATgetId(lci->s) : "NULL", lci->ncand,
+		  rci->s ? BATgetId(rci->s) : "NULL", rci->ncand,
+		  GDKusec() - t0);
 
 	return msg;
 }
 
 static str
 sorted_strjoin(BAT **rl_ptr, BAT **rr_ptr, BATiter *li, BATiter *ri,
-			   struct canditer *lci, struct canditer *rci,
-			   int (*str_cmp)(const char *, const char *, size_t),
-			   const char *fname, QryCtx *qry_ctx)
+	       struct canditer *lci, struct canditer *rci,
+	       int (*str_cmp)(const char *, const char *, size_t),
+	       const char *fname, QryCtx *qry_ctx)
 {
 	str msg = MAL_SUCCEED;
 	BAT *l = li->b, *r = ri->b, *cl = lci->s, *cr = rci->s,
@@ -2490,11 +2490,11 @@ sorted_strjoin(BAT **rl_ptr, BAT **rr_ptr, BATiter *li, BATiter *ri,
 
 	if (!BATordered(l)) {
 		if (BATsort(&sorted_l, &ord_sorted_l, NULL,
-					l, NULL, NULL, false, false, false) != GDK_SUCCEED) {
+			    l, NULL, NULL, false, false, false) != GDK_SUCCEED) {
 			throw(MAL, fname, GDK_EXCEPTION);
 		}
 		if (cl && BATsort(&sorted_cl, NULL, NULL,
-						  cl, ord_sorted_l, NULL, false, false, false) != GDK_SUCCEED) {
+				  cl, ord_sorted_l, NULL, false, false, false) != GDK_SUCCEED) {
 			BBPreclaim_n(2, sorted_l, ord_sorted_l);
 			throw(MAL, fname, GDK_EXCEPTION);
 		}
@@ -2510,7 +2510,7 @@ sorted_strjoin(BAT **rl_ptr, BAT **rr_ptr, BATiter *li, BATiter *ri,
 
 	if (!BATordered(r)) {
 		if (BATsort(&sorted_r, &ord_sorted_r, NULL,
-					r, NULL, NULL, false, false, false) != GDK_SUCCEED) {
+			    r, NULL, NULL, false, false, false) != GDK_SUCCEED) {
 			if (!BATordered(l)) {
 				BBPreclaim_n(3, sorted_l, ord_sorted_l, sorted_cl);
 				bat_iterator_end(sorted_li);
@@ -2518,7 +2518,7 @@ sorted_strjoin(BAT **rl_ptr, BAT **rr_ptr, BATiter *li, BATiter *ri,
 			throw(MAL, fname, GDK_EXCEPTION);
 		}
 		if (cr && BATsort(&sorted_cr, NULL, NULL,
-						  cr, ord_sorted_r, NULL, false, false, false)) {
+				  cr, ord_sorted_r, NULL, false, false, false)) {
 			if (!BATordered(l)) {
 				bat_iterator_end(sorted_li);
 				BBPreclaim_n(3, sorted_l, ord_sorted_l, sorted_cl);
@@ -2574,7 +2574,7 @@ sorted_strjoin(BAT **rl_ptr, BAT **rr_ptr, BATiter *li, BATiter *ri,
 			if (BATcount(rl) == BATcapacity(rl)) {
 				new_cap = BATgrows(rl);
 				if (BATextend(rl, new_cap) != GDK_SUCCEED ||
-					(rr && BATextend(rr, new_cap) != GDK_SUCCEED)) {
+				    (rr && BATextend(rr, new_cap) != GDK_SUCCEED)) {
 					if (!BATordered(l)) {
 						bat_iterator_end(sorted_li);
 						BBPreclaim_n(3, sorted_l, ord_sorted_l, sorted_cl);
@@ -2632,10 +2632,10 @@ sorted_strjoin(BAT **rl_ptr, BAT **rr_ptr, BATiter *li, BATiter *ri,
 	}
 
 	TRC_DEBUG(ALGO, "(%s, l=%s,r=%s)=(%s#" BUNFMT "%s%s,%s#" BUNFMT "%s%s\n",
-			  fname, BATgetId(l), BATgetId(r), BATgetId(rl), BATcount(rl),
-			  rl->tsorted ? "-sorted" : "", rl->trevsorted ? "-revsorted" : "",
-			  rr ? BATgetId(rr) : NULL, rr ? BATcount(rr) : 0,
-			  rr && rr->tsorted ? "-sorted" : "", rr && rr->trevsorted ? "-revsorted" : "");
+		  fname, BATgetId(l), BATgetId(r), BATgetId(rl), BATcount(rl),
+		  rl->tsorted ? "-sorted" : "", rl->trevsorted ? "-revsorted" : "",
+		  rr ? BATgetId(rr) : NULL, rr ? BATcount(rr) : 0,
+		  rr && rr->tsorted ? "-sorted" : "", rr && rr->trevsorted ? "-revsorted" : "");
 
 	return msg;
 }
@@ -2661,7 +2661,7 @@ ignorecase(bat IC, bool *icase, const char *fname)
 
 static str
 STRjoin(MalStkPtr stk, InstrPtr pci, const char *fname,
-		int (*str_cmp)(const char *, const char *, size_t))
+	int (*str_cmp)(const char *, const char *, size_t))
 {
 	str msg = MAL_SUCCEED;
 	int offset = pci->retc;
@@ -2686,7 +2686,7 @@ STRjoin(MalStkPtr stk, InstrPtr pci, const char *fname,
 	}
 
 	if ((CL && !is_bat_nil(CL) && (cl = BATdescriptor(CL)) == NULL) ||
-		(CR && !is_bat_nil(CR) && (cr = BATdescriptor(CR)) == NULL)) {
+	    (CR && !is_bat_nil(CR) && (cr = BATdescriptor(CR)) == NULL)) {
 		BBPreclaim_n(4, l, r, cl, cr);
 		throw(MAL, fname, RUNTIME_OBJECT_MISSING);
 	}

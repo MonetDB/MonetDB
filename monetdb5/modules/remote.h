@@ -25,7 +25,7 @@ typedef struct {
 typedef struct {
 	void *context;
 	str (*call)(void *context, char *tblname, columnar_result * columns,
-				size_t nrcolumns);
+		    size_t nrcolumns);
 } columnar_result_callback;
 
 mal_export str RMTdisconnect(Client cntxt, void *ret, const char *const *conn);

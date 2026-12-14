@@ -39,7 +39,7 @@ typedef struct JSONterm {
 	const char *value;			/* start of string rep */
 	size_t valuelen;
 	int child, next, tail;		/* next offsets allow you to walk array/object chains
-								   and append quickly */
+					   and append quickly */
 	/* An array or object item has a number of components */
 } JSONterm;
 
@@ -55,25 +55,25 @@ typedef str json;
 
 // just validate the string according to www.json.org
 // A straightforward recursive solution
-#define skipblancs(J)							\
-	do {										\
-		for(; *(J); (J)++)						\
-			if (*(J) != ' ' &&					\
-				*(J) != '\n' &&					\
-				*(J) != '\t' &&					\
-				*(J) != '\r')					\
-				break;							\
+#define skipblancs(J)				\
+	do {					\
+		for(; *(J); (J)++)		\
+			if (*(J) != ' ' &&	\
+			    *(J) != '\n' &&	\
+			    *(J) != '\t' &&	\
+			    *(J) != '\r')	\
+				break;		\
 	} while (0)
 
-#define CHECK_JSON(jt)													\
-	do {																\
-		if (jt == NULL)													\
-			throw(MAL, "json.new", SQLSTATE(HY013) MAL_MALLOC_FAIL);	\
-		if (jt->error) {												\
-			char *msg = jt->error;										\
-			jt->error = NULL;											\
-			return msg;													\
-		}																\
+#define CHECK_JSON(jt)							\
+	do {								\
+		if (jt == NULL)						\
+			throw(MAL, "json.new", SQLSTATE(HY013) MAL_MALLOC_FAIL); \
+		if (jt->error) {					\
+			char *msg = jt->error;				\
+			jt->error = NULL;				\
+			return msg;					\
+		}							\
 	} while (0)
 
 int TYPE_json;
@@ -109,7 +109,7 @@ JSONnew(JSON *js)
 		js->elm = ma_realloc(js->ma, js->elm, nsz, osz);
 		if (js->elm == NULL) {
 			js->error = createException(MAL, "json.new",
-										SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						    SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			return js->free - 1;
 		}
 		memset(js->elm + js->size, 0, 8 * sizeof(JSONterm));
@@ -127,8 +127,8 @@ JSONtoStorageString(JSON *jt, int idx, json *ret, size_t *out_size)
 
 	if (THRhighwater()) {
 		throw(MAL, "json.new",
-			  SQLSTATE(42000)
-			  "JSON object too complex to render into string.");
+		      SQLSTATE(42000)
+		      "JSON object too complex to render into string.");
 	}
 
 
@@ -349,7 +349,7 @@ JSONdumpInternal(Client ctx, const JSON *jt, int depth)
 			}
 		}
 		datlen += snprintf(buffer + datlen, buflen - datlen, "%*s", depth * 4,
-						   "");
+				   "");
 		datlen += snprintf(buffer + datlen, buflen - datlen, "[%d] ", idx);
 		switch (je->kind) {
 		case JSON_OBJECT:
@@ -378,10 +378,10 @@ JSONdumpInternal(Client ctx, const JSON *jt, int depth)
 			break;
 		default:
 			datlen += snprintf(buffer + datlen, buflen - datlen, "unknown %d ",
-							   (int) je->kind);
+					   (int) je->kind);
 		}
 		datlen += snprintf(buffer + datlen, buflen - datlen, "child %d list ",
-						   je->child);
+				   je->child);
 		for (i = je->next; i; i = jt->elm[i].next) {
 			size_t osz = buflen;
 			if (datlen + 10 > buflen) {
@@ -409,7 +409,7 @@ JSONdumpInternal(Client ctx, const JSON *jt, int depth)
 				}
 			}
 			datlen += snprintf(buffer + datlen, buflen - datlen, "%.*s : ",
-							   (int) je->namelen, je->name);
+					   (int) je->namelen, je->name);
 		}
 		if (je->value) {
 			if (datlen + 10 + je->valuelen > buflen) {
@@ -425,7 +425,7 @@ JSONdumpInternal(Client ctx, const JSON *jt, int depth)
 				}
 			}
 			datlen += snprintf(buffer + datlen, buflen - datlen, "%.*s",
-							   (int) je->valuelen, je->value);
+					   (int) je->valuelen, je->value);
 		}
 		if (BUNappend(bn, buffer, false) != GDK_SUCCEED) {
 			BBPreclaim(bn);
@@ -527,7 +527,7 @@ JSONstr2json_intern(allocator *ma, json *ret, size_t *len, const char *const*j)
 		}
 	}
 	*ret = buf;
- bailout:
+  bailout:
 	ma_close(&ta_state);
 	return msg;
 }
@@ -885,7 +885,7 @@ JSONmatch(allocator *ma, JSON *jt, int ji, const pattern *terms, int ti, bool ac
 		cnt = 0;
 		for (i = jt->elm[ji].next; i && cnt >= 0; i = jt->elm[i].next, cnt++) {
 			if (terms[ti].any
-				|| (cnt >= terms[ti].first && cnt <= terms[ti].last)) {
+			    || (cnt >= terms[ti].first && cnt <= terms[ti].last)) {
 				if (terms[ti].token == ANY_STEP) {
 					if (jt->elm[i].child)
 						r = JSONmatch(ma, jt, jt->elm[i].child, terms, ti, true);
@@ -915,11 +915,11 @@ JSONmatch(allocator *ma, JSON *jt, int ji, const pattern *terms, int ti, bool ac
 		for (i = jt->elm[ji].next; i && cnt >= 0; i = jt->elm[i].next) {
 			// check the element label
 			if ((terms[ti].name && jt->elm[i].valuelen == terms[ti].namelen
-				 && strncmp(terms[ti].name, jt->elm[i].value,
-							terms[ti].namelen) == 0) || terms[ti].name == 0
-				|| terms[ti].name[0] == '*') {
+			     && strncmp(terms[ti].name, jt->elm[i].value,
+					terms[ti].namelen) == 0) || terms[ti].name == 0
+			    || terms[ti].name[0] == '*') {
 				if (terms[ti].any
-					|| (cnt >= terms[ti].first && cnt <= terms[ti].last)) {
+				    || (cnt >= terms[ti].first && cnt <= terms[ti].last)) {
 					if (ti + 1 == MAXTERMS)
 						return NULL;
 					if (terms[ti + 1].token == END_STEP) {
@@ -987,13 +987,13 @@ JSONfilterInternal(Client ctx, json *ret, const json *js, const char *const *exp
 	s = JSONmatch(ma, jt, 0, terms, tidx, accumulate);
 	if (s == (char *) -1) {
 		msg = createException(MAL, "JSONfilterInternal",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	if (s == (char *) -2) {
 		msg = createException(MAL, "JSONfilterInternal",
-							  SQLSTATE(42000)
-							  "Expression too complex to parse");
+				      SQLSTATE(42000)
+				      "Expression too complex to parse");
 		goto bailout;
 	}
 	result = s;
@@ -1001,19 +1001,19 @@ JSONfilterInternal(Client ctx, json *ret, const json *js, const char *const *exp
 	// process all other PATH expression
 	for (tidx++; tidx < MAXTERMS && terms[tidx].token; tidx++)
 		if (terms[tidx].token == END_STEP && tidx + 1 < MAXTERMS
-			&& terms[tidx + 1].token) {
+		    && terms[tidx + 1].token) {
 			tidx += 1;
 			accumulate = terms[tidx].token == ANY_STEP || (terms[tidx].name && terms[tidx].name[0] == '*');
 			s = JSONmatch(ma, jt, 0, terms, tidx, accumulate);
 			if (s == (char *) -1) {
 				msg = createException(MAL, "JSONfilterInternal",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto bailout;
 			}
 			if (s == (char *) -2) {
 				msg = createException(MAL, "JSONfilterInternal",
-									  SQLSTATE(42000)
-									  "Expression too complex to parse");
+						      SQLSTATE(42000)
+						      "Expression too complex to parse");
 				goto bailout;
 			}
 			return_array = true;
@@ -1029,9 +1029,9 @@ JSONfilterInternal(Client ctx, json *ret, const json *js, const char *const *exp
 	for (int i = 0; i < MAXTERMS && terms[i].token; i++) {
 		// pattern contains the .. operator
 		if (terms[i].token == ANY_STEP ||
-			// pattern contains the [*] operator
-			(terms[i].token == CHILD_STEP && terms[i].any && terms[i].name == NULL) ||
-			(terms[i].token == CHILD_STEP && terms[i].any && *terms[i].name == '*')) {
+// pattern contains the [*] operator
+		    (terms[i].token == CHILD_STEP && terms[i].any && terms[i].name == NULL) ||
+		    (terms[i].token == CHILD_STEP && terms[i].any && *terms[i].name == '*')) {
 
 			return_array = true;
 			break;
@@ -1247,8 +1247,8 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 		return idx;
 	if (THRhighwater()) {
 		jt->error = createException(MAL, "json.parser",
-									SQLSTATE(42000)
-									"Expression too complex to parse");
+					    SQLSTATE(42000)
+					    "Expression too complex to parse");
 		return idx;
 	}
 	skipblancs(j);
@@ -1268,8 +1268,8 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 			skipblancs(j);
 			if (jt->elm[nxt].kind != JSON_STRING || *j != ':') {
 				jt->error = createException(MAL, "json.parser",
-											"JSON syntax error: element expected at offset %td",
-											jt->elm[nxt].value - string_start);
+							    "JSON syntax error: element expected at offset %td",
+							    jt->elm[nxt].value - string_start);
 				return idx;
 			}
 			j++;
@@ -1283,9 +1283,9 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 			/* Search for a duplicate key */
 			for (pidx = jt->elm[idx].next; pidx != 0; pidx = jt->elm[pidx].next) {
 				if (jt->elm[pidx].kind == JSON_ELEMENT &&
-					jt->elm[pidx].valuelen == jt->elm[nxt].valuelen - 2 &&
-					strncmp(jt->elm[pidx].value, jt->elm[nxt].value + 1,
-							jt->elm[nxt].valuelen) == 0) {
+				    jt->elm[pidx].valuelen == jt->elm[nxt].valuelen - 2 &&
+				    strncmp(jt->elm[pidx].value, jt->elm[nxt].value + 1,
+					    jt->elm[nxt].valuelen) == 0) {
 					break;
 				}
 			}
@@ -1315,23 +1315,23 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 				break;
 			if (*j != ',') {
 				jt->error = createException(MAL, "json.parser",
-											"JSON syntax error: ',' or '}' expected at offset %td",
-											j - string_start);
+							    "JSON syntax error: ',' or '}' expected at offset %td",
+							    j - string_start);
 				return idx;
 			}
 			j++;
 			skipblancs(j);
 			if (*j == '}') {
 				jt->error = createException(MAL, "json.parser",
-											"JSON syntax error: '}' not expected at offset %td",
-											j - string_start);
+							    "JSON syntax error: '}' not expected at offset %td",
+							    j - string_start);
 				return idx;
 			}
 		}
 		if (*j != '}') {
 			jt->error = createException(MAL, "json.parser",
-										"JSON syntax error: '}' expected at offset %td",
-										j - string_start);
+						    "JSON syntax error: '}' expected at offset %td",
+						    j - string_start);
 			return idx;
 		} else
 			j++;
@@ -1362,7 +1362,7 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 			case JSON_OBJECT:
 			case JSON_ARRAY:
 				if (jt->elm[nxt].kind == JSON_OBJECT
-					|| jt->elm[nxt].kind == JSON_ARRAY) {
+				    || jt->elm[nxt].kind == JSON_ARRAY) {
 					int k = JSONnew(jt);
 					if (jt->error)
 						return idx;
@@ -1384,30 +1384,30 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 				break;
 			if (jt->elm[nxt].kind == JSON_ELEMENT) {
 				jt->error = createException(MAL, "json.parser",
-											"JSON syntax error: Array value expected at offset %td",
-											j - string_start);
+							    "JSON syntax error: Array value expected at offset %td",
+							    j - string_start);
 				return idx;
 			}
 			if (*j != ',') {
 				jt->error = createException(MAL, "json.parser",
-											"JSON syntax error: ',' or ']' expected at offset %td (context: %c%c%c)",
-											j - string_start, *(j - 1), *j,
-											*(j + 1));
+							    "JSON syntax error: ',' or ']' expected at offset %td (context: %c%c%c)",
+							    j - string_start, *(j - 1), *j,
+							    *(j + 1));
 				return idx;
 			}
 			j++;
 			skipblancs(j);
 			if (*j == ']') {
 				jt->error = createException(MAL, "json.parser",
-											"JSON syntax error: '}' not expected at offset %td",
-											j - string_start);
+							    "JSON syntax error: '}' not expected at offset %td",
+							    j - string_start);
 				return idx;
 			}
 		}
 		if (*j != ']') {
 			jt->error = createException(MAL, "json.parser",
-										"JSON syntax error: ']' expected at offset %td",
-										j - string_start);
+						    "JSON syntax error: ']' expected at offset %td",
+						    j - string_start);
 		} else
 			j++;
 		*next = j;
@@ -1432,8 +1432,8 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 			return idx;
 		}
 		jt->error = createException(MAL, "json.parser",
-									"JSON syntax error: NULL expected at offset %td",
-									j - string_start);
+					    "JSON syntax error: NULL expected at offset %td",
+					    j - string_start);
 		return idx;
 	case 't':
 		if (strncmp("true", j, 4) == 0) {
@@ -1444,8 +1444,8 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 			return idx;
 		}
 		jt->error = createException(MAL, "json.parser",
-									"JSON syntax error: True expected at offset %td",
-									j - string_start);
+					    "JSON syntax error: True expected at offset %td",
+					    j - string_start);
 		return idx;
 	case 'f':
 		if (strncmp("false", j, 5) == 0) {
@@ -1456,8 +1456,8 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 			return idx;
 		}
 		jt->error = createException(MAL, "json.parser",
-									"JSON syntax error: False expected at offset %td",
-									j - string_start);
+					    "JSON syntax error: False expected at offset %td",
+					    j - string_start);
 		return idx;
 	default:
 		if (*j == '-' || isdigit((unsigned char) *j)) {
@@ -1470,8 +1470,8 @@ JSONtoken(JSON *jt, const char *j, const char **next)
 			return idx;
 		}
 		jt->error = createException(MAL, "json.parser",
-									"JSON syntax error: value expected at offset %td",
-									j - string_start);
+					    "JSON syntax error: value expected at offset %td",
+					    j - string_start);
 		return idx;
 	}
 }
@@ -1486,11 +1486,11 @@ JSONparse(allocator *ma, const char *j)
 		return NULL;
 	skipblancs(j);
 	JSONtoken(jt, j, &j); if (jt->error)
-		return jt;
+				      return jt;
 	skipblancs(j);
 	if (*j)
 		jt->error = createException(MAL, "json.parser",
-									"JSON syntax error: json parse failed");
+					    "JSON syntax error: json parse failed");
 	return jt;
 }
 
@@ -1523,7 +1523,7 @@ JSONfilterArrayDefault(Client ctx, json *ret, const json *js, lng index, const c
 
 	if (index < 0)
 		throw(MAL, "json.filter",
-			  SQLSTATE(42000) "Filter index cannot be negative");
+		      SQLSTATE(42000) "Filter index cannot be negative");
 	snprintf(expr, BUFSIZ, "[" LLFMT "]", index);
 	return JSONfilterInternal(ctx, ret, js, &(const char *){s}, other);
 }
@@ -1649,7 +1649,7 @@ JSONfilter(Client ctx, json *ret, const json *js, const char *const *expr)
 
 static str
 JSONplaintext(allocator *ma, char **r, size_t *l, size_t *ilen, const JSON *jt, int idx, const char *sep,
-			  size_t sep_len)
+	      size_t sep_len)
 {
 	/* *r point to next available position to write to;
 	 * *l is how much space is left in the buffer;
@@ -1665,15 +1665,15 @@ JSONplaintext(allocator *ma, char **r, size_t *l, size_t *ilen, const JSON *jt, 
 	if (THRhighwater()) {
 		*r = *r - (*ilen - *l);
 		throw(MAL, "JSONplaintext",
-			  SQLSTATE(42000) "Expression too complex to parse");
+		      SQLSTATE(42000) "Expression too complex to parse");
 	}
 
 	switch (jt->elm[idx].kind) {
 	case JSON_OBJECT:
 		for (i = jt->elm[idx].next; i; i = jt->elm[i].next)
 			if (jt->elm[i].child
-				&& (msg = JSONplaintext(ma, r, l, ilen, jt, jt->elm[i].child, sep,
-										sep_len)))
+			    && (msg = JSONplaintext(ma, r, l, ilen, jt, jt->elm[i].child, sep,
+						    sep_len)))
 				return msg;
 		break;
 	case JSON_ARRAY:
@@ -1684,8 +1684,8 @@ JSONplaintext(allocator *ma, char **r, size_t *l, size_t *ilen, const JSON *jt, 
 	case JSON_ELEMENT:
 	case JSON_VALUE:
 		if (jt->elm[idx].child
-			&& (msg = JSONplaintext(ma, r, l, ilen, jt, jt->elm[idx].child, sep,
-									sep_len)))
+		    && (msg = JSONplaintext(ma, r, l, ilen, jt, jt->elm[idx].child, sep,
+					    sep_len)))
 			return msg;
 		break;
 	case JSON_STRING:
@@ -1854,8 +1854,8 @@ JSONjson2text(Client ctx, str *ret, const json *js)
 
 static str
 JSONjson2numberInternal(Client ctx, void **ret, const json *js,
-						void (*str2num)(void **ret, const char *nptr,
-										size_t len))
+			void (*str2num)(void **ret, const char *nptr,
+					size_t len))
 {
 	(void) ctx;
 	allocator *ta = MT_thread_getallocator();
@@ -1931,7 +1931,7 @@ JSONjson2number(Client ctx, dbl *ret, const json *js)
 	}
 
 	rethrow(__func__, tmp,
-			JSONjson2numberInternal(ctx, (void **) &val_ptr, js, strtod_wrapper));
+		JSONjson2numberInternal(ctx, (void **) &val_ptr, js, strtod_wrapper));
 	if (val_ptr == NULL)
 		*ret = dbl_nil;
 	else
@@ -1954,7 +1954,7 @@ JSONjson2integer(Client ctx, lng *ret, const json *js)
 	}
 
 	rethrow(__func__, tmp,
-			JSONjson2numberInternal(ctx, (void **) &val_ptr, js, strtol_wrapper));
+		JSONjson2numberInternal(ctx, (void **) &val_ptr, js, strtol_wrapper));
 	if (val_ptr == NULL)
 		*ret = lng_nil;
 	else
@@ -2058,7 +2058,7 @@ JSONunfoldInternal(Client ctx, bat *od, bat *key, bat *val, const json *js)
 		msg = JSONunfoldContainer(ta, jt, 0, (od ? bo : 0), bk, bv, &o);
 	else
 		msg = createException(MAL, "json.unfold",
-							  "JSON object or array expected");
+				      "JSON object or array expected");
 	ma_close(&ta_state);
 	if (msg) {
 		BBPreclaim(bk);
@@ -2296,7 +2296,7 @@ JSONfreeArgumentlist(BAT **bl, InstrPtr pci)
 
 static str
 JSONrenderRowObject(allocator *ma, BAT **bl, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					BUN idx)
+		    BUN idx)
 {
 	int i, tpe;
 	char *row, *name = 0, *val = 0;
@@ -2697,37 +2697,37 @@ JSONfold(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return JSONfoldKeyValue(ctx, ret, id, key, val);
 }
 
-#define JSON_STR_CPY							\
-	do {										\
-		for (; *v; v++) {						\
-			switch (*v) {						\
-			case '"':							\
-			case '\\':							\
-				*dst++ = '\\';					\
-				/* fall through */				\
-			default:							\
-				*dst++ = *v;					\
-				break;							\
-			case '\n':							\
-				*dst++ = '\\';					\
-				*dst++ = 'n';					\
-				break;							\
-			}									\
-		}										\
+#define JSON_STR_CPY					\
+	do {						\
+		for (; *v; v++) {			\
+			switch (*v) {			\
+			case '"':			\
+			case '\\':			\
+				*dst++ = '\\';		\
+				/* fall through */	\
+			default:			\
+				*dst++ = *v;		\
+				break;			\
+			case '\n':			\
+				*dst++ = '\\';		\
+				*dst++ = 'n';		\
+				break;			\
+			}				\
+		}					\
 	} while (0)
 
 #define JSON_AGGR_CHECK_NEXT_LENGTH(CALC)				\
-	do {												\
-		len = CALC;										\
-		size_t osz = maxlen;							\
-		if (len >= maxlen - buflen) {					\
-			maxlen = maxlen + len + BUFSIZ;				\
-			buf = ma_realloc(ta, buf, maxlen, osz);	\
-			if (buf == NULL) {							\
+	do {								\
+		len = CALC;						\
+		size_t osz = maxlen;					\
+		if (len >= maxlen - buflen) {				\
+			maxlen = maxlen + len + BUFSIZ;			\
+			buf = ma_realloc(ta, buf, maxlen, osz);		\
+			if (buf == NULL) {				\
 				err = SQLSTATE(HY013) MAL_MALLOC_FAIL;	\
-				goto bunins_failed;						\
-			}											\
-		}												\
+				goto bunins_failed;			\
+			}						\
+		}							\
 	} while (0)
 
 static str
@@ -2841,7 +2841,7 @@ JSONjsonaggr(Client ctx, BAT **bnp, BAT *b, BAT *g, BAT *e, BAT *s, int skip_nil
 	}
 	if (BATcount(b) == 0 || ngrp == 0) {
 		bn = BATconstant(ngrp == 0 ? 0 : min, TYPE_str, ATOMnilptr(TYPE_str),
-						 ngrp, TRANSIENT);
+				 ngrp, TRANSIENT);
 		if (bn == NULL)
 			return SQLSTATE(HY013) MAL_MALLOC_FAIL;
 		*bnp = bn;
@@ -2898,8 +2898,8 @@ JSONjsonaggr(Client ctx, BAT **bnp, BAT *b, BAT *g, BAT *e, BAT *s, int skip_nil
 			case TYPE_str:
 				for (p = 0, q = BATcount(g); p < q; p++) {
 					const char *v = (const char *) BUNtvar(&bi,
-														   (map ? (BUN) map[p] -
-															mapoff : p));
+									       (map ? (BUN) map[p] -
+										mapoff : p));
 					if (strNil(v)) {
 						if (skip_nils) {
 							/*
@@ -3029,7 +3029,7 @@ JSONjsonaggr(Client ctx, BAT **bnp, BAT *b, BAT *g, BAT *e, BAT *s, int skip_nil
 						*dst++ = ' ';
 						buflen += 2;
 						buflen += snprintf(buf + buflen, maxlen - buflen, "%f",
-										   val);
+								   val);
 					}
 					break;
 				}
@@ -3132,7 +3132,7 @@ JSONjsonaggr(Client ctx, BAT **bnp, BAT *b, BAT *g, BAT *e, BAT *s, int skip_nil
 
 static str
 JSONsubjsoncand(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-				const bat *sid, const bit *skip_nils)
+		const bat *sid, const bit *skip_nils)
 {
 	(void) ctx;
 	BAT *b, *g, *e, *s, *bn = NULL;
@@ -3143,7 +3143,7 @@ JSONsubjsoncand(Client ctx, bat *retval, const bat *bid, const bat *gid, const b
 	e = eid ? BATdescriptor(*eid) : NULL;
 	s = sid ? BATdescriptor(*sid) : NULL;
 	if (b == NULL || (gid != NULL && g == NULL) || (eid != NULL && e == NULL)
-		|| (sid != NULL && s == NULL)) {
+	    || (sid != NULL && s == NULL)) {
 		err = SQLSTATE(HY002) RUNTIME_OBJECT_MISSING;
 	} else {
 		err = JSONjsonaggr(ctx, &bn, b, g, e, s, *skip_nils);
@@ -3162,7 +3162,7 @@ JSONsubjsoncand(Client ctx, bat *retval, const bat *bid, const bat *gid, const b
 
 static str
 JSONsubjson(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *eid,
-			const bit *skip_nils)
+	    const bit *skip_nils)
 {
 	(void) ctx;
 	return JSONsubjsoncand(ctx, retval, bid, gid, eid, NULL, skip_nils);

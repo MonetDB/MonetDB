@@ -60,7 +60,7 @@ extern void MPresetProfiler(stream *fdout);
 
 extern lng getDiskSpace(void);
 extern void profilerGetCPUStat(lng *user, lng *nice, lng *sys, lng *idle,
-							   lng *iowait);
+			       lng *iowait);
 #endif
 
 #endif

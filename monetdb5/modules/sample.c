@@ -94,7 +94,7 @@ SAMPLEuniform(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (pr < 0.0 || pr > 1.0) {
 			BBPunfix(bb->batCacheid);
 			throw(MAL, "sample.subuniform", ILLEGAL_ARGUMENT
-				  " p should be between 0 and 1.0");
+			      " p should be between 0 and 1.0");
 		} else if (pr == 0) {	/* special case */
 			sample_size = 0;
 			// TODO: Add special case for pr == 1.0.

@@ -221,7 +221,7 @@ CMDBATappend_bulk(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				if (!d) {
 					BBPunfix(b->batCacheid);
 					throw(MAL, "bat.append_bulk",
-						  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+					      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 				}
 				if (mask_cand(d)) {
 					BAT *du = d;

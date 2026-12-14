@@ -51,203 +51,203 @@ malCommandCall(Client cntxt, MalStkPtr stk, InstrPtr pci)
 		break;
 	case 1:
 		ret = (*(str (*) (Client, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0));
+							     getArgReference(stk, pci, 0));
 		break;
 	case 2:
 		ret = (*(str (*) (Client, void *, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1));
+								     getArgReference(stk, pci, 0),
+								     getArgReference(stk, pci, 1));
 		break;
 	case 3:
 		ret = (*(str (*) (Client, void *, void *, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2));
+									     getArgReference(stk, pci, 0),
+									     getArgReference(stk, pci, 1),
+									     getArgReference(stk, pci, 2));
 		break;
 	case 4:
 		ret = (*(str (*) (Client, void *, void *, void *, void *)) pci-> fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3));
+										      getArgReference(stk, pci, 0),
+										      getArgReference(stk, pci, 1),
+										      getArgReference(stk, pci, 2),
+										      getArgReference(stk, pci, 3));
 		break;
 	case 5:
 		ret = (*(str (*) (Client, void *, void *, void *, void *, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4));
+											     getArgReference(stk, pci, 0),
+											     getArgReference(stk, pci, 1),
+											     getArgReference(stk, pci, 2),
+											     getArgReference(stk, pci, 3),
+											     getArgReference(stk, pci, 4));
 		break;
 	case 6:
 		ret = (*(str (*) (Client, void *, void *, void *, void *, void *,
-						  void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5));
+				  void *)) pci->fcn)(cntxt,
+						     getArgReference(stk, pci, 0),
+						     getArgReference(stk, pci, 1),
+						     getArgReference(stk, pci, 2),
+						     getArgReference(stk, pci, 3),
+						     getArgReference(stk, pci, 4),
+						     getArgReference(stk, pci, 5));
 		break;
 	case 7:
 		ret = (* (str (*) (Client, void *, void *, void *, void *, void *, void *,
-						   void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5),
-			getArgReference(stk, pci, 6));
+				   void *)) pci->fcn)(cntxt,
+						      getArgReference(stk, pci, 0),
+						      getArgReference(stk, pci, 1),
+						      getArgReference(stk, pci, 2),
+						      getArgReference(stk, pci, 3),
+						      getArgReference(stk, pci, 4),
+						      getArgReference(stk, pci, 5),
+						      getArgReference(stk, pci, 6));
 		break;
 	case 8:
 		ret = (* (str (*) (Client, void *, void *, void *, void *, void *, void *,
-						   void *, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5),
-			getArgReference(stk, pci, 6),
-			getArgReference(stk, pci, 7));
+				   void *, void *)) pci->fcn)(cntxt,
+							      getArgReference(stk, pci, 0),
+							      getArgReference(stk, pci, 1),
+							      getArgReference(stk, pci, 2),
+							      getArgReference(stk, pci, 3),
+							      getArgReference(stk, pci, 4),
+							      getArgReference(stk, pci, 5),
+							      getArgReference(stk, pci, 6),
+							      getArgReference(stk, pci, 7));
 		break;
 	case 9:
 		ret = (* (str (*) (Client, void *, void *, void *, void *, void *, void *,
-						   void *, void *, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5),
-			getArgReference(stk, pci, 6),
-			getArgReference(stk, pci, 7),
-			getArgReference(stk, pci, 8));
+				   void *, void *, void *)) pci->fcn)(cntxt,
+								      getArgReference(stk, pci, 0),
+								      getArgReference(stk, pci, 1),
+								      getArgReference(stk, pci, 2),
+								      getArgReference(stk, pci, 3),
+								      getArgReference(stk, pci, 4),
+								      getArgReference(stk, pci, 5),
+								      getArgReference(stk, pci, 6),
+								      getArgReference(stk, pci, 7),
+								      getArgReference(stk, pci, 8));
 		break;
 	case 10:
 		ret = (* (str (*) (Client, void *, void *, void *, void *, void *, void *,
-						   void *, void *, void *, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5),
-			getArgReference(stk, pci, 6),
-			getArgReference(stk, pci, 7),
-			getArgReference(stk, pci, 8),
-			getArgReference(stk, pci, 9));
+				   void *, void *, void *, void *)) pci->fcn)(cntxt,
+									      getArgReference(stk, pci, 0),
+									      getArgReference(stk, pci, 1),
+									      getArgReference(stk, pci, 2),
+									      getArgReference(stk, pci, 3),
+									      getArgReference(stk, pci, 4),
+									      getArgReference(stk, pci, 5),
+									      getArgReference(stk, pci, 6),
+									      getArgReference(stk, pci, 7),
+									      getArgReference(stk, pci, 8),
+									      getArgReference(stk, pci, 9));
 		break;
 	case 11:
 		ret = (* (str (*) (Client, void *, void *, void *, void *, void *, void *,
-						   void *, void *, void *, void *, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5),
-			getArgReference(stk, pci, 6),
-			getArgReference(stk, pci, 7),
-			getArgReference(stk, pci, 8),
-			getArgReference(stk, pci, 9),
-			getArgReference(stk, pci, 10));
+				   void *, void *, void *, void *, void *)) pci->fcn)(cntxt,
+										      getArgReference(stk, pci, 0),
+										      getArgReference(stk, pci, 1),
+										      getArgReference(stk, pci, 2),
+										      getArgReference(stk, pci, 3),
+										      getArgReference(stk, pci, 4),
+										      getArgReference(stk, pci, 5),
+										      getArgReference(stk, pci, 6),
+										      getArgReference(stk, pci, 7),
+										      getArgReference(stk, pci, 8),
+										      getArgReference(stk, pci, 9),
+										      getArgReference(stk, pci, 10));
 		break;
 	case 12:
 		ret = (* (str (*) (Client, void *, void *, void *, void *, void *, void *,
-						   void *, void *, void *, void *, void *,
-						   void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5),
-			getArgReference(stk, pci, 6),
-			getArgReference(stk, pci, 7),
-			getArgReference(stk, pci, 8),
-			getArgReference(stk, pci, 9),
-			getArgReference(stk, pci, 10),
-			getArgReference(stk, pci, 11));
+				   void *, void *, void *, void *, void *,
+				   void *)) pci->fcn)(cntxt,
+						      getArgReference(stk, pci, 0),
+						      getArgReference(stk, pci, 1),
+						      getArgReference(stk, pci, 2),
+						      getArgReference(stk, pci, 3),
+						      getArgReference(stk, pci, 4),
+						      getArgReference(stk, pci, 5),
+						      getArgReference(stk, pci, 6),
+						      getArgReference(stk, pci, 7),
+						      getArgReference(stk, pci, 8),
+						      getArgReference(stk, pci, 9),
+						      getArgReference(stk, pci, 10),
+						      getArgReference(stk, pci, 11));
 		break;
 	case 13:
 		ret = (* (str (*) (Client, void *, void *, void *, void *, void *, void *,
-						   void *, void *, void *, void *, void *, void *,
-						   void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5),
-			getArgReference(stk, pci, 6),
-			getArgReference(stk, pci, 7),
-			getArgReference(stk, pci, 8),
-			getArgReference(stk, pci, 9),
-			getArgReference(stk, pci, 10),
-			getArgReference(stk, pci, 11),
-			getArgReference(stk, pci, 12));
+				   void *, void *, void *, void *, void *, void *,
+				   void *)) pci->fcn)(cntxt,
+						      getArgReference(stk, pci, 0),
+						      getArgReference(stk, pci, 1),
+						      getArgReference(stk, pci, 2),
+						      getArgReference(stk, pci, 3),
+						      getArgReference(stk, pci, 4),
+						      getArgReference(stk, pci, 5),
+						      getArgReference(stk, pci, 6),
+						      getArgReference(stk, pci, 7),
+						      getArgReference(stk, pci, 8),
+						      getArgReference(stk, pci, 9),
+						      getArgReference(stk, pci, 10),
+						      getArgReference(stk, pci, 11),
+						      getArgReference(stk, pci, 12));
 		break;
 	case 14:
 		ret = (* (str (*) (Client, void *, void *, void *, void *, void *, void *,
-						   void *, void *, void *, void *, void *, void *,
-						   void *, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5),
-			getArgReference(stk, pci, 6),
-			getArgReference(stk, pci, 7),
-			getArgReference(stk, pci, 8),
-			getArgReference(stk, pci, 9),
-			getArgReference(stk, pci, 10),
-			getArgReference(stk, pci, 11),
-			getArgReference(stk, pci, 12),
-			getArgReference(stk, pci, 13));
+				   void *, void *, void *, void *, void *, void *,
+				   void *, void *)) pci->fcn)(cntxt,
+							      getArgReference(stk, pci, 0),
+							      getArgReference(stk, pci, 1),
+							      getArgReference(stk, pci, 2),
+							      getArgReference(stk, pci, 3),
+							      getArgReference(stk, pci, 4),
+							      getArgReference(stk, pci, 5),
+							      getArgReference(stk, pci, 6),
+							      getArgReference(stk, pci, 7),
+							      getArgReference(stk, pci, 8),
+							      getArgReference(stk, pci, 9),
+							      getArgReference(stk, pci, 10),
+							      getArgReference(stk, pci, 11),
+							      getArgReference(stk, pci, 12),
+							      getArgReference(stk, pci, 13));
 		break;
 	case 15:
 		ret = (* (str (*) (Client, void *, void *, void *, void *, void *, void *,
-						   void *, void *, void *, void *, void *, void *,
-						   void *, void *, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5),
-			getArgReference(stk, pci, 6),
-			getArgReference(stk, pci, 7),
-			getArgReference(stk, pci, 8),
-			getArgReference(stk, pci, 9),
-			getArgReference(stk, pci, 10),
-			getArgReference(stk, pci, 11),
-			getArgReference(stk, pci, 12),
-			getArgReference(stk, pci, 13),
-			getArgReference(stk, pci, 14));
+				   void *, void *, void *, void *, void *, void *,
+				   void *, void *, void *)) pci->fcn)(cntxt,
+								      getArgReference(stk, pci, 0),
+								      getArgReference(stk, pci, 1),
+								      getArgReference(stk, pci, 2),
+								      getArgReference(stk, pci, 3),
+								      getArgReference(stk, pci, 4),
+								      getArgReference(stk, pci, 5),
+								      getArgReference(stk, pci, 6),
+								      getArgReference(stk, pci, 7),
+								      getArgReference(stk, pci, 8),
+								      getArgReference(stk, pci, 9),
+								      getArgReference(stk, pci, 10),
+								      getArgReference(stk, pci, 11),
+								      getArgReference(stk, pci, 12),
+								      getArgReference(stk, pci, 13),
+								      getArgReference(stk, pci, 14));
 		break;
 	case 16:
 		ret = (* (str (*) (Client, void *, void *, void *, void *, void *, void *,
-						   void *, void *, void *, void *, void *, void *,
-						   void *, void *, void *, void *)) pci->fcn)(cntxt,
-			getArgReference(stk, pci, 0),
-			getArgReference(stk, pci, 1),
-			getArgReference(stk, pci, 2),
-			getArgReference(stk, pci, 3),
-			getArgReference(stk, pci, 4),
-			getArgReference(stk, pci, 5),
-			getArgReference(stk, pci, 6),
-			getArgReference(stk, pci, 7),
-			getArgReference(stk, pci, 8),
-			getArgReference(stk, pci, 9),
-			getArgReference(stk, pci, 10),
-			getArgReference(stk, pci, 11),
-			getArgReference(stk, pci, 12),
-			getArgReference(stk, pci, 13),
-			getArgReference(stk, pci, 14),
-			getArgReference(stk, pci, 15));
+				   void *, void *, void *, void *, void *, void *,
+				   void *, void *, void *, void *)) pci->fcn)(cntxt,
+									      getArgReference(stk, pci, 0),
+									      getArgReference(stk, pci, 1),
+									      getArgReference(stk, pci, 2),
+									      getArgReference(stk, pci, 3),
+									      getArgReference(stk, pci, 4),
+									      getArgReference(stk, pci, 5),
+									      getArgReference(stk, pci, 6),
+									      getArgReference(stk, pci, 7),
+									      getArgReference(stk, pci, 8),
+									      getArgReference(stk, pci, 9),
+									      getArgReference(stk, pci, 10),
+									      getArgReference(stk, pci, 11),
+									      getArgReference(stk, pci, 12),
+									      getArgReference(stk, pci, 13),
+									      getArgReference(stk, pci, 14),
+									      getArgReference(stk, pci, 15));
 		break;
 	default:
 		throw(MAL, "mal.interpreter", "too many arguments for command call");
@@ -258,24 +258,24 @@ malCommandCall(Client cntxt, MalStkPtr stk, InstrPtr pci)
 /*
  * Copy the constant values onto the stack frame
  */
-#define initStack(A, S, R)									\
-	do {													\
-		for (int i = (S); i < mb->vtop; i++) {				\
-			lhs = &stk->stk[i];								\
-			if (isVarConstant(mb, i) > 0) {					\
-				if (!isVarDisabled(mb, i)) {				\
-					rhs = &getVarConstant(mb, i);			\
-					if (VALcopy(A, lhs, rhs) == NULL)		\
-						R = 0;								\
-				}											\
-			} else {										\
-				*lhs = (ValRecord) {						\
-					.vtype = getVarGDKType(mb, i),			\
-					.bat = isaBatType(getVarType(mb, i)),	\
-					.allocated = false,						\
-				};											\
-			}												\
-		}													\
+#define initStack(A, S, R)						\
+	do {								\
+		for (int i = (S); i < mb->vtop; i++) {			\
+			lhs = &stk->stk[i];				\
+			if (isVarConstant(mb, i) > 0) {			\
+				if (!isVarDisabled(mb, i)) {		\
+					rhs = &getVarConstant(mb, i);	\
+					if (VALcopy(A, lhs, rhs) == NULL) \
+						R = 0;			\
+				}					\
+			} else {					\
+				*lhs = (ValRecord) {			\
+					.vtype = getVarGDKType(mb, i),	\
+					.bat = isaBatType(getVarType(mb, i)), \
+					.allocated = false,		\
+				};					\
+			}						\
+		}							\
 	} while (0)
 
 static inline bool
@@ -488,7 +488,7 @@ callMAL(Client cntxt, MalBlkPtr mb, MalStkPtr *env, ValPtr argv[])
  */
 str
 runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
-			   int stoppc, MalStkPtr stk, MalStkPtr env, InstrPtr pcicaller)
+	       int stoppc, MalStkPtr stk, MalStkPtr env, InstrPtr pcicaller)
 {
 	ValPtr lhs, rhs, v;
 	InstrPtr pci = 0;
@@ -541,12 +541,12 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 		startedProfileQueue = true;
 		runtimeProfileInit(cntxt, mb, stk);
 		runtimeProfileBegin(cntxt, mb, stk, getInstrPtr(mb, 0),
-							&runtimeProfileFunction);
+				    &runtimeProfileFunction);
 		if (cntxt->sessiontimeout && GDKusec() >= cntxt->sessiontimeout) {
 			runtimeProfileFinish(cntxt, mb, stk);
 			ma_close(&ta_state);
 			throw(MAL, "mal.interpreter",
-				  SQLSTATE(HYT00) RUNTIME_SESSION_TIMEOUT);
+			      SQLSTATE(HYT00) RUNTIME_SESSION_TIMEOUT);
 		}
 	}
 	stkpc = startpc;
@@ -560,7 +560,7 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 			stkpc = stoppc;
 			if (ret == MAL_SUCCEED)
 				ret = createException(MAL, "mal.interpreter",
-									  "prematurely stopped client");
+						      "prematurely stopped client");
 			break;
 		}
 
@@ -577,8 +577,8 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 			if (stk->status == 'q') {
 				stkpc = mb->stop;
 				ret = createException(MAL, "mal.interpreter",
-									  "Query with tag " OIDFMT
-									  " received stop signal", mb->tag);
+						      "Query with tag " OIDFMT
+						      " received stop signal", mb->tag);
 				break;
 			}
 		}
@@ -614,9 +614,9 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 				if (ATOMIC_CAS(&cntxt->lastprint, &lp, t)) {
 					const char *q = cntxt->query;
 					TRC_INFO(MAL_SERVER,
-							 "%s: query already running " LLFMT "s: %.200s\n",
-							 cntxt->mythread ? cntxt->mythread : "?",
-							 (lng) (time(0) - cntxt->lastcmd), q ? q : "");
+						 "%s: query already running " LLFMT "s: %.200s\n",
+						 cntxt->mythread ? cntxt->mythread : "?",
+						 (lng) (time(0) - cntxt->lastcmd), q ? q : "");
 				}
 			}
 		}
@@ -649,7 +649,7 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 				int a = getArg(pci, i);
 
 				if (stk->stk[a].bat && getEndScope(mb, a) == stkpc
-					&& isNotUsedIn(pci, i + 1, a))
+				    && isNotUsedIn(pci, i + 1, a))
 					garbage[i] = a;
 				else
 					garbage[i] = -1;
@@ -674,14 +674,14 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 			 * statements.
 			 */
 			for (int k = 0, i = pci->retc; k < pci->retc && i < pci->argc;
-				 i++, k++) {
+			     i++, k++) {
 				lhs = &stk->stk[pci->argv[k]];
 				assert(lhs->bat == isaBatType(getArgType(mb, pci, k)));
 				rhs = &stk->stk[pci->argv[i]];
 				assert(rhs->bat == isaBatType(getArgType(mb, pci, i)));
 				if (VALcopy(mb->ma, lhs, rhs) == NULL) {
 					ret = createException(MAL, "mal.interpreter",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				} else if (lhs->bat && !is_bat_nil(lhs->val.bval))
 					BBPretain(lhs->val.bval);
@@ -690,19 +690,19 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 		case PATcall:
 			if (pci->fcn == NULL) {
 				ret = createException(MAL, "mal.interpreter",
-									  "address of pattern %s.%s missing",
-									  pci->modname, pci->fcnname);
+						      "address of pattern %s.%s missing",
+						      pci->modname, pci->fcnname);
 			} else {
 				lng t0 = GDKusec();
 				TRC_INFO(ALGO, "calling %s.%s\n",
-						 pci->modname ? pci->modname : "<null>",
-						 pci->fcnname ? pci->fcnname : "<null>");
+					 pci->modname ? pci->modname : "<null>",
+					 pci->fcnname ? pci->fcnname : "<null>");
 				ret = (*(str (*) (Client, MalBlkPtr, MalStkPtr, InstrPtr)) pci->
-					   fcn) (cntxt, mb, stk, pci);
+				       fcn) (cntxt, mb, stk, pci);
 				TRC_DEBUG(ALGO, "done calling %s.%s " LLFMT " usec\n",
-						  pci->modname ? pci->modname : "<null>",
-						  pci->fcnname ? pci->fcnname : "<null>",
-						  GDKusec() - t0);
+					  pci->modname ? pci->modname : "<null>",
+					  pci->fcnname ? pci->fcnname : "<null>",
+					  GDKusec() - t0);
 #ifndef NDEBUG
 				if (ret == MAL_SUCCEED) {
 					/* check that the types of actual results match
@@ -717,9 +717,9 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 							t = getBatType(t);
 							assert(stk->stk[a].bat);
 							assert(is_bat_nil(bid) ||
-								   t == TYPE_any ||
-								   ((_b = BBP_desc(bid)) != NULL &&
-									ATOMtype(_b->ttype) == ATOMtype(t)));
+							       t == TYPE_any ||
+							       ((_b = BBP_desc(bid)) != NULL &&
+								ATOMtype(_b->ttype) == ATOMtype(t)));
 						} else {
 							assert(t == stk->stk[a].vtype);
 						}
@@ -731,13 +731,13 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 		case CMDcall: {
 			lng t0 = GDKusec();
 			TRC_DEBUG(ALGO, "calling %s.%s\n",
-					  pci->modname ? pci->modname : "<null>",
-					  pci->fcnname ? pci->fcnname : "<null>");
+				  pci->modname ? pci->modname : "<null>",
+				  pci->fcnname ? pci->fcnname : "<null>");
 			ret = malCommandCall(cntxt, stk, pci);
-				TRC_DEBUG(ALGO, "done calling %s.%s " LLFMT " usec\n",
-						  pci->modname ? pci->modname : "<null>",
-						  pci->fcnname ? pci->fcnname : "<null>",
-						  GDKusec() - t0);
+			TRC_DEBUG(ALGO, "done calling %s.%s " LLFMT " usec\n",
+				  pci->modname ? pci->modname : "<null>",
+				  pci->fcnname ? pci->fcnname : "<null>",
+				  GDKusec() - t0);
 #ifndef NDEBUG
 			if (ret == MAL_SUCCEED) {
 				/* check that the types of actual results match
@@ -787,12 +787,12 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 			nstk->up = stk;
 			if (nstk->calldepth > 256) {
 				ret = createException(MAL, "mal.interpreter",
-									  MAL_CALLDEPTH_FAIL);
+						      MAL_CALLDEPTH_FAIL);
 				ma_close(&ta_state2);
 				break;
 			}
 			if ((unsigned) nstk->stkdepth >
-				THREAD_STACK_SIZE / sizeof(mb->var[0]) / 4 && THRhighwater()) {
+			    THREAD_STACK_SIZE / sizeof(mb->var[0]) / 4 && THRhighwater()) {
 				/* we are running low on stack space */
 				ret = createException(MAL, "mal.interpreter", MAL_STACK_FAIL);
 				ma_close(&ta_state2);
@@ -808,14 +808,14 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 				if (VALcopy(mb->ma, lhs, rhs) == NULL) {
 					ma_close(&ta_state2);
 					ret = createException(MAL, "mal.interpreter",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				} else if (lhs->bat)
 					BBPretain(lhs->val.bval);
 			}
 			if (ret == MAL_SUCCEED && ii == pci->argc) {
 				ret = runMALsequence(cntxt, pci->blk, 1, pci->blk->stop, nstk,
-									 stk, pci);
+						     stk, pci);
 				garbageCollector(cntxt, pci->blk, nstk, 0);
 				arg = q->retc;
 				for (ii = pci->retc; ii < pci->argc; ii++, arg++) {
@@ -853,10 +853,10 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 			w = instruction2str(mb, 0, pci, FALSE);
 			if (w) {
 				ret = createException(MAL, "interpreter", "unknown operation:%s",
-									  w);
+						      w);
 			} else {
 				ret = createException(MAL, "interpreter",
-									  "failed instruction2str");
+						      "failed instruction2str");
 			}
 			// runtimeProfileBegin already sets the time in the instruction
 			if (cntxt->qryctx.endtime == QRY_TIMEOUT) {
@@ -889,9 +889,9 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 				if (lhs->bat) {
 					BBPrelease(lhs->val.bval);
 				} else if (ATOMextern(lhs->vtype) &&
-					lhs->val.pval &&
-					lhs->val.pval != ATOMnilptr(lhs->vtype) &&
-					lhs->val.pval != stk->stk[getArg(pci, i)].val.pval) {
+					   lhs->val.pval &&
+					   lhs->val.pval != ATOMnilptr(lhs->vtype) &&
+					   lhs->val.pval != stk->stk[getArg(pci, i)].val.pval) {
 					if (lhs->allocated)
 						GDKfree(lhs->val.pval);
 				}
@@ -901,15 +901,15 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 
 				for (int i = 0; i < pci->retc; i++) {
 					if (garbage[i] == -1
-						&& stk->stk[getArg(pci, i)].bat
-						&& !is_bat_nil(stk->stk[getArg(pci, i)].val.bval)) {
+					    && stk->stk[getArg(pci, i)].bat
+					    && !is_bat_nil(stk->stk[getArg(pci, i)].val.bval)) {
 						assert(stk->stk[getArg(pci, i)].val.bval > 0);
 						b = BATdescriptor(stk->stk[getArg(pci, i)].val.bval);
 						if (b == NULL) {
 							if (ret == MAL_SUCCEED)
 								ret = createException(MAL, "mal.propertyCheck",
-													  SQLSTATE(HY002)
-													  RUNTIME_OBJECT_MISSING);
+										      SQLSTATE(HY002)
+										      RUNTIME_OBJECT_MISSING);
 							continue;
 						}
 						BATassertProps(b);
@@ -1078,11 +1078,11 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 			default: {
 				char name[IDLENGTH];
 				ret = createException(MAL, "mal.interpreter",
-									  "%s: Unknown barrier type",
-									  getVarNameIntoBuffer(mb,
-														   getDestVar
-														   (pci), name));
-					 }
+						      "%s: Unknown barrier type",
+						      getVarNameIntoBuffer(mb,
+									   getDestVar
+									   (pci), name));
+			}
 			}
 			if (stkpc != stoppc)
 				stkpc++;
@@ -1179,9 +1179,9 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 			if (getVarType(mb, getDestVar(pci)) == TYPE_str) {
 				char nme[256];
 				snprintf(nme, sizeof(nme), "%s.%s[%d]", getModuleId(getInstrPtr(mb, 0)),
-						 getFunctionId(getInstrPtr(mb, 0)), stkpc);
+					 getFunctionId(getInstrPtr(mb, 0)), stkpc);
 				ret = createException(MAL, nme, "%s",
-									  stk->stk[getDestVar(pci)].val.sval);
+						      stk->stk[getDestVar(pci)].val.sval);
 			}
 			/* skipToCatch(exceptionVar, @2, stk) */
 			/* skip to catch block or end */
@@ -1212,7 +1212,7 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 					lhs = &env->stk[pci->argv[i]];
 					if (VALcopy(mb->ma, lhs, rhs) == NULL) {
 						ret = createException(MAL, "mal.interpreter",
-											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						break;
 					} else if (lhs->bat)
 						BBPretain(lhs->val.bval);
@@ -1239,14 +1239,14 @@ runMALsequence(Client cntxt, MalBlkPtr mb, int startpc,
 
 	if (startpc == 1 && startpc < mb->stop)
 		runtimeProfileExit(cntxt, mb, stk, getInstrPtr(mb, 0),
-						   &runtimeProfileFunction);
+				   &runtimeProfileFunction);
 
 	/* if we could not find the exception variable, cascade a new one */
 	/* don't add 'exception not caught' extra message for MAL sequences besides main function calls */
 	if (exceptionVar >= 0 && (ret == MAL_SUCCEED || !pcicaller)) {
 		char nme[256];
 		snprintf(nme, sizeof(nme), "%s.%s[%d]", getModuleId(getInstrPtr(mb, 0)),
-				 getFunctionId(getInstrPtr(mb, 0)), stkpc);
+			 getFunctionId(getInstrPtr(mb, 0)), stkpc);
 		if (ret != MAL_SUCCEED) {
 			str new, n;
 			n = createException(MAL, nme, "exception not caught");

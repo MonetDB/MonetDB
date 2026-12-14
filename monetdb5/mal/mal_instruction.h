@@ -67,7 +67,7 @@ setFunctionId(InstrPtr p, const char *s)
 #define getVar(M,I)			(&(M)->var[I])
 #define getVarType(M,I)		((M)->var[I].type)
 mal_export char *getVarNameIntoBuffer(MalBlkPtr mb, int idx, char *buf)
-	ATTR_ACCESS(write_only, 3);
+ATTR_ACCESS(write_only, 3);
 
 #define getVarKind(M,I)		((M)->var[I].kind)
 #define getVarGDKType(M,I)	getGDKType((M)->var[I].type)
@@ -143,9 +143,9 @@ mal_export char *getVarNameIntoBuffer(MalBlkPtr mb, int idx, char *buf)
 mal_export void addMalException(MalBlkPtr mb, const char *msg);
 mal_export void mal_instruction_reset(void);
 mal_export InstrPtr newInstruction(MalBlkPtr mb, const char *modnme,
-								   const char *fcnnme);
+				   const char *fcnnme);
 mal_export InstrPtr newInstructionArgs(MalBlkPtr mb, const char *modnme,
-									   const char *fcnnme, int args);
+				       const char *fcnnme, int args);
 mal_export InstrPtr copyInstruction(MalBlkPtr mb, const InstrRecord *p);
 mal_export InstrPtr copyInstructionArgs(MalBlkPtr mb, const InstrRecord *p, int args);
 mal_export void clrInstruction(InstrPtr p);
@@ -172,7 +172,7 @@ mal_export int findVariable(MalBlkPtr mb, const char *name);
 mal_export int findVariableLength(MalBlkPtr mb, const char *name, int len);
 mal_export str getArgDefault(MalBlkPtr mb, InstrPtr p, int idx);
 mal_export int newVariable(MalBlkPtr mb, const char *name, size_t len,
-						   malType type);
+			   malType type);
 mal_export int cloneVariable(MalBlkPtr dst, MalBlkPtr src, int varid);
 mal_export void setVariableType(MalBlkPtr mb, const int idx, malType type);
 mal_export int newTmpVariable(MalBlkPtr mb, malType type);
@@ -195,20 +195,20 @@ mal_export void setReturnArgument(InstrPtr p, int varid);
 mal_export malType destinationType(MalBlkPtr mb, InstrPtr p);
 mal_export void setPolymorphic(InstrPtr p, int tpe, int force);
 /* Utility macros to inspect an instruction */
-#define functionStart(X) ((X)->token == FUNCTIONsymbol || \
-						  (X)->token == COMMANDsymbol)
+#define functionStart(X) ((X)->token == FUNCTIONsymbol ||	\
+			  (X)->token == COMMANDsymbol)
 #define patternStart(X)  ((X)->token == PATTERNsymbol)
 #define functionExit(X)  ((X)->token == ENDsymbol)
 
 #define blockStart(X)   ((X)->barrier && (((X)->barrier == BARRIERsymbol || \
-										   (X)->barrier == CATCHsymbol)))
+					   (X)->barrier == CATCHsymbol)))
 #define blockExit(X) ((X)->barrier == EXITsymbol)
 #define blockReturn(X) ((X)->barrier == RETURNsymbol)
 #define blockCntrl(X) ((X)->barrier== LEAVEsymbol ||	\
-					   (X)->barrier== REDOsymbol ||		\
-					   (X)->barrier== RETURNsymbol)
-#define isLinearFlow(X)  (!(blockStart(X) || blockExit(X) || \
-				(X)->barrier== LEAVEsymbol ||  (X)->barrier== REDOsymbol))
+		       (X)->barrier== REDOsymbol ||	\
+		       (X)->barrier== RETURNsymbol)
+#define isLinearFlow(X)  (!(blockStart(X) || blockExit(X) ||		\
+			    (X)->barrier== LEAVEsymbol ||  (X)->barrier== REDOsymbol))
 
 mal_export void strBeforeCall(ValPtr v, ValPtr bak);
 mal_export void strAfterCall(ValPtr v, ValPtr bak);

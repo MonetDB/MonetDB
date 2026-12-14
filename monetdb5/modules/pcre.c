@@ -158,7 +158,7 @@ mnre_match(const char *restrict s, const struct RE *restrict pattern)
 				/* in "atend" comparison, compare whole string, else
 				 * only part */
 				if ((!r->search || r->atend) &&
-					(r->atend ? GDKstrcasecmp(s, r->k) : GDKstrncasecmp(s, r->k, SIZE_MAX, r->len)) != 0) {
+				    (r->atend ? GDKstrcasecmp(s, r->k) : GDKstrncasecmp(s, r->k, SIZE_MAX, r->len)) != 0) {
 					/* no match */
 					if (!r->search)
 						return false;
@@ -181,7 +181,7 @@ mnre_match(const char *restrict s, const struct RE *restrict pattern)
 					return false;
 				/* in "atend" comparison, include NUL byte in the compare */
 				if ((!r->search || r->atend) &&
-					strncmp(s, r->k, r->len + r->atend) != 0) {
+				    strncmp(s, r->k, r->len + r->atend) != 0) {
 					/* no match */
 					if (!r->search)
 						return false;
@@ -300,10 +300,10 @@ struct backref {
 #ifdef HAVE_LIBPCRE
 static PCRE2_UCHAR *
 single_replace(allocator *ma, pcre2_code *pcre_code, pcre2_match_data *match_data,
-			   PCRE2_SPTR origin_str, PCRE2_SIZE len_origin_str,
-			   uint32_t exec_options,
-			   PCRE2_SPTR replacement, PCRE2_SIZE len_replacement,
-			   PCRE2_UCHAR *result, PCRE2_SIZE *max_result, PCRE2_UCHAR *errbuf, size_t errlen)
+	       PCRE2_SPTR origin_str, PCRE2_SIZE len_origin_str,
+	       uint32_t exec_options,
+	       PCRE2_SPTR replacement, PCRE2_SIZE len_replacement,
+	       PCRE2_UCHAR *result, PCRE2_SIZE *max_result, PCRE2_UCHAR *errbuf, size_t errlen)
 {
 	int j = pcre2_substitute(pcre_code, origin_str, len_origin_str, 0, exec_options | PCRE2_SUBSTITUTE_OVERFLOW_LENGTH, match_data, NULL, replacement, len_replacement, result, max_result);
 	if (j == PCRE2_ERROR_NOMEMORY) {
@@ -323,7 +323,7 @@ single_replace(allocator *ma, pcre2_code *pcre_code, pcre2_match_data *match_dat
 
 static str
 pcre_replace(allocator *ma, str *res, const char *origin_str, const char *pattern,
-			 const char *replacement, const char *flags, bool global)
+	     const char *replacement, const char *flags, bool global)
 {
 	(void) ma;
 #ifdef HAVE_LIBPCRE
@@ -359,8 +359,8 @@ pcre_replace(allocator *ma, str *res, const char *origin_str, const char *patter
 			break;
 		default:
 			throw(MAL, global ? "pcre.replace" : "pcre.replace_first",
-				  ILLEGAL_ARGUMENT ": unsupported flag character '%c'\n",
-				  *flags);
+			      ILLEGAL_ARGUMENT ": unsupported flag character '%c'\n",
+			      *flags);
 		}
 		flags++;
 	}
@@ -368,13 +368,13 @@ pcre_replace(allocator *ma, str *res, const char *origin_str, const char *patter
 	if (global)
 		exec_options |= PCRE2_SUBSTITUTE_GLOBAL;
 	pcre_code = pcre2_compile((PCRE2_SPTR) pattern, PCRE2_ZERO_TERMINATED,
-							  compile_options, &err, &errpos, NULL);
+				  compile_options, &err, &errpos, NULL);
 	if (pcre_code == NULL) {
 		pcre2_get_error_message(err, errbuf, sizeof(errbuf));
 		throw(MAL, global ? "pcre.replace" : "pcre.replace_first",
-			  OPERATION_FAILED
-			  ": pcre compile of pattern (%s) failed at %d with\n'%s'.\n",
-			  pattern, (int) errpos, (char *) errbuf);
+		      OPERATION_FAILED
+		      ": pcre compile of pattern (%s) failed at %d with\n'%s'.\n",
+		      pattern, (int) errpos, (char *) errbuf);
 	}
 	match_data = pcre2_match_data_create_from_pattern(pcre_code, NULL);
 	if (match_data == NULL) {
@@ -388,24 +388,24 @@ pcre_replace(allocator *ma, str *res, const char *origin_str, const char *patter
 		pcre2_match_data_free(match_data);
 		pcre2_code_free(pcre_code);
 		throw(MAL, global ? "pcre.replace" : "pcre.replace_first",
-			  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
 
 	tmpres = single_replace(ma, pcre_code, match_data, (PCRE2_SPTR) origin_str,
-							len_origin_str, exec_options,
-							(PCRE2_SPTR) replacement, len_replacement,
-							tmpres, &max_result, errbuf, sizeof(errbuf));
+				len_origin_str, exec_options,
+				(PCRE2_SPTR) replacement, len_replacement,
+				tmpres, &max_result, errbuf, sizeof(errbuf));
 	pcre2_match_data_free(match_data);
 	pcre2_code_free(pcre_code);
 	if (tmpres == NULL) {
 		if (errbuf[0]) {
 			throw(MAL, global ? "pcre.replace" : "pcre.replace_first",
-				OPERATION_FAILED
-				": pcre replace of pattern (%s) failed with '%s'.",
-				pattern, (char *) errbuf);
+			      OPERATION_FAILED
+			      ": pcre replace of pattern (%s) failed with '%s'.",
+			      pattern, (char *) errbuf);
 		} else {
 			throw(MAL, global ? "pcre.replace" : "pcre.replace_first",
-				SQLSTATE(HY013) MAL_MALLOC_FAIL);
+			      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		}
 	}
 	*res = (char *) tmpres;
@@ -418,13 +418,13 @@ pcre_replace(allocator *ma, str *res, const char *origin_str, const char *patter
 	(void) flags;
 	(void) global;
 	throw(MAL, global ? "pcre.replace" : "pcre.replace_first",
-		  "Database was compiled without PCRE support.");
+	      "Database was compiled without PCRE support.");
 #endif
 }
 
 static str
 pcre_replace_bat(BAT **res, BAT *origin_strs, const char *pattern,
-				 const char *replacement, const char *flags, bool global)
+		 const char *replacement, const char *flags, bool global)
 {
 #ifdef HAVE_LIBPCRE
 	int err = 0;
@@ -464,8 +464,8 @@ pcre_replace_bat(BAT **res, BAT *origin_strs, const char *pattern,
 		default:
 			ma_close(&ta_state);
 			throw(MAL, global ? "batpcre.replace" : "batpcre.replace_first",
-				  ILLEGAL_ARGUMENT ": unsupported flag character '%c'\n",
-				  *flags);
+			      ILLEGAL_ARGUMENT ": unsupported flag character '%c'\n",
+			      *flags);
 		}
 		flags++;
 	}
@@ -473,14 +473,14 @@ pcre_replace_bat(BAT **res, BAT *origin_strs, const char *pattern,
 		exec_options |= PCRE2_SUBSTITUTE_GLOBAL;
 
 	pcre_code = pcre2_compile((PCRE2_SPTR) pattern, PCRE2_ZERO_TERMINATED,
-							  compile_options, &err, &errpos, NULL);
+				  compile_options, &err, &errpos, NULL);
 	if (pcre_code == NULL) {
 		pcre2_get_error_message(err, errbuf, sizeof(errbuf));
 		ma_close(&ta_state);
 		throw(MAL, global ? "pcre.replace" : "pcre.replace_first",
-			  OPERATION_FAILED
-			  ": pcre compile of pattern (%s) failed at %d with\n'%s'.\n",
-			  pattern, (int) errpos, (char *) errbuf);
+		      OPERATION_FAILED
+		      ": pcre compile of pattern (%s) failed at %d with\n'%s'.\n",
+		      pattern, (int) errpos, (char *) errbuf);
 	}
 	match_data = pcre2_match_data_create_from_pattern(pcre_code, NULL);
 	if (match_data == NULL) {
@@ -490,7 +490,7 @@ pcre_replace_bat(BAT **res, BAT *origin_strs, const char *pattern,
 	}
 
 	tmpbat = COLnew(origin_strs->hseqbase, TYPE_str, BATcount(origin_strs),
-					TRANSIENT);
+			TRANSIENT);
 
 	/* the buffer for all destination strings is allocated only once,
 	 * and extended when needed */
@@ -502,7 +502,7 @@ pcre_replace_bat(BAT **res, BAT *origin_strs, const char *pattern,
 		BBPreclaim(tmpbat);
 		ma_close(&ta_state);
 		throw(MAL, global ? "batpcre.replace" : "batpcre.replace_first",
-			  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
 	BATiter origin_strsi = bat_iterator(origin_strs);
 	BATloop(&origin_strsi, p, q) {
@@ -513,9 +513,9 @@ pcre_replace_bat(BAT **res, BAT *origin_strs, const char *pattern,
 			tmpbat->tnil = true;
 		} else {
 			tmpres = single_replace(ta, pcre_code, match_data, origin_str,
-									(PCRE2_SIZE) strlen((char *) origin_str), exec_options,
-									(PCRE2_SPTR) replacement, len_replacement,
-									tmpres, &max_dest_size, errbuf, sizeof(errbuf));
+						(PCRE2_SIZE) strlen((char *) origin_str), exec_options,
+						(PCRE2_SPTR) replacement, len_replacement,
+						tmpres, &max_dest_size, errbuf, sizeof(errbuf));
 		}
 		if (tmpres == NULL || tfastins_nocheckVAR(tmpbat, p, tmpres) != GDK_SUCCEED) {
 			bat_iterator_end(&origin_strsi);
@@ -525,12 +525,12 @@ pcre_replace_bat(BAT **res, BAT *origin_strs, const char *pattern,
 			ma_close(&ta_state);
 			if (errbuf[0]) {
 				throw(MAL, global ? "batpcre.replace" : "batpcre.replace_first",
-					OPERATION_FAILED
-					": pcre replace of pattern (%s) failed with '%s'.",
-					pattern, (char *) errbuf);
+				      OPERATION_FAILED
+				      ": pcre replace of pattern (%s) failed with '%s'.",
+				      pattern, (char *) errbuf);
 			} else {
 				throw(MAL, global ? "batpcre.replace" : "batpcre.replace_first",
-					SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 		}
 		if (max_dest_size <= init_size)
@@ -556,13 +556,13 @@ pcre_replace_bat(BAT **res, BAT *origin_strs, const char *pattern,
 	(void) flags;
 	(void) global;
 	throw(MAL, global ? "batpcre.replace" : "batpcre.replace_first",
-		  "Database was compiled without PCRE support.");
+	      "Database was compiled without PCRE support.");
 #endif
 }
 
 static str
 pcre_match_with_flags(bit *ret, const char *val, const char *pat,
-					  const char *flags)
+		      const char *flags)
 {
 	int pos;
 #ifdef HAVE_LIBPCRE
@@ -606,7 +606,7 @@ pcre_match_with_flags(bit *ret, const char *val, const char *pat,
 #endif
 		default:
 			throw(MAL, "pcre.match", ILLEGAL_ARGUMENT
-				  ": unsupported flag character '%c'\n", *flags);
+			      ": unsupported flag character '%c'\n", *flags);
 		}
 		flags++;
 	}
@@ -617,7 +617,7 @@ pcre_match_with_flags(bit *ret, const char *val, const char *pat,
 
 #ifdef HAVE_LIBPCRE
 	re = pcre2_compile((PCRE2_SPTR) pat, PCRE2_ZERO_TERMINATED, options,
-					   &err, &errpos, NULL);
+			   &err, &errpos, NULL);
 	if (re == NULL) {
 		PCRE2_UCHAR buffer[256];
 		pcre2_get_error_message(err, buffer, sizeof(buffer));
@@ -631,13 +631,13 @@ pcre_match_with_flags(bit *ret, const char *val, const char *pat,
 		throw(MAL, "pcre.match", MAL_MALLOC_FAIL);
 	}
 	pos = pcre2_match(re, (PCRE2_SPTR) val, PCRE2_ZERO_TERMINATED, 0, PCRE2_NO_UTF_CHECK,
-					  match_data, NULL);
+			  match_data, NULL);
 	pcre2_match_data_free(match_data);
 	pcre2_code_free(re);
 #else
 	if ((errcode = regcomp(&re, pat, options)) != 0) {
 		throw(MAL, "pcre.match", OPERATION_FAILED
-			  ": compilation of regular expression (%s) failed ", pat);
+		      ": compilation of regular expression (%s) failed ", pat);
 	}
 	retval = regexec(&re, val, (size_t) 0, NULL, 0);
 	pos = retval == REG_NOMATCH ? -1 : (retval == REG_ENOSYS ? -2 : 0);
@@ -649,7 +649,7 @@ pcre_match_with_flags(bit *ret, const char *val, const char *pat,
 		*ret = FALSE;
 	else
 		throw(MAL, "pcre.match", OPERATION_FAILED
-			  ": matching of regular expression (%s) failed with %d", pat, pos);
+		      ": matching of regular expression (%s) failed with %d", pat, pos);
 	return MAL_SUCCEED;
 }
 
@@ -675,14 +675,14 @@ sql2pcre(allocator *ma, str *r, const char *pat, const char *esc_str)
 
 	if (strlen(esc_str) > 1)
 		throw(MAL, "pcre.sql2pcre",
-			  SQLSTATE(22019) ILLEGAL_ARGUMENT
-			  ": ESCAPE string must have length 1");
+		      SQLSTATE(22019) ILLEGAL_ARGUMENT
+		      ": ESCAPE string must have length 1");
 	if (pat == NULL)
 		throw(MAL, "pcre.sql2pcre",
-			  SQLSTATE(22019) ILLEGAL_ARGUMENT
-			  ": (I)LIKE pattern must not be NULL");
+		      SQLSTATE(22019) ILLEGAL_ARGUMENT
+		      ": (I)LIKE pattern must not be NULL");
 	ppat = ma_alloc(ma ,strlen(pat) * 3 +
-					 3 /* 3 = "^'the translated regexp'$0" */ );
+			3 /* 3 = "^'the translated regexp'$0" */ );
 	if (ppat == NULL)
 		throw(MAL, "pcre.sql2pcre", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 
@@ -742,8 +742,8 @@ sql2pcre(allocator *ma, str *r, const char *pat, const char *esc_str)
 		*r = NULL;
 		if (escaped)
 			throw(MAL, "pcre.sql2pcre",
-				  SQLSTATE(22019) ILLEGAL_ARGUMENT
-				  ": (I)LIKE pattern must not end with escape character");
+			      SQLSTATE(22019) ILLEGAL_ARGUMENT
+			      ": (I)LIKE pattern must not end with escape character");
 		*r = (char *) str_nil;
 	} else {
 		*ppat++ = '$';
@@ -793,7 +793,7 @@ pat2pcre(allocator *ma, str *r, const char *pat)
 
 static str
 PCREreplace_wrap(Client ctx, str *res, const char *const *or, const char *const *pat,
-				 const char *const *repl, const char *const *flags)
+		 const char *const *repl, const char *const *flags)
 {
 	allocator *ma = ctx->curprg->def->ma;
 	return pcre_replace(ma, res, *or, *pat, *repl, *flags, true);
@@ -801,7 +801,7 @@ PCREreplace_wrap(Client ctx, str *res, const char *const *or, const char *const 
 
 static str
 PCREreplacefirst_wrap(Client ctx, str *res, const char *const *or, const char *const *pat,
-					  const char *const *repl, const char *const *flags)
+		      const char *const *repl, const char *const *flags)
 {
 	allocator *ma = ctx->curprg->def->ma;
 	return pcre_replace(ma, res, *or, *pat, *repl, *flags, false);
@@ -809,7 +809,7 @@ PCREreplacefirst_wrap(Client ctx, str *res, const char *const *or, const char *c
 
 static str
 PCREreplace_bat_wrap(Client ctx, bat *res, const bat *bid, const char *const *pat,
-					 const char *const *repl, const char *const *flags)
+		     const char *const *repl, const char *const *flags)
 {
 	BAT *b, *bn = NULL;
 	str msg;
@@ -828,7 +828,7 @@ PCREreplace_bat_wrap(Client ctx, bat *res, const bat *bid, const char *const *pa
 
 static str
 PCREreplacefirst_bat_wrap(Client ctx, bat *res, const bat *bid, const char *const *pat,
-						  const char *const *repl, const char *const *flags)
+			  const char *const *repl, const char *const *flags)
 {
 	BAT *b, *bn = NULL;
 	str msg;
@@ -888,8 +888,8 @@ PCREpatindex(Client ctx, int *ret, const char *const *pat, const char *const *va
 		PCRE2_UCHAR errbuf[256];
 		pcre2_get_error_message(errcode, errbuf, sizeof(errbuf));
 		msg = createException(MAL, "pcre.patindex",
-							  "compilation of regular expression (%s) failed at %d with %s",
-							  ppat, (int) errpos, (char *) errbuf);
+				      "compilation of regular expression (%s) failed at %d with %s",
+				      ppat, (int) errpos, (char *) errbuf);
 		ma_close(&ta_state);
 		return msg;
 	}
@@ -900,7 +900,7 @@ PCREpatindex(Client ctx, int *ret, const char *const *pat, const char *const *va
 		throw(MAL, "pcre.patindex", MAL_MALLOC_FAIL);
 	}
 	pos = pcre2_match(re, (PCRE2_SPTR) *val, PCRE2_ZERO_TERMINATED, 0,
-					  PCRE2_NO_UTF_CHECK, match_data, NULL);
+			  PCRE2_NO_UTF_CHECK, match_data, NULL);
 	if (pos >= 0) {
 		/* there was a match, get index of end of match */
 		*ret = (int) pcre2_get_ovector_pointer(match_data)[1];
@@ -951,7 +951,7 @@ PCREsql2pcre(Client ctx, str *ret, const char *const *pat, const char *const *es
 
 static inline str
 choose_like_path(bool *use_re, bool *use_strcmp, bool *empty,
-				 const char *pat, const char *esc)
+		 const char *pat, const char *esc)
 {
 	str res = MAL_SUCCEED;
 	*use_re = false;
@@ -964,8 +964,8 @@ choose_like_path(bool *use_re, bool *use_strcmp, bool *empty,
 	} else {
 		if (!mnre_is_pattern_properly_escaped(pat, (unsigned char) *esc))
 			throw(MAL, "pcre.sql2pcre",
-				  SQLSTATE(22019) ILLEGAL_ARGUMENT
-				  ": (I)LIKE pattern must not end with escape character");
+			      SQLSTATE(22019) ILLEGAL_ARGUMENT
+			      ": (I)LIKE pattern must not end with escape character");
 		if (is_strcmpable(pat, esc)) {
 			*use_re = true;
 			*use_strcmp = true;
@@ -978,21 +978,21 @@ choose_like_path(bool *use_re, bool *use_strcmp, bool *empty,
 
 static str
 PCRElike_imp(bit *ret, const char *const *s, const char *const *pat,
-			 const char *const *esc, const bit *isens)
+	     const char *const *esc, const bit *isens)
 {
 	str res = MAL_SUCCEED;
 	bool use_re = false, use_strcmp = false, empty = false;
 	struct RE *re = NULL;
 
 	if ((res = choose_like_path(&use_re, &use_strcmp, &empty,
-								*pat, *esc)) != MAL_SUCCEED)
+				    *pat, *esc)) != MAL_SUCCEED)
 		return res;
 
 	MT_thread_setalgorithm(empty ? "trivially empty" : use_strcmp ?
-						   "pattern matching using strcmp" : use_re ?
-						   "pattern matching using RE" :
-						   "pattern matching using pcre",
-						   __func__);
+			       "pattern matching using strcmp" : use_re ?
+			       "pattern matching using RE" :
+			       "pattern matching using pcre",
+			       __func__);
 
 	if (strNil(*s) || empty) {
 		*ret = bit_nil;
@@ -1005,7 +1005,7 @@ PCRElike_imp(bit *ret, const char *const *s, const char *const *pat,
 			allocator_state ta_state = ma_open(ta);
 			if (!(re = mnre_create(ta, *pat, *isens, (unsigned char) **esc)))
 				res = createException(MAL, "pcre.like4",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			else
 				*ret = mnre_match(*s, re);
 			ma_close(&ta_state);
@@ -1017,7 +1017,7 @@ PCRElike_imp(bit *ret, const char *const *s, const char *const *pat,
 
 static str
 PCRElike(Client ctx, bit *ret, const char *const *s, const char *const *pat,
-		 const char *const *esc, const bit *isens)
+	 const char *const *esc, const bit *isens)
 {
 	(void) ctx;
 	return PCRElike_imp(ret, s, pat, esc, isens);
@@ -1025,7 +1025,7 @@ PCRElike(Client ctx, bit *ret, const char *const *s, const char *const *pat,
 
 static str
 PCREnotlike(Client ctx, bit *ret, const char *const *s, const char *const *pat,
-			const char *const *esc, const bit *isens)
+	    const char *const *esc, const bit *isens)
 {
 	(void) ctx;
 	str tmp;
@@ -1038,20 +1038,20 @@ PCREnotlike(Client ctx, bit *ret, const char *const *s, const char *const *pat,
 
 static inline str
 mnre_like_build(allocator *ma, struct RE **re, const char *pat, bool caseignore,
-			  bool use_strcmp, uint32_t esc)
+		bool use_strcmp, uint32_t esc)
 {
 	if (!use_strcmp) {
 		if (!(*re = mnre_create(ma, pat, caseignore, esc)))
 			return createException(MAL, "pcre.re_like_build",
-								   SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					       SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	}
 	return MAL_SUCCEED;
 }
 
 static inline bit
 mnre_like_proj_apply(const char *s, const struct RE *restrict re,
-				   const char *pat,
-				   bool caseignore, bool anti, bool use_strcmp)
+		     const char *pat,
+		     bool caseignore, bool anti, bool use_strcmp)
 {
 	if (strNil(s))
 		return bit_nil;
@@ -1086,7 +1086,7 @@ mnre_like_proj_apply(const char *s, const struct RE *restrict re,
 
 static str
 BATPCRElike_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-				const char *const *esc, const bit *isens, const bit *not)
+		const char *const *esc, const bit *isens, const bit *not)
 {
 	str msg = MAL_SUCCEED;
 	BAT *b = NULL, *pbn = NULL, *bn = NULL;
@@ -1110,7 +1110,7 @@ BATPCRElike_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 		bat *bid = getArgReference_bat(stk, pci, 1);
 		if (!(b = BATdescriptor(*bid))) {
 			msg = createException(MAL, "batalgebra.batpcrelike3",
-								  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+					      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
 	}
@@ -1118,17 +1118,17 @@ BATPCRElike_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 		bat *pb = getArgReference_bat(stk, pci, 2);
 		if (!(pbn = BATdescriptor(*pb))) {
 			msg = createException(MAL, "batalgebra.batpcrelike3",
-								  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+					      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			goto bailout;
 		}
 	}
 	assert((!b || ATOMstorage(b->ttype) == TYPE_str)
-		   && (!pbn || ATOMstorage(pbn->ttype) == TYPE_str));
+	       && (!pbn || ATOMstorage(pbn->ttype) == TYPE_str));
 
 	q = BATcount(b ? b : pbn);
 	if (!(bn = COLnew(b ? b->hseqbase : pbn->hseqbase, TYPE_bit, q, TRANSIENT))) {
 		msg = createException(MAL, "batalgebra.batpcrelike3",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 	ret = (bit *) Tloc(bn, 0);
@@ -1145,7 +1145,7 @@ BATPCRElike_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 				*np = BUNtvar(&pi, p);
 
 			if ((msg = choose_like_path(&use_re, &use_strcmp, &empty,
-										np, *esc)) != MAL_SUCCEED) {
+						    np, *esc)) != MAL_SUCCEED) {
 				bat_iterator_end(&pi);
 				if (b)
 					bat_iterator_end(&bi);
@@ -1158,8 +1158,8 @@ BATPCRElike_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 				allocator *ta = MT_thread_getallocator();
 				allocator_state ta_state = ma_open(ta);
 				if ((msg = mnre_like_build(ta, &mnre_simple, np, isensitive,
-										 use_strcmp,
-										 (unsigned char) **esc)) != MAL_SUCCEED) {
+							   use_strcmp,
+							   (unsigned char) **esc)) != MAL_SUCCEED) {
 					bat_iterator_end(&pi);
 					if (b)
 						bat_iterator_end(&bi);
@@ -1167,7 +1167,7 @@ BATPCRElike_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 					goto bailout;
 				}
 				ret[p] = mnre_like_proj_apply(next_input, mnre_simple, np,
-											isensitive, anti, use_strcmp);
+							      isensitive, anti, use_strcmp);
 				ma_close(&ta_state);
 			}
 			has_nil |= is_bit_nil(ret[p]);
@@ -1178,15 +1178,15 @@ BATPCRElike_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	} else {
 		const char *pat = *getArgReference_str(stk, pci, 2);
 		if ((msg = choose_like_path(&use_re, &use_strcmp, &empty,
-									pat, *esc)) != MAL_SUCCEED)
+					    pat, *esc)) != MAL_SUCCEED)
 			goto bailout;
 
 		bi = bat_iterator(b);
 		MT_thread_setalgorithm(empty ? "trivially empty" : use_strcmp
-							   ? "pattern matching using strcmp" :
-							   use_re ? "pattern matching using RE" :
-							   "pattern matching using pcre",
-							   __func__);
+				       ? "pattern matching using strcmp" :
+				       use_re ? "pattern matching using RE" :
+				       "pattern matching using pcre",
+				       __func__);
 
 		if (empty) {
 			for (BUN p = 0; p < q; p++)
@@ -1196,7 +1196,7 @@ BATPCRElike_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			allocator *ta = MT_thread_getallocator();
 			allocator_state ta_state = ma_open(ta);
 			if ((msg = mnre_like_build(ta, &mnre_simple, pat, isensitive, use_strcmp,
-									 (unsigned char) **esc)) != MAL_SUCCEED) {
+						   (unsigned char) **esc)) != MAL_SUCCEED) {
 				bat_iterator_end(&bi);
 				ma_close(&ta_state);
 				goto bailout;
@@ -1204,7 +1204,7 @@ BATPCRElike_imp(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 			for (BUN p = 0; p < q; p++) {
 				const char *s = BUNtvar(&bi, p);
 				ret[p] = mnre_like_proj_apply(s, mnre_simple, pat, isensitive,
-											anti, use_strcmp);
+							      anti, use_strcmp);
 				has_nil |= is_bit_nil(ret[p]);
 			}
 			ma_close(&ta_state);
@@ -1250,36 +1250,36 @@ BATPCREnotlike(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 }
 
 /* scan select loop with or without candidates */
-#define pcrescanloop(TEST, KEEP_NULLS)									\
-	do {																\
-		TRC_DEBUG(ALGO,													\
-				  "PCREselect(b=%s#"BUNFMT",anti=%d): "					\
-				  "scanselect %s\n", BATgetId(b), BATcount(b),			\
-				  anti, #TEST);											\
-		if (!s || BATtdense(s)) {										\
-			for (; p < q; p++) {										\
-				GDK_CHECK_TIMEOUT(qry_ctx, counter,						\
-								  GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx)); \
-				const char *restrict v = BUNtvar(&bi, p - off);			\
-				if ((TEST) || ((KEEP_NULLS) && strNil(v)))				\
-					vals[cnt++] = p;									\
-			}															\
-		} else {														\
-			for (; p < ncands; p++) {									\
-				GDK_CHECK_TIMEOUT(qry_ctx, counter,						\
-								  GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx)); \
-				oid o = canditer_next(ci);								\
-				const char *restrict v = BUNtvar(&bi, o - off);			\
-				if ((TEST) || ((KEEP_NULLS) && strNil(v)))				\
-					vals[cnt++] = o;									\
-			}															\
-		}																\
+#define pcrescanloop(TEST, KEEP_NULLS)					\
+	do {								\
+		TRC_DEBUG(ALGO,						\
+			  "PCREselect(b=%s#"BUNFMT",anti=%d): "		\
+			  "scanselect %s\n", BATgetId(b), BATcount(b),	\
+			  anti, #TEST);					\
+		if (!s || BATtdense(s)) {				\
+			for (; p < q; p++) {				\
+				GDK_CHECK_TIMEOUT(qry_ctx, counter,	\
+						  GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx)); \
+				const char *restrict v = BUNtvar(&bi, p - off);	\
+				if ((TEST) || ((KEEP_NULLS) && strNil(v))) \
+					vals[cnt++] = p;		\
+			}						\
+		} else {						\
+			for (; p < ncands; p++) {			\
+				GDK_CHECK_TIMEOUT(qry_ctx, counter,	\
+						  GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx)); \
+				oid o = canditer_next(ci);		\
+				const char *restrict v = BUNtvar(&bi, o - off);	\
+				if ((TEST) || ((KEEP_NULLS) && strNil(v))) \
+					vals[cnt++] = o;		\
+			}						\
+		}							\
 	} while (0)
 
 static str
 mnre_likeselect(BAT *bn, BAT *b, BAT *s, struct canditer *ci, BUN p, BUN q,
-			  BUN *rcnt, const char *pat, bool caseignore, bool anti,
-			  bool use_strcmp, uint32_t esc, bool keep_nulls)
+		BUN *rcnt, const char *pat, bool caseignore, bool anti,
+		bool use_strcmp, uint32_t esc, bool keep_nulls)
 {
 	BATiter bi = bat_iterator(b);
 	BUN cnt = 0, ncands = ci->ncand;
@@ -1293,17 +1293,17 @@ mnre_likeselect(BAT *bn, BAT *b, BAT *s, struct canditer *ci, BUN p, BUN q,
 	QryCtx *qry_ctx = MT_thread_get_qry_ctx();
 
 	if ((msg = mnre_like_build(ta, &re, pat, caseignore, use_strcmp,
-							 esc)) != MAL_SUCCEED)
+				   esc)) != MAL_SUCCEED)
 		goto bailout;
 
 	if (use_strcmp) {
 		if (caseignore) {
 			if (anti)
 				pcrescanloop(!strNil(v)
-							 && GDKstrcasecmp(v, pat) != 0, keep_nulls);
+					     && GDKstrcasecmp(v, pat) != 0, keep_nulls);
 			else
 				pcrescanloop(!strNil(v)
-							 && GDKstrcasecmp(v, pat) == 0, keep_nulls);
+					     && GDKstrcasecmp(v, pat) == 0, keep_nulls);
 		} else {
 			if (anti)
 				pcrescanloop(!strNil(v) && strcmp(v, pat) != 0, keep_nulls);
@@ -1314,18 +1314,18 @@ mnre_likeselect(BAT *bn, BAT *b, BAT *s, struct canditer *ci, BUN p, BUN q,
 		if (caseignore) {
 			if (anti) {
 				pcrescanloop(!strNil(v)
-							 && !mnre_match(v, re), keep_nulls);
+					     && !mnre_match(v, re), keep_nulls);
 			} else {
 				pcrescanloop(!strNil(v)
-							 && mnre_match(v, re), keep_nulls);
+					     && mnre_match(v, re), keep_nulls);
 			}
 		} else {
 			if (anti)
 				pcrescanloop(!strNil(v)
-							 && !mnre_match(v, re), keep_nulls);
+					     && !mnre_match(v, re), keep_nulls);
 			else
 				pcrescanloop(!strNil(v)
-							 && mnre_match(v, re), keep_nulls);
+					     && mnre_match(v, re), keep_nulls);
 		}
 	}
 
@@ -1338,7 +1338,7 @@ mnre_likeselect(BAT *bn, BAT *b, BAT *s, struct canditer *ci, BUN p, BUN q,
 
 static str
 PCRElikeselect(Client ctx, bat *ret, const bat *bid, const bat *sid, const char *const *pat,
-			   const char *const *esc, const bit *caseignore, const bit *anti)
+	       const char *const *esc, const bit *caseignore, const bit *anti)
 {
 	(void) ctx;
 	BAT *b, *s = NULL, *bn = NULL, *old_s = NULL;
@@ -1353,25 +1353,25 @@ PCRElikeselect(Client ctx, bat *ret, const bat *bid, const bat *sid, const char 
 
 	if ((b = BATdescriptor(*bid)) == NULL) {
 		msg = createException(MAL, "algebra.likeselect",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 	if (sid && !is_bat_nil(*sid) && (s = BATdescriptor(*sid)) == NULL) {
 		msg = createException(MAL, "algebra.likeselect",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto bailout;
 	}
 
 	assert(ATOMstorage(b->ttype) == TYPE_str);
 
 	if ((msg = choose_like_path(&use_re, &use_strcmp, &empty,
-								*pat, *esc)) != MAL_SUCCEED)
+				    *pat, *esc)) != MAL_SUCCEED)
 		goto bailout;
 
 	if (empty) {
 		if (!(bn = BATdense(0, 0, 0)))
 			msg = createException(MAL, "algebra.likeselect",
-								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 
 		goto bailout;
 	}
@@ -1400,27 +1400,27 @@ PCRElikeselect(Client ctx, bat *ret, const bat *bid, const bat *sid, const char 
 
 
 	MT_thread_setalgorithm(use_strcmp
-						   ? (with_strimps ?
-							  "pattern matching using strcmp with strimps"
-							  : (with_strimps_anti ?
-								 "pattern matching using strcmp with strimps anti"
-								 : "pattern matching using strcmp")) :
-						   use_re ? (with_strimps ?
-									 "pattern matching using RE with strimps"
-									 : (with_strimps_anti ?
-										"patterm matching using RE with strimps anti"
-										: "pattern matching using RE"))
-						   : (with_strimps ?
-							  "pattern matching using pcre with strimps"
-							  : (with_strimps_anti ?
-								 "pattermatching using pcre with strimps anti"
-								 : "pattern matching using pcre")),
-						   __func__);
+			       ? (with_strimps ?
+				  "pattern matching using strcmp with strimps"
+				  : (with_strimps_anti ?
+				     "pattern matching using strcmp with strimps anti"
+				     : "pattern matching using strcmp")) :
+			       use_re ? (with_strimps ?
+					 "pattern matching using RE with strimps"
+					 : (with_strimps_anti ?
+					    "patterm matching using RE with strimps anti"
+					    : "pattern matching using RE"))
+			       : (with_strimps ?
+				  "pattern matching using pcre with strimps"
+				  : (with_strimps_anti ?
+				     "pattermatching using pcre with strimps anti"
+				     : "pattern matching using pcre")),
+			       __func__);
 
 	canditer_init(&ci, b, s);
 	if (!(bn = COLnew(0, TYPE_oid, ci.ncand, TRANSIENT))) {
 		msg = createException(MAL, "algebra.likeselect",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto bailout;
 	}
 
@@ -1440,8 +1440,8 @@ PCRElikeselect(Client ctx, bat *ret, const bat *bid, const bat *sid, const char 
 	}
 
 	msg = mnre_likeselect(bn, b, s, &ci, p, q, &rcnt, *pat, *caseignore, *anti
-						&& !with_strimps_anti, use_strcmp,
-						(unsigned char) **esc, with_strimps_anti);
+			      && !with_strimps_anti, use_strcmp,
+			      (unsigned char) **esc, with_strimps_anti);
 
 	if (!msg) {					/* set some properties */
 		BATsetcount(bn, rcnt);
@@ -1492,90 +1492,90 @@ PCRElikeselect(Client ctx, bat *ret, const bat *bid, const bat *sid, const char 
 #define VALUE(s, x)		((off = VarHeapVal(s##vals, (x), s##i.width)) == 0 ? str_nil : s##vars + off)
 
 /* nested loop implementation for PCRE join */
-#define pcre_join_loop(STRCMP, MNRE_MATCH)								\
-	do {																\
-		for (BUN ridx = 0; ridx < rci.ncand; ridx++) {					\
-			ro = canditer_next(&rci);									\
-			vr = VALUE(r, ro - rbase);									\
-			nl = 0;														\
-			use_re = use_strcmp = empty = false;						\
+#define pcre_join_loop(STRCMP, MNRE_MATCH)				\
+	do {								\
+		for (BUN ridx = 0; ridx < rci.ncand; ridx++) {		\
+			ro = canditer_next(&rci);			\
+			vr = VALUE(r, ro - rbase);			\
+			nl = 0;						\
+			use_re = use_strcmp = empty = false;		\
 			if ((msg = choose_like_path(&use_re, &use_strcmp, &empty, vr, esc))) \
-				goto bailout;											\
-			if (!empty) {												\
+				goto bailout;				\
+			if (!empty) {					\
 				if ((msg = mnre_like_build(ta, &re, vr, false, use_strcmp, (unsigned char) *esc)) != MAL_SUCCEED) \
-					goto bailout;										\
-				canditer_reset(&lci);									\
-				TIMEOUT_LOOP(lci.ncand, qry_ctx) {		\
-					lo = canditer_next(&lci);							\
-					vl = VALUE(l, lo - lbase);							\
-					if (strNil(vl)) {									\
-						continue;										\
-					} else {											\
-						if (use_strcmp) {								\
-							if (STRCMP)									\
-								continue;								\
-						} else {										\
-							assert(re);									\
-							if (MNRE_MATCH)								\
-								continue;								\
-						}												\
-					}													\
-					if (BATcount(r1) == BATcapacity(r1)) {				\
-						newcap = BATgrows(r1);							\
-						BATsetcount(r1, BATcount(r1));					\
-						if (r2)											\
-							BATsetcount(r2, BATcount(r2));				\
+					goto bailout;			\
+				canditer_reset(&lci);			\
+				TIMEOUT_LOOP(lci.ncand, qry_ctx) {	\
+					lo = canditer_next(&lci);	\
+					vl = VALUE(l, lo - lbase);	\
+					if (strNil(vl)) {		\
+						continue;		\
+					} else {			\
+						if (use_strcmp) {	\
+							if (STRCMP)	\
+								continue; \
+						} else {		\
+							assert(re);	\
+							if (MNRE_MATCH)	\
+								continue; \
+						}			\
+					}				\
+					if (BATcount(r1) == BATcapacity(r1)) { \
+						newcap = BATgrows(r1);	\
+						BATsetcount(r1, BATcount(r1)); \
+						if (r2)			\
+							BATsetcount(r2, BATcount(r2)); \
 						if (BATextend(r1, newcap) != GDK_SUCCEED || (r2 && BATextend(r2, newcap) != GDK_SUCCEED)) { \
 							msg = createException(MAL, "pcre.join", SQLSTATE(HY013) MAL_MALLOC_FAIL); \
-							goto bailout;								\
-						}												\
+							goto bailout;	\
+						}			\
 						assert(!r2 || BATcapacity(r1) == BATcapacity(r2)); \
-					}													\
-					if (BATcount(r1) > 0) {								\
-						if (lastl + 1 != lo)							\
-							r1->tseqbase = oid_nil;						\
-						if (nl == 0) {									\
-							if (r2)										\
-								r2->trevsorted = false;					\
-							if (lastl > lo) {							\
-								r1->tsorted = false;					\
-								r1->tkey = false;						\
-							} else if (lastl < lo) {					\
-								r1->trevsorted = false;					\
-							} else {									\
-								r1->tkey = false;						\
-							}											\
-						}												\
-					}													\
-					APPEND(r1, lo);										\
-					if (r2)												\
-						APPEND(r2, ro);									\
-					lastl = lo;											\
-					nl++;												\
-				}														\
-				/*mnre_like_clean(&re);*/										\
-				TIMEOUT_CHECK(qry_ctx,									\
-							  GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx)); \
-			}															\
-			if (r2) {													\
-				if (nl > 1) {											\
-					r2->tkey = false;									\
-					r2->tseqbase = oid_nil;								\
-					r1->trevsorted = false;								\
-				} else if (nl == 0) {									\
-					rskipped = BATcount(r2) > 0;						\
-				} else if (rskipped) {									\
-					r2->tseqbase = oid_nil;								\
-				}														\
-			} else if (nl > 1) {										\
-				r1->trevsorted = false;									\
-			}															\
-		}																\
+					}				\
+					if (BATcount(r1) > 0) {		\
+						if (lastl + 1 != lo)	\
+							r1->tseqbase = oid_nil;	\
+						if (nl == 0) {		\
+							if (r2)		\
+								r2->trevsorted = false;	\
+							if (lastl > lo) { \
+								r1->tsorted = false; \
+								r1->tkey = false; \
+							} else if (lastl < lo) { \
+								r1->trevsorted = false;	\
+							} else {	\
+								r1->tkey = false; \
+							}		\
+						}			\
+					}				\
+					APPEND(r1, lo);			\
+					if (r2)				\
+						APPEND(r2, ro);		\
+					lastl = lo;			\
+					nl++;				\
+				}					\
+				/*mnre_like_clean(&re);*/		\
+				TIMEOUT_CHECK(qry_ctx,			\
+					      GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx)); \
+			}						\
+			if (r2) {					\
+				if (nl > 1) {				\
+					r2->tkey = false;		\
+					r2->tseqbase = oid_nil;		\
+					r1->trevsorted = false;		\
+				} else if (nl == 0) {			\
+					rskipped = BATcount(r2) > 0;	\
+				} else if (rskipped) {			\
+					r2->tseqbase = oid_nil;		\
+				}					\
+			} else if (nl > 1) {				\
+				r1->trevsorted = false;			\
+			}						\
+		}							\
 	} while (0)
 
 static char *
 pcrejoin(BAT *r1, BAT *r2, BAT *l, BAT *r, BAT *sl, BAT *sr, const char *esc,
-		 bit caseignore, bit anti)
+	 bit caseignore, bit anti)
 {
 	struct canditer lci, rci;
 	const char *lvals, *rvals, *lvars, *rvars, *vl, *vr;
@@ -1672,49 +1672,49 @@ pcrejoin(BAT *r1, BAT *r2, BAT *l, BAT *r, BAT *sl, BAT *sr, const char *esc,
 
 	if (r2)
 		TRC_DEBUG(ALGO,
-				  "l=%s#" BUNFMT "[%s]%s%s,"
-				  "r=%s#" BUNFMT "[%s]%s%s,sl=%s#" BUNFMT "%s%s,"
-				  "sr=%s#" BUNFMT "%s%s -> "
-				  "%s#" BUNFMT "%s%s,%s#" BUNFMT "%s%s (" LLFMT " usec)\n",
-				  BATgetId(l), BATcount(l), ATOMname(l->ttype),
-				  l->tsorted ? "-sorted" : "",
-				  l->trevsorted ? "-revsorted" : "",
-				  BATgetId(r), BATcount(r), ATOMname(r->ttype),
-				  r->tsorted ? "-sorted" : "",
-				  r->trevsorted ? "-revsorted" : "",
-				  sl ? BATgetId(sl) : "NULL", sl ? BATcount(sl) : 0,
-				  sl && sl->tsorted ? "-sorted" : "",
-				  sl && sl->trevsorted ? "-revsorted" : "",
-				  sr ? BATgetId(sr) : "NULL", sr ? BATcount(sr) : 0,
-				  sr && sr->tsorted ? "-sorted" : "",
-				  sr && sr->trevsorted ? "-revsorted" : "",
-				  BATgetId(r1), BATcount(r1),
-				  r1->tsorted ? "-sorted" : "",
-				  r1->trevsorted ? "-revsorted" : "",
-				  BATgetId(r2), BATcount(r2),
-				  r2->tsorted ? "-sorted" : "",
-				  r2->trevsorted ? "-revsorted" : "", GDKusec() - t0);
+			  "l=%s#" BUNFMT "[%s]%s%s,"
+			  "r=%s#" BUNFMT "[%s]%s%s,sl=%s#" BUNFMT "%s%s,"
+			  "sr=%s#" BUNFMT "%s%s -> "
+			  "%s#" BUNFMT "%s%s,%s#" BUNFMT "%s%s (" LLFMT " usec)\n",
+			  BATgetId(l), BATcount(l), ATOMname(l->ttype),
+			  l->tsorted ? "-sorted" : "",
+			  l->trevsorted ? "-revsorted" : "",
+			  BATgetId(r), BATcount(r), ATOMname(r->ttype),
+			  r->tsorted ? "-sorted" : "",
+			  r->trevsorted ? "-revsorted" : "",
+			  sl ? BATgetId(sl) : "NULL", sl ? BATcount(sl) : 0,
+			  sl && sl->tsorted ? "-sorted" : "",
+			  sl && sl->trevsorted ? "-revsorted" : "",
+			  sr ? BATgetId(sr) : "NULL", sr ? BATcount(sr) : 0,
+			  sr && sr->tsorted ? "-sorted" : "",
+			  sr && sr->trevsorted ? "-revsorted" : "",
+			  BATgetId(r1), BATcount(r1),
+			  r1->tsorted ? "-sorted" : "",
+			  r1->trevsorted ? "-revsorted" : "",
+			  BATgetId(r2), BATcount(r2),
+			  r2->tsorted ? "-sorted" : "",
+			  r2->trevsorted ? "-revsorted" : "", GDKusec() - t0);
 	else
 		TRC_DEBUG(ALGO,
-				  "l=%s#" BUNFMT "[%s]%s%s,"
-				  "r=%s#" BUNFMT "[%s]%s%s,sl=%s#" BUNFMT "%s%s,"
-				  "sr=%s#" BUNFMT "%s%s -> "
-				  "%s#" BUNFMT "%s%s (" LLFMT " usec)\n",
-				  BATgetId(l), BATcount(l), ATOMname(l->ttype),
-				  l->tsorted ? "-sorted" : "",
-				  l->trevsorted ? "-revsorted" : "",
-				  BATgetId(r), BATcount(r), ATOMname(r->ttype),
-				  r->tsorted ? "-sorted" : "",
-				  r->trevsorted ? "-revsorted" : "",
-				  sl ? BATgetId(sl) : "NULL", sl ? BATcount(sl) : 0,
-				  sl && sl->tsorted ? "-sorted" : "",
-				  sl && sl->trevsorted ? "-revsorted" : "",
-				  sr ? BATgetId(sr) : "NULL", sr ? BATcount(sr) : 0,
-				  sr && sr->tsorted ? "-sorted" : "",
-				  sr && sr->trevsorted ? "-revsorted" : "",
-				  BATgetId(r1), BATcount(r1),
-				  r1->tsorted ? "-sorted" : "",
-				  r1->trevsorted ? "-revsorted" : "", GDKusec() - t0);
+			  "l=%s#" BUNFMT "[%s]%s%s,"
+			  "r=%s#" BUNFMT "[%s]%s%s,sl=%s#" BUNFMT "%s%s,"
+			  "sr=%s#" BUNFMT "%s%s -> "
+			  "%s#" BUNFMT "%s%s (" LLFMT " usec)\n",
+			  BATgetId(l), BATcount(l), ATOMname(l->ttype),
+			  l->tsorted ? "-sorted" : "",
+			  l->trevsorted ? "-revsorted" : "",
+			  BATgetId(r), BATcount(r), ATOMname(r->ttype),
+			  r->tsorted ? "-sorted" : "",
+			  r->trevsorted ? "-revsorted" : "",
+			  sl ? BATgetId(sl) : "NULL", sl ? BATcount(sl) : 0,
+			  sl && sl->tsorted ? "-sorted" : "",
+			  sl && sl->trevsorted ? "-revsorted" : "",
+			  sr ? BATgetId(sr) : "NULL", sr ? BATcount(sr) : 0,
+			  sr && sr->tsorted ? "-sorted" : "",
+			  sr && sr->trevsorted ? "-revsorted" : "",
+			  BATgetId(r1), BATcount(r1),
+			  r1->tsorted ? "-sorted" : "",
+			  r1->trevsorted ? "-revsorted" : "", GDKusec() - t0);
 	return MAL_SUCCEED;
 
   bailout:
@@ -1726,7 +1726,7 @@ pcrejoin(BAT *r1, BAT *r2, BAT *l, BAT *r, BAT *sl, BAT *sr, const char *esc,
 
 static str
 PCREjoin(bat *r1, bat *r2, bat lid, bat rid, bat slid, bat srid, bat elid,
-		 bat ciid, bit anti)
+	 bat ciid, bit anti)
 {
 	BAT *left = NULL, *right = NULL, *escape = NULL, *caseignore = NULL,
 		*candleft = NULL, *candright = NULL;
@@ -1753,7 +1753,7 @@ PCREjoin(bat *r1, bat *r2, bat lid, bat rid, bat slid, bat srid, bat elid,
 		result2 = COLnew(0, TYPE_oid, BATcount(left), TRANSIENT);
 	if (!result1 || (r2 && !result2)) {
 		msg = createException(MAL, "pcre.join",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto fail;
 	}
 	result1->tnil = false;
@@ -1772,14 +1772,14 @@ PCREjoin(bat *r1, bat *r2, bat lid, bat rid, bat slid, bat srid, bat elid,
 	}
 	if (BATcount(escape) != 1) {
 		msg = createException(MAL, "pcre.join",
-							  SQLSTATE(42000)
-							  "At the moment, only one value is allowed for the escape input at pcre join");
+				      SQLSTATE(42000)
+				      "At the moment, only one value is allowed for the escape input at pcre join");
 		goto fail;
 	}
 	if (BATcount(caseignore) != 1) {
 		msg = createException(MAL, "pcre.join",
-							  SQLSTATE(42000)
-							  "At the moment, only one value is allowed for the case ignore input at pcre join");
+				      SQLSTATE(42000)
+				      "At the moment, only one value is allowed for the case ignore input at pcre join");
 		goto fail;
 	}
 	bi = bat_iterator(caseignore);
@@ -1788,7 +1788,7 @@ PCREjoin(bat *r1, bat *r2, bat lid, bat rid, bat slid, bat srid, bat elid,
 	bi = bat_iterator(escape);
 	esc = BUNtvar(&bi, 0);
 	msg = pcrejoin(result1, result2, left, right, candleft, candright, esc, ci,
-				   anti);
+		       anti);
 	bat_iterator_end(&bi);
 	if (msg)
 		goto fail;
@@ -1822,26 +1822,26 @@ PCREjoin(bat *r1, bat *r2, bat lid, bat rid, bat slid, bat srid, bat elid,
 
 static str
 LIKEjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid, const bat *elid,
-		 const bat *cid, const bat *slid, const bat *srid,
-		 const bit *nil_matches, const lng *estimate, const bit *anti)
+	 const bat *cid, const bat *slid, const bat *srid,
+	 const bit *nil_matches, const lng *estimate, const bit *anti)
 {
 	(void) ctx;
 	(void) nil_matches;
 	(void) estimate;
 	return PCREjoin(r1, r2, *lid, *rid, slid ? *slid : 0, srid ? *srid : 0,
-					*elid, *cid, *anti);
+			*elid, *cid, *anti);
 }
 
 static str
 LIKEjoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *elid,
-		  const bat *cid, const bat *slid, const bat *srid,
-		  const bit *nil_matches, const lng *estimate, const bit *anti)
+	  const bat *cid, const bat *slid, const bat *srid,
+	  const bit *nil_matches, const lng *estimate, const bit *anti)
 {
 	(void) ctx;
 	(void) nil_matches;
 	(void) estimate;
 	return PCREjoin(r1, NULL, *lid, *rid, slid ? *slid : 0, srid ? *srid : 0,
-					*elid, *cid, *anti);
+			*elid, *cid, *anti);
 }
 
 #include "mel.h"

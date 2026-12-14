@@ -84,7 +84,7 @@ logbsf(float base, float x)
 
 static str
 MATHunary_dbl(Client ctx, dbl *res, const dbl *a, double (*func)(double),
-			  const char *funcname)
+	      const char *funcname)
 {
 	(void) ctx;
 	if (is_dbl_nil(*a)) {
@@ -104,7 +104,7 @@ MATHunary_dbl(Client ctx, dbl *res, const dbl *a, double (*func)(double),
 				err = "Divide by zero";
 				sqlstate = SQLSTATE(22012);
 			} else if (ex & FE_OVERFLOW ||
-					   (e == ERANGE && isinf(*res))) {
+				   (e == ERANGE && isinf(*res))) {
 				err = "Overflow";
 				sqlstate = SQLSTATE(22003);
 			} else if (e == EDOM) {
@@ -128,7 +128,7 @@ MATHunary_dbl(Client ctx, dbl *res, const dbl *a, double (*func)(double),
 
 static str
 MATHunary_flt(Client ctx, flt *res, const flt *a, float (*func)(float),
-			  const char *funcname)
+	      const char *funcname)
 {
 	(void) ctx;
 	if (is_flt_nil(*a)) {
@@ -148,7 +148,7 @@ MATHunary_flt(Client ctx, flt *res, const flt *a, float (*func)(float),
 				err = "Divide by zero";
 				sqlstate = SQLSTATE(22012);
 			} else if (ex & FE_OVERFLOW ||
-					   (e == ERANGE && isinf(*res))) {
+				   (e == ERANGE && isinf(*res))) {
 				err = "Overflow";
 				sqlstate = SQLSTATE(22003);
 			} else if (e == EDOM) {
@@ -172,7 +172,7 @@ MATHunary_flt(Client ctx, flt *res, const flt *a, float (*func)(float),
 
 static str
 MATHbinary_dbl(Client ctx, dbl *res, const dbl *a, const dbl *b,
-			   double (*func)(double, double), const char *funcname)
+	       double (*func)(double, double), const char *funcname)
 {
 	(void) ctx;
 	if (is_dbl_nil(*a) || is_dbl_nil(*b)) {
@@ -192,7 +192,7 @@ MATHbinary_dbl(Client ctx, dbl *res, const dbl *a, const dbl *b,
 				err = "Divide by zero";
 				sqlstate = SQLSTATE(22012);
 			} else if (ex & FE_OVERFLOW ||
-					   (e == ERANGE && isinf(*res))) {
+				   (e == ERANGE && isinf(*res))) {
 				err = "Overflow";
 				sqlstate = SQLSTATE(22003);
 			} else if (e == EDOM) {
@@ -218,7 +218,7 @@ MATHbinary_dbl(Client ctx, dbl *res, const dbl *a, const dbl *b,
 
 static str
 MATHbinary_flt(Client ctx, flt *res, const flt *a, const flt *b,
-			   float (*func)(float, float), const char *funcname)
+	       float (*func)(float, float), const char *funcname)
 {
 	(void) ctx;
 	if (is_flt_nil(*a) || is_flt_nil(*b)) {
@@ -238,7 +238,7 @@ MATHbinary_flt(Client ctx, flt *res, const flt *a, const flt *b,
 				err = "Divide by zero";
 				sqlstate = SQLSTATE(22012);
 			} else if (ex & FE_OVERFLOW ||
-					   (e == ERANGE && isinf(*res))) {
+				   (e == ERANGE && isinf(*res))) {
 				err = "Overflow";
 				sqlstate = SQLSTATE(22003);
 			} else if (e == EDOM) {

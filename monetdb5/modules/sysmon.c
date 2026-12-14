@@ -31,10 +31,10 @@ SYSMONstatistics(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	   to use this function */
 	if (cntxt->sqlcontext == NULL)
 		throw(MAL, "sysmon.user_statistics",
-			  SQLSTATE(42000) "Calling from a mclient -lmal.");
+		      SQLSTATE(42000) "Calling from a mclient -lmal.");
 
 	BAT *user, *querycount, *totalticks, *started, *finished, *maxquery,
-			*maxticks;
+		*maxticks;
 	bat *u = getArgReference_bat(stk, pci, 0);
 	bat *c = getArgReference_bat(stk, pci, 1);
 	bat *t = getArgReference_bat(stk, pci, 2);
@@ -54,8 +54,8 @@ SYSMONstatistics(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	maxticks = COLnew(0, TYPE_lng, usrstatscnt, TRANSIENT);
 	maxquery = COLnew(0, TYPE_str, usrstatscnt, TRANSIENT);
 	if (user == NULL || querycount == NULL || totalticks == NULL
-		|| started == NULL || finished == NULL || maxquery == NULL
-		|| maxticks == NULL) {
+	    || started == NULL || finished == NULL || maxquery == NULL
+	    || maxticks == NULL) {
 		BBPreclaim(user);
 		BBPreclaim(started);
 		BBPreclaim(querycount);
@@ -75,17 +75,17 @@ SYSMONstatistics(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 		if (BUNappend(user, USRstats[i].username, false) != GDK_SUCCEED) {
 			msg = createException(MAL, "sysmon.user_statistics",
-								  "Failed to append 'user'");
+					      "Failed to append 'user'");
 			goto bailout;
 		}
 		if (BUNappend(querycount, &USRstats[i].querycount, false) != GDK_SUCCEED) {
 			msg = createException(MAL, "sysmon.user_statistics",
-								  "Failed to append 'querycount'");
+					      "Failed to append 'querycount'");
 			goto bailout;
 		}
 		if (BUNappend(totalticks, &USRstats[i].totalticks, false) != GDK_SUCCEED) {
 			msg = createException(MAL, "sysmon.user_statistics",
-								  "Failed to append 'totalticks'");
+					      "Failed to append 'totalticks'");
 			goto bailout;
 		}
 		/* convert number of seconds into a timestamp */
@@ -93,13 +93,13 @@ SYSMONstatistics(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			tsn = timestamp_fromtime(USRstats[i].started);
 			if (is_timestamp_nil(tsn)) {
 				msg = createException(MAL, "sysmon.user_statistics",
-									  SQLSTATE(22003)
-									  "failed to convert start time");
+						      SQLSTATE(22003)
+						      "failed to convert start time");
 				goto bailout;
 			}
 			if (BUNappend(started, &tsn, false) != GDK_SUCCEED) {
 				msg = createException(MAL, "sysmon.user_statistics",
-									  "Failed to append 'started'");
+						      "Failed to append 'started'");
 				goto bailout;
 			}
 
@@ -109,45 +109,45 @@ SYSMONstatistics(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				tsn = timestamp_fromtime(USRstats[i].finished);
 				if (is_timestamp_nil(tsn)) {
 					msg = createException(MAL, "sysmon.user_statistics",
-										  SQLSTATE(22003)
-										  "failed to convert finish time");
+							      SQLSTATE(22003)
+							      "failed to convert finish time");
 					goto bailout;
 				}
 			}
 			if (BUNappend(finished, &tsn, false) != GDK_SUCCEED) {
 				msg = createException(MAL, "sysmon.user_statistics",
-									  "Failed to append 'finished'");
+						      "Failed to append 'finished'");
 				goto bailout;
 			}
 		} else {
 			tsn = timestamp_nil;
 			if (BUNappend(started, &tsn, false) != GDK_SUCCEED) {
 				msg = createException(MAL, "sysmon.user_statistics",
-									  "Failed to append 'started'");
+						      "Failed to append 'started'");
 				goto bailout;
 			}
 			if (BUNappend(finished, &tsn, false) != GDK_SUCCEED) {
 				msg = createException(MAL, "sysmon.user_statistics",
-									  "Failed to append 'finished'");
+						      "Failed to append 'finished'");
 				goto bailout;
 			}
 		}
 
 		if (BUNappend(maxticks, &USRstats[i].maxticks, false) != GDK_SUCCEED) {
 			msg = createException(MAL, "sysmon.user_statistics",
-								  "Failed to append 'maxticks'");
+					      "Failed to append 'maxticks'");
 			goto bailout;
 		}
 		if (USRstats[i].maxquery == 0) {
 			if (BUNappend(maxquery, "none", false) != GDK_SUCCEED) {
 				msg = createException(MAL, "sysmon.user_statistics",
-									  "Failed to append 'maxquery' 1");
+						      "Failed to append 'maxquery' 1");
 				goto bailout;
 			}
 		} else {
 			if (BUNappend(maxquery, USRstats[i].maxquery, false) != GDK_SUCCEED) {
 				msg = createException(MAL, "sysmon.user_statistics",
-									  "Failed to append 'maxquery' 2");
+						      "Failed to append 'maxquery' 2");
 				goto bailout;
 			}
 		}
@@ -190,28 +190,28 @@ SYSMONqueue(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	   to use this function */
 	if (cntxt->sqlcontext == NULL)
 		throw(MAL, "sysmon.queue",
-			  SQLSTATE(42000) "Calling from a mclient -lmal.");
+		      SQLSTATE(42000) "Calling from a mclient -lmal.");
 
 	bat *t = getArgReference_bat(stk, pci, 0),
-			*s = getArgReference_bat(stk, pci, 1),
-			*u = getArgReference_bat(stk, pci, 2),
-			*sd = getArgReference_bat(stk, pci, 3),
-			*ss = getArgReference_bat(stk, pci, 4),
-			*q = getArgReference_bat(stk, pci, 5),
-			*f = getArgReference_bat(stk, pci, 6),
-			*w = getArgReference_bat(stk, pci, 7),
-			*m = getArgReference_bat(stk, pci, 8);
+		*s = getArgReference_bat(stk, pci, 1),
+		*u = getArgReference_bat(stk, pci, 2),
+		*sd = getArgReference_bat(stk, pci, 3),
+		*ss = getArgReference_bat(stk, pci, 4),
+		*q = getArgReference_bat(stk, pci, 5),
+		*f = getArgReference_bat(stk, pci, 6),
+		*w = getArgReference_bat(stk, pci, 7),
+		*m = getArgReference_bat(stk, pci, 8);
 
 	BUN sz = (BUN) qsize;
 	BAT *tag = COLnew(0, TYPE_lng, sz, TRANSIENT),
-			*sessionid = COLnew(0, TYPE_int, sz, TRANSIENT),
-			*user = COLnew(0, TYPE_str, sz, TRANSIENT),
-			*started = COLnew(0, TYPE_timestamp, sz, TRANSIENT),
-			*status = COLnew(0, TYPE_str, sz, TRANSIENT),
-			*query = COLnew(0, TYPE_str, sz, TRANSIENT),
-			*finished = COLnew(0, TYPE_timestamp, sz, TRANSIENT),
-			*workers = COLnew(0, TYPE_int, sz, TRANSIENT),
-			*memory = COLnew(0, TYPE_int, sz, TRANSIENT);
+		*sessionid = COLnew(0, TYPE_int, sz, TRANSIENT),
+		*user = COLnew(0, TYPE_str, sz, TRANSIENT),
+		*started = COLnew(0, TYPE_timestamp, sz, TRANSIENT),
+		*status = COLnew(0, TYPE_str, sz, TRANSIENT),
+		*query = COLnew(0, TYPE_str, sz, TRANSIENT),
+		*finished = COLnew(0, TYPE_timestamp, sz, TRANSIENT),
+		*workers = COLnew(0, TYPE_int, sz, TRANSIENT),
+		*memory = COLnew(0, TYPE_int, sz, TRANSIENT);
 
 	lng qtag;
 	int wrk, mem;
@@ -228,8 +228,8 @@ SYSMONqueue(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	}
 
 	if (tag == NULL || sessionid == NULL || user == NULL ||
-		query == NULL || started == NULL || finished == NULL ||
-		workers == NULL || memory == NULL) {
+	    query == NULL || started == NULL || finished == NULL ||
+	    workers == NULL || memory == NULL) {
 		BBPreclaim(tag);
 		BBPreclaim(sessionid);
 		BBPreclaim(user);
@@ -249,22 +249,22 @@ SYSMONqueue(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		   SYSADMIN calls sys.queue("ALL") or SYSADMIN calls sys.queue(USER)
 		   or any user calls sys.queue() to retrieve its own queue. */
 		if (QRYqueue[i].query &&
-			((admin && getall) ||
-			 (admin && strcmp(QRYqueue[i].username, userqueue) == 0) ||
-			 ((admin == false)
-			  && strcmp(QRYqueue[i].username, cntxt->username) == 0))) {
+		    ((admin && getall) ||
+		     (admin && strcmp(QRYqueue[i].username, userqueue) == 0) ||
+		     ((admin == false)
+		      && strcmp(QRYqueue[i].username, cntxt->username) == 0))) {
 			qtag = (lng) QRYqueue[i].tag;
 			if (BUNappend(tag, &qtag, false) != GDK_SUCCEED ||
-				BUNappend(user, QRYqueue[i].username, false) != GDK_SUCCEED ||
-				BUNappend(sessionid, &(QRYqueue[i].idx), false) != GDK_SUCCEED
-				|| BUNappend(query, QRYqueue[i].query, false) != GDK_SUCCEED
-				|| BUNappend(status, QRYqueue[i].status, false) != GDK_SUCCEED)
+			    BUNappend(user, QRYqueue[i].username, false) != GDK_SUCCEED ||
+			    BUNappend(sessionid, &(QRYqueue[i].idx), false) != GDK_SUCCEED
+			    || BUNappend(query, QRYqueue[i].query, false) != GDK_SUCCEED
+			    || BUNappend(status, QRYqueue[i].status, false) != GDK_SUCCEED)
 				goto bailout;
 			/* convert number of seconds into a timestamp */
 			tsn = timestamp_fromtime(QRYqueue[i].start);
 			if (is_timestamp_nil(tsn)) {
 				msg = createException(MAL, "sysmon.queue",
-									  SQLSTATE(22003) "Cannot convert time.");
+						      SQLSTATE(22003) "Cannot convert time.");
 				goto bailout;
 			}
 			if (BUNappend(started, &tsn, false) != GDK_SUCCEED)
@@ -275,8 +275,8 @@ SYSMONqueue(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				tsn = timestamp_fromtime(QRYqueue[i].finished);
 				if (is_timestamp_nil(tsn)) {
 					msg = createException(MAL, "sysmon.queue",
-										  SQLSTATE(22003)
-										  "Cannot convert time.");
+							      SQLSTATE(22003)
+							      "Cannot convert time.");
 					goto bailout;
 				}
 			}
@@ -291,7 +291,7 @@ SYSMONqueue(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			else
 				mem = QRYqueue[i].memory;
 			if (BUNappend(workers, &wrk, false) != GDK_SUCCEED ||
-				BUNappend(memory, &mem, false) != GDK_SUCCEED)
+			    BUNappend(memory, &mem, false) != GDK_SUCCEED)
 				goto bailout;
 		}
 	}
@@ -328,7 +328,7 @@ SYSMONqueue(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	BBPunfix(workers->batCacheid);
 	BBPunfix(memory->batCacheid);
 	return msg ? msg : createException(MAL, "sysmon.queue",
-									   SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					   SQLSTATE(HY013) MAL_MALLOC_FAIL);
 }
 
 static str
@@ -340,7 +340,7 @@ SYSMONpause(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	   to use this function */
 	if (cntxt->sqlcontext == NULL)
 		throw(MAL, "sysmon.pause",
-			  SQLSTATE(42000) "Calling from a mclient -lmal.");
+		      SQLSTATE(42000) "Calling from a mclient -lmal.");
 
 	oid tag = 0;
 	size_t i = 0;
@@ -354,14 +354,14 @@ SYSMONpause(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		throw(MAL, "sysmon.pause", SQLSTATE(22003) "Tag must be positive.");
 	if (tag == cntxt->curprg->def->tag)
 		throw(MAL, "sysmon.pause",
-			  SQLSTATE(HY009) "sysmon.pause cannot pause itself.");
+		      SQLSTATE(HY009) "sysmon.pause cannot pause itself.");
 
 	MT_lock_set(&mal_delayLock);
 	for (i = 0; i < qsize; i++) {
 		if (QRYqueue[i].tag == tag) {
 			if (QRYqueue[i].stk) {
 				if (admin
-					|| (owner = strcmp(QRYqueue[i].username, cntxt->username)) == 0) {
+				    || (owner = strcmp(QRYqueue[i].username, cntxt->username)) == 0) {
 					QRYqueue[i].stk->status = 'p';
 					QRYqueue[i].status = "paused";
 					paused = true;
@@ -379,11 +379,11 @@ SYSMONpause(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	MT_lock_unset(&mal_delayLock);
 
 	return (paused ? MAL_SUCCEED :
-			(i == qsize ? createException(MAL, "sysmon.pause",
-										  SQLSTATE(42S12) "Tag " OIDFMT
-										  " unknown.", tag)
-			 : createException(MAL, "sysmon.pause", SQLSTATE(HY009) "Tag " OIDFMT
-							   " unknown to the user.", tag)));
+		(i == qsize ? createException(MAL, "sysmon.pause",
+					      SQLSTATE(42S12) "Tag " OIDFMT
+					      " unknown.", tag)
+		 : createException(MAL, "sysmon.pause", SQLSTATE(HY009) "Tag " OIDFMT
+				   " unknown to the user.", tag)));
 }
 
 static str
@@ -395,7 +395,7 @@ SYSMONresume(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	   to use this function */
 	if (cntxt->sqlcontext == NULL)
 		throw(MAL, "sysmon.resume",
-			  SQLSTATE(42000) "Calling from a mclient -lmal.");
+		      SQLSTATE(42000) "Calling from a mclient -lmal.");
 
 	oid tag = 0;
 	size_t i = 0;
@@ -409,14 +409,14 @@ SYSMONresume(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		throw(MAL, "sysmon.resume", SQLSTATE(22003) "Tag must be positive.");
 	if (tag == cntxt->curprg->def->tag)
 		throw(MAL, "sysmon.resume",
-			  SQLSTATE(HY009) "sysmon.resume cannot pause itself.");
+		      SQLSTATE(HY009) "sysmon.resume cannot pause itself.");
 
 	MT_lock_set(&mal_delayLock);
 	for (i = 0; i < qsize; i++) {
 		if (QRYqueue[i].tag == tag) {
 			if (QRYqueue[i].stk) {
 				if (admin
-					|| (owner = strcmp(QRYqueue[i].username, cntxt->username)) == 0) {
+				    || (owner = strcmp(QRYqueue[i].username, cntxt->username)) == 0) {
 					QRYqueue[i].stk->status = 0;
 					QRYqueue[i].status = "running";
 					paused = true;
@@ -434,12 +434,12 @@ SYSMONresume(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	MT_lock_unset(&mal_delayLock);
 
 	return (paused ? MAL_SUCCEED :
-			(i == qsize ? createException(MAL, "sysmon.resume",
-										  SQLSTATE(42S12) "Tag " OIDFMT
-										  " unknown.", tag)
-			 : createException(MAL, "sysmon.resume",
-							   SQLSTATE(HY009) "Tag " OIDFMT
-							   " unknown to the user.", tag)));
+		(i == qsize ? createException(MAL, "sysmon.resume",
+					      SQLSTATE(42S12) "Tag " OIDFMT
+					      " unknown.", tag)
+		 : createException(MAL, "sysmon.resume",
+				   SQLSTATE(HY009) "Tag " OIDFMT
+				   " unknown to the user.", tag)));
 }
 
 static str
@@ -451,7 +451,7 @@ SYSMONstop(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	   to use this function */
 	if (cntxt->sqlcontext == NULL)
 		throw(MAL, "sysmon.stop",
-			  SQLSTATE(42000) "Calling from a mclient -lmal.");
+		      SQLSTATE(42000) "Calling from a mclient -lmal.");
 
 	oid tag = 0;
 	size_t i = 0;
@@ -465,14 +465,14 @@ SYSMONstop(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		throw(MAL, "sysmon.stop", SQLSTATE(22003) "Tag must be positive.");
 	if (tag == cntxt->curprg->def->tag)
 		throw(MAL, "sysmon.stop",
-			  SQLSTATE(HY009) "sysmon.stop cannot pause itself.");
+		      SQLSTATE(HY009) "sysmon.stop cannot pause itself.");
 
 	MT_lock_set(&mal_delayLock);
 	for (i = 0; i < qsize; i++) {
 		if (QRYqueue[i].tag == tag) {
 			if (QRYqueue[i].stk) {
 				if (admin
-					|| (owner = strcmp(QRYqueue[i].username, cntxt->username)) == 0) {
+				    || (owner = strcmp(QRYqueue[i].username, cntxt->username)) == 0) {
 					QRYqueue[i].stk->status = 'q';
 					QRYqueue[i].status = "stopping";
 					QRYqueue[i].cntxt->qryctx.endtime = 1; /* stop client now */
@@ -491,11 +491,11 @@ SYSMONstop(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	MT_lock_unset(&mal_delayLock);
 
 	return (paused ? MAL_SUCCEED :
-			(i == qsize ? createException(MAL, "sysmon.stop",
-										  SQLSTATE(42S12) "Tag " OIDFMT
-										  " unknown.", tag)
-			 : createException(MAL, "sysmon.stop", SQLSTATE(HY009) "Tag " OIDFMT
-							   " unknown to the user.", tag)));
+		(i == qsize ? createException(MAL, "sysmon.stop",
+					      SQLSTATE(42S12) "Tag " OIDFMT
+					      " unknown.", tag)
+		 : createException(MAL, "sysmon.stop", SQLSTATE(HY009) "Tag " OIDFMT
+				   " unknown to the user.", tag)));
 }
 
 #include "mel.h"

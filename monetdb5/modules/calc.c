@@ -43,8 +43,8 @@ CMDvarSUB(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcsub(&stk->stk[getArg(pci, 0)],
-				   &stk->stk[getArg(pci, 1)],
-				   &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		       &stk->stk[getArg(pci, 1)],
+		       &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.-", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -57,8 +57,8 @@ CMDvarADD(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcadd(&stk->stk[getArg(pci, 0)],
-				   &stk->stk[getArg(pci, 1)],
-				   &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		       &stk->stk[getArg(pci, 1)],
+		       &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.+", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -113,8 +113,8 @@ CMDvarMUL(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcmul(&stk->stk[getArg(pci, 0)],
-				   &stk->stk[getArg(pci, 1)],
-				   &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		       &stk->stk[getArg(pci, 1)],
+		       &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.*", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -127,8 +127,8 @@ CMDvarDIV(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcdiv(&stk->stk[getArg(pci, 0)],
-				   &stk->stk[getArg(pci, 1)],
-				   &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		       &stk->stk[getArg(pci, 1)],
+		       &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc./", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -164,8 +164,8 @@ CMDvarMOD(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcmod(&stk->stk[getArg(pci, 0)],
-				   &stk->stk[getArg(pci, 1)],
-				   &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		       &stk->stk[getArg(pci, 1)],
+		       &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.%", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -178,8 +178,8 @@ CMDvarLSH(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalclsh(&stk->stk[getArg(pci, 0)],
-				   &stk->stk[getArg(pci, 1)],
-				   &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		       &stk->stk[getArg(pci, 1)],
+		       &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.<<", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -192,8 +192,8 @@ CMDvarRSH(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcrsh(&stk->stk[getArg(pci, 0)],
-				   &stk->stk[getArg(pci, 1)],
-				   &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		       &stk->stk[getArg(pci, 1)],
+		       &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.>>", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -206,8 +206,8 @@ CMDvarAND(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcand(&stk->stk[getArg(pci, 0)],
-				   &stk->stk[getArg(pci, 1)],
-				   &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		       &stk->stk[getArg(pci, 1)],
+		       &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.and", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -220,8 +220,8 @@ CMDvarOR(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcor(&stk->stk[getArg(pci, 0)],
-				  &stk->stk[getArg(pci, 1)],
-				  &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		      &stk->stk[getArg(pci, 1)],
+		      &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.or", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -234,8 +234,8 @@ CMDvarXOR(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcxor(&stk->stk[getArg(pci, 0)],
-				   &stk->stk[getArg(pci, 1)],
-				   &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		       &stk->stk[getArg(pci, 1)],
+		       &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.xor", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -248,8 +248,8 @@ CMDvarLT(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalclt(&stk->stk[getArg(pci, 0)],
-				  &stk->stk[getArg(pci, 1)],
-				  &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		      &stk->stk[getArg(pci, 1)],
+		      &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.<", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -262,8 +262,8 @@ CMDvarLE(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcle(&stk->stk[getArg(pci, 0)],
-				  &stk->stk[getArg(pci, 1)],
-				  &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		      &stk->stk[getArg(pci, 1)],
+		      &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.<=", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -276,8 +276,8 @@ CMDvarGT(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcgt(&stk->stk[getArg(pci, 0)],
-				  &stk->stk[getArg(pci, 1)],
-				  &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		      &stk->stk[getArg(pci, 1)],
+		      &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.>", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -290,8 +290,8 @@ CMDvarGE(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcge
-		(&stk->stk[getArg(pci, 0)], &stk->stk[getArg(pci, 1)],
-		 &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+	    (&stk->stk[getArg(pci, 0)], &stk->stk[getArg(pci, 1)],
+	     &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.>=", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -304,10 +304,10 @@ CMDvarEQ(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalceq(&stk->stk[getArg(pci, 0)],
-				  &stk->stk[getArg(pci, 1)],
-				  &stk->stk[getArg(pci, 2)],
-				  pci->argc == 3 ? false : *getArgReference_bit(stk, pci, 3)
-		) != GDK_SUCCEED)
+		      &stk->stk[getArg(pci, 1)],
+		      &stk->stk[getArg(pci, 2)],
+		      pci->argc == 3 ? false : *getArgReference_bit(stk, pci, 3)
+		    ) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.==", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -320,9 +320,9 @@ CMDvarNE(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalcne(&stk->stk[getArg(pci, 0)],
-				  &stk->stk[getArg(pci, 1)],
-				  &stk->stk[getArg(pci, 2)],
-				  pci->argc == 3 ? false : *getArgReference_bit(stk, pci, 3)) != GDK_SUCCEED)
+		      &stk->stk[getArg(pci, 1)],
+		      &stk->stk[getArg(pci, 2)],
+		      pci->argc == 3 ? false : *getArgReference_bit(stk, pci, 3)) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.!=", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -335,8 +335,8 @@ CMDvarCMP(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARcalccmp(&stk->stk[getArg(pci, 0)],
-				   &stk->stk[getArg(pci, 1)],
-				   &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
+		       &stk->stk[getArg(pci, 1)],
+		       &stk->stk[getArg(pci, 2)]) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.cmp", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -355,9 +355,9 @@ CMDvarBETWEEN(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	nils_false = *getArgReference_bit(stk, pci, 7);
 	anti = *getArgReference_bit(stk, pci, 8);
 	if (VARcalcbetween
-		(&stk->stk[getArg(pci, 0)], &stk->stk[getArg(pci, 1)],
-		 &stk->stk[getArg(pci, 2)], &stk->stk[getArg(pci, 3)], symmetric, linc,
-		 hinc, nils_false, anti) != GDK_SUCCEED)
+	    (&stk->stk[getArg(pci, 0)], &stk->stk[getArg(pci, 1)],
+	     &stk->stk[getArg(pci, 2)], &stk->stk[getArg(pci, 3)], symmetric, linc,
+	     hinc, nils_false, anti) != GDK_SUCCEED)
 		return mythrow(MAL, "calc.between", OPERATION_FAILED);
 	return MAL_SUCCEED;
 }
@@ -385,7 +385,7 @@ CMDvarCONVERT(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 
 	if (VARconvert(mb->ma, &stk->stk[getArg(pci, 0)], &stk->stk[getArg(pci, 1)],
-				   0, 0, 0) != GDK_SUCCEED) {
+		       0, 0, 0) != GDK_SUCCEED) {
 		snprintf(buf, sizeof(buf), "%s.%s", pci->modname, pci->fcnname);
 		return mythrow(MAL, buf, OPERATION_FAILED);
 	}
@@ -552,8 +552,8 @@ CALCswitchbit(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	ptr p;
 	ptr retval = getArgReference(stk, pci, 0);
 	bit b = stk->stk[getArg(pci, 1)].vtype == TYPE_msk
-			? (bit) *getArgReference_msk(stk, pci, 1)
-			: *getArgReference_bit(stk, pci, 1);
+		? (bit) *getArgReference_msk(stk, pci, 1)
+		: *getArgReference_bit(stk, pci, 1);
 	int t1 = getArgType(mb, pci, 2);
 	int t2 = getArgType(mb, pci, 3);
 
@@ -624,7 +624,7 @@ CALCmin_no_nil(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		p2 = *(ptr *) p2;
 	}
 	if (ATOMeq(t, p1, nil) ||
-		(!ATOMeq(t, p2, nil) && ATOMcmp(t, p1, p2) > 0))
+	    (!ATOMeq(t, p2, nil) && ATOMcmp(t, p1, p2) > 0))
 		p1 = p2;
 	if (pci->argc > 3) {
 		for(int i = 3; i < pci->argc; i++) {
@@ -634,7 +634,7 @@ CALCmin_no_nil(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (ATOMstorage(t) >= TYPE_str)
 				p2 = *(ptr *) p2;
 			if (ATOMeq(t, p1, nil) ||
-				(!ATOMeq(t, p2, nil) && ATOMcmp(t, p1, p2) > 0))
+			    (!ATOMeq(t, p2, nil) && ATOMcmp(t, p1, p2) > 0))
 				p1 = p2;
 		}
 	}
@@ -680,7 +680,7 @@ CALCto_hex_int(Client ctx, str *res, const int *n)
 	const size_t size = 9;    // 32 bits -> 8 hex digits + 1 NUL
 	str buf = ma_alloc(ma, size);
 	if (buf == NULL)
-			throw(MAL, "calc.to_hex", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		throw(MAL, "calc.to_hex", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	snprintf(buf, size, "%" PRIx32, (uint32_t)*n);
 	*res = buf;
 	return MAL_SUCCEED;
@@ -697,7 +697,7 @@ CALCto_hex_lng(Client ctx, str *res, const lng *n)
 	const size_t size = 17;    // 64 bits -> 16 hex digits + 1 NUL
 	str buf = ma_alloc(ma, size);
 	if (buf == NULL)
-			throw(MAL, "calc.to_hex", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		throw(MAL, "calc.to_hex", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	snprintf(buf, size, "%" PRIx64, (uint64_t)*n);
 	*res = buf;
 	return MAL_SUCCEED;
@@ -720,7 +720,7 @@ CALCmax_no_nil(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		p2 = *(ptr *) p2;
 	}
 	if (ATOMeq(t, p1, nil) ||
-		(!ATOMeq(t, p2, nil) && ATOMcmp(t, p1, p2) < 0))
+	    (!ATOMeq(t, p2, nil) && ATOMcmp(t, p1, p2) < 0))
 		p1 = p2;
 	if (pci->argc > 3) {
 		for(int i = 3; i < pci->argc; i++) {
@@ -730,7 +730,7 @@ CALCmax_no_nil(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if (ATOMstorage(t) >= TYPE_str)
 				p2 = *(ptr *) p2;
 			if (ATOMeq(t, p1, nil) ||
-				(!ATOMeq(t, p2, nil) && ATOMcmp(t, p1, p2) < 0))
+			    (!ATOMeq(t, p2, nil) && ATOMcmp(t, p1, p2) < 0))
 				p1 = p2;
 		}
 	}
@@ -741,8 +741,8 @@ CALCmax_no_nil(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 static str
 CMDBATsumprod(MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-			  gdk_return (*sumprod)(void *, int, BAT *, BAT *, bool, bool, bool),
-			  const char *func)
+	      gdk_return (*sumprod)(void *, int, BAT *, BAT *, bool, bool, bool),
+	      const char *func)
 {
 	ValPtr ret = &stk->stk[getArg(pci, 0)];
 	bat bid = *getArgReference_bat(stk, pci, 1);

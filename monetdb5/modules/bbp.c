@@ -106,7 +106,7 @@ CMDbbpNames(Client ctx, bat *ret)
 					BBPunlock();
 					BBPreclaim(b);
 					throw(MAL, "catalog.bbpNames",
-						  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				}
 			}
 		}
@@ -164,7 +164,7 @@ CMDbbpCount(Client ctx, bat *ret)
 					if (BUNappend(b, &l, false) != GDK_SUCCEED) {
 						BBPreclaim(b);
 						throw(MAL, "catalog.bbpCount",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					}
 				}
 			}
@@ -198,19 +198,19 @@ CMDbbpLocation(Client ctx, bat *ret)
 		if (i != b->batCacheid) {
 			if (BBP_logical(i) && (BBP_refs(i) || BBP_lrefs(i))) {
 				int len = snprintf(buf, sizeof(buf), "%s/bat/%s", cwd,
-								   BBP_physical(i));
+						   BBP_physical(i));
 				if (len == -1 || len >= FILENAME_MAX) {
 					BBPunlock();
 					BBPreclaim(b);
 					throw(MAL, "catalog.bbpLocation",
-						  SQLSTATE(HY013)
-						  "Could not write bpp filename path is too large");
+					      SQLSTATE(HY013)
+					      "Could not write bpp filename path is too large");
 				}
 				if (BUNappend(b, buf, false) != GDK_SUCCEED) {
 					BBPunlock();
 					BBPreclaim(b);
 					throw(MAL, "catalog.bbpLocation",
-						  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				}
 			}
 		}
@@ -244,7 +244,7 @@ CMDbbpDirty(Client ctx, bat *ret)
 					BBPunlock();
 					BBPreclaim(b);
 					throw(MAL, "catalog.bbpDirty",
-						  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				}
 			}
 	BBPunlock();
@@ -277,7 +277,7 @@ CMDbbpStatus(Client ctx, bat *ret)
 					BBPunlock();
 					BBPreclaim(b);
 					throw(MAL, "catalog.bbpStatus",
-						  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				}
 			}
 	BBPunlock();
@@ -300,11 +300,11 @@ CMDbbpKind(Client ctx, bat *ret)
 	BBPlock();
 	for (i = 1; i < getBBPsize(); i++)
 		if (i != b->batCacheid && BBP_logical(i)
-			&& (BBP_refs(i) || BBP_lrefs(i))) {
+		    && (BBP_refs(i) || BBP_lrefs(i))) {
 			const char *mode;
 
 			if ((BBP_status(i) & BBPDELETED)
-				|| !(BBP_status(i) & BBPPERSISTENT))
+			    || !(BBP_status(i) & BBPPERSISTENT))
 				mode = "transient";
 			else
 				mode = "persistent";
@@ -334,14 +334,14 @@ CMDbbpRefCount(Client ctx, bat *ret)
 	BBPlock();
 	for (i = 1; i < getBBPsize(); i++)
 		if (i != b->batCacheid && BBP_logical(i)
-			&& (BBP_refs(i) || BBP_lrefs(i))) {
+		    && (BBP_refs(i) || BBP_lrefs(i))) {
 			int refs = BBP_refs(i);
 
 			if (BUNappend(b, &refs, false) != GDK_SUCCEED) {
 				BBPunlock();
 				BBPreclaim(b);
 				throw(MAL, "catalog.bbpRefCount",
-					  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 		}
 	BBPunlock();
@@ -364,14 +364,14 @@ CMDbbpLRefCount(Client ctx, bat *ret)
 	BBPlock();
 	for (i = 1; i < getBBPsize(); i++)
 		if (i != b->batCacheid && BBP_logical(i)
-			&& (BBP_refs(i) || BBP_lrefs(i))) {
+		    && (BBP_refs(i) || BBP_lrefs(i))) {
 			int refs = BBP_lrefs(i);
 
 			if (BUNappend(b, &refs, false) != GDK_SUCCEED) {
 				BBPunlock();
 				BBPreclaim(b);
 				throw(MAL, "catalog.bbpLRefCount",
-					  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 		}
 	BBPunlock();
@@ -418,11 +418,11 @@ CMDgetBATlrefcnt(Client ctx, int *res, const bat *bid)
 
 static str
 CMDbbp(Client ctx, bat *ID, bat *NS, bat *TT, bat *CNT, bat *REFCNT, bat *LREFCNT,
-	   bat *LOCATION, bat *HEAT, bat *DIRTY, bat *STATUS, bat *KIND)
+       bat *LOCATION, bat *HEAT, bat *DIRTY, bat *STATUS, bat *KIND)
 {
 	(void) ctx;
 	BAT *id, *ns, *tt, *cnt, *refcnt, *lrefcnt, *location, *heat, *dirty,
-			*status, *kind, *bn;
+		*status, *kind, *bn;
 	bat i;
 	char buf[FILENAME_MAX];
 	bat sz = getBBPsize();
@@ -441,7 +441,7 @@ CMDbbp(Client ctx, bat *ID, bat *NS, bat *TT, bat *CNT, bat *REFCNT, bat *LREFCN
 	kind = COLnew(0, TYPE_str, (BUN) sz, TRANSIENT);
 
 	if (!id ||!ns || !tt || !cnt || !refcnt || !lrefcnt || !location || !heat
-		|| !dirty || !status || !kind) {
+	    || !dirty || !status || !kind) {
 		goto bailout;
 	}
 	for (i = 1; i < sz; i++) {
@@ -456,33 +456,33 @@ CMDbbp(Client ctx, bat *ID, bat *NS, bat *TT, bat *CNT, bat *REFCNT, bat *LREFCN
 				int lrefs = BBP_lrefs(i);
 
 				if ((BBP_status(i) & BBPDELETED)
-					|| !(BBP_status(i) & BBPPERSISTENT))
+				    || !(BBP_status(i) & BBPPERSISTENT))
 					mode = "transient";
 				len = snprintf(buf, sizeof(buf), "%s", BBP_physical(i));
 				if (len == -1 || len >= FILENAME_MAX) {
 					msg = createException(MAL, "catalog.bbp",
-										  SQLSTATE(HY013)
-										  "Could not bpp filename path is too large");
+							      SQLSTATE(HY013)
+							      "Could not bpp filename path is too large");
 					goto bailout;
 				}
 				if (BUNappend(id, &i, false) != GDK_SUCCEED ||
-					BUNappend(ns, BBP_logical(i), false) != GDK_SUCCEED ||
-					BUNappend(tt, BATatoms[bn->ttype].name,
-							  false) != GDK_SUCCEED
-					|| BUNappend(cnt, &l, false) != GDK_SUCCEED
-					|| BUNappend(refcnt, &refs, false) != GDK_SUCCEED
-					|| BUNappend(lrefcnt, &lrefs, false) != GDK_SUCCEED
-					|| BUNappend(location, buf, false) != GDK_SUCCEED
-					|| BUNappend(heat, &heat_, false) != GDK_SUCCEED
-					|| BUNappend(dirty,
-								 (BBP_status(i) & BBPLOADED) ? BATdirty(bn) ? "dirty" :
-								 DELTAdirty(bn) ? "diffs" : "clean"
-								 : (BBP_status(i) & BBPSWAPPED) ? "diffs" :
-								 "clean", false) != GDK_SUCCEED
-					|| BUNappend(status, loc, false) != GDK_SUCCEED
-					|| BUNappend(kind, mode, false) != GDK_SUCCEED) {
+				    BUNappend(ns, BBP_logical(i), false) != GDK_SUCCEED ||
+				    BUNappend(tt, BATatoms[bn->ttype].name,
+					      false) != GDK_SUCCEED
+				    || BUNappend(cnt, &l, false) != GDK_SUCCEED
+				    || BUNappend(refcnt, &refs, false) != GDK_SUCCEED
+				    || BUNappend(lrefcnt, &lrefs, false) != GDK_SUCCEED
+				    || BUNappend(location, buf, false) != GDK_SUCCEED
+				    || BUNappend(heat, &heat_, false) != GDK_SUCCEED
+				    || BUNappend(dirty,
+						 (BBP_status(i) & BBPLOADED) ? BATdirty(bn) ? "dirty" :
+						 DELTAdirty(bn) ? "diffs" : "clean"
+						 : (BBP_status(i) & BBPSWAPPED) ? "diffs" :
+						 "clean", false) != GDK_SUCCEED
+				    || BUNappend(status, loc, false) != GDK_SUCCEED
+				    || BUNappend(kind, mode, false) != GDK_SUCCEED) {
 					msg = createException(MAL, "catalog.bbp",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto bailout;
 				}
 			}

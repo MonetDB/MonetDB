@@ -18,6 +18,6 @@
 #include "mal_exception.h"
 
 extern str OPTremapImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-								  InstrPtr pci);
+				  InstrPtr pci);
 
 #endif

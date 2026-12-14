@@ -15,7 +15,7 @@
 
 str
 GRPsubgroup5(Client ctx, bat *ngid, bat *next, bat *nhis, const bat *bid, const bat *sid,
-			 const bat *gid, const bat *eid, const bat *hid)
+	     const bat *gid, const bat *eid, const bat *hid)
 {
 	(void) ctx;
 	BAT *b, *s, *g, *e, *h, *gn, *en, *hn;
@@ -27,16 +27,16 @@ GRPsubgroup5(Client ctx, bat *ngid, bat *next, bat *nhis, const bat *bid, const 
 	e = eid ? BATdescriptor(*eid) : NULL;
 	h = hid ? BATdescriptor(*hid) : NULL;
 	if (b == NULL ||
-		(sid != NULL && s == NULL) ||
-		(gid != NULL && g == NULL) ||
-		(eid != NULL && e == NULL) || (hid != NULL && h == NULL)) {
+	    (sid != NULL && s == NULL) ||
+	    (gid != NULL && g == NULL) ||
+	    (eid != NULL && e == NULL) || (hid != NULL && h == NULL)) {
 		BBPreclaim(b);
 		BBPreclaim(s);
 		BBPreclaim(g);
 		BBPreclaim(e);
 		BBPreclaim(h);
 		throw(MAL, gid ? "group.subgroup" : "group.group",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	if ((r = BATgroup(&gn, next ? &en : NULL, nhis ? &hn : NULL, b, s, g, e, h)) == GDK_SUCCEED) {
 		*ngid = gn->batCacheid;
@@ -56,29 +56,29 @@ GRPsubgroup5(Client ctx, bat *ngid, bat *next, bat *nhis, const bat *bid, const 
 	BBPreclaim(e);
 	BBPreclaim(h);
 	return r == GDK_SUCCEED ? MAL_SUCCEED : createException(MAL,
-															gid ?
-															"group.subgroup" :
-															"group.group",
-															GDK_EXCEPTION);
+								gid ?
+								"group.subgroup" :
+								"group.group",
+								GDK_EXCEPTION);
 }
 
 static str
 GRPsubgroup9(Client ctx, bat *ngid, bat *next, const bat *bid, const bat *sid,
-			 const bat *gid, const bat *eid, const bat *hid)
+	     const bat *gid, const bat *eid, const bat *hid)
 {
 	return GRPsubgroup5(ctx, ngid, next, NULL, bid, sid, gid, eid, hid);
 }
 
 static str
 GRPsubgroup8(Client ctx, bat *ngid, bat *next, const bat *bid, const bat *gid,
-			 const bat *eid, const bat *hid)
+	     const bat *eid, const bat *hid)
 {
 	return GRPsubgroup5(ctx, ngid, next, NULL, bid, NULL, gid, eid, hid);
 }
 
 static str
 GRPsubgroup7(Client ctx, bat *ngid, bat *next, const bat *bid, const bat *sid,
-			 const bat *gid)
+	     const bat *gid)
 {
 	return GRPsubgroup5(ctx, ngid, next, NULL, bid, sid, gid, NULL, NULL);
 }
@@ -91,14 +91,14 @@ GRPsubgroup6(Client ctx, bat *ngid, bat *next, const bat *bid, const bat *gid)
 
 static str
 GRPsubgroup4(Client ctx, bat *ngid, bat *next, bat *nhis, const bat *bid, const bat *gid,
-			 const bat *eid, const bat *hid)
+	     const bat *eid, const bat *hid)
 {
 	return GRPsubgroup5(ctx, ngid, next, nhis, bid, NULL, gid, eid, hid);
 }
 
 static str
 GRPsubgroup3(Client ctx, bat *ngid, bat *next, bat *nhis, const bat *bid, const bat *sid,
-			 const bat *gid)
+	     const bat *gid)
 {
 	return GRPsubgroup5(ctx, ngid, next, nhis, bid, sid, gid, NULL, NULL);
 }
@@ -147,14 +147,14 @@ GRPgroup21(Client ctx, bat *ngid, const bat *bid, const bat *sid)
 
 static str
 GRPsubgroup51(Client ctx, bat *ngid, const bat *bid, const bat *sid, const bat *gid,
-			  const bat *eid, const bat *hid)
+	      const bat *eid, const bat *hid)
 {
 	return GRPsubgroup5(ctx, ngid, NULL, NULL, bid, sid, gid, eid, hid);
 }
 
 static str
 GRPsubgroup41(Client ctx, bat *ngid, const bat *bid, const bat *gid, const bat *eid,
-			  const bat *hid)
+	      const bat *hid)
 {
 	return GRPsubgroup5(ctx, ngid, NULL, NULL, bid, NULL, gid, eid, hid);
 }

@@ -60,8 +60,8 @@ getUSRstatsIdx(MalBlkPtr mb, oid user)
 
 	/* expand USRstats */
 	tmp = (UserStats) GDKrealloc(USRstats,
-								 sizeof(struct USERSTAT) *
-								 (size_t) (usrstatscnt += MAL_MAXCLIENTS));
+				     sizeof(struct USERSTAT) *
+				     (size_t) (usrstatscnt += MAL_MAXCLIENTS));
 	if (tmp == NULL) {
 		/* It's not a fatal error if we can't extend USRstats.
 		 * We don't want to affect existing USRstats. */
@@ -76,7 +76,7 @@ getUSRstatsIdx(MalBlkPtr mb, oid user)
 
 static void
 updateUserStats(Client cntxt, MalBlkPtr mb, lng ticks, time_t started,
-				time_t finished, str query)
+		time_t finished, str query)
 {
 	// don't keep stats for context without username
 	if (cntxt->username == NULL)
@@ -86,13 +86,13 @@ updateUserStats(Client cntxt, MalBlkPtr mb, lng ticks, time_t started,
 
 	if (idx == (size_t) -1) {
 		addMalException(mb,
-						"updateUserStats"
-						"Failed to get an entry in user statistics");
+				"updateUserStats"
+				"Failed to get an entry in user statistics");
 		return;
 	}
 
 	if (USRstats[idx].username == NULL || USRstats[idx].user != cntxt->user
-		|| strcmp(USRstats[idx].username, cntxt->username) != 0) {
+	    || strcmp(USRstats[idx].username, cntxt->username) != 0) {
 		GDKfree(USRstats[idx].username);
 		GDKfree(USRstats[idx].maxquery);
 		clearUSRstats(idx);
@@ -208,7 +208,7 @@ runtimeProfileInit(Client cntxt, MalBlkPtr mb, MalStkPtr stk)
 
 	if (QRYqueue == NULL) {
 		QRYqueue = (QueryQueue) GDKzalloc(sizeof(struct QRYQUEUE) *
-										  (qsize = MAL_MAXCLIENTS));
+						  (qsize = MAL_MAXCLIENTS));
 
 		if (QRYqueue == NULL) {
 			addMalException(mb, "runtimeProfileInit" MAL_MALLOC_FAIL);
@@ -223,7 +223,7 @@ runtimeProfileInit(Client cntxt, MalBlkPtr mb, MalStkPtr stk)
 		qsize += MAL_MAXCLIENTS;
 		QueryQueue tmp;
 		tmp = (QueryQueue) GDKrealloc(QRYqueue,
-									  sizeof(struct QRYQUEUE) * qsize);
+					      sizeof(struct QRYQUEUE) * qsize);
 		if (tmp == NULL) {
 			addMalException(mb, "runtimeProfileInit" MAL_MALLOC_FAIL);
 			qsize -= MAL_MAXCLIENTS;	/* undo increment */
@@ -240,8 +240,8 @@ runtimeProfileInit(Client cntxt, MalBlkPtr mb, MalStkPtr stk)
 		if (++qlast >= qsize)
 			qlast = 0;
 		if (QRYqueue[j].stk == NULL ||
-			QRYqueue[j].status == NULL ||
-			(QRYqueue[j].status[0] != 'r' && QRYqueue[j].status[0] != 'p')) {
+		    QRYqueue[j].status == NULL ||
+		    (QRYqueue[j].status[0] != 'r' && QRYqueue[j].status[0] != 'p')) {
 			QRYqueue[j].mb = mb;
 			QRYqueue[j].tag = stk->tag = mb->tag;
 			QRYqueue[j].stk = stk;	// for status pause 'p'/running '0'/ quitting 'q'
@@ -297,7 +297,7 @@ runtimeProfileFinish(Client cntxt, MalBlkPtr mb, MalStkPtr stk)
 			QRYqueue[i].mb = NULL;
 			QRYqueue[i].ticks = GDKusec() - QRYqueue[i].ticks;
 			updateUserStats(cntxt, mb, QRYqueue[i].ticks, QRYqueue[i].start,
-							QRYqueue[i].finished, QRYqueue[i].query);
+					QRYqueue[i].finished, QRYqueue[i].query);
 			// assume that the user is now idle
 			MT_lock_unset(&mal_delayLock);
 			found = true;
@@ -312,8 +312,8 @@ runtimeProfileFinish(Client cntxt, MalBlkPtr mb, MalStkPtr stk)
 		assert(0);
 		TRC_INFO_IF(MAL_SERVER) {
 			TRC_INFO_ENDIF(MAL_SERVER,
-						   "runtimeProfilerFinish: stk (%p) not found in QRYqueue",
-						   stk);
+				       "runtimeProfilerFinish: stk (%p) not found in QRYqueue",
+				       stk);
 			for (i = 0; i < qsize; i++) {
 				// print some info. of queries not "finished"
 				if (strcmp(QRYqueue[i].status, "finished") != 0) {
@@ -322,11 +322,11 @@ runtimeProfileFinish(Client cntxt, MalBlkPtr mb, MalStkPtr stk)
 					(void) localtime_r(&QRYqueue[i].start, &tmp);
 					strftime(tbuf, sizeof(tbuf), "%F %T", &tmp);
 					TRC_INFO_ENDIF(MAL_SERVER,
-								   "QRYqueue[%zu]: stk(%p), tag(" OIDFMT
-								   "), username(%s), start(%s), status(%s), query(%s)",
-								   i, QRYqueue[i].stk, QRYqueue[i].tag,
-								   QRYqueue[i].username, tbuf,
-								   QRYqueue[i].status, QRYqueue[i].query);
+						       "QRYqueue[%zu]: stk(%p), tag(" OIDFMT
+						       "), username(%s), start(%s), status(%s), query(%s)",
+						       i, QRYqueue[i].stk, QRYqueue[i].tag,
+						       QRYqueue[i].username, tbuf,
+						       QRYqueue[i].status, QRYqueue[i].query);
 				}
 			}
 		}
@@ -346,7 +346,7 @@ mal_runtime_reset(void)
 /* At the start of each MAL stmt */
 void
 runtimeProfileBegin(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-					RuntimeProfile prof)
+		    RuntimeProfile prof)
 {
 	(void) cntxt;
 	(void) mb;
@@ -357,12 +357,12 @@ runtimeProfileBegin(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 	/* always collect the MAL instruction execution time */
 	TRC_DEBUG_IF(MAL_INSTRUCTION) {
 		switch (pci->token) {
-			case PATcall:
-			case CMDcall:
-			case FCNcall:
-				TRC_DEBUG_ENDIF(MAL_INSTRUCTION, "calling %s.%s",
-								pci->modname ? pci->modname : "???",
-								pci->fcnname ? pci->fcnname : "???");
+		case PATcall:
+		case CMDcall:
+		case FCNcall:
+			TRC_DEBUG_ENDIF(MAL_INSTRUCTION, "calling %s.%s",
+					pci->modname ? pci->modname : "???",
+					pci->fcnname ? pci->fcnname : "???");
 		default:
 			break;
 		}
@@ -373,30 +373,30 @@ runtimeProfileBegin(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
 /* At the end of each MAL stmt */
 void
 runtimeProfileExit(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci,
-				   RuntimeProfile prof)
+		   RuntimeProfile prof)
 {
 	lng ticks = GDKusec();
 
 	pci->ticks += ticks - prof->ticks;
 	TRC_DEBUG_IF(MAL_INSTRUCTION) {
 		TRC_DEBUG_ENDIF(MAL_INSTRUCTION, "%s ("LLFMT" usec)",
-						instruction2str(mb, stk, pci, LIST_MAL_ALL | LIST_MAL_ALGO),
-						ticks - prof->ticks);
+				instruction2str(mb, stk, pci, LIST_MAL_ALL | LIST_MAL_ALGO),
+				ticks - prof->ticks);
 	} else {
 		TRC_INFO_IF(MAL_INSTRUCTION) {
 			switch (pci->token) {
 			case ASSIGNsymbol:
 				TRC_INFO_ENDIF(MAL_INSTRUCTION, "%sassignment ("LLFMT" usec)",
-							   pci->retc > 1 ? "multi-" : "",
-							   ticks - prof->ticks);
+					       pci->retc > 1 ? "multi-" : "",
+					       ticks - prof->ticks);
 				break;
 			case PATcall:
 			case CMDcall:
 			case FCNcall:
 				TRC_INFO_ENDIF(MAL_INSTRUCTION, "call %s.%s ("LLFMT" usec)",
-							   pci->modname ? pci->modname : "???",
-							   pci->fcnname ? pci->fcnname : "???",
-							   ticks - prof->ticks);
+					       pci->modname ? pci->modname : "???",
+					       pci->fcnname ? pci->fcnname : "???",
+					       ticks - prof->ticks);
 				break;
 			case REMsymbol:
 			case ENDsymbol:

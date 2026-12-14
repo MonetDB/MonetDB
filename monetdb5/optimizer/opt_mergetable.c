@@ -76,7 +76,7 @@ nr_of_bats(MalBlkPtr mb, InstrPtr p)
 	int j, cnt = 0;
 	for (j = p->retc; j < p->argc; j++)
 		if (isaBatType(getArgType(mb, p, j))
-			&& !isVarConstant(mb, getArg(p, j)))
+		    && !isVarConstant(mb, getArg(p, j)))
 			cnt++;
 	return cnt;
 }
@@ -87,8 +87,8 @@ nr_of_nilbats(MalBlkPtr mb, InstrPtr p)
 	int j, cnt = 0;
 	for (j = p->retc; j < p->argc; j++)
 		if (isaBatType(getArgType(mb, p, j))
-				&& isVarConstant(mb, getArg(p, j))
-				&& getVarConstant(mb, getArg(p, j)).val.bval == bat_nil)
+		    && isVarConstant(mb, getArg(p, j))
+		    && getVarConstant(mb, getArg(p, j)).val.bval == bat_nil)
 			cnt++;
 	return cnt;
 }
@@ -97,7 +97,7 @@ nr_of_nilbats(MalBlkPtr mb, InstrPtr p)
  * therefore we pass the old output mat variable */
 inline static int
 mat_add_var(allocator *ma, matlist_t *ml, InstrPtr q, InstrPtr p, int var, mat_type_t type,
-			int inputmat, int parentmat, int pushed)
+	    int inputmat, int parentmat, int pushed)
 {
 	if (ml->top == ml->size) {
 		int s = ml->size * 2;
@@ -311,7 +311,7 @@ mat_set_prop(allocator *ma, matlist_t *ml, MalBlkPtr mb, InstrPtr p)
 
 static InstrPtr
 mat_delta(allocator *ma, matlist_t *ml, MalBlkPtr mb, InstrPtr p, mat_t *mat, int m, int n,
-		  int o, int e, int mvar, int nvar, int ovar, int evar)
+	  int o, int e, int mvar, int nvar, int ovar, int evar)
 {
 	int tpe, k, j, is_subdelta = (getFunctionId(p) == subdeltaRef),
 		is_projectdelta = (getFunctionId(p) == projectdeltaRef);
@@ -449,9 +449,9 @@ mat_apply1(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, int va
 	int tpe, k, is_select = isSelect(p),
 		is_mirror = (getFunctionId(p) == mirrorRef);
 	int is_identity = (getFunctionId(p) == identityRef
-					   && getModuleId(p) == batcalcRef) ||
-		           (getFunctionId(p) == row_numberRef
-					   && getModuleId(p) == batsqlRef);
+			   && getModuleId(p) == batcalcRef) ||
+		(getFunctionId(p) == row_numberRef
+		 && getModuleId(p) == batsqlRef);
 	int ident_var = 0, is_assign = (getFunctionId(p) == NULL), n = 0;
 	InstrPtr r = NULL, q;
 	mat_t *mat = ml->v;
@@ -467,7 +467,7 @@ mat_apply1(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, int va
 	}
 
 	if (m < 0
-		|| (r = newInstructionArgs(mb, matRef, packRef, mat[m].mi->argc)) == NULL)
+	    || (r = newInstructionArgs(mb, matRef, packRef, mat[m].mi->argc)) == NULL)
 		return -1;
 	getArg(r, 0) = getArg(p, 0);
 	tpe = getArgType(mb, p, 0);
@@ -550,9 +550,9 @@ mat_apply(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int nrmats)
 	int matvar[8], fargument[8], k, l, parts = 0;
 
 	if (nrmats == 1
-		&& ((getModuleId(p) == batcalcRef && getFunctionId(p) == identityRef)
-			|| (getModuleId(p) == batsqlRef && getFunctionId(p) == row_numberRef)
-			|| (getModuleId(p) == batRef && getFunctionId(p) == mirrorRef)))
+	    && ((getModuleId(p) == batcalcRef && getFunctionId(p) == identityRef)
+		|| (getModuleId(p) == batsqlRef && getFunctionId(p) == row_numberRef)
+		|| (getModuleId(p) == batRef && getFunctionId(p) == mirrorRef)))
 		return mat_apply1(ma, mb, p, ml, is_a_mat(getArg(p, 1), ml), 1);
 	assert(nrmats <= 8);
 
@@ -614,7 +614,7 @@ mat_apply(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int nrmats)
 	}
 	for (k = 0; k < p->retc; k++) {
 		if (mat_add_var(ma, ml, r[k], NULL, getArg(r[k], 0),
-						mat_type(ml->v, matvar[0]), -1, -1, 0)) {
+				mat_type(ml->v, matvar[0]), -1, -1, 0)) {
 			for (l = k; l < p->retc; l++)
 				freeInstruction(mb, r[l]);
 			return -1;
@@ -646,12 +646,12 @@ mat_setop(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, int n, 
 		for (k = 1; mb->errors == NULL && k < mat[m].mi->argc; k++) {
 			InstrPtr q = copyInstruction(mb, p);
 			InstrPtr s = newInstructionArgs(mb, matRef, packRef,
-											mat[n].mi->argc);
+							mat[n].mi->argc);
 			int ttpe = 0;
 
 			if (q == NULL
-				|| s == NULL
-				|| (getArg(s, 0) = newTmpVariable(mb, getArgType(mb, mat[n].mi, k))) < 0) {
+			    || s == NULL
+			    || (getArg(s, 0) = newTmpVariable(mb, getArgType(mb, mat[n].mi, k))) < 0) {
 				freeInstruction(mb, q);
 				freeInstruction(mb, s);
 				freeInstruction(mb, r);
@@ -662,8 +662,8 @@ mat_setop(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, int n, 
 			for (j = 1; j < mat[n].mi->argc; j++) {
 				int ov = 0;
 				if (getBatType(ttpe) != TYPE_oid
-					|| (ov = overlap(ma, ml, getArg(mat[m].mi, k),
-									 getArg(mat[n].mi, j), k, j, 1)) == 1) {
+				    || (ov = overlap(ma, ml, getArg(mat[m].mi, k),
+						     getArg(mat[n].mi, j), k, j, 1)) == 1) {
 					s = pushArgument(mb, s, getArg(mat[n].mi, j));
 				}
 				if (ov == -1) {
@@ -742,7 +742,7 @@ mat_projection(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, in
 	if (m >= 0 && n >= 0) {
 		int nr = 1;
 		r = newInstructionArgs(mb, matRef, packRef,
-							   mat[m].mi->argc * mat[n].mi->argc);
+				       mat[m].mi->argc * mat[n].mi->argc);
 
 		if (!r)
 			return -1;
@@ -753,7 +753,7 @@ mat_projection(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, in
 			for (j = 1; j < mat[n].mi->argc; j++) {
 				InstrPtr q;
 				switch (overlap(ma, ml, getArg(mat[m].mi, k),
-								getArg(mat[n].mi, j), k, j, 0)) {
+						getArg(mat[n].mi, j), k, j, 0)) {
 				case 0:
 					continue;
 				case -1:
@@ -833,9 +833,9 @@ mat_join2(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, int n, 
 	assert(m >= 0 || n >= 0);
 	if (m >= 0 && n >= 0) {
 		l = newInstructionArgs(mb, matRef, packRef,
-							   mat[m].mi->argc * mat[n].mi->argc);
+				       mat[m].mi->argc * mat[n].mi->argc);
 		r = newInstructionArgs(mb, matRef, packRef,
-							   mat[m].mi->argc * mat[n].mi->argc);
+				       mat[m].mi->argc * mat[n].mi->argc);
 		if (!l || !r) {
 			freeInstruction(mb, l);
 			freeInstruction(mb, r);
@@ -866,10 +866,10 @@ mat_join2(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, int n, 
 				pushInstruction(mb, q);
 
 				if (mb->errors
-					|| propagatePartnr(ma, ml, getArg(mat[m].mi, k), getArg(q, 0),
-									   nr)
-					|| propagatePartnr(ma, ml, getArg(mat[n].mi, j), getArg(q, 1),
-									   nr)) {
+				    || propagatePartnr(ma, ml, getArg(mat[m].mi, k), getArg(q, 0),
+						       nr)
+				    || propagatePartnr(ma, ml, getArg(mat[n].mi, j), getArg(q, 1),
+						       nr)) {
 					freeInstruction(mb, r);
 					freeInstruction(mb, l);
 					return -1;
@@ -915,9 +915,9 @@ mat_join2(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, int n, 
 			pushInstruction(mb, q);
 
 			if (mb->errors
-				|| propagatePartnr(ma, ml, getArg(mat[mv].mi, k), getArg(q, av), k)
-				|| propagatePartnr(ma, ml, getArg(p, p->retc + bv), getArg(q, bv),
-								   k)) {
+			    || propagatePartnr(ma, ml, getArg(mat[mv].mi, k), getArg(q, av), k)
+			    || propagatePartnr(ma, ml, getArg(p, p->retc + bv), getArg(q, bv),
+					       k)) {
 				freeInstruction(mb, l);
 				freeInstruction(mb, r);
 				return -1;
@@ -979,7 +979,7 @@ mat_rangejoin(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, int
 		pushInstruction(mb, q);
 
 		if (mb->errors || propagatePartnr(ma, ml, getArg(mat[m].mi, k), getArg(q, 0), nr)
-				       || propagatePartnr(ma, ml, getArg(mat[n].mi, k), getArg(q, 1), nr)) {
+		    || propagatePartnr(ma, ml, getArg(mat[n].mi, k), getArg(q, 1), nr)) {
 			freeInstruction(mb, r);
 			freeInstruction(mb, l);
 			return -1;
@@ -1079,14 +1079,14 @@ mat_joinNxM(allocator *ma, Client ctx, MalBlkPtr mb, InstrPtr p, matlist_t *ml, 
 		}
 		if (split < 0) {
 			mb->errors = createException(MAL, "mergetable.join",
-										 SQLSTATE(42000) " incorrect split level");
+						     SQLSTATE(42000) " incorrect split level");
 			return 0;
 		}
 
 		l = newInstructionArgs(mb, matRef, packRef,
-							   mat[mv1].mi->argc * mat[mv2].mi->argc);
+				       mat[mv1].mi->argc * mat[mv2].mi->argc);
 		r = newInstructionArgs(mb, matRef, packRef,
-							   mat[mv1].mi->argc * mat[mv2].mi->argc);
+				       mat[mv1].mi->argc * mat[mv2].mi->argc);
 		if (l == NULL || r == NULL) {
 			freeInstruction(mb, l);
 			freeInstruction(mb, r);
@@ -1114,10 +1114,10 @@ mat_joinNxM(allocator *ma, Client ctx, MalBlkPtr mb, InstrPtr p, matlist_t *ml, 
 				pushInstruction(mb, q);
 
 				if (mb->errors
-					|| propagatePartnr(ma, ml, getArg(mat[mv1].mi, k), getArg(q, 0),
-									   nr)
-					|| propagatePartnr(ma, ml, getArg(mat[mv2].mi, j), getArg(q, 1),
-									   nr)) {
+				    || propagatePartnr(ma, ml, getArg(mat[mv1].mi, k), getArg(q, 0),
+						       nr)
+				    || propagatePartnr(ma, ml, getArg(mat[mv2].mi, j), getArg(q, 1),
+						       nr)) {
 					freeInstruction(mb, r);
 					freeInstruction(mb, l);
 					return -1;
@@ -1160,11 +1160,11 @@ mat_joinNxM(allocator *ma, Client ctx, MalBlkPtr mb, InstrPtr p, matlist_t *ml, 
 				getArg(q, p->retc + first + j) = getArg(mat[mats[first + j]].mi, k);
 			}
 			if (mb->errors
-				|| propagatePartnr(ma, ml, getArg(mat[mv].mi, k),
-								   getArg(q, (first != 0)), k)
-				|| propagatePartnr(ma, ml,
-								   getArg(p, p->retc + (first) ? nr_mats : 0),
-								   getArg(q, (first == 0)), k)) {
+			    || propagatePartnr(ma, ml, getArg(mat[mv].mi, k),
+					       getArg(q, (first != 0)), k)
+			    || propagatePartnr(ma, ml,
+					       getArg(p, p->retc + (first) ? nr_mats : 0),
+					       getArg(q, (first == 0)), k)) {
 				freeInstruction(mb, q);
 				freeInstruction(mb, r);
 				freeInstruction(mb, l);
@@ -1193,7 +1193,7 @@ static const char *
 aggr_phase2(const char *aggr, int type_dbl)
 {
 	if (aggr == countRef || aggr == count_no_nilRef
-		|| (aggr == avgRef && type_dbl))
+	    || (aggr == avgRef && type_dbl))
 		return sumRef;
 	if (aggr == subcountRef || (aggr == subavgRef && type_dbl))
 		return subsumRef;
@@ -1366,7 +1366,7 @@ mat_aggr(MalBlkPtr mb, InstrPtr p, mat_t *mat, int m)
 
 	if (mb->errors == NULL) {
 		s = newInstruction(mb, getModuleId(p),
-						   aggr_phase2(getFunctionId(p), tp == TYPE_dbl));
+				   aggr_phase2(getFunctionId(p), tp == TYPE_dbl));
 		if (s == NULL) {
 			throw(MAL, "optimizer.mergetable", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		}
@@ -1667,8 +1667,8 @@ mat_pack_group(MalBlkPtr mb, matlist_t *ml, int g)
 	for (i = cnt - 1; i >= 0; i--) {
 		/* if cur is non-NULL, it's a subgroup; if i is zero, it's "done" */
 		InstrPtr grp = newInstruction(mb, groupRef,
-									  cur ? i ? subgroupRef : subgroupdoneRef : i ?
-									  groupRef : groupdoneRef);
+					      cur ? i ? subgroupRef : subgroupdoneRef : i ?
+					      groupRef : groupdoneRef);
 		if (grp == NULL)
 			return -1;
 		int ogrp = walk_n_back(mat, g, i);
@@ -1740,7 +1740,7 @@ mat_group_attr(allocator *ma, MalBlkPtr mb, matlist_t *ml, int g, InstrPtr cext,
 		if (push)
 			pushInstruction(mb, attr);
 		if (mb->errors || mat_add_var(ma, ml, attr, NULL, getArg(attr, 0), mat_ext,
-									  -1, -1, push)) {
+					      -1, -1, push)) {
 			if (!push)
 				freeInstruction(mb, attr);
 			return -1;
@@ -1810,8 +1810,8 @@ mat_group_new(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int b)
 		getArg(q, 3) = getArg(ml->v[b].mi, i);
 		pushInstruction(mb, q);
 		if (setPartnr(ma, ml, getArg(ml->v[b].mi, i), getArg(q, 0), i)
-			|| setPartnr(ma, ml, getArg(ml->v[b].mi, i), getArg(q, 1), i)
-			|| setPartnr(ma, ml, getArg(ml->v[b].mi, i), getArg(q, 2), i)) {
+		    || setPartnr(ma, ml, getArg(ml->v[b].mi, i), getArg(q, 1), i)
+		    || setPartnr(ma, ml, getArg(ml->v[b].mi, i), getArg(q, 2), i)) {
 			freeInstruction(mb, r0);
 			freeInstruction(mb, r1);
 			freeInstruction(mb, r2);
@@ -1856,15 +1856,15 @@ mat_group_new(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int b)
 	/* create mat's for the intermediates */
 	a = ml->top;
 	if (mb->errors || mat_add_var(ma, ml, attr, NULL, getArg(attr, 0), mat_ext,
-								  -1, -1, push)) {
+				      -1, -1, push)) {
 		if (!push)
 			freeInstruction(mb, attr);
 		return -1;
 	}
 	g = ml->top;
 	if (mat_add_var(ma, ml, r0, p, getArg(p, 0), mat_grp, b, -1, 1)
-		|| mat_add_var(ma, ml, r1, p, getArg(p, 1), mat_ext, a, ml->top - 1, 1)	/* point back at group */
-		|| mat_add_var(ma, ml, r2, p, getArg(p, 2), mat_cnt, -1, ml->top - 1, 1)) /* point back at ext */
+	    || mat_add_var(ma, ml, r1, p, getArg(p, 1), mat_ext, a, ml->top - 1, 1)	/* point back at group */
+	    || mat_add_var(ma, ml, r2, p, getArg(p, 2), mat_cnt, -1, ml->top - 1, 1)) /* point back at ext */
 		return -1;
 	if (push)
 		return mat_pack_group(mb, ml, g);
@@ -1940,8 +1940,8 @@ mat_group_derive(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int b, 
 		getArg(q, 4) = getArg(ml->v[g].mi, i);
 		pushInstruction(mb, q);
 		if (setPartnr(ma, ml, getArg(ml->v[b].mi, i), getArg(q, 0), i)
-			|| setPartnr(ma, ml, getArg(ml->v[b].mi, i), getArg(q, 1), i)
-			|| setPartnr(ma, ml, getArg(ml->v[b].mi, i), getArg(q, 2), i)) {
+		    || setPartnr(ma, ml, getArg(ml->v[b].mi, i), getArg(q, 1), i)
+		    || setPartnr(ma, ml, getArg(ml->v[b].mi, i), getArg(q, 2), i)) {
 			freeInstruction(mb, r0);
 			freeInstruction(mb, r1);
 			freeInstruction(mb, r2);
@@ -1997,7 +1997,7 @@ mat_group_derive(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int b, 
 		return -1;
 	g = ml->top - 1;
 	if (mat_add_var(ma, ml, r1, p, getArg(p, 1), mat_ext, a, ml->top - 1, 1) ||	/* point back at group */
-		mat_add_var(ma, ml, r2, p, getArg(p, 2), mat_cnt, -1, ml->top - 1, 1))	/* point back at ext */
+	    mat_add_var(ma, ml, r2, p, getArg(p, 2), mat_cnt, -1, ml->top - 1, 1))	/* point back at ext */
 		return -1;
 	if (push)
 		return mat_pack_group(mb, ml, g);
@@ -2142,8 +2142,8 @@ mat_topn(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, int n, i
 		}
 	}
 	assert((n < 0 && o < 0)
-		   || (ml->v[m].mi->argc == ml->v[n].mi->argc
-			   && ml->v[m].mi->argc == ml->v[o].mi->argc));
+	       || (ml->v[m].mi->argc == ml->v[n].mi->argc
+		   && ml->v[m].mi->argc == ml->v[o].mi->argc));
 
 	for (k = 1; mb->errors == NULL && k < ml->v[m].mi->argc; k++) {
 		if ((q = copyInstruction(mb, p)) == NULL) {
@@ -2177,8 +2177,8 @@ mat_topn(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m, int n, i
 		return -1;
 	}
 	if (with_groups
-		&& mat_add_var(ma, ml, gpck, p, getArg(p, 1), is_slice ? mat_slc : mat_tpn,
-					   m, piv, 0)) {
+	    && mat_add_var(ma, ml, gpck, p, getArg(p, 1), is_slice ? mat_slc : mat_tpn,
+			   m, piv, 0)) {
 		freeInstruction(mb, gpck);
 		return -1;
 	}
@@ -2282,7 +2282,7 @@ mat_sample(allocator *ma, MalBlkPtr mb, InstrPtr p, matlist_t *ml, int m)
 
 str
 OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-							InstrPtr pci)
+			    InstrPtr pci)
 {
 	InstrPtr p, *old;
 	matlist_t ml;
@@ -2317,29 +2317,29 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 		/* pack if there is a group statement following a groupdone (ie aggr(distinct)) */
 		if (getModuleId(p) == algebraRef && getFunctionId(p) == groupedfirstnRef)
-				groupdone = 1;
+			groupdone = 1;
 		if (getModuleId(p) == groupRef && p->argc == 5
-			&& (getFunctionId(p) == subgroupRef
-				|| getFunctionId(p) == subgroupdoneRef
-				|| getFunctionId(p) == groupRef
-				|| getFunctionId(p) == groupdoneRef)) {
+		    && (getFunctionId(p) == subgroupRef
+			|| getFunctionId(p) == subgroupdoneRef
+			|| getFunctionId(p) == groupRef
+			|| getFunctionId(p) == groupdoneRef)) {
 			InstrPtr q = old[vars[getArg(p, p->argc - 1)]];	/* group result from a previous group(done) */
 
 			if (getFunctionId(q) == subgroupdoneRef
-				|| getFunctionId(q) == groupdoneRef)
+			    || getFunctionId(q) == groupdoneRef)
 				groupdone = 1;
 		}
 		/* bail out if there is a input for a group, which has been used for a group already (solves problems with cube like groupings) */
 		if (getModuleId(p) == groupRef
-			&& (getFunctionId(p) == subgroupRef
-				|| getFunctionId(p) == subgroupdoneRef
-				|| getFunctionId(p) == groupRef
-				|| getFunctionId(p) == groupdoneRef)) {
+		    && (getFunctionId(p) == subgroupRef
+			|| getFunctionId(p) == subgroupdoneRef
+			|| getFunctionId(p) == groupRef
+			|| getFunctionId(p) == groupdoneRef)) {
 			int input = getArg(p, p->retc);	/* argument one is first input */
 
 			if (group_input[input]) {
 				TRC_INFO(MAL_OPTIMIZER,
-						 "Mergetable bailout on group input reuse in group statement\n");
+					 "Mergetable bailout on group input reuse in group statement\n");
 				bailout = 1;
 			}
 
@@ -2356,9 +2356,9 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		if (getModuleId(p) == algebraRef && getFunctionId(p) == thetajoinRef) {
 			assert(p->argc == 9);
 			if (p->argc == 9
-				&& getVarConstant(mb,
-								  getArg(p,
-										 6)).val.ival == 6 /* op == '<>' */ ) {
+			    && getVarConstant(mb,
+					      getArg(p,
+						     6)).val.ival == 6 /* op == '<>' */ ) {
 				TRC_INFO(MAL_OPTIMIZER, "Mergetable bailout thetajoin ref\n");
 				bailout = 1;
 			}
@@ -2367,9 +2367,9 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			bailout = 1;
 		}
 		/*
-		   if (isTopn(p))
-		   topn_res = getArg(p, 0);
-		 */
+		  if (isTopn(p))
+		  topn_res = getArg(p, 0);
+		*/
 		/* not idea how to detect this yet */
 		//distinct_topn = 1;
 	}
@@ -2390,7 +2390,7 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	ml.torigin = (int *) ma_alloc(ta, sizeof(int) * ml.vsize);
 	ml.vars = (int *) ma_alloc(ta, sizeof(int) * ml.vsize);
 	if (ml.v == NULL || ml.horigin == NULL || ml.torigin == NULL
-		|| ml.vars == NULL) {
+	    || ml.vars == NULL) {
 		goto cleanup;
 	}
 	for (i = 0; i < ml.vsize; i++) {
@@ -2402,7 +2402,7 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	size = (mb->stop * 1.2 < mb->ssize) ? mb->ssize : (int) (mb->stop * 1.2);
 	if (newMalBlkStmt(mb, size) < 0) {
 		msg = createException(MAL, "optimizer.mergetable",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto cleanup;
 	}
 
@@ -2415,12 +2415,12 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		if (p->token == ENDsymbol)	/* don't copy the optimizer pipeline added after final instruction */
 			break;
 		if (getModuleId(p) == matRef
-			&& (getFunctionId(p) == newRef || getFunctionId(p) == packRef)) {
+		    && (getFunctionId(p) == newRef || getFunctionId(p) == packRef)) {
 			if (mat_set_prop(ta, &ml, mb, p)
-				|| mat_add_var(ta, &ml, p, NULL, getArg(p, 0), mat_none, -1, -1,
-							   1)) {
+			    || mat_add_var(ta, &ml, p, NULL, getArg(p, 0), mat_none, -1, -1,
+					   1)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			continue;
@@ -2434,7 +2434,7 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			cp = copyInstruction(mb, p);
 			if (!cp) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			pushInstruction(mb, cp);
@@ -2445,14 +2445,14 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 		/* left joins can match at isMatJoinOp, so run this check beforehand */
 		if (match > 0 && isMatLeftJoinOp(p) && p->argc >= 5 && p->retc == 2
-			&& (match == 1 || match == 2) && bats + nilbats == 4) {
+		    && (match == 1 || match == 2) && bats + nilbats == 4) {
 			m = is_a_mat(getArg(p, p->retc), &ml);
 			o = is_a_mat(getArg(p, p->retc + 2), &ml);
 
 			if ((match == 1 && m >= 0) || (match == 2 && m >= 0 && o >= 0)) {
 				if (mat_join2(ta, mb, p, &ml, m, -1, o, -1)) {
 					msg = createException(MAL, "optimizer.mergetable",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto cleanup;
 				}
 				actions++;
@@ -2466,7 +2466,7 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		 * NxM -> (l,r) filter-joins (l1,..,ln,r1,..,rm)
 		 */
 		if (match > 0 && isMatJoinOp(p) && !isMatLeftJoinOp(p) && p->argc >= 5
-			&& p->retc == 2 && bats + nilbats >= 4) {
+		    && p->retc == 2 && bats + nilbats >= 4) {
 			if (bats + nilbats == 4) {
 				m = is_a_mat(getArg(p, p->retc), &ml);
 				n = is_a_mat(getArg(p, p->retc + 1), &ml);
@@ -2474,7 +2474,7 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				e = is_a_mat(getArg(p, p->retc + 3), &ml);
 				if (mat_join2(ta, mb, p, &ml, m, n, o, e)) {
 					msg = createException(MAL, "optimizer.mergetable",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto cleanup;
 				}
 			} else {
@@ -2483,12 +2483,12 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 					o = is_a_mat(getArg(p, p->retc + 2), &ml);
 					if (mat_rangejoin(ta, mb, p, &ml, n, o)) {
 						msg = createException(MAL, "optimizer.mergetable",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+								      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 						goto cleanup;
 					}
 				} else if (mat_joinNxM(ta, ctx, mb, p, &ml, bats)) {
 					msg = createException(MAL, "optimizer.mergetable",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto cleanup;
 				}
 			}
@@ -2496,16 +2496,16 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			continue;
 		}
 		if (match > 0 && getModuleId(p) == algebraRef
-			&& getFunctionId(p) == crossproductRef && p->argc == 5 && p->retc == 2
-			&& bats == 2) {
+		    && getFunctionId(p) == crossproductRef && p->argc == 5 && p->retc == 2
+		    && bats == 2) {
 			int max_one = (isVarConstant(mb, getArg(p, 4))
-						   && getVarConstant(mb, getArg(p, 4)).val.btval);
+				       && getVarConstant(mb, getArg(p, 4)).val.btval);
 			if (!max_one) {
 				m = is_a_mat(getArg(p, p->retc), &ml);
 				n = is_a_mat(getArg(p, p->retc + 1), &ml);
 				if (mat_join2(ta, mb, p, &ml, m, n, -1, -1)) {
 					msg = createException(MAL, "optimizer.mergetable",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto cleanup;
 				}
 				actions++;
@@ -2519,13 +2519,13 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		 * And the min/max is as easy
 		 */
 		if (match == 1 && p->argc >= 2 &&
-			((getModuleId(p) == aggrRef &&
-			  (getFunctionId(p) == countRef
-			   || getFunctionId(p) == count_no_nilRef
-			   || getFunctionId(p) == minRef || getFunctionId(p) == maxRef
-			   || getFunctionId(p) == avgRef || getFunctionId(p) == sumRef
-			   || getFunctionId(p) == prodRef)))
-			&& (m = is_a_mat(getArg(p, p->retc + 0), &ml)) >= 0) {
+		    ((getModuleId(p) == aggrRef &&
+		      (getFunctionId(p) == countRef
+		       || getFunctionId(p) == count_no_nilRef
+		       || getFunctionId(p) == minRef || getFunctionId(p) == maxRef
+		       || getFunctionId(p) == avgRef || getFunctionId(p) == sumRef
+		       || getFunctionId(p) == prodRef)))
+		    && (m = is_a_mat(getArg(p, p->retc + 0), &ml)) >= 0) {
 			if ((msg = mat_aggr(mb, p, ml.v, m)) != MAL_SUCCEED)
 				goto cleanup;
 			actions++;
@@ -2533,10 +2533,10 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 
 		if (match == 1 && bats == 1 && p->argc == 4 && isSlice(p)
-			&& ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)) {
+		    && ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)) {
 			if (mat_topn(ta, mb, p, &ml, m, -1, -1)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2544,10 +2544,10 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 
 		if (match == 1 && bats == 1 && p->argc == 3 && isSample(p)
-			&& ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)) {
+		    && ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)) {
 			if (mat_sample(ta, mb, p, &ml, m)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2555,22 +2555,22 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 
 		if (!distinct_topn && match == 1 && bats == 1 && isTopn(p)
-			&& ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)) {
+		    && ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)) {
 			if (mat_topn(ta, mb, p, &ml, m, -1, -1)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
 			continue;
 		}
 		if (!distinct_topn && match == 3 && bats == 3 && isTopn(p)
-			&& ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)
-			&& ((n = is_a_mat(getArg(p, p->retc + 1), &ml)) >= 0)
-			&& ((o = is_a_mat(getArg(p, p->retc + 2), &ml)) >= 0)) {
+		    && ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)
+		    && ((n = is_a_mat(getArg(p, p->retc + 1), &ml)) >= 0)
+		    && ((o = is_a_mat(getArg(p, p->retc + 2), &ml)) >= 0)) {
 			if (mat_topn(ta, mb, p, &ml, m, n, o)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2579,32 +2579,32 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 		/* Now we handle subgroup and aggregation statements. */
 		if (!groupdone && match == 1 && bats == 1 && p->argc == 4
-			&& getModuleId(p) == groupRef &&
-			(getFunctionId(p) == subgroupRef
-			 || getFunctionId(p) == subgroupdoneRef
-			 || getFunctionId(p) == groupRef
-			 || getFunctionId(p) == groupdoneRef)
-			&& ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)) {
+		    && getModuleId(p) == groupRef &&
+		    (getFunctionId(p) == subgroupRef
+		     || getFunctionId(p) == subgroupdoneRef
+		     || getFunctionId(p) == groupRef
+		     || getFunctionId(p) == groupdoneRef)
+		    && ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)) {
 			if (mat_group_new(ta, mb, p, &ml, m)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
 			continue;
 		}
 		if (!groupdone && match == 2 && bats == 2 && p->argc == 5
-			&& getModuleId(p) == groupRef &&
-			(getFunctionId(p) == subgroupRef
-			 || getFunctionId(p) == subgroupdoneRef
-			 || getFunctionId(p) == groupRef
-			 || getFunctionId(p) == groupdoneRef)
-			&& ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)
-			&& ((n = is_a_mat(getArg(p, p->retc + 1), &ml)) >= 0)
-			&& ml.v[n].im >= 0 /* not packed */ ) {
+		    && getModuleId(p) == groupRef &&
+		    (getFunctionId(p) == subgroupRef
+		     || getFunctionId(p) == subgroupdoneRef
+		     || getFunctionId(p) == groupRef
+		     || getFunctionId(p) == groupdoneRef)
+		    && ((m = is_a_mat(getArg(p, p->retc), &ml)) >= 0)
+		    && ((n = is_a_mat(getArg(p, p->retc + 1), &ml)) >= 0)
+		    && ml.v[n].im >= 0 /* not packed */ ) {
 			if (mat_group_derive(ta, mb, p, &ml, m, n)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2612,18 +2612,18 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 		/* TODO sub'aggr' with cand list */
 		if (match == 3 && bats == 3 && getModuleId(p) == aggrRef && p->argc >= 4
-			&& (getFunctionId(p) == subcountRef
-				|| getFunctionId(p) == subminRef
-				|| getFunctionId(p) == submaxRef
-				|| getFunctionId(p) == subavgRef
-				|| getFunctionId(p) == subsumRef
-				|| getFunctionId(p) == subprodRef)
-			&& ((m = is_a_mat(getArg(p, p->retc + 0), &ml)) >= 0)
-			&& ((n = is_a_mat(getArg(p, p->retc + 1), &ml)) >= 0)
-			&& ((o = is_a_mat(getArg(p, p->retc + 2), &ml)) >= 0)) {
+		    && (getFunctionId(p) == subcountRef
+			|| getFunctionId(p) == subminRef
+			|| getFunctionId(p) == submaxRef
+			|| getFunctionId(p) == subavgRef
+			|| getFunctionId(p) == subsumRef
+			|| getFunctionId(p) == subprodRef)
+		    && ((m = is_a_mat(getArg(p, p->retc + 0), &ml)) >= 0)
+		    && ((n = is_a_mat(getArg(p, p->retc + 1), &ml)) >= 0)
+		    && ((o = is_a_mat(getArg(p, p->retc + 2), &ml)) >= 0)) {
 			if (mat_group_aggr(mb, p, ml.v, m, n, o)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2631,22 +2631,22 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 		/* Handle cases of ext.projection and .projection(grp) */
 		if (match == 2 && getModuleId(p) == algebraRef
-			&& getFunctionId(p) == projectionRef
-			&& (m = is_a_mat(getArg(p, 1), &ml)) >= 0
-			&& (n = is_a_mat(getArg(p, 2), &ml)) >= 0
-			&& (ml.v[m].type == mat_ext || ml.v[n].type == mat_grp)) {
+		    && getFunctionId(p) == projectionRef
+		    && (m = is_a_mat(getArg(p, 1), &ml)) >= 0
+		    && (n = is_a_mat(getArg(p, 2), &ml)) >= 0
+		    && (ml.v[m].type == mat_ext || ml.v[n].type == mat_grp)) {
 			assert(ml.v[m].pushed);
 			if (!ml.v[n].pushed) {
 				if (mat_group_project(ta, mb, p, &ml, m, n)) {
 					msg = createException(MAL, "optimizer.mergetable",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto cleanup;
 				}
 			} else {
 				cp = copyInstruction(mb, p);
 				if (!cp) {
 					msg = createException(MAL, "optimizer.mergetable",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto cleanup;
 				}
 				pushInstruction(mb, cp);
@@ -2654,14 +2654,14 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			continue;
 		}
 		if (match == 1 && getModuleId(p) == algebraRef
-			&& getFunctionId(p) == projectRef
-			&& (m = is_a_mat(getArg(p, 1), &ml)) >= 0
-			&& (ml.v[m].type == mat_ext)) {
+		    && getFunctionId(p) == projectRef
+		    && (m = is_a_mat(getArg(p, 1), &ml)) >= 0
+		    && (ml.v[m].type == mat_ext)) {
 			assert(ml.v[m].pushed);
 			cp = copyInstruction(mb, p);
 			if (!cp) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			pushInstruction(mb, cp);
@@ -2670,13 +2670,13 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 		/* Handle cases of slice.projection */
 		if (match == 2 && getModuleId(p) == algebraRef
-			&& getFunctionId(p) == projectionRef
-			&& (m = is_a_mat(getArg(p, 1), &ml)) >= 0
-			&& (n = is_a_mat(getArg(p, 2), &ml)) >= 0
-			&& (ml.v[m].type == mat_slc)) {
+		    && getFunctionId(p) == projectionRef
+		    && (m = is_a_mat(getArg(p, 1), &ml)) >= 0
+		    && (n = is_a_mat(getArg(p, 2), &ml)) >= 0
+		    && (ml.v[m].type == mat_slc)) {
 			if (mat_topn_project(mb, p, ml.v, m, n)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2685,15 +2685,15 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 		/* Handle projection */
 		if (match > 0
-			&&
-			((getModuleId(p) == algebraRef && getFunctionId(p) == projectionRef)
-			 || ((getModuleId(p) == dictRef || getModuleId(p) == forRef)
-				 && getFunctionId(p) == decompressRef))
-			&& (m = is_a_mat(getArg(p, 1), &ml)) >= 0) {
+		    &&
+		    ((getModuleId(p) == algebraRef && getFunctionId(p) == projectionRef)
+		     || ((getModuleId(p) == dictRef || getModuleId(p) == forRef)
+			 && getFunctionId(p) == decompressRef))
+		    && (m = is_a_mat(getArg(p, 1), &ml)) >= 0) {
 			n = is_a_mat(getArg(p, 2), &ml);
 			if (mat_projection(ta, mb, p, &ml, m, n)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2701,14 +2701,14 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 		/* Handle setops */
 		if (match > 0 && getModuleId(p) == algebraRef
-			&& (getFunctionId(p) == differenceRef
-				|| getFunctionId(p) == intersectRef)
-			&& (m = is_a_mat(getArg(p, 1), &ml)) >= 0) {
+		    && (getFunctionId(p) == differenceRef
+			|| getFunctionId(p) == intersectRef)
+		    && (m = is_a_mat(getArg(p, 1), &ml)) >= 0) {
 			n = is_a_mat(getArg(p, 2), &ml);
 			o = is_a_mat(getArg(p, 3), &ml);
 			if (mat_setop(ta, mb, p, &ml, m, n, o)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2716,10 +2716,10 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 
 		if (match == p->retc && p->argc == (p->retc * 2)
-			&& getFunctionId(p) == NULL) {
+		    && getFunctionId(p) == NULL) {
 			if ((r = mat_assign(ta, mb, p, &ml)) == NULL) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2745,29 +2745,29 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 		/* delta* operator */
 		if (match == 3 && bats == 3 && isDelta(p)
-			&& (m = is_a_mat(getArg(p, fm), &ml)) >= 0
-			&& (n = is_a_mat(getArg(p, fn), &ml)) >= 0
-			&& (o = is_a_mat(getArg(p, fo), &ml)) >= 0) {
+		    && (m = is_a_mat(getArg(p, fm), &ml)) >= 0
+		    && (n = is_a_mat(getArg(p, fn), &ml)) >= 0
+		    && (o = is_a_mat(getArg(p, fo), &ml)) >= 0) {
 			if ((r = mat_delta(ta, &ml, mb, p, ml.v, m, n, o, -1, fm, fn, fo, 0)) != NULL) {
 				actions++;
 			} else {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 
 			continue;
 		}
 		if (match == 4 && bats == 4 && isDelta(p)
-			&& (m = is_a_mat(getArg(p, fm), &ml)) >= 0
-			&& (n = is_a_mat(getArg(p, fn), &ml)) >= 0
-			&& (o = is_a_mat(getArg(p, fo), &ml)) >= 0
-			&& (e = is_a_mat(getArg(p, fe), &ml)) >= 0) {
+		    && (m = is_a_mat(getArg(p, fm), &ml)) >= 0
+		    && (n = is_a_mat(getArg(p, fn), &ml)) >= 0
+		    && (o = is_a_mat(getArg(p, fo), &ml)) >= 0
+		    && (e = is_a_mat(getArg(p, fe), &ml)) >= 0) {
 			if ((r = mat_delta(ta, &ml, mb, p, ml.v, m, n, o, e, fm, fn, fo, fe)) != NULL) {
 				actions++;
 			} else {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			continue;
@@ -2776,11 +2776,11 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		/* select on insert, should use last tid only */
 #if 0
 		if (match == 1 && fm == 2 && isSelect(p) && p->retc == 1 && (m = is_a_mat(getArg(p, fm), &ml)) >= 0 && !ml.v[m].packed &&	/* not packed yet */
-			(getArg(p, fm - 1) > maxvars
-			 || getModuleId(old[vars[getArg(p, fm - 1)]]) == sqlRef)) {
+		    (getArg(p, fm - 1) > maxvars
+		     || getModuleId(old[vars[getArg(p, fm - 1)]]) == sqlRef)) {
 			if ((r = copyInstruction(mb, p)) == NULL) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			getArg(r, fm) = getArg(ml.v[m].mi, ml.v[m].mi->argc - 1);
@@ -2792,13 +2792,13 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 		/* select on update, with nil bat */
 		if (match == 1 && fm == 1 && isSelect(p) && p->retc == 1
-			&& (m = is_a_mat(getArg(p, fm), &ml)) >= 0 && bats == 2
-			&& isaBatType(getArgType(mb, p, 2))
-			&& isVarConstant(mb, getArg(p, 2))
-			&& is_bat_nil(getVarConstant(mb, getArg(p, 2)).val.bval)) {
+		    && (m = is_a_mat(getArg(p, fm), &ml)) >= 0 && bats == 2
+		    && isaBatType(getArgType(mb, p, 2))
+		    && isVarConstant(mb, getArg(p, 2))
+		    && is_bat_nil(getVarConstant(mb, getArg(p, 2)).val.bval)) {
 			if (mat_apply1(ta, mb, p, &ml, m, fm)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2807,10 +2807,10 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 
 		/* handle dict select */
 		if ((match == 1 || match == bats - 1) && p->retc == 1 && isSelect(p)
-			&& getModuleId(p) == dictRef) {
+		    && getModuleId(p) == dictRef) {
 			if (mat_apply(ta, mb, p, &ml, match)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2818,10 +2818,10 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 		/* handle dict renumber */
 		if (match == 1 && match == bats - 1 && p->retc == 1
-			&& getFunctionId(p) == renumberRef && getModuleId(p) == dictRef) {
+		    && getFunctionId(p) == renumberRef && getModuleId(p) == dictRef) {
 			if (mat_apply(ta, mb, p, &ml, match)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2829,11 +2829,11 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		}
 
 		if (match == bats && p->retc == 1
-			&& (isMap2Op(p) || isMapOp(p) || isFragmentGroup(p)
-				|| isFragmentGroup2(p))) {
+		    && (isMap2Op(p) || isMapOp(p) || isFragmentGroup(p)
+			|| isFragmentGroup2(p))) {
 			if (mat_apply(ta, mb, p, &ml, match)) {
 				msg = createException(MAL, "optimizer.mergetable",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				goto cleanup;
 			}
 			actions++;
@@ -2858,7 +2858,7 @@ OPTmergetableImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 		cp = copyInstruction(mb, p);
 		if (!cp) {
 			msg = createException(MAL, "optimizer.mergetable",
-								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			goto cleanup;
 		}
 		pushInstruction(mb, cp);

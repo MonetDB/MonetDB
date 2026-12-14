@@ -212,15 +212,15 @@ static int
 subheap_ins( subheap *sh, size_t pos, size_t dst)
 {
 	if (sh->var) {
-			const void *val = BUNtvar(&sh->bi, pos);
+		const void *val = BUNtvar(&sh->bi, pos);
 
-			if (dst == BATcount(sh->vb)) {
-				if (BUNappend(sh->vb, val, true) != GDK_SUCCEED)
-					return -1;
-			} else if (BUNreplace(sh->vb, dst, val, true) != GDK_SUCCEED)
-				return -2;
-			bat_iterator_end(&sh->vbi);
-			sh->vbi = bat_iterator(sh->vb);
+		if (dst == BATcount(sh->vb)) {
+			if (BUNappend(sh->vb, val, true) != GDK_SUCCEED)
+				return -1;
+		} else if (BUNreplace(sh->vb, dst, val, true) != GDK_SUCCEED)
+			return -2;
+		bat_iterator_end(&sh->vbi);
+		sh->vbi = bat_iterator(sh->vb);
 	} else {
 		switch(sh->width) {
 		case 1: {
@@ -243,13 +243,13 @@ subheap_ins( subheap *sh, size_t pos, size_t dst)
 			int64_t *vals = sh->vals;
 			vals[dst] = ivals[pos];
 		} break;
-	#ifdef HAVE_HGE
+#ifdef HAVE_HGE
 		case 16: {
 			hge *ivals = sh->ivals;
 			hge *vals = sh->vals;
 			vals[dst] = ivals[pos];
 		} break;
-	#endif
+#endif
 		}
 	}
 	if (sh->sub)
@@ -482,7 +482,7 @@ gheap_ins_any( heapn *hp, size_t pos, int *err)
 		if (vpos > BATcount(sh->vb)) {
 			for(BUN j = BATcount(sh->vb); j < vpos; j++)
 				if (BUNappend(sh->vb, ATOMnilptr(sh->vb->ttype), true) != GDK_SUCCEED)
-						*err = 3;
+					*err = 3;
 		}
 		if (BUNreplace(sh->vb, vpos, val, true) != GDK_SUCCEED)
 			*err = 4;
@@ -529,20 +529,20 @@ heap_ins_void( heapn *hp, size_t pos, oid val, int *err)
 
 #define type_cmp_nsmall(T,l,r) (is_##T##_nil(l)?(!is_##T##_nil(r)?-1:0):(is_##T##_nil(r)?1:(l<r?-1:((l==r)?0:1))))
 
-#define heap_type_cmp(T)												\
-static int																\
-T##_cmp##_nsmall( const T *v1, const T *v2, const void *sh)				\
-{																		\
-	(void)sh;															\
-	return (is_##T##_nil(*v1)?(!is_##T##_nil(*v2)?-1:0):(is_##T##_nil(*v2)?1:(*v1<*v2?-1:((*v1==*v2)?0:1)))); \
-}																		\
-																		\
-static int																\
-T##_cmp( const T *v1, const T *v2, const void *sh )						\
-{																		\
-	(void)sh;															\
-	return (is_##T##_nil(*v1)?(!is_##T##_nil(*v2)?1:0):(is_##T##_nil(*v2)?-1:(*v1<*v2?-1:((*v1==*v2)?0:1)))); \
-}
+#define heap_type_cmp(T)						\
+	static int							\
+	T##_cmp##_nsmall( const T *v1, const T *v2, const void *sh)	\
+	{								\
+		(void)sh;						\
+		return (is_##T##_nil(*v1)?(!is_##T##_nil(*v2)?-1:0):(is_##T##_nil(*v2)?1:(*v1<*v2?-1:((*v1==*v2)?0:1)))); \
+	}								\
+									\
+	static int							\
+	T##_cmp( const T *v1, const T *v2, const void *sh )		\
+	{								\
+		(void)sh;						\
+		return (is_##T##_nil(*v1)?(!is_##T##_nil(*v2)?1:0):(is_##T##_nil(*v2)?-1:(*v1<*v2?-1:((*v1==*v2)?0:1)))); \
+	}
 
 heap_type_cmp(bte)
 heap_type_cmp(sht)
@@ -555,375 +555,375 @@ heap_type_cmp(flt)
 heap_type_cmp(dbl)
 
 
-#define heap_type(T) 					\
-										\
-static size_t							\
-heap_down_##T( heapn *hp, size_t p)		\
-{										\
-	subheap *sh = hp->sub;				\
-	T *vals = sh->vals;					\
-	size_t l = p*2+1, r = p*2+2, q = p;	\
-										\
-	if (l < hp->used) {					\
-		int cmp = sh->nlarge?type_cmp(T, vals[hp->pos[q]] , vals[hp->pos[l]]):type_cmp_nsmall(T, vals[hp->pos[q]], vals[hp->pos[l]]); 			\
-										\
-		if (!cmp && sh->sub)			\
-			q = subheap_down(hp, sh->sub, q, l);	\
-		else if (sh->min && cmp > 0) 	\
-			q = l;						\
-		else if (!sh->min && cmp < 0) 	\
-			q = l;						\
-	}									\
-	if (r < hp->used) {					\
-		int cmp = sh->nlarge?type_cmp(T, vals[hp->pos[q]] , vals[hp->pos[r]]):type_cmp_nsmall(T, vals[hp->pos[q]], vals[hp->pos[r]]); 			\
-										\
-		if (!cmp && sh->sub)			\
-			q = subheap_down(hp, sh->sub, q, r);	\
-		else if (sh->min && cmp > 0) 	\
-			q = r;						\
-		else if (!sh->min && cmp < 0) 	\
-			q = r;						\
-	}									\
-	if (p != q) {						\
-		oid vpos = hp->pos[p];			\
-										\
-		hp->pos[p] = hp->pos[q];		\
-		hp->pos[q] = vpos;				\
-		return heap_down_##T(hp, q);	\
-	}									\
-	return p+1;							\
-}										\
-										\
-static size_t								\
-heap_up_##T( heapn *hp, size_t p)		\
-{										\
-	subheap *sh = hp->sub;				\
-	if (p == 0)							\
+#define heap_type(T)							\
+									\
+	static size_t							\
+	heap_down_##T( heapn *hp, size_t p)				\
+	{								\
+		subheap *sh = hp->sub;					\
+		T *vals = sh->vals;					\
+		size_t l = p*2+1, r = p*2+2, q = p;			\
+									\
+		if (l < hp->used) {					\
+			int cmp = sh->nlarge?type_cmp(T, vals[hp->pos[q]] , vals[hp->pos[l]]):type_cmp_nsmall(T, vals[hp->pos[q]], vals[hp->pos[l]]); \
+									\
+			if (!cmp && sh->sub)				\
+				q = subheap_down(hp, sh->sub, q, l);	\
+			else if (sh->min && cmp > 0)			\
+				q = l;					\
+			else if (!sh->min && cmp < 0)			\
+				q = l;					\
+		}							\
+		if (r < hp->used) {					\
+			int cmp = sh->nlarge?type_cmp(T, vals[hp->pos[q]] , vals[hp->pos[r]]):type_cmp_nsmall(T, vals[hp->pos[q]], vals[hp->pos[r]]); \
+									\
+			if (!cmp && sh->sub)				\
+				q = subheap_down(hp, sh->sub, q, r);	\
+			else if (sh->min && cmp > 0)			\
+				q = r;					\
+			else if (!sh->min && cmp < 0)			\
+				q = r;					\
+		}							\
+		if (p != q) {						\
+			oid vpos = hp->pos[p];				\
+									\
+			hp->pos[p] = hp->pos[q];			\
+			hp->pos[q] = vpos;				\
+			return heap_down_##T(hp, q);			\
+		}							\
 		return p+1;						\
-	T *vals = sh->vals;					\
-	size_t q = (p-1)/2;					\
-	int cmp = sh->nlarge?type_cmp(T, vals[hp->pos[q]] , vals[hp->pos[p]]):type_cmp_nsmall(T, vals[hp->pos[q]], vals[hp->pos[p]]); 			\
-										\
-	if (!cmp && sh->sub)				\
-		q = subheap_up(hp, sh->sub, q, p);	\
-	if (sh->min && cmp < 0) 			\
-		q = p;							\
-	else if (!sh->min && cmp > 0) 		\
-		q = p;							\
-										\
-	if (p != q) {						\
-		oid vpos = hp->pos[p];			\
-										\
-		hp->pos[p] = hp->pos[q];		\
-		hp->pos[q] = vpos;				\
-		if (q == 0)						\
-			return q+1;					\
-		return heap_up_##T(hp, q);		\
-	}									\
-	p++;								\
-	return p;							\
-}										\
-										\
-static gid								\
-heap_del_##T( heapn *hp) 				\
-{										\
-	hp->used--;							\
-	oid vpos = hp->pos[0];				\
-										\
-	hp->pos[0] = hp->pos[hp->used];		\
-	hp->pos[hp->used] = vpos;			\
-	(void) heap_down_##T( hp, 0);		\
-	return vpos;						\
-}										\
-										\
-static gid								\
-heap_ins_##T( heapn *hp, size_t pos, int *err)	\
-{										\
-	subheap *sh = hp->sub;				\
-	T *ivals = sh->ivals;				\
-	T val = ivals[pos];					\
-	T *vals = sh->vals;					\
-	size_t p = hp->used;				\
-	if (!hp->full)						\
-		hp->pos[p] = p;					\
-	oid vpos = hp->pos[p];				\
-										\
-	assert(p < hp->size);				\
-	vals[vpos] = val;					\
-	if (sh->sub)						\
-		*err = subheap_ins( sh->sub, pos, vpos);	\
-	hp->used++;							\
-	hp->full = hp->used == hp->size;	\
-	(void) heap_up_##T(hp, p);			\
-	return vpos;						\
-}						\
-\
-static size_t							\
-gheap_down_##T( heapn *hp, gid g, size_t p)		\
-{										\
-	subheap *sh = hp->sub;				\
-	oid *pos = hp->pos + g * hp->size;  \
-	T *vals = sh->vals;					\
-	size_t l = p*2+1, r = p*2+2, q = p;	\
-										\
-	if (l < (size_t)hp->useda[g]) {					\
-		int cmp = sh->nlarge?type_cmp(T, vals[pos[q]] , vals[pos[l]]):type_cmp_nsmall(T, vals[pos[q]], vals[pos[l]]); 			\
-										\
-		if (!cmp && sh->sub)			\
-			q = gsubheap_down(hp, sh->sub, g, q, l);	\
-		else if (sh->min && cmp > 0) 	\
-			q = l;						\
-		else if (!sh->min && cmp < 0) 	\
-			q = l;						\
-	}									\
-	if (r < (size_t)hp->useda[g]) {					\
-		int cmp = sh->nlarge?type_cmp(T, vals[pos[q]] , vals[pos[r]]):type_cmp_nsmall(T, vals[pos[q]], vals[pos[r]]); 			\
-										\
-		if (!cmp && sh->sub)			\
-			q = gsubheap_down(hp, sh->sub, g, q, r);	\
-		else if (sh->min && cmp > 0) 	\
-			q = r;						\
-		else if (!sh->min && cmp < 0) 	\
-			q = r;						\
-	}									\
-	if (p != q) {						\
-		oid vpos = pos[p];			\
-										\
-		pos[p] = pos[q];		\
-		pos[q] = vpos;				\
-		return gheap_down_##T(hp, g, q);	\
-	}									\
-	return p+1;							\
-}										\
-										\
-static size_t								\
-gheap_up_##T( heapn *hp, gid g, size_t p)		\
-{										\
-	subheap *sh = hp->sub;				\
-	oid *pos = hp->pos + g * hp->size;  \
-	if (p == 0)							\
-		return p+1;						\
-	T *vals = sh->vals;					\
-	size_t q = (p-1)/2;					\
-	int cmp = sh->nlarge?type_cmp(T, vals[pos[q]] , vals[pos[p]]):type_cmp_nsmall(T, vals[pos[q]], vals[pos[p]]); 			\
-										\
-	if (!cmp && sh->sub)				\
-		q = gsubheap_up(hp, sh->sub, g, q, p);	\
-	if (sh->min && cmp < 0) 			\
-		q = p;							\
-	else if (!sh->min && cmp > 0) 		\
-		q = p;							\
-										\
-	if (p != q) {						\
-		oid vpos = pos[p];				\
-										\
-		pos[p] = pos[q];				\
-		pos[q] = vpos;					\
-		if (q == 0)						\
-			return q+1;					\
-		return gheap_up_##T(hp, g, q);	\
-	}									\
-	p++;								\
-	return p;							\
-}										\
-										\
-static gid								\
-gheap_del_##T( heapn *hp, gid g) 		\
-{										\
-	hp->useda[g]--;						\
-	oid *pos = hp->pos + g * hp->size;	\
-	oid vpos = pos[0];					\
-										\
-	pos[0] = pos[hp->useda[g]];			\
-	pos[hp->useda[g]] = vpos;			\
-	(void) gheap_down_##T( hp, g, 0);	\
-	return vpos;						\
-}										\
-										\
-static gid								\
-gheap_ins_##T( heapn *hp, size_t pos, int *err)	\
-{										\
-	gid g = hp->gi[pos];				\
-	size_t p = hp->useda[g];			\
-	if (!hp->fulla[g])					\
-		hp->pos[g*hp->size + p] = g*hp->size + p;					\
-	oid vpos = hp->pos[g*hp->size + p];	\
-	assert(p < hp->size);				\
-	\
-	hp->grp[vpos] = g;					\
-	subheap *sh = hp->sub;				\
-	if (sh) {							\
-		T *ivals = sh->ivals;			\
-		T *vals = sh->vals;				\
-										\
-		vals[vpos] = ivals[pos];		\
-		if (sh->sub)					\
+	}								\
+									\
+	static size_t							\
+	heap_up_##T( heapn *hp, size_t p)				\
+	{								\
+		subheap *sh = hp->sub;					\
+		if (p == 0)						\
+			return p+1;					\
+		T *vals = sh->vals;					\
+		size_t q = (p-1)/2;					\
+		int cmp = sh->nlarge?type_cmp(T, vals[hp->pos[q]] , vals[hp->pos[p]]):type_cmp_nsmall(T, vals[hp->pos[q]], vals[hp->pos[p]]); \
+									\
+		if (!cmp && sh->sub)					\
+			q = subheap_up(hp, sh->sub, q, p);		\
+		if (sh->min && cmp < 0)					\
+			q = p;						\
+		else if (!sh->min && cmp > 0)				\
+			q = p;						\
+									\
+		if (p != q) {						\
+			oid vpos = hp->pos[p];				\
+									\
+			hp->pos[p] = hp->pos[q];			\
+			hp->pos[q] = vpos;				\
+			if (q == 0)					\
+				return q+1;				\
+			return heap_up_##T(hp, q);			\
+		}							\
+		p++;							\
+		return p;						\
+	}								\
+									\
+	static gid							\
+	heap_del_##T( heapn *hp)					\
+	{								\
+		hp->used--;						\
+		oid vpos = hp->pos[0];					\
+									\
+		hp->pos[0] = hp->pos[hp->used];				\
+		hp->pos[hp->used] = vpos;				\
+		(void) heap_down_##T( hp, 0);				\
+		return vpos;						\
+	}								\
+									\
+	static gid							\
+	heap_ins_##T( heapn *hp, size_t pos, int *err)			\
+	{								\
+		subheap *sh = hp->sub;					\
+		T *ivals = sh->ivals;					\
+		T val = ivals[pos];					\
+		T *vals = sh->vals;					\
+		size_t p = hp->used;					\
+		if (!hp->full)						\
+			hp->pos[p] = p;					\
+		oid vpos = hp->pos[p];					\
+									\
+		assert(p < hp->size);					\
+		vals[vpos] = val;					\
+		if (sh->sub)						\
 			*err = subheap_ins( sh->sub, pos, vpos);	\
-	}									\
-	hp->useda[g]++;						\
-	hp->fulla[g] = (hp->useda[g] == hp->size);	\
-	if (sh)	\
-		(void) gheap_up_##T(hp, g, p);			\
-	return vpos;						\
-}						\
-						\
-static size_t				\
-topn_##T( size_t n, oid *pos, oid *sl, heapn *hp, int *err)			\
-{							\
-	size_t i = 0, j = 0;	\
-							\
-	subheap *sh = hp->sub;	\
-	T *hpvals = sh->vals;	\
-							\
-	T *vals = sh->ivals;	\
-	if (hp->used < hp->size) {						\
-		for(i=0; i<n && hp->used < hp->size ; i++) {			\
-			pos[i] = heap_ins_##T(hp, i, err);		\
-			sl[i] = i;		\
-		}					\
-		j = i;				\
-	}						\
-	if (sh->nlarge) {		\
-		if (sh->min) {		\
-			for(; i<n; i++) {						\
-				int c = type_cmp(T, hpvals[hp->pos[0]], vals[i]);	\
-				if (c < 0 || (sh->sub && c == 0 && subheap_newroot(hp, sh->sub, i))) {	\
-					pos[j] = heap_del_##T(hp);			\
-					pos[j] = heap_ins_##T(hp, i, err);		\
-					sl[j] = i;		\
-					j++;	\
-				}			\
-			}				\
-		} else {			\
-			for(; i<n; i++) {						\
-				int c = type_cmp(T, hpvals[hp->pos[0]], vals[i]);	\
-				if (c > 0 || (sh->sub && c == 0 && subheap_newroot(hp, sh->sub, i))) {	\
-					pos[j] = heap_del_##T(hp);			\
-					pos[j] = heap_ins_##T(hp, i, err);		\
-					sl[j] = i;		\
-					j++;	\
-				}			\
-			}				\
-		}					\
-	} else if (sh->min) {	\
-		for(; i<n; i++) {	\
-			int c = type_cmp_nsmall(T, hpvals[hp->pos[0]], vals[i]);	\
-			if (c < 0 || (sh->sub && c == 0 && subheap_newroot(hp, sh->sub, i))) {	\
-				pos[j] = heap_del_##T(hp);			\
-				pos[j] = heap_ins_##T(hp, i, err);		\
-				sl[j] = i;		\
-				j++;		\
-			}				\
-		}					\
-	} else {				\
-		for(; i<n; i++) {	\
-			int c = type_cmp_nsmall(T, hpvals[hp->pos[0]], vals[i]);	\
-			if (c > 0 || (sh->sub && c == 0 && subheap_newroot(hp, sh->sub, i))) {	\
-				pos[j] = heap_del_##T(hp);		\
-				pos[j] = heap_ins_##T(hp, i, err);	\
-				sl[j] = i;		\
-				j++;		\
-			}				\
-		}					\
-	}						\
-	return j;				\
-}							\
-							\
-static size_t				\
-topn_grouped_##T( size_t cnt, oid *pos, oid *sl, heapn *hp, int *err)			\
-{							\
-	size_t i = 0, j = 0;	\
-							\
-	subheap *sh = hp->sub;	\
-	if (!sh) {				\
-		if (hp->used < hp->size) {	\
-			for(i=0; i<cnt; i++) {	\
-				if (hp->useda[hp->gi[i]] < hp->size) { \
-					pos[i] = gheap_ins_##T(hp, i, err);	\
-					sl[i] = i;		\
-				}				\
-			}					\
-			j = i;				\
-		}						\
-		return j;			\
-	}						\
-	T *hpvals = sh->vals;	\
-	T *vals = sh->ivals;	\
-	\
-	if (sh->nlarge) {		\
-		if (sh->min) {		\
-			for(; i<cnt; i++) {						\
-				if (!hp->fulla[hp->gi[i]]) { \
-					pos[j] = gheap_ins_##T(hp, i, err);		\
-					sl[j] = i;	\
-					j++;	\
-				} else { \
-					oid *hppos = hp->pos + hp->gi[i] * hp->size; \
-					int c = type_cmp(T, hpvals[hppos[0]], vals[i]);	\
-					if (c < 0 || (sh->sub && c == 0 && gsubheap_newroot(hp, sh->sub, hp->gi[i], i))) {	\
-						pos[j] = gheap_del_##T(hp, hp->gi[i]);			\
-						pos[j] = gheap_ins_##T(hp, i, err);		\
+		hp->used++;						\
+		hp->full = hp->used == hp->size;			\
+		(void) heap_up_##T(hp, p);				\
+		return vpos;						\
+	}								\
+									\
+	static size_t							\
+	gheap_down_##T( heapn *hp, gid g, size_t p)			\
+	{								\
+		subheap *sh = hp->sub;					\
+		oid *pos = hp->pos + g * hp->size;			\
+		T *vals = sh->vals;					\
+		size_t l = p*2+1, r = p*2+2, q = p;			\
+									\
+		if (l < (size_t)hp->useda[g]) {				\
+			int cmp = sh->nlarge?type_cmp(T, vals[pos[q]] , vals[pos[l]]):type_cmp_nsmall(T, vals[pos[q]], vals[pos[l]]); \
+									\
+			if (!cmp && sh->sub)				\
+				q = gsubheap_down(hp, sh->sub, g, q, l); \
+			else if (sh->min && cmp > 0)			\
+				q = l;					\
+			else if (!sh->min && cmp < 0)			\
+				q = l;					\
+		}							\
+		if (r < (size_t)hp->useda[g]) {				\
+			int cmp = sh->nlarge?type_cmp(T, vals[pos[q]] , vals[pos[r]]):type_cmp_nsmall(T, vals[pos[q]], vals[pos[r]]); \
+									\
+			if (!cmp && sh->sub)				\
+				q = gsubheap_down(hp, sh->sub, g, q, r); \
+			else if (sh->min && cmp > 0)			\
+				q = r;					\
+			else if (!sh->min && cmp < 0)			\
+				q = r;					\
+		}							\
+		if (p != q) {						\
+			oid vpos = pos[p];				\
+									\
+			pos[p] = pos[q];				\
+			pos[q] = vpos;					\
+			return gheap_down_##T(hp, g, q);		\
+		}							\
+		return p+1;						\
+	}								\
+									\
+	static size_t							\
+	gheap_up_##T( heapn *hp, gid g, size_t p)			\
+	{								\
+		subheap *sh = hp->sub;					\
+		oid *pos = hp->pos + g * hp->size;			\
+		if (p == 0)						\
+			return p+1;					\
+		T *vals = sh->vals;					\
+		size_t q = (p-1)/2;					\
+		int cmp = sh->nlarge?type_cmp(T, vals[pos[q]] , vals[pos[p]]):type_cmp_nsmall(T, vals[pos[q]], vals[pos[p]]); \
+									\
+		if (!cmp && sh->sub)					\
+			q = gsubheap_up(hp, sh->sub, g, q, p);		\
+		if (sh->min && cmp < 0)					\
+			q = p;						\
+		else if (!sh->min && cmp > 0)				\
+			q = p;						\
+									\
+		if (p != q) {						\
+			oid vpos = pos[p];				\
+									\
+			pos[p] = pos[q];				\
+			pos[q] = vpos;					\
+			if (q == 0)					\
+				return q+1;				\
+			return gheap_up_##T(hp, g, q);			\
+		}							\
+		p++;							\
+		return p;						\
+	}								\
+									\
+	static gid							\
+	gheap_del_##T( heapn *hp, gid g)				\
+	{								\
+		hp->useda[g]--;						\
+		oid *pos = hp->pos + g * hp->size;			\
+		oid vpos = pos[0];					\
+									\
+		pos[0] = pos[hp->useda[g]];				\
+		pos[hp->useda[g]] = vpos;				\
+		(void) gheap_down_##T( hp, g, 0);			\
+		return vpos;						\
+	}								\
+									\
+	static gid							\
+	gheap_ins_##T( heapn *hp, size_t pos, int *err)			\
+	{								\
+		gid g = hp->gi[pos];					\
+		size_t p = hp->useda[g];				\
+		if (!hp->fulla[g])					\
+			hp->pos[g*hp->size + p] = g*hp->size + p;	\
+		oid vpos = hp->pos[g*hp->size + p];			\
+		assert(p < hp->size);					\
+									\
+		hp->grp[vpos] = g;					\
+		subheap *sh = hp->sub;					\
+		if (sh) {						\
+			T *ivals = sh->ivals;				\
+			T *vals = sh->vals;				\
+									\
+			vals[vpos] = ivals[pos];			\
+			if (sh->sub)					\
+				*err = subheap_ins( sh->sub, pos, vpos); \
+		}							\
+		hp->useda[g]++;						\
+		hp->fulla[g] = (hp->useda[g] == hp->size);		\
+		if (sh)							\
+			(void) gheap_up_##T(hp, g, p);			\
+		return vpos;						\
+	}								\
+									\
+	static size_t							\
+	topn_##T( size_t n, oid *pos, oid *sl, heapn *hp, int *err)	\
+	{								\
+		size_t i = 0, j = 0;					\
+									\
+		subheap *sh = hp->sub;					\
+		T *hpvals = sh->vals;					\
+									\
+		T *vals = sh->ivals;					\
+		if (hp->used < hp->size) {				\
+			for(i=0; i<n && hp->used < hp->size ; i++) {	\
+				pos[i] = heap_ins_##T(hp, i, err);	\
+				sl[i] = i;				\
+			}						\
+			j = i;						\
+		}							\
+		if (sh->nlarge) {					\
+			if (sh->min) {					\
+				for(; i<n; i++) {			\
+					int c = type_cmp(T, hpvals[hp->pos[0]], vals[i]); \
+					if (c < 0 || (sh->sub && c == 0 && subheap_newroot(hp, sh->sub, i))) { \
+						pos[j] = heap_del_##T(hp); \
+						pos[j] = heap_ins_##T(hp, i, err); \
 						sl[j] = i;		\
-						j++;	\
-					}			\
-				}			\
-			}				\
-		} else {			\
-			for(; i<cnt; i++) {						\
-				if (!hp->fulla[hp->gi[i]]) { \
-					pos[j] = gheap_ins_##T(hp, i, err);		\
-					sl[j] = i;	\
-					j++;	\
-				} else { \
-					oid *hppos = hp->pos + hp->gi[i] * hp->size; \
-					int c = type_cmp(T, hpvals[hppos[0]], vals[i]);	\
-					if (c > 0 || (sh->sub && c == 0 && gsubheap_newroot(hp, sh->sub, hp->gi[i], i))) {	\
-						pos[j] = gheap_del_##T(hp, hp->gi[i]);			\
-						pos[j] = gheap_ins_##T(hp, i, err);		\
+						j++;			\
+					}				\
+				}					\
+			} else {					\
+				for(; i<n; i++) {			\
+					int c = type_cmp(T, hpvals[hp->pos[0]], vals[i]); \
+					if (c > 0 || (sh->sub && c == 0 && subheap_newroot(hp, sh->sub, i))) { \
+						pos[j] = heap_del_##T(hp); \
+						pos[j] = heap_ins_##T(hp, i, err); \
 						sl[j] = i;		\
-						j++;	\
-					}			\
-				}			\
-			}				\
-		}					\
-	} else if (sh->min) {	\
-		for(; i<cnt; i++) {	\
-			if (!hp->fulla[hp->gi[i]]) { \
-				pos[j] = gheap_ins_##T(hp, i, err);		\
-				sl[j] = i;	\
-				j++;		\
-			} else { \
-				oid *hppos = hp->pos + hp->gi[i] * hp->size; \
-				int c = type_cmp_nsmall(T, hpvals[hppos[0]], vals[i]);	\
-				if (c < 0 || (sh->sub && c == 0 && gsubheap_newroot(hp, sh->sub, hp->gi[i], i))) {	\
-					pos[j] = gheap_del_##T(hp, hp->gi[i]);			\
-					pos[j] = gheap_ins_##T(hp, i, err);		\
-					sl[j] = i;		\
-					j++;		\
-				}				\
-			}				\
-		}					\
-	} else {				\
-		for(; i<cnt; i++) {	\
-			if (!hp->fulla[hp->gi[i]]) { \
-				pos[j] = gheap_ins_##T(hp, i, err);		\
-				sl[j] = i;	\
-				j++;		\
-			} else { \
-				oid *hppos = hp->pos + hp->gi[i] * hp->size; \
-				int c = type_cmp_nsmall(T, hpvals[hppos[0]], vals[i]);	\
-				if (c > 0 || (sh->sub && c == 0 && gsubheap_newroot(hp, sh->sub, hp->gi[i], i))) {	\
-					pos[j] = gheap_del_##T(hp, hp->gi[i]);		\
-					pos[j] = gheap_ins_##T(hp, i, err);	\
-					sl[j] = i;		\
-					j++;		\
-				}				\
-			}				\
-		}					\
-	}						\
-	return j;				\
-}							\
-							\
+						j++;			\
+					}				\
+				}					\
+			}						\
+		} else if (sh->min) {					\
+			for(; i<n; i++) {				\
+				int c = type_cmp_nsmall(T, hpvals[hp->pos[0]], vals[i]); \
+				if (c < 0 || (sh->sub && c == 0 && subheap_newroot(hp, sh->sub, i))) { \
+					pos[j] = heap_del_##T(hp);	\
+					pos[j] = heap_ins_##T(hp, i, err); \
+					sl[j] = i;			\
+					j++;				\
+				}					\
+			}						\
+		} else {						\
+			for(; i<n; i++) {				\
+				int c = type_cmp_nsmall(T, hpvals[hp->pos[0]], vals[i]); \
+				if (c > 0 || (sh->sub && c == 0 && subheap_newroot(hp, sh->sub, i))) { \
+					pos[j] = heap_del_##T(hp);	\
+					pos[j] = heap_ins_##T(hp, i, err); \
+					sl[j] = i;			\
+					j++;				\
+				}					\
+			}						\
+		}							\
+		return j;						\
+	}								\
+									\
+	static size_t							\
+	topn_grouped_##T( size_t cnt, oid *pos, oid *sl, heapn *hp, int *err) \
+	{								\
+		size_t i = 0, j = 0;					\
+									\
+		subheap *sh = hp->sub;					\
+		if (!sh) {						\
+			if (hp->used < hp->size) {			\
+				for(i=0; i<cnt; i++) {			\
+					if (hp->useda[hp->gi[i]] < hp->size) { \
+						pos[i] = gheap_ins_##T(hp, i, err); \
+						sl[i] = i;		\
+					}				\
+				}					\
+				j = i;					\
+			}						\
+			return j;					\
+		}							\
+		T *hpvals = sh->vals;					\
+		T *vals = sh->ivals;					\
+									\
+		if (sh->nlarge) {					\
+			if (sh->min) {					\
+				for(; i<cnt; i++) {			\
+					if (!hp->fulla[hp->gi[i]]) {	\
+						pos[j] = gheap_ins_##T(hp, i, err); \
+						sl[j] = i;		\
+						j++;			\
+					} else {			\
+						oid *hppos = hp->pos + hp->gi[i] * hp->size; \
+						int c = type_cmp(T, hpvals[hppos[0]], vals[i]);	\
+						if (c < 0 || (sh->sub && c == 0 && gsubheap_newroot(hp, sh->sub, hp->gi[i], i))) { \
+							pos[j] = gheap_del_##T(hp, hp->gi[i]); \
+							pos[j] = gheap_ins_##T(hp, i, err); \
+							sl[j] = i;	\
+							j++;		\
+						}			\
+					}				\
+				}					\
+			} else {					\
+				for(; i<cnt; i++) {			\
+					if (!hp->fulla[hp->gi[i]]) {	\
+						pos[j] = gheap_ins_##T(hp, i, err); \
+						sl[j] = i;		\
+						j++;			\
+					} else {			\
+						oid *hppos = hp->pos + hp->gi[i] * hp->size; \
+						int c = type_cmp(T, hpvals[hppos[0]], vals[i]);	\
+						if (c > 0 || (sh->sub && c == 0 && gsubheap_newroot(hp, sh->sub, hp->gi[i], i))) { \
+							pos[j] = gheap_del_##T(hp, hp->gi[i]); \
+							pos[j] = gheap_ins_##T(hp, i, err); \
+							sl[j] = i;	\
+							j++;		\
+						}			\
+					}				\
+				}					\
+			}						\
+		} else if (sh->min) {					\
+			for(; i<cnt; i++) {				\
+				if (!hp->fulla[hp->gi[i]]) {		\
+					pos[j] = gheap_ins_##T(hp, i, err); \
+					sl[j] = i;			\
+					j++;				\
+				} else {				\
+					oid *hppos = hp->pos + hp->gi[i] * hp->size; \
+					int c = type_cmp_nsmall(T, hpvals[hppos[0]], vals[i]); \
+					if (c < 0 || (sh->sub && c == 0 && gsubheap_newroot(hp, sh->sub, hp->gi[i], i))) { \
+						pos[j] = gheap_del_##T(hp, hp->gi[i]); \
+						pos[j] = gheap_ins_##T(hp, i, err); \
+						sl[j] = i;		\
+						j++;			\
+					}				\
+				}					\
+			}						\
+		} else {						\
+			for(; i<cnt; i++) {				\
+				if (!hp->fulla[hp->gi[i]]) {		\
+					pos[j] = gheap_ins_##T(hp, i, err); \
+					sl[j] = i;			\
+					j++;				\
+				} else {				\
+					oid *hppos = hp->pos + hp->gi[i] * hp->size; \
+					int c = type_cmp_nsmall(T, hpvals[hppos[0]], vals[i]); \
+					if (c > 0 || (sh->sub && c == 0 && gsubheap_newroot(hp, sh->sub, hp->gi[i], i))) { \
+						pos[j] = gheap_del_##T(hp, hp->gi[i]); \
+						pos[j] = gheap_ins_##T(hp, i, err); \
+						sl[j] = i;		\
+						j++;			\
+					}				\
+				}					\
+			}						\
+		}							\
+		return j;						\
+	}								\
+									\
 
 
 
@@ -998,7 +998,7 @@ static size_t					\
 topn_grouped( size_t n, oid *pos, oid *sl, heapn *hp, int *err) \
 {							\
 	size_t i = 0, j = 0;	\
-							\
+	\
 	if (hp->used < hp->size) {	\
 		for(i=0; i<n; i++) {\
 			if (hp->useda[hp->gi[i]] < hp->size) { \
@@ -1143,11 +1143,11 @@ subheap_create( heapn *hp, int type, bool min /* or max */, bool nulls_last)
 				if (type == TYPE_dbl)
 					sh->cmp = (fcmp)&dbl_cmp_nsmall;
 				break;
-	#ifdef HAVE_HGE
+#ifdef HAVE_HGE
 			case 16:
 				sh->cmp = (fcmp)&hge_cmp_nsmall;
 				break;
-	#endif
+#endif
 			}
 		} else {
 			sh->nlarge = true;
@@ -1168,11 +1168,11 @@ subheap_create( heapn *hp, int type, bool min /* or max */, bool nulls_last)
 				if (type == TYPE_dbl)
 					sh->cmp = (fcmp)&dbl_cmp;
 				break;
-	#ifdef HAVE_HGE
+#ifdef HAVE_HGE
 			case 16:
 				sh->cmp = (fcmp)&hge_cmp;
 				break;
-	#endif
+#endif
 			}
 		}
 	}
@@ -1268,41 +1268,41 @@ HEAPnew(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 extern int BATupgrade(BAT *r, BAT *b, bool locked);
 extern void BATswap_heaps(BAT *u, BAT *b, Pipeline *p);
 
-#define project(T) \
-	if (ATOMstorage(tt) == TYPE_##T) { \
+#define project(T)				\
+	if (ATOMstorage(tt) == TYPE_##T) {	\
 		T *ri = Tloc(r,0);		\
 		T *bi = Tloc(b,0);		\
-								\
+						\
 		for(; i<cnt; i++)		\
 			ri[pi[i]] = bi[si[i]];	\
 		handled = true;			\
 	}
 
-#define aproject(T,w,Toff) \
-	if (ATOMstorage(tt) == TYPE_##T && b->twidth == w) { \
-		Toff *bi = Tloc(b, 0);	\
-		Toff *ri = Tloc(r, 0);	\
+#define aproject(T,w,Toff)					\
+	if (ATOMstorage(tt) == TYPE_##T && b->twidth == w) {	\
+		Toff *bi = Tloc(b, 0);				\
+		Toff *ri = Tloc(r, 0);				\
 								\
-		for(; i<cnt; i++)		\
-			ri[pi[i]] = bi[si[i]];	\
-		handled = true;			\
+		for(; i<cnt; i++)				\
+			ri[pi[i]] = bi[si[i]];			\
+		handled = true;					\
 	}
 
-#define aproject_(T) \
-	if (ATOMstorage(tt) == TYPE_##T) { \
-		BATiter bi = bat_iterator(b); \
-		for(; i<cnt && !err; i++) {		\
-			char *v = BUNtvar(&bi, si[i]); \
-			if (pi[i] > BATcount(r)) { \
-				for(BUN j = BATcount(r); j < pi[i]; j++)  \
+#define aproject_(T)							\
+	if (ATOMstorage(tt) == TYPE_##T) {				\
+		BATiter bi = bat_iterator(b);				\
+		for(; i<cnt && !err; i++) {				\
+			char *v = BUNtvar(&bi, si[i]);			\
+			if (pi[i] > BATcount(r)) {			\
+				for(BUN j = BATcount(r); j < pi[i]; j++) \
 					if (BUNappend(r, ATOMnilptr(r->ttype), true) != GDK_SUCCEED) \
-						err = 1; \
-			} \
+						err = 1;		\
+			}						\
 			if (BUNreplace(r, pi[i], v, true) != GDK_SUCCEED) \
-					err = 1; \
-		} \
-		bat_iterator_end(&bi); \
-		handled = true;			\
+				err = 1;				\
+		}							\
+		bat_iterator_end(&bi);					\
+		handled = true;						\
 	}
 
 static str
@@ -1344,12 +1344,12 @@ HEAPproject(Client ctx, bat *rid, bat *pos, bat *sel, bat *in)
 			MT_lock_unset(&r->theaplock);
 			err = 1;
 		} else if (ATOMvarsized(r->ttype) && r->tvheap->parentid == r->batCacheid && (BATcount(r) ||
-				(!VIEWvtparent(b) || BBP_desc(VIEWvtparent(b))->batRestricted != BAT_READ))) {
+											      (!VIEWvtparent(b) || BBP_desc(VIEWvtparent(b))->batRestricted != BAT_READ))) {
 			MT_lock_unset(&b->theaplock);
 			MT_lock_unset(&r->theaplock);
 			local_storage = true;
 		} else if (ATOMvarsized(r->ttype) && r->tvheap->parentid != r->batCacheid &&
-				r->tvheap->parentid != b->tvheap->parentid) {
+			   r->tvheap->parentid != b->tvheap->parentid) {
 			MT_lock_unset(&b->theaplock);
 			MT_lock_unset(&r->theaplock);
 			if (unshare_varsized_heap(r) != GDK_SUCCEED)
@@ -1384,7 +1384,7 @@ HEAPproject(Client ctx, bat *rid, bat *pos, bat *sel, bat *in)
 				goto error;
 			}
 			if (r->tvheap && r->tvheap->base == NULL &&
-				ATOMheap(r->ttype, r->tvheap, r->batCapacity) != GDK_SUCCEED) {
+			    ATOMheap(r->ttype, r->tvheap, r->batCapacity) != GDK_SUCCEED) {
 				err = 1;
 				goto error;
 			}
@@ -1408,43 +1408,43 @@ HEAPproject(Client ctx, bat *rid, bat *pos, bat *sel, bat *in)
 		bool handled = false;
 
 		project(bte)
-		project(sht)
-		project(int)
-		project(inet4)
-		project(lng)
+			project(sht)
+			project(int)
+			project(inet4)
+			project(lng)
 #ifdef HAVE_HGE
-		project(hge)
+			project(hge)
 #endif
-		project(inet6)
-		project(flt)
-		project(dbl)
-		project(uuid)
-		if (local_storage && !handled) {
-	//		aproject_(str)
-	if (ATOMstorage(tt) == TYPE_str) { \
-		BATiter bi = bat_iterator(b); \
-		for(; i<cnt && !err; i++) {		\
-			const char *v = BUNtvar(&bi, si[i]); \
-			if (pi[i] > BATcount(r)) { \
-				for(BUN j = BATcount(r); j < pi[i]; j++)  \
-					if (BUNappend(r, ATOMnilptr(r->ttype), true) != GDK_SUCCEED) \
-						err = 1; \
-			} \
-			if (pi[i] == BATcount(r)) { \
-				if (BUNappend(r, v, true) != GDK_SUCCEED) \
-					err = 1; \
-			} else if (BUNreplace(r, pi[i], v, true) != GDK_SUCCEED) \
-				err = 1; \
-		} \
-		bat_iterator_end(&bi); \
-		handled = true;			\
-	}
-		} else if(!handled) {
-			aproject(str,1,uint8_t)
-			aproject(str,2,uint16_t)
-			aproject(str,4,uint32_t)
-			aproject(str,8,var_t)
-		}
+			project(inet6)
+			project(flt)
+			project(dbl)
+			project(uuid)
+			if (local_storage && !handled) {
+				//		aproject_(str)
+				if (ATOMstorage(tt) == TYPE_str) { \
+					BATiter bi = bat_iterator(b); \
+					for(; i<cnt && !err; i++) {		\
+						const char *v = BUNtvar(&bi, si[i]); \
+						if (pi[i] > BATcount(r)) { \
+							for(BUN j = BATcount(r); j < pi[i]; j++)  \
+								if (BUNappend(r, ATOMnilptr(r->ttype), true) != GDK_SUCCEED) \
+									err = 1; \
+						} \
+						if (pi[i] == BATcount(r)) { \
+							if (BUNappend(r, v, true) != GDK_SUCCEED) \
+								err = 1; \
+						} else if (BUNreplace(r, pi[i], v, true) != GDK_SUCCEED) \
+							err = 1; \
+					} \
+					bat_iterator_end(&bi); \
+					handled = true;			\
+				}
+			} else if(!handled) {
+				aproject(str,1,uint8_t)
+					aproject(str,2,uint16_t)
+					aproject(str,4,uint32_t)
+					aproject(str,8,var_t)
+					}
 		assert(handled);
 		if (!err) {
 			if (!private)
@@ -1457,7 +1457,7 @@ HEAPproject(Client ctx, bat *rid, bat *pos, bat *sel, bat *in)
 		}
 	}
 
-error:
+  error:
 	BBPunfix(P->batCacheid);
 	BBPunfix(b->batCacheid);
 	if (errmsg)
@@ -1683,7 +1683,7 @@ HEAPtopn(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr pci)
 	if (!b && gps) {
 		j = topn_grouped(cnt, p, sl, hp, &err);
 	} else if (!b->ttype) {
-			j = topn_void(cnt, p, sl, hp, &err);
+		j = topn_void(cnt, p, sl, hp, &err);
 	} else if (ATOMstorage(b->ttype) == TYPE_bte) {
 		if (gps)
 			j = topn_grouped_bte(cnt, p, sl, hp, &err);
@@ -1736,7 +1736,7 @@ HEAPtopn(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr pci)
 			j = topn_grouped_dbl(cnt, p, sl, hp, &err);
 		else
 			j = topn_dbl(cnt, p, sl, hp, &err);
-	/* TODO add date, daytime and timestamp */
+		/* TODO add date, daytime and timestamp */
 	} else {
 		if (hp->grouped) {
 			if (sh->min) {
@@ -1848,23 +1848,23 @@ HEAPtopn(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#define order(T)	\
-	if (hp->grouped) { \
-		for(size_t g = 0; g < hp->gsize; g++) { \
-			oid *pos = hp->pos + g * hp->size;  \
-			used = hp->useda[g]-1 + j;				\
+#define order(T)							\
+	if (hp->grouped) {						\
+		for(size_t g = 0; g < hp->gsize; g++) {			\
+			oid *pos = hp->pos + g * hp->size;		\
+			used = hp->useda[g]-1 + j;			\
 			if (offset >= hp->useda[g])			\
-				continue;						\
-			for(i = 0; hp->useda[g]-offset; i++, j++) {		\
+				continue;				\
+			for(i = 0; hp->useda[g]-offset; i++, j++) {	\
 				rp[used-offset-i] = pos[0];		\
-				(void) gheap_del_##T(hp, g);	\
-			}									\
-		}										\
-	} else if (offset < hp->used) {				\
-		for(; hp->used-offset; i++, j++) {		\
-			rp[used-offset-i] = hp->pos[0];		\
+				(void) gheap_del_##T(hp, g);		\
+			}						\
+		}							\
+	} else if (offset < hp->used) {					\
+		for(; hp->used-offset; i++, j++) {			\
+			rp[used-offset-i] = hp->pos[0];			\
 			(void) heap_del_##T(hp);			\
-		}										\
+		}							\
 	}
 
 static str

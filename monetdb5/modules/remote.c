@@ -109,7 +109,7 @@ static connection conns = NULL;
 static unsigned char localtype = 0177;
 
 static inline str RMTquery(MapiHdl *ret, const char *func, Mapi conn,
-						   const char *query);
+			   const char *query);
 
 /**
  * Returns a BAT with valid redirects for the given pattern.  If
@@ -133,12 +133,12 @@ RMTresolve(Client ctx, bat *ret, const char *const *pat)
 
 	if (pat == NULL || *pat == NULL || strcmp(*pat, (str) str_nil) == 0)
 		throw(ILLARG, "remote.resolve",
-			  ILLEGAL_ARGUMENT ": pattern is NULL or nil");
+		      ILLEGAL_ARGUMENT ": pattern is NULL or nil");
 
 	mero_uri = GDKgetenv("merovingian_uri");
 	if (mero_uri == NULL)
 		throw(MAL, "remote.resolve", "this function needs the mserver "
-			  "have been started by merovingian");
+		      "have been started by merovingian");
 
 	list = COLnew(0, TYPE_str, 0, TRANSIENT);
 	if (list == NULL)
@@ -150,14 +150,14 @@ RMTresolve(Client ctx, bat *ret, const char *const *pat)
 		if ((mero_uri = strchr(mero_uri, ']')) == NULL) {
 			BBPreclaim(list);
 			throw(MAL, "remote.resolve",
-				  "illegal IPv6 address on merovingian_uri: %s",
-				  GDKgetenv("merovingian_uri"));
+			      "illegal IPv6 address on merovingian_uri: %s",
+			      GDKgetenv("merovingian_uri"));
 		}
 	}
 	if ((p = strchr(mero_uri, ':')) == NULL) {
 		BBPreclaim(list);
 		throw(MAL, "remote.resolve", "illegal merovingian_uri setting: %s",
-			  GDKgetenv("merovingian_uri"));
+		      GDKgetenv("merovingian_uri"));
 	}
 	port = (unsigned int) atoi(p + 1);
 
@@ -198,7 +198,7 @@ static size_t connection_id = 0;
  */
 static str
 RMTconnectScen(Client ctx, str *ret,
-			   const char *const *ouri, const char *const *user, const char *const *passwd, const char *const *scen, bit *columnar)
+	       const char *const *ouri, const char *const *user, const char *const *passwd, const char *const *scen, bit *columnar)
 {
 	(void) ctx;
 	allocator *ma = ctx->curprg->def->ma;
@@ -214,26 +214,26 @@ RMTconnectScen(Client ctx, str *ret,
 
 	if (ouri == NULL || *ouri == NULL || strcmp(*ouri, (str) str_nil) == 0)
 		throw(ILLARG, "remote.connect", ILLEGAL_ARGUMENT ": database uri "
-			  "is NULL or nil");
+		      "is NULL or nil");
 	if (user == NULL || *user == NULL || strcmp(*user, (str) str_nil) == 0)
 		throw(ILLARG, "remote.connect", ILLEGAL_ARGUMENT ": username is "
-			  "NULL or nil");
+		      "NULL or nil");
 	if (passwd == NULL || *passwd == NULL
-		|| strcmp(*passwd, (str) str_nil) == 0)
+	    || strcmp(*passwd, (str) str_nil) == 0)
 		throw(ILLARG, "remote.connect",
-			  ILLEGAL_ARGUMENT ": password is " "NULL or nil");
+		      ILLEGAL_ARGUMENT ": password is " "NULL or nil");
 	if (scen == NULL || *scen == NULL || strcmp(*scen, (str) str_nil) == 0)
 		throw(ILLARG, "remote.connect", ILLEGAL_ARGUMENT ": scenario is "
-			  "NULL or nil");
+		      "NULL or nil");
 	if (strcmp(*scen, "mal") != 0 && strcmp(*scen, "msql") != 0)
 		throw(ILLARG, "remote.connect", ILLEGAL_ARGUMENT ": scenario '%s' "
-			  "is not supported", *scen);
+		      "is not supported", *scen);
 
 	m = mapi_mapiuri(*ouri, *user, *passwd, *scen);
 	if (mapi_error(m)) {
 		msg = createException(MAL, "remote.connect",
-							  "unable to connect to '%s': %s",
-							  *ouri, mapi_error_str(m));
+				      "unable to connect to '%s': %s",
+				      *ouri, mapi_error_str(m));
 		mapi_destroy(m);
 		return msg;
 	}
@@ -243,7 +243,7 @@ RMTconnectScen(Client ctx, str *ret,
 	/* generate an unique connection name, they are only known
 	 * within one mserver, id is primary key, the rest is super key */
 	snprintf(conn, sizeof(conn), "%s_%s_%zu", mapi_get_dbname(m), *user,
-			 connection_id++);
+		 connection_id++);
 	/* make sure we can construct MAL identifiers using conn */
 	for (s = conn; *s != '\0'; s++) {
 		if (!isalnum((unsigned char) *s)) {
@@ -254,8 +254,8 @@ RMTconnectScen(Client ctx, str *ret,
 	if (mapi_reconnect(m) != MOK) {
 		MT_lock_unset(&mal_remoteLock);
 		msg = createException(IO, "remote.connect",
-							  "unable to connect to '%s': %s",
-							  *ouri, mapi_error_str(m));
+				      "unable to connect to '%s': %s",
+				      *ouri, mapi_error_str(m));
 		mapi_destroy(m);
 		return msg;
 	}
@@ -263,7 +263,7 @@ RMTconnectScen(Client ctx, str *ret,
 	if (columnar && *columnar) {
 		char set_protocol_query_buf[50];
 		snprintf(set_protocol_query_buf, sizeof(set_protocol_query_buf),
-				 "sql.set_protocol(%d:int);", PROTOCOL_COLUMNAR);
+			 "sql.set_protocol(%d:int);", PROTOCOL_COLUMNAR);
 		if ((msg = RMTquery(&hdl, "remote.connect", m, set_protocol_query_buf))) {
 			mapi_destroy(m);
 			MT_lock_unset(&mal_remoteLock);
@@ -346,7 +346,7 @@ RMTdisconnect(Client ctx, void *ret, const char *const *conn)
 
 	if (conn == NULL || *conn == NULL || strcmp(*conn, (str) str_nil) == 0)
 		throw(ILLARG, "remote.disconnect", ILLEGAL_ARGUMENT ": connection "
-			  "is NULL or nil");
+		      "is NULL or nil");
 
 
 	(void) ret;
@@ -431,7 +431,7 @@ RMTgetId(char *buf, size_t buflen, MalBlkPtr mb, InstrPtr p, int arg)
 
 	if (p->retc == 0)
 		throw(MAL, "remote.getId",
-			  ILLEGAL_ARGUMENT "MAL instruction misses retc");
+		      ILLEGAL_ARGUMENT "MAL instruction misses retc");
 
 	getArgNameIntoBuffer(mb, p, arg, name);
 	rt = getTypeIdentifier(mb->ma, getArgType(mb, p, arg));
@@ -439,7 +439,7 @@ RMTgetId(char *buf, size_t buflen, MalBlkPtr mb, InstrPtr p, int arg)
 		throw(MAL, "remote.put", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 
 	snprintf(buf, buflen, "rmt%u_%s_%s", (unsigned) ATOMIC_ADD(&idtag, 1), name,
-			 rt);
+		 rt);
 
 	return (MAL_SUCCEED);
 }
@@ -462,22 +462,22 @@ RMTquery(MapiHdl *ret, const char *func, Mapi conn, const char *query)
 	if (mhdl) {
 		if (mapi_result_error(mhdl) != NULL) {
 			str err = createException(getExceptionType(mapi_result_error(mhdl)),
-									  func,
-									  "(mapi:monetdb://%s@%s/%s) %s",
-									  mapi_get_user(conn),
-									  mapi_get_host(conn),
-									  mapi_get_dbname(conn),
-									  getExceptionMessage(mapi_result_error(mhdl)));
+						  func,
+						  "(mapi:monetdb://%s@%s/%s) %s",
+						  mapi_get_user(conn),
+						  mapi_get_host(conn),
+						  mapi_get_dbname(conn),
+						  getExceptionMessage(mapi_result_error(mhdl)));
 			mapi_close_handle(mhdl);
 			return (err);
 		}
 	} else {
 		if (mapi_error(conn) != MOK) {
 			throw(IO, func, "an error occurred on connection: %s",
-				  mapi_error_str(conn));
+			      mapi_error_str(conn));
 		} else {
 			throw(MAL, func,
-				  "remote function invocation didn't return a result");
+			      "remote function invocation didn't return a result");
 		}
 	}
 
@@ -572,7 +572,7 @@ typedef struct _binbat_v1 {
 	oid Hseqbase;
 	oid Tseqbase;
 	bool
-	 Tsorted:1, Trevsorted:1, Tkey:1, Tnonil:1, Tdense:1;
+	Tsorted:1, Trevsorted:1, Tkey:1, Tnonil:1, Tdense:1;
 	BUN size;
 	size_t tailsize;
 	size_t theapsize;
@@ -597,7 +597,7 @@ RMTinternalcopyfrom(BAT **ret, char *hdr, stream *in, bool must_flush, int *type
 	/* could skip whitespace, but we just don't allow that */
 	if (*hdr++ != '{')
 		throw(MAL, "remote.bincopyfrom",
-			  "illegal input, not a JSON header (got '%s')", hdr - 1);
+		      "illegal input, not a JSON header (got '%s')", hdr - 1);
 	allocator *ta = MT_thread_getallocator();
 	allocator_state ta_state = ma_open(ta);
 	while (*hdr != '\0') {
@@ -619,7 +619,7 @@ RMTinternalcopyfrom(BAT **ret, char *hdr, stream *in, bool must_flush, int *type
 			if (val == NULL) {
 				ma_close(&ta_state);
 				throw(MAL, "remote.bincopyfrom",
-					  "illegal input, JSON value missing");
+				      "illegal input, JSON value missing");
 			}
 			*hdr = '\0';
 
@@ -629,20 +629,20 @@ RMTinternalcopyfrom(BAT **ret, char *hdr, stream *in, bool must_flush, int *type
 			 * in lngFromStr, so we check separately */
 			if (strcmp(val,
 #if SIZEOF_OID == 8
-					   "9223372036854775808"
+				   "9223372036854775808"
 #else
-					   "2147483648"
+				   "2147483648"
 #endif
-				) == 0 && strcmp(nme, "tseqbase") == 0) {
+				    ) == 0 && strcmp(nme, "tseqbase") == 0) {
 				bb.Tseqbase = oid_nil;
 			} else {
 				/* all values should be non-negative, so we check that
 				 * here as well */
 				if (lngFromStr(ta, val, &len, &lvp, true) < 0 ||
-					lv < 0 /* includes lng_nil */ ) {
+				    lv < 0 /* includes lng_nil */ ) {
 					ma_close(&ta_state);
 					throw(MAL, "remote.bincopyfrom",
-						  "bad %s value: %s", nme, val);
+					      "bad %s value: %s", nme, val);
 				}
 
 				/* deal with nme and val */
@@ -650,14 +650,14 @@ RMTinternalcopyfrom(BAT **ret, char *hdr, stream *in, bool must_flush, int *type
 					if (lv != 1) {
 						ma_close(&ta_state);
 						throw(MAL, "remote.bincopyfrom",
-							  "unsupported version: %s", val);
+						      "unsupported version: %s", val);
 					}
 				} else if (strcmp(nme, "hseqbase") == 0) {
 #if SIZEOF_OID < SIZEOF_LNG
 					if (lv > GDK_oid_max) {
 						ma_close(&ta_state);
 						throw(MAL, "remote.bincopyfrom",
-							  "bad %s value: %s", nme, val);
+						      "bad %s value: %s", nme, val);
 					}
 #endif
 					bb.Hseqbase = (oid) lv;
@@ -665,16 +665,16 @@ RMTinternalcopyfrom(BAT **ret, char *hdr, stream *in, bool must_flush, int *type
 					if (lv < 0 || lv >= MAXTYPE) {
 						ma_close(&ta_state);
 						throw(MAL, "remote.bincopyfrom",
-							  "bad %s value: GDK atom number %s doesn't exist",
-							  nme, val);
+						      "bad %s value: GDK atom number %s doesn't exist",
+						      nme, val);
 					}
 					if (lv >= 0 && typemap)
 						lv = typemap[lv];
 					if (lv < 0) {
 						ma_close(&ta_state);
 						throw(MAL, "remote.bincopyfrom",
-							  "bad %s value: GDK atom number %s doesn't exist",
-							  nme, val);
+						      "bad %s value: GDK atom number %s doesn't exist",
+						      nme, val);
 					}
 					bb.Ttype = (int) lv;
 				} else if (strcmp(nme, "tseqbase") == 0) {
@@ -682,7 +682,7 @@ RMTinternalcopyfrom(BAT **ret, char *hdr, stream *in, bool must_flush, int *type
 					if (lv > GDK_oid_max) {
 						ma_close(&ta_state);
 						throw(MAL, "remote.bincopyfrom",
-							  "bad %s value: %s", nme, val);
+						      "bad %s value: %s", nme, val);
 					}
 #endif
 					bb.Tseqbase = (oid) lv;
@@ -700,7 +700,7 @@ RMTinternalcopyfrom(BAT **ret, char *hdr, stream *in, bool must_flush, int *type
 					if (lv > (lng) BUN_MAX) {
 						ma_close(&ta_state);
 						throw(MAL, "remote.bincopyfrom",
-							  "bad %s value: %s", nme, val);
+						      "bad %s value: %s", nme, val);
 					}
 					bb.size = (BUN) lv;
 				} else if (strcmp(nme, "tailsize") == 0) {
@@ -710,7 +710,7 @@ RMTinternalcopyfrom(BAT **ret, char *hdr, stream *in, bool must_flush, int *type
 				} else {
 					ma_close(&ta_state);
 					throw(MAL, "remote.bincopyfrom",
-						  "unknown element: %s", nme);
+					      "unknown element: %s", nme);
 				}
 			}
 			nme = val = NULL;
@@ -721,22 +721,22 @@ RMTinternalcopyfrom(BAT **ret, char *hdr, stream *in, bool must_flush, int *type
 	ma_close(&ta_state);
 
 	b = COLnew2(bb.Hseqbase, bb.Ttype, bb.size, TRANSIENT,
-				bb.size > 0 ? (uint16_t) (bb.tailsize / bb.size) : 0);
+		    bb.size > 0 ? (uint16_t) (bb.tailsize / bb.size) : 0);
 	if (b == NULL)
 		throw(MAL, "remote.get", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 
 	if (bb.tailsize > 0) {
 		if (HEAPextend(b->theap, bb.tailsize) != GDK_SUCCEED ||
-			mnstr_read(in, b->theap->base, bb.tailsize, 1) < 0)
+		    mnstr_read(in, b->theap->base, bb.tailsize, 1) < 0)
 			goto bailout;
 		b->theap->dirty = true;
 	}
 	if (bb.theapsize > 0) {
 		if ((b->tvheap->base == NULL &&
-			 (*BATatoms[b->ttype].atomHeap) (b->tvheap,
-											 b->batCapacity) != GDK_SUCCEED)
-			|| HEAPextend(b->tvheap, bb.theapsize) != GDK_SUCCEED
-			|| mnstr_read(in, b->tvheap->base, bb.theapsize, 1) < 0)
+		     (*BATatoms[b->ttype].atomHeap) (b->tvheap,
+						     b->batCapacity) != GDK_SUCCEED)
+		    || HEAPextend(b->tvheap, bb.theapsize) != GDK_SUCCEED
+		    || mnstr_read(in, b->tvheap->base, bb.theapsize, 1) < 0)
 			goto bailout;
 		b->tvheap->free = bb.theapsize;
 		b->tvheap->dirty = true;
@@ -787,11 +787,11 @@ RMTget(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	conn = *getArgReference_str(stk, pci, 1);
 	if (conn == NULL || strcmp(conn, (str) str_nil) == 0)
 		throw(ILLARG, "remote.get",
-			  ILLEGAL_ARGUMENT ": connection name is NULL or nil");
+		      ILLEGAL_ARGUMENT ": connection name is NULL or nil");
 	ident = *getArgReference_str(stk, pci, 2);
 	if (ident == 0 || isIdentifier(ident) < 0)
 		throw(ILLARG, "remote.get",
-			  ILLEGAL_ARGUMENT ": identifier expected, got '%s'", ident);
+		      ILLEGAL_ARGUMENT ": identifier expected, got '%s'", ident);
 
 	/* lookup conn, set c if valid */
 	rethrow("remote.get", tmp, RMTfindconn(&c, conn));
@@ -803,8 +803,8 @@ RMTget(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		char *tpe, *msg;
 		tpe = getTypeName(mb->ma, rtype);
 		msg = createException(MAL, "remote.get",
-							  ILLEGAL_ARGUMENT ": unsupported any type: %s",
-							  tpe);
+				      ILLEGAL_ARGUMENT ": unsupported any type: %s",
+				      tpe);
 		return msg;
 	}
 	/* check if the remote type complies with what we expect.
@@ -815,8 +815,8 @@ RMTget(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		throw(MAL, "remote.get", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 	if (strcmp(ident + strlen(ident) - strlen(rt), rt)) {
 		tmp = createException(MAL, "remote.get", ILLEGAL_ARGUMENT
-							  ": remote object type %s does not match expected type %s",
-							  rt, ident);
+				      ": remote object type %s does not match expected type %s",
+				      rt, ident);
 		return tmp;
 	}
 
@@ -835,7 +835,7 @@ RMTget(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		MT_lock_set(&c->lock);
 
 		if ((tmp = RMTquery(&mhdl, "remote.get", c->mconn, qbuf))
-			!= MAL_SUCCEED) {
+		    != MAL_SUCCEED) {
 			TRC_ERROR(MAL_REMOTE, "Remote get: %s\n%s\n", qbuf, tmp);
 			MT_lock_unset(&c->lock);
 			var = createException(MAL, "remote.get", "%s", tmp);
@@ -867,7 +867,7 @@ RMTget(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				s = 0;
 				r = NULL;
 				if (ATOMfromstr(mb->ma, t, &r, &s, var, true) < 0 ||
-					BUNappend(b, r, false) != GDK_SUCCEED) {
+				    BUNappend(b, r, false) != GDK_SUCCEED) {
 					BBPreclaim(b);
 					mapi_close_handle(mhdl);
 					MT_lock_unset(&c->lock);
@@ -944,11 +944,11 @@ RMTget(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				throw(MAL, "remote.get", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 		} else if (ATOMfromstr(mb->ma, rtype, &p, &len, val == NULL ? "nil" : val, true)
-				   < 0) {
+			   < 0) {
 			char *msg;
 			msg = createException(MAL, "remote.get",
-								  "unable to parse value: %s",
-								  val == NULL ? "nil" : val);
+					      "unable to parse value: %s",
+					      val == NULL ? "nil" : val);
 			mapi_close_handle(mhdl);
 			return msg;
 		} else {
@@ -982,7 +982,7 @@ RMTput(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	conn = *getArgReference_str(stk, pci, 1);
 	if (conn == NULL || strcmp(conn, (str) str_nil) == 0)
 		throw(ILLARG, "remote.put",
-			  ILLEGAL_ARGUMENT ": connection name is NULL or nil");
+		      ILLEGAL_ARGUMENT ": connection name is NULL or nil");
 
 	/* lookup conn */
 	rethrow("remote.put", tmp, RMTfindconn(&c, conn));
@@ -1030,7 +1030,7 @@ RMTput(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			if ((b = BATdescriptor(bid)) == NULL) {
 				MT_lock_unset(&c->lock);
 				throw(MAL, "remote.put",
-					  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 			}
 		}
 
@@ -1040,14 +1040,14 @@ RMTput(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 		/* call our remote helper to do this more efficiently */
 		mnstr_printf(sout,
-					 "%s := remote.batload(nil:%s, " BUNFMT ");\n",
-					 ident, tail, (bid == 0 ? 0 : BATcount(b)));
+			     "%s := remote.batload(nil:%s, " BUNFMT ");\n",
+			     ident, tail, (bid == 0 ? 0 : BATcount(b)));
 		mnstr_flush(sout, MNSTR_FLUSH_DATA);
 
 		/* b can be NULL if bid == 0 (only type given, ugh) */
 		if (b) {
 			int tpe = getBatType(type), trivial = tpe < TYPE_date
-					|| ATOMbasetype(tpe) == TYPE_str;
+				|| ATOMbasetype(tpe) == TYPE_str;
 			const void *nil = ATOMnilptr(tpe);
 			bool (*atomeq)(const void *, const void *) = ATOMequal(tpe);
 
@@ -1073,7 +1073,7 @@ RMTput(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		/* write the empty line the server is waiting for, handles
 		 * all errors at the same time, if any */
 		if ((tmp = RMTquery(&mhdl, "remote.put", c->mconn, ""))
-			!= MAL_SUCCEED) {
+		    != MAL_SUCCEED) {
 			MT_lock_unset(&c->lock);
 			return tmp;
 		}
@@ -1111,7 +1111,7 @@ RMTput(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			throw(MAL, "remote.put", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		}
 		if (type < TYPE_date || ATOMbasetype(type) == TYPE_str
-			|| atomeq(p, nil))
+		    || atomeq(p, nil))
 			snprintf(nbuf, l, "%s := %s:%s;\n", ident, val, tpe);
 		else
 			snprintf(nbuf, l, "%s := \"%s\":%s;\n", ident, val, tpe);
@@ -1140,7 +1140,7 @@ RMTput(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
  */
 static str
 RMTregisterInternal(allocator *ma, Client ctx, char **fcn_id, const char *conn,
-					const char *mod, const char *fcn)
+		    const char *mod, const char *fcn)
 {
 	str tmp, qry, msg;
 	connection c;
@@ -1150,13 +1150,13 @@ RMTregisterInternal(allocator *ma, Client ctx, char **fcn_id, const char *conn,
 
 	if (strNil(conn))
 		throw(ILLARG, "remote.register",
-			  ILLEGAL_ARGUMENT ": connection name is NULL or nil");
+		      ILLEGAL_ARGUMENT ": connection name is NULL or nil");
 
 	/* find local definition */
 	sym = findSymbol(ctx->usermodule, putName(mod), putName(fcn));
 	if (sym == NULL)
 		throw(MAL, "remote.register",
-			  ILLEGAL_ARGUMENT ": no such function: %s.%s", mod, fcn);
+		      ILLEGAL_ARGUMENT ": no such function: %s.%s", mod, fcn);
 
 	/* lookup conn */
 	rethrow("remote.register", tmp, RMTfindconn(&c, conn));
@@ -1174,8 +1174,8 @@ RMTregisterInternal(allocator *ma, Client ctx, char **fcn_id, const char *conn,
 
 	/* check remote definition */
 	snprintf(buf, sizeof(buf),
-			 "b:bit:=inspect.getExistence(\"%s\",\"%s\");\nio.print(b);", mod,
-			 ident);
+		 "b:bit:=inspect.getExistence(\"%s\",\"%s\");\nio.print(b);", mod,
+		 ident);
 	TRC_DEBUG(MAL_REMOTE, "Remote register: %s - %s\n", c->name, buf);
 	if ((msg = RMTquery(&mhdl, "remote.register", c->mconn, buf)) != MAL_SUCCEED) {
 		MT_lock_unset(&c->lock);
@@ -1184,11 +1184,11 @@ RMTregisterInternal(allocator *ma, Client ctx, char **fcn_id, const char *conn,
 
 	char *result;
 	if (mapi_get_field_count(mhdl) && mapi_fetch_row(mhdl)
-		&& (result = mapi_fetch_field(mhdl, 0))) {
+	    && (result = mapi_fetch_field(mhdl, 0))) {
 		if (strcmp(result, "false") != 0)
 			msg = createException(MAL, "remote.register",
-								  "function already exists at the remote site: %s.%s",
-								  mod, fcn);
+					      "function already exists at the remote site: %s.%s",
+					      mod, fcn);
 	} else
 		msg = createException(MAL, "remote.register", OPERATION_FAILED);
 
@@ -1229,7 +1229,7 @@ RMTregisterInternal(allocator *ma, Client ctx, char **fcn_id, const char *conn,
 		if (msg)
 			return msg;
 		throw(MAL, "remote.register",
-			  "function '%s.%s' contains syntax or type errors", mod, *fcn_id);
+		      "function '%s.%s' contains syntax or type errors", mod, *fcn_id);
 	}
 
 	qry = mal2str(prg->def, 0, prg->def->stop);
@@ -1289,7 +1289,7 @@ RMTexec(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			tmp = *getArgReference_str(stk, pci, i);
 			if (tmp == NULL || strcmp(tmp, (str) str_nil) == 0)
 				throw(ILLARG, "remote.exec", ILLEGAL_ARGUMENT
-					  ": return value %d is NULL or nil", i);
+				      ": return value %d is NULL or nil", i);
 		} else
 			no_return_arguments = 1;
 	}
@@ -1297,15 +1297,15 @@ RMTexec(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	conn = *getArgReference_str(stk, pci, i++);
 	if (conn == NULL || strcmp(conn, (str) str_nil) == 0)
 		throw(ILLARG, "remote.exec",
-			  ILLEGAL_ARGUMENT ": connection name is NULL or nil");
+		      ILLEGAL_ARGUMENT ": connection name is NULL or nil");
 	mod = *getArgReference_str(stk, pci, i++);
 	if (mod == NULL || strcmp(mod, (str) str_nil) == 0)
 		throw(ILLARG, "remote.exec",
-			  ILLEGAL_ARGUMENT ": module name is NULL or nil");
+		      ILLEGAL_ARGUMENT ": module name is NULL or nil");
 	func = *getArgReference_str(stk, pci, i++);
 	if (func == NULL || strcmp(func, (str) str_nil) == 0)
 		throw(ILLARG, "remote.exec",
-			  ILLEGAL_ARGUMENT ": function name is NULL or nil");
+		      ILLEGAL_ARGUMENT ": function name is NULL or nil");
 
 	/* lookup conn */
 	rethrow("remote.exec", tmp, RMTfindconn(&c, conn));
@@ -1316,7 +1316,7 @@ RMTexec(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!no_return_arguments && pci->argc - pci->retc < 3) {	/* conn, mod, func, ... */
 		MT_lock_unset(&c->lock);
 		throw(MAL, "remote.exec",
-			  ILLEGAL_ARGUMENT " MAL instruction misses arguments");
+		      ILLEGAL_ARGUMENT " MAL instruction misses arguments");
 	}
 
 	len = 0;
@@ -1349,8 +1349,8 @@ RMTexec(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	if (!no_return_arguments)
 		for (i = 0; i < pci->retc; i++)
 			len += snprintf(&qbuf[len], buflen - len, "%s%s",
-							(i > 0 ? ", " : ""), *getArgReference_str(stk, pci,
-																	  i));
+					(i > 0 ? ", " : ""), *getArgReference_str(stk, pci,
+										  i));
 
 	if (pci->retc > 1)
 		qbuf[len++] = ')';
@@ -1368,8 +1368,8 @@ RMTexec(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	 * invocation string */
 	for (i = arg_index; i < pci->argc - pci->retc; i++) {
 		len += snprintf(&qbuf[len], buflen - len, "%s%s",
-						(i > arg_index ? ", " : ""),
-						*(getArgReference_str(stk, pci, pci->retc + i)));
+				(i > arg_index ? ", " : ""),
+				*(getArgReference_str(stk, pci, pci->retc + i)));
 	}
 
 	/* finish end execute the invocation string */
@@ -1380,14 +1380,14 @@ RMTexec(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	/* Temporary hack:
 	 * use a callback to immediately handle columnar results before hdl is destroyed. */
 	if (tmp == MAL_SUCCEED && rcb && mhdl
-		&& (mapi_get_querytype(mhdl) == Q_TABLE
-			|| mapi_get_querytype(mhdl) == Q_PREPARE)) {
+	    && (mapi_get_querytype(mhdl) == Q_TABLE
+		|| mapi_get_querytype(mhdl) == Q_PREPARE)) {
 		int fields = mapi_get_field_count(mhdl);
 		columnar_result *results = ma_zalloc(mb->ma, sizeof(columnar_result) * fields);
 
 		if (!results) {
 			tmp = createException(MAL, "remote.exec",
-								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		} else {
 			int i = 0;
 			char buf[256] = { 0 };
@@ -1397,7 +1397,7 @@ RMTexec(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				BAT *b = NULL;
 
 				if ((tmp = RMTreadbatheader(sin, buf)) != MAL_SUCCEED ||
-					(tmp = RMTinternalcopyfrom(&b, buf, sin, i == fields - 1, c->typemap)) != MAL_SUCCEED) {
+				    (tmp = RMTinternalcopyfrom(&b, buf, sin, i == fields - 1, c->typemap)) != MAL_SUCCEED) {
 					break;
 				}
 
@@ -1415,7 +1415,7 @@ RMTexec(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			} else {
 				assert(rcb->context);
 				tmp = rcb->call(rcb->context, mapi_get_table(mhdl, 0), results,
-								fields);
+						fields);
 				for (int j = 0; j < i; j++)
 					BBPrelease(results[j].id);
 			}
@@ -1468,7 +1468,7 @@ RMTbatload(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	while (len < fdin->len || bstream_next(fdin) > 0) {
 		/* newline hunting (how spartan) */
 		for (len = fdin->pos; len < fdin->len && fdin->buf[len] != '\n';
-			 len++) ;
+		     len++) ;
 		/* unterminated line, request more */
 		if (fdin->buf[len] != '\n')
 			continue;
@@ -1478,8 +1478,8 @@ RMTbatload(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				ssize_t n = bstream_next(fdin);
 				if (n)
 					msg = createException(MAL, "remote.load",
-										  SQLSTATE(HY013)
-										  "Unexpected return from remote");
+							      SQLSTATE(HY013)
+							      "Unexpected return from remote");
 			}
 			break;
 		}
@@ -1491,7 +1491,7 @@ RMTbatload(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		s = 0;
 		r = NULL;
 		if (ATOMfromstr(mb->ma, t, &r, &s, var, true) < 0 ||
-			BUNappend(b, r, false) != GDK_SUCCEED) {
+		    BUNappend(b, r, false) != GDK_SUCCEED) {
 			BBPreclaim(b);
 			throw(MAL, "remote.get", GDK_EXCEPTION);
 		}
@@ -1530,7 +1530,7 @@ RMTbincopyto(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	sendtheap = b->ttype != TYPE_void;
 	sendtvheap = sendtheap && b->tvheap;
 	if (sendtvheap && VIEWvtparent(b)
-		&& BATcount(b) < BATcount(BBP_desc(VIEWvtparent(b)))) {
+	    && BATcount(b) < BATcount(BBP_desc(VIEWvtparent(b)))) {
 		if ((b = BATdescriptor(bid)) == NULL) {
 			BBPunfix(bid);
 			throw(MAL, "remote.bincopyto", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
@@ -1545,35 +1545,35 @@ RMTbincopyto(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	BATiter vi = bat_iterator(v);
 	mnstr_printf(ctx->fdout, /*JSON*/ "{"
-				 "\"version\":1,"
-				 "\"ttype\":%d,"
-				 "\"hseqbase\":" OIDFMT ","
-				 "\"tseqbase\":" OIDFMT ","
-				 "\"tsorted\":%d,"
-				 "\"trevsorted\":%d,"
-				 "\"tkey\":%d,"
-				 "\"tnonil\":%d,"
-				 "\"tdense\":%d,"
-				 "\"size\":" BUNFMT ","
-				 "\"tailsize\":%zu,"
-				 "\"theapsize\":%zu"
-				 "}\n",
-				 vi.type,
-				 v->hseqbase, v->tseqbase,
-				 vi.sorted, vi.revsorted,
-				 vi.key,
-				 vi.nonil,
-				 BATtdensebi(&vi),
-				 vi.count,
-				 sendtheap ? (size_t) vi.count << vi.shift : 0,
-				 sendtvheap && vi.count > 0 ? vi.vhfree : 0);
+		     "\"version\":1,"
+		     "\"ttype\":%d,"
+		     "\"hseqbase\":" OIDFMT ","
+		     "\"tseqbase\":" OIDFMT ","
+		     "\"tsorted\":%d,"
+		     "\"trevsorted\":%d,"
+		     "\"tkey\":%d,"
+		     "\"tnonil\":%d,"
+		     "\"tdense\":%d,"
+		     "\"size\":" BUNFMT ","
+		     "\"tailsize\":%zu,"
+		     "\"theapsize\":%zu"
+		     "}\n",
+		     vi.type,
+		     v->hseqbase, v->tseqbase,
+		     vi.sorted, vi.revsorted,
+		     vi.key,
+		     vi.nonil,
+		     BATtdensebi(&vi),
+		     vi.count,
+		     sendtheap ? (size_t) vi.count << vi.shift : 0,
+		     sendtvheap && vi.count > 0 ? vi.vhfree : 0);
 
 	if (sendtheap && vi.count > 0) {
 		mnstr_write(ctx->fdout,	/* tail */
-					vi.base, vi.count * vi.width, 1);
+			    vi.base, vi.count * vi.width, 1);
 		if (sendtvheap)
 			mnstr_write(ctx->fdout,	/* theap */
-						vi.vh->base, vi.vhfree, 1);
+				    vi.vh->base, vi.vhfree, 1);
 	}
 	bat_iterator_end(&vi);
 	/* flush is done by the calling environment (MAL) */
@@ -1608,7 +1608,7 @@ RMTbincopyfrom(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	ctx->fdin->buf[ctx->fdin->len] = '\0';
 	err = RMTinternalcopyfrom(&b,
-			&ctx->fdin->buf[ctx->fdin->pos], ctx->fdin->s, true, NULL /* library should be compatible */);
+				  &ctx->fdin->buf[ctx->fdin->pos], ctx->fdin->s, true, NULL /* library should be compatible */);
 	/* skip the JSON line */
 	ctx->fdin->pos = ++ctx->fdin->len;
 	if (err !=MAL_SUCCEED)
@@ -1654,7 +1654,7 @@ RMTisalive(Client ctx, int *ret, const char *const *conn)
 
 	if (*conn == NULL || strcmp(*conn, (str) str_nil) == 0)
 		throw(ILLARG, "remote.get",
-			  ILLEGAL_ARGUMENT ": connection name is NULL or nil");
+		      ILLEGAL_ARGUMENT ": connection name is NULL or nil");
 
 	/* lookup conn, set c if valid */
 	rethrow("remote.get", tmp, RMTfindconn(&c, *conn));

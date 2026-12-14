@@ -59,7 +59,7 @@ damerau_putat(lng *pOrigin, int col, int row, int nCols, lng x)
 
 static str
 dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
-				   int replace_cost, int transpose_cost)
+		   int replace_cost, int transpose_cost)
 {
 	lng *d;						/* pointer to matrix */
 	int n;						/* length of s */
@@ -142,10 +142,10 @@ dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 					cost2 = 2;
 				}
 				cell = MIN4(above + insdel_cost, left + insdel_cost,
-							diag + cost, diag2 + cost2);
+					    diag + cost, diag2 + cost2);
 			} else {
 				cell = MIN3(above + insdel_cost, left + insdel_cost,
-							diag + cost);
+					    diag + cost);
 			}
 			damerau_putat(d, i, j, n, cell);
 		}
@@ -175,7 +175,7 @@ TXTSIMdameraulevenshtein2(Client ctx, int *result, const char *const *s, const c
 
 static str
 TXTSIMdameraulevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-						 InstrPtr pci)
+			 InstrPtr pci)
 {
 	(void) ctx;
 	(void) mb;
@@ -197,7 +197,7 @@ TXTSIMdameraulevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	}
 
 	return dameraulevenshtein(res, x, y, insdel_cost, replace_cost,
-							  transpose_cost);
+				  transpose_cost);
 }
 
 /* Levenshtein OP but with column externally allocated.  The result is
@@ -205,8 +205,8 @@ TXTSIMdameraulevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk,
  * lng cells prevent large costs from wrapping before the minimum is known. */
 static lng
 levenshtein2(const char *x, const char *y, const size_t xlen, const size_t ylen,
-			 lng *column, const int insdel_cost,
-			 const int replace_cost, const int max)
+	     lng *column, const int insdel_cost,
+	     const int replace_cost, const int max)
 {
 	size_t i = 0, j = 0;
 	lng min;
@@ -235,8 +235,8 @@ levenshtein2(const char *x, const char *y, const size_t xlen, const size_t ylen,
 				return LLONG_MAX;
 			old_diagonal = column[i];
 			column[i] = MIN3(column[i] + insdel_cost,
-							 column[i - 1] + insdel_cost,
-							 last_diagonal + (cx == cy ? 0 : replace_cost));
+					 column[i - 1] + insdel_cost,
+					 last_diagonal + (cx == cy ? 0 : replace_cost));
 			last_diagonal = old_diagonal;
 			if (last_diagonal < min)
 				min = last_diagonal;
@@ -249,7 +249,7 @@ levenshtein2(const char *x, const char *y, const size_t xlen, const size_t ylen,
 
 static str
 levenshtein(int *res, const char *x, const char *y, int insdel_cost,
-			int replace_cost, int max)
+	    int replace_cost, int max)
 {
 	size_t xlen, ylen;
 	lng *column, distance;
@@ -277,7 +277,7 @@ levenshtein(int *res, const char *x, const char *y, int insdel_cost,
 	}
 
 	distance = levenshtein2(x, y, xlen, ylen, column, insdel_cost,
-							replace_cost, max);
+				replace_cost, max);
 	ma_close(&ma_state);
 
 	if (distance == LLONG_MAX)
@@ -308,7 +308,7 @@ TXTSIMlevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		if (pci->argc == 6) {
 			int transposition_cost = *getArgReference_int(stk, pci, 5);
 			return dameraulevenshtein(res, x, y, insdel_cost, replace_cost,
-									  transposition_cost);
+						  transposition_cost);
 		}
 	} else {
 		throw(MAL, "txtsim.levenshtein", RUNTIME_SIGNATURE_MISSING);
@@ -351,7 +351,7 @@ BATTXTSIMmaxlevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	bat *rid = getArgReference_bat(stk, pci, 2);
 	int *k = getArgReference_int(stk, pci, 3);
 	int insdel_cost = pci->argc == 6 ? *getArgReference_int(stk, pci, 4) : 1,
-			replace_cost = pci->argc == 6 ? *getArgReference_int(stk, pci, 5) : 1;
+		replace_cost = pci->argc == 6 ? *getArgReference_int(stk, pci, 5) : 1;
 	BAT *left = NULL, *right = NULL, *bn = NULL;
 	BUN p, q;
 	BATiter li, ri;
@@ -365,22 +365,22 @@ BATTXTSIMmaxlevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 
 	if ((left = BATdescriptor(*lid)) == NULL) {
 		msg = createException(MAL, "battxtsim.maxlevenshtein",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit;
 	}
 	if ((right = BATdescriptor(*rid)) == NULL) {
 		msg = createException(MAL, "battxtsim.maxlevenshtein",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit;
 	}
 	if (BATcount(left) != BATcount(right)) {
 		msg = createException(MAL, "battxtsim.maxlevenshtein",
-							  "Columns must be aligned");
+				      "Columns must be aligned");
 		goto exit;
 	}
 	if ((bn = COLnew(0, TYPE_bit, BATcount(left), TRANSIENT)) == NULL) {
 		msg = createException(MAL, "battxtsim.maxlevenshtein",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto exit;
 	}
 
@@ -409,19 +409,19 @@ BATTXTSIMmaxlevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 					bat_iterator_end(&li);
 					bat_iterator_end(&ri);
 					msg = createException(MAL, "battxtsim.maxlevenshtein",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					goto exit;
 				}
 			}
 			d = levenshtein2(lv, rv, llen, rlen, buffer, insdel_cost,
-							 replace_cost, (int) *k);
+					 replace_cost, (int) *k);
 			v = (bit) (d <= (lng) *k);
 		}
 		if (BUNappend(bn, (const void *) &v, false) != GDK_SUCCEED) {
 			bat_iterator_end(&li);
 			bat_iterator_end(&ri);
 			msg = createException(MAL, "battxtsim.maxlevenshtein",
-								  "BUNappend failed");
+					      "BUNappend failed");
 			goto exit;
 		}
 	}
@@ -545,7 +545,7 @@ jarowinkler_lp(const str_item *a, const str_item *b)
 
 static inline double
 jarowinkler(const str_item *x, const str_item *y, double lp, int *x_flags,
-			int *y_flags)
+	    int *y_flags)
 {
 	int xlen = x->len, ylen = y->len;
 	int range = MAX(0, MAX(xlen, ylen) / 2 - 1);
@@ -591,7 +591,7 @@ jarowinkler(const str_item *x, const str_item *y, double lp, int *x_flags,
 
 	/* jaro similarity */
 	dw = (((double) m / xlen) + ((double) m / ylen) +
-		  ((double) (m - t) / m)) / 3.0;
+	      ((double) (m - t) / m)) / 3.0;
 	/* calculate common string prefix up to prefixlen chars */
 	if (lp == -1)
 		lp = jarowinkler_lp(x, y);
@@ -667,53 +667,53 @@ TXTSIMminjarowinkler(Client ctx, bit *res, const char *const *x, const char *con
 #define VALUE(s, x) ((off = VarHeapVal(s##vals, (x), s##width)) == 0 ? str_nil : s##vars + off)
 #define APPEND(b, o) (((oid *) b->theap->base)[b->batCount++] = (o))
 
-#define PREP_BAT_STRITEM(B, CI, SI)										\
-		do {															\
-			for (n = 0; n < CI.ncand; n++) {							\
-				SI[n].matches = 0;										\
-				SI[n].o = canditer_next(&CI);							\
-				SI[n].val = VALUE(B, SI[n].o - B->hseqbase);			\
-				SI[n].cp_sequence = NULL;								\
-				SI[n].len = UTF8_strlen(SI[n].val);						\
-				SI[n].cp_seq_len = str_strlen(SI[n].val);				\
-				if ((msg = str_2_codepointseq(ma, &SI[n])) != MAL_SUCCEED)	\
-					goto exit;											\
-				str_alphabet_bitmap(&SI[n]);							\
-			}															\
-		} while (false)
+#define PREP_BAT_STRITEM(B, CI, SI)					\
+	do {								\
+		for (n = 0; n < CI.ncand; n++) {			\
+			SI[n].matches = 0;				\
+			SI[n].o = canditer_next(&CI);			\
+			SI[n].val = VALUE(B, SI[n].o - B->hseqbase);	\
+			SI[n].cp_sequence = NULL;			\
+			SI[n].len = UTF8_strlen(SI[n].val);		\
+			SI[n].cp_seq_len = str_strlen(SI[n].val);	\
+			if ((msg = str_2_codepointseq(ma, &SI[n])) != MAL_SUCCEED) \
+				goto exit;				\
+			str_alphabet_bitmap(&SI[n]);			\
+		}							\
+	} while (false)
 
-#define FINALIZE_BATS(L, R, LCI, RCI, LSI, RSI)	\
-		do {									\
-			assert(BATcount(L) == BATcount(R));	\
-			BATsetcount(L, BATcount(L));		\
-			BATsetcount(R, BATcount(R));		\
-			for (n = 0; n < LCI.ncand; n++) {	\
-				if (LSI[n].matches > 1) {		\
-					L->tkey = false;			\
-					break;						\
-				}								\
-			}									\
-			if (n == LCI.ncand) {				\
-				L->tkey = true;					\
-			}									\
-			for (n = 0; n < RCI.ncand; n++) {	\
-				if (RSI[n].matches > 1) {		\
-					R->tkey = false;			\
-					break;						\
-				}								\
-			}									\
-			if (n == RCI.ncand) {				\
-				R->tkey = true;					\
-			}									\
-			BATordered(L);						\
-			BATordered(R);						\
-			L->theap->dirty |= BATcount(L) > 0;	\
-			R->theap->dirty |= BATcount(R) > 0;	\
-		} while (false)
+#define FINALIZE_BATS(L, R, LCI, RCI, LSI, RSI)		\
+	do {						\
+		assert(BATcount(L) == BATcount(R));	\
+		BATsetcount(L, BATcount(L));		\
+		BATsetcount(R, BATcount(R));		\
+		for (n = 0; n < LCI.ncand; n++) {	\
+			if (LSI[n].matches > 1) {	\
+				L->tkey = false;	\
+				break;			\
+			}				\
+		}					\
+		if (n == LCI.ncand) {			\
+			L->tkey = true;			\
+		}					\
+		for (n = 0; n < RCI.ncand; n++) {	\
+			if (RSI[n].matches > 1) {	\
+				R->tkey = false;	\
+				break;			\
+			}				\
+		}					\
+		if (n == RCI.ncand) {			\
+			R->tkey = true;			\
+		}					\
+		BATordered(L);				\
+		BATordered(R);				\
+		L->theap->dirty |= BATcount(L) > 0;	\
+		R->theap->dirty |= BATcount(R) > 0;	\
+	} while (false)
 
 static inline int
 maxlevenshtein_extcol_stritem(const str_item *si1, const str_item *si2,
-							  unsigned int *column, const int k)
+			      unsigned int *column, const int k)
 {
 	unsigned int lastdiag, olddiag;
 	int c1, c2, x, y;
@@ -778,10 +778,10 @@ maxlevenshteinjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr, int k)
 	rwidth = r->twidth;
 
 	if ((r1t = COLnew(0, TYPE_oid, lci.ncand, TRANSIENT)) == NULL ||
-		(r2t = COLnew(0, TYPE_oid, rci.ncand, TRANSIENT)) == NULL) {
+	    (r2t = COLnew(0, TYPE_oid, rci.ncand, TRANSIENT)) == NULL) {
 		reclaim_bats(2, r1t, r2t);
 		msg = createException(MAL, "txtsim.maxlevenshteinjoin",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto exit;
 	}
 
@@ -792,10 +792,10 @@ maxlevenshteinjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr, int k)
 	r2t->tsorted = r2t->trevsorted = false;
 
 	if ((lsi = ma_alloc(ma, lci.ncand * sizeof(str_item))) == NULL ||
-		(rsi = ma_alloc(ma, rci.ncand * sizeof(str_item))) == NULL) {
+	    (rsi = ma_alloc(ma, rci.ncand * sizeof(str_item))) == NULL) {
 		reclaim_bats(2, r1t, r2t);
 		msg = createException(MAL, "txtsim.maxlevenshteinjoin",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto exit;
 	}
 
@@ -806,7 +806,7 @@ maxlevenshteinjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr, int k)
 
 	if ((buffer = ma_alloc(ma, (lsi[0].len + 1) * sizeof(int))) == NULL) {
 		msg = createException(MAL, "txtsim.maxlevenshteinjoin",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto exit;
 	}
 
@@ -822,13 +822,13 @@ maxlevenshteinjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr, int k)
 			}
 			/* filter by comparing alphabet bitmaps (imprecise but fast filter) */
 			d = MAX(lsi[n].abm_popcount,
-					rsi[rstart].abm_popcount) -
-					popcount64(lsi[n].abm & rsi[rstart].abm);
+				rsi[rstart].abm_popcount) -
+				popcount64(lsi[n].abm & rsi[rstart].abm);
 			if (d > k)
 				continue;
 			/* final and most expensive test: Levenshtein distance */
 			d = maxlevenshtein_extcol_stritem(&lsi[n], &rsi[rstart], buffer,
-											  (const unsigned int) k);
+							  (const unsigned int) k);
 			if (d > k)
 				continue;
 			/* The match test succeeded */
@@ -837,13 +837,13 @@ maxlevenshteinjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr, int k)
 			if (bunfastappOID(r1t, lsi[n].o) != GDK_SUCCEED) {
 				reclaim_bats(2, r1t, r2t);
 				msg = createException(MAL, "txtsim.maxlevenshteinjoin",
-									  OPERATION_FAILED "Failed bun append");
+						      OPERATION_FAILED "Failed bun append");
 				goto exit;
 			}
 			if (bunfastappOID(r2t, rsi[rstart].o) != GDK_SUCCEED) {
 				reclaim_bats(2, r1t, r2t);
 				msg = createException(MAL, "txtsim.maxlevenshteinjoin",
-									  OPERATION_FAILED "Failed bun append");
+						      OPERATION_FAILED "Failed bun append");
 				goto exit;
 			}
 		}
@@ -861,9 +861,9 @@ maxlevenshteinjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr, int k)
 
 static str
 TXTSIMmaxlevenshteinjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid,
-						 const bat *kid, const bat *slid, const bat *srid,
-						 const bit *nil_matches, const lng *estimate,
-						 const bit *anti)
+			 const bat *kid, const bat *slid, const bat *srid,
+			 const bit *nil_matches, const lng *estimate,
+			 const bit *anti)
 {
 	(void) nil_matches;
 	(void) estimate;
@@ -871,22 +871,22 @@ TXTSIMmaxlevenshteinjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat
 	(void) ctx;
 
 	BAT *bleft = NULL, *bright = NULL, *bk = NULL,
-			*bcandleft = NULL, *bcandright = NULL, *r1t = NULL, *r2t = NULL;
+		*bcandleft = NULL, *bcandright = NULL, *r1t = NULL, *r2t = NULL;
 	int k = 0;
 	str msg = MAL_SUCCEED;
 
 	if ((bleft = BATdescriptor(*lid)) == NULL ||
-		(bright = BATdescriptor(*rid)) == NULL ||
-		(bk = BATdescriptor(*kid)) == NULL) {
+	    (bright = BATdescriptor(*rid)) == NULL ||
+	    (bk = BATdescriptor(*kid)) == NULL) {
 		msg = createException(MAL, "txtsim.maxlevenshteinjoin",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit;
 	}
 
 	if ((*slid != bat_nil && (bcandleft = BATdescriptor(*slid)) == NULL) ||
-		(*srid != bat_nil && (bcandright = BATdescriptor(*srid)) == NULL)) {
+	    (*srid != bat_nil && (bcandright = BATdescriptor(*srid)) == NULL)) {
 		msg = createException(MAL, "txtsim.maxlevenshteinjoin",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit;
 	}
 
@@ -913,10 +913,10 @@ TXTSIMmaxlevenshteinjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat
 
 static inline void
 jarowinkler_rangebounds(int *lb, int *ub, const str_item *a, const double lp,
-						const double threshold)
+			const double threshold)
 {
 	*lb = (int) floor(3.0 * a->len * (threshold - lp) / (1.0 - lp) -
-					  (2.0 * a->len));
+			  (2.0 * a->len));
 	*ub = (int) ceil(a->len / ((3.0 * (threshold - lp) / (1.0 - lp)) - 2.0));
 }
 
@@ -934,7 +934,7 @@ jarowinkler_lp_m_t0(const str_item *lsi, const str_item *rsi, double lp, int m)
 
 static str
 minjarowinklerjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr,
-				   const dbl threshold)
+		   const dbl threshold)
 {
 	BAT *r1t = NULL, *r2t = NULL;
 	BUN n;
@@ -965,10 +965,10 @@ minjarowinklerjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr,
 	rwidth = r->twidth;
 
 	if ((r1t = COLnew(0, TYPE_oid, lci.ncand, TRANSIENT)) == NULL ||
-		(r2t = COLnew(0, TYPE_oid, rci.ncand, TRANSIENT)) == NULL) {
+	    (r2t = COLnew(0, TYPE_oid, rci.ncand, TRANSIENT)) == NULL) {
 		reclaim_bats(2, r1t, r2t);
 		msg = createException(MAL, "txtsim.minjarowinklerjoin",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto exit;
 	}
 
@@ -979,10 +979,10 @@ minjarowinklerjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr,
 	r2t->tsorted = r2t->trevsorted = false;
 
 	if ((ssl = ma_alloc(ma, lci.ncand * sizeof(str_item))) == NULL ||
-		(ssr = ma_alloc(ma, rci.ncand * sizeof(str_item))) == NULL) {
+	    (ssr = ma_alloc(ma, rci.ncand * sizeof(str_item))) == NULL) {
 		reclaim_bats(2, r1t, r2t);
 		msg = createException(MAL, "txtsim.maxlevenshteinjoin",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto exit;
 	}
 
@@ -992,9 +992,9 @@ minjarowinklerjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr,
 	qsort(ssr, rci.ncand, sizeof(str_item), str_item_lenrev_cmp);
 
 	if ((x_flags = ma_alloc(ma, ssl[0].len * sizeof(int))) == NULL ||
-		(y_flags = ma_alloc(ma, ssr[0].len * sizeof(int))) == NULL) {
+	    (y_flags = ma_alloc(ma, ssr[0].len * sizeof(int))) == NULL) {
 		msg = createException(MAL, "txtsim.minjarowinklerjoin",
-							  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto exit;
 	}
 	// lp used for filters. Use -1 for actual JW (forces to compute actual lp)
@@ -1021,7 +1021,7 @@ minjarowinklerjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr,
 			 * minus the number of characters that surely cannot match */
 			shortest = ssl[n].len < ssr[rstart].len ? ssl[n] : ssr[rstart];
 			m = shortest.len - popcount64(shortest.abm -
-										  (ssl[n].abm & ssr[rstart].abm));
+						      (ssl[n].abm & ssr[rstart].abm));
 			/* equivalent to:
 			   m = shortest.len - popcount64(shortest.abm & (~(ssl[n].abm & ssr[rstart].abm))); */
 			s = jarowinkler_lp_m_t0(&ssl[n], &ssr[rstart], lp, m);
@@ -1039,13 +1039,13 @@ minjarowinklerjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr,
 			if (bunfastappOID(r1t, ssl[n].o) != GDK_SUCCEED) {
 				reclaim_bats(2, r1t, r2t);
 				msg = createException(MAL, "txtsim.maxlevenshteinjoin",
-									  OPERATION_FAILED "Failed bun append");
+						      OPERATION_FAILED "Failed bun append");
 				goto exit;
 			}
 			if (bunfastappOID(r2t, ssr[rstart].o) != GDK_SUCCEED) {
 				reclaim_bats(2, r1t, r2t);
 				msg = createException(MAL, "txtsim.maxlevenshteinjoin",
-									  OPERATION_FAILED "Failed bun append");
+						      OPERATION_FAILED "Failed bun append");
 				goto exit;
 			}
 		}
@@ -1063,9 +1063,9 @@ minjarowinklerjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr,
 
 static str
 TXTSIMminjarowinklerjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat *rid,
-						 const bat *thresholdid, const bat *slid,
-						 const bat *srid, const bit *nil_matches,
-						 const lng *estimate, const bit *anti)
+			 const bat *thresholdid, const bat *slid,
+			 const bat *srid, const bit *nil_matches,
+			 const lng *estimate, const bit *anti)
 {
 	(void) nil_matches;
 	(void) estimate;
@@ -1073,23 +1073,23 @@ TXTSIMminjarowinklerjoin(Client ctx, bat *r1, bat *r2, const bat *lid, const bat
 	(void) ctx;
 
 	BAT *bleft = NULL, *bright = NULL,
-			*bcandleft = NULL, *bcandright = NULL, *bthreshold = NULL,
-			*r1t = NULL, *r2t = NULL;
+		*bcandleft = NULL, *bcandright = NULL, *bthreshold = NULL,
+		*r1t = NULL, *r2t = NULL;
 	dbl threshold = 1;
 	str msg = MAL_SUCCEED;
 
 	if ((bleft = BATdescriptor(*lid)) == NULL ||
-		(bright = BATdescriptor(*rid)) == NULL ||
-		(bthreshold = BATdescriptor(*thresholdid)) == NULL) {
+	    (bright = BATdescriptor(*rid)) == NULL ||
+	    (bthreshold = BATdescriptor(*thresholdid)) == NULL) {
 		msg = createException(MAL, "txtsim.minjarowinklerjoin",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit;
 	}
 
 	if ((*slid != bat_nil && (bcandleft = BATdescriptor(*slid)) == NULL) ||
-		(*srid != bat_nil && (bcandright = BATdescriptor(*srid)) == NULL)) {
+	    (*srid != bat_nil && (bcandright = BATdescriptor(*srid)) == NULL)) {
 		msg = createException(MAL, "txtsim.minjarowinklerjoin",
-							  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+				      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 		goto exit;
 	}
 
@@ -1141,8 +1141,8 @@ soundex_code(const char *Name, char *Key)
 	for (const char *p = Name; *p; p++)
 		if ((*p & 0x80) != 0)
 			throw(MAL, "soundex",
-				  SQLSTATE(42000)
-				  "Soundex function not available for non ASCII strings");
+			      SQLSTATE(42000)
+			      "Soundex function not available for non ASCII strings");
 
 	/* set default key */
 	strcpy(Key, SoundexKey);
@@ -1267,7 +1267,7 @@ qgram_normalize(Client ctx, str *res, const char *const *Input)
 
 static str
 qgram_selfjoin(Client ctx, bat *res1, bat *res2, bat *qid, bat *bid, bat *pid, bat *lid,
-			   flt *c, int *k)
+	       flt *c, int *k)
 {
 	(void) ctx;
 	BAT *qgram, *id, *pos, *len;
@@ -1290,7 +1290,7 @@ qgram_selfjoin(Client ctx, bat *res1, bat *res2, bat *qid, bat *bid, bat *pid, b
 		BBPreclaim(pos);
 		BBPreclaim(len);
 		throw(MAL, "txtsim.qgramselfjoin",
-			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 
 	BATiter qgrami = bat_iterator(qgram);
@@ -1299,20 +1299,20 @@ qgram_selfjoin(Client ctx, bat *res1, bat *res2, bat *qid, bat *bid, bat *pid, b
 	BATiter leni = bat_iterator(len);
 	if (qgrami.type != TYPE_oid)
 		msg = createException(MAL, "txtsim.qgramselfjoin",
-							  SEMANTIC_TYPE_MISMATCH
-							  ": tail of BAT qgram must be oid");
+				      SEMANTIC_TYPE_MISMATCH
+				      ": tail of BAT qgram must be oid");
 	else if (idi.type != TYPE_int)
 		msg = createException(MAL, "txtsim.qgramselfjoin",
-							  SEMANTIC_TYPE_MISMATCH
-							  ": tail of BAT id must be int");
+				      SEMANTIC_TYPE_MISMATCH
+				      ": tail of BAT id must be int");
 	else if (posi.type != TYPE_int)
 		msg = createException(MAL, "txtsim.qgramselfjoin",
-							  SEMANTIC_TYPE_MISMATCH
-							  ": tail of BAT pos must be int");
+				      SEMANTIC_TYPE_MISMATCH
+				      ": tail of BAT pos must be int");
 	else if (leni.type != TYPE_int)
 		msg = createException(MAL, "txtsim.qgramselfjoin",
-							  SEMANTIC_TYPE_MISMATCH
-							  ": tail of BAT len must be int");
+				      SEMANTIC_TYPE_MISMATCH
+				      ": tail of BAT len must be int");
 	if (msg) {
 		bat_iterator_end(&qgrami);
 		bat_iterator_end(&idi);
@@ -1330,36 +1330,36 @@ qgram_selfjoin(Client ctx, bat *res1, bat *res2, bat *qid, bat *bid, bat *pid, b
 	/* if (BATcount(qgram)>1 && !qgrami.sorted) throw(MAL, "txtsim.qgramselfjoin", SEMANTIC_TYPE_MISMATCH); */
 
 	if (!ALIGNsynced(qgram, id))
-		 msg = createException(MAL, "txtsim.qgramselfjoin",
-							   SEMANTIC_TYPE_MISMATCH
-							   ": qgram and id are not synced");
+		msg = createException(MAL, "txtsim.qgramselfjoin",
+				      SEMANTIC_TYPE_MISMATCH
+				      ": qgram and id are not synced");
 
 	else if (!ALIGNsynced(qgram, pos))
 		msg = createException(MAL, "txtsim.qgramselfjoin",
-							  SEMANTIC_TYPE_MISMATCH
-							  ": qgram and pos are not synced");
+				      SEMANTIC_TYPE_MISMATCH
+				      ": qgram and pos are not synced");
 	else if (!ALIGNsynced(qgram, len))
 		msg = createException(MAL, "txtsim.qgramselfjoin",
-							  SEMANTIC_TYPE_MISMATCH
-							  ": qgram and len are not synced");
+				      SEMANTIC_TYPE_MISMATCH
+				      ": qgram and len are not synced");
 
 	else if (qgrami.width != ATOMsize(qgrami.type))
 		msg = createException(MAL, "txtsim.qgramselfjoin",
-							  SEMANTIC_TYPE_MISMATCH
-							  ": qgram is not a true void bat");
+				      SEMANTIC_TYPE_MISMATCH
+				      ": qgram is not a true void bat");
 	else if (idi.width != ATOMsize(idi.type))
 		msg = createException(MAL, "txtsim.qgramselfjoin",
-							  SEMANTIC_TYPE_MISMATCH
-							  ": id is not a true void bat");
+				      SEMANTIC_TYPE_MISMATCH
+				      ": id is not a true void bat");
 
 	else if (posi.width != ATOMsize(posi.type))
 		msg = createException(MAL, "txtsim.qgramselfjoin",
-							  SEMANTIC_TYPE_MISMATCH
-							  ": pos is not a true void bat");
+				      SEMANTIC_TYPE_MISMATCH
+				      ": pos is not a true void bat");
 	else if (leni.width != ATOMsize(leni.type))
 		msg = createException(MAL, "txtsim.qgramselfjoin",
-							  SEMANTIC_TYPE_MISMATCH
-							  ": len is not a true void bat");
+				      SEMANTIC_TYPE_MISMATCH
+				      ": len is not a true void bat");
 	if (msg) {
 		bat_iterator_end(&qgrami);
 		bat_iterator_end(&idi);
@@ -1394,13 +1394,13 @@ qgram_selfjoin(Client ctx, bat *res1, bat *res2, bat *qid, bat *bid, bat *pid, b
 	lbuf = (int *) leni.base;
 	for (i = 0; i < n - 1; i++) {
 		for (j = i + 1;
-			 (j < n && qbuf[j] == qbuf[i]
-			  && pbuf[j] <= (pbuf[i] + (*k + *c * MIN(lbuf[i], lbuf[j]))));
-			 j++) {
+		     (j < n && qbuf[j] == qbuf[i]
+		      && pbuf[j] <= (pbuf[i] + (*k + *c * MIN(lbuf[i], lbuf[j]))));
+		     j++) {
 			if (ibuf[i] != ibuf[j]
-				&& abs(lbuf[i] - lbuf[j]) <= (*k + *c * MIN(lbuf[i], lbuf[j]))) {
+			    && abs(lbuf[i] - lbuf[j]) <= (*k + *c * MIN(lbuf[i], lbuf[j]))) {
 				if (BUNappend(bn, ibuf + i, false) != GDK_SUCCEED
-					|| BUNappend(bn2, ibuf + j, false) != GDK_SUCCEED) {
+				    || BUNappend(bn2, ibuf + j, false) != GDK_SUCCEED) {
 					bat_iterator_end(&qgrami);
 					bat_iterator_end(&idi);
 					bat_iterator_end(&posi);
@@ -1412,7 +1412,7 @@ qgram_selfjoin(Client ctx, bat *res1, bat *res2, bat *qid, bat *bid, bat *pid, b
 					BBPreclaim(bn);
 					BBPreclaim(bn2);
 					throw(MAL, "txtsim.qgramselfjoin",
-						  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+					      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				}
 			}
 		}

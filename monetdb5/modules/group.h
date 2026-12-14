@@ -15,11 +15,11 @@
 
 mal_export str GRPgroup1(Client ctx, bat *ngid, bat *next, bat *nhis, const bat *bid);
 mal_export str GRPsubgroup5(Client ctx, bat *ngid, bat *next, bat *nhis,
-							const bat *bid, const bat *sid,
-							const bat *gid, const bat *eid, const bat *hid);
+			    const bat *bid, const bat *sid,
+			    const bat *gid, const bat *eid, const bat *hid);
 
 extern str GRPsubgroup2(Client ctx, bat *ngid, bat *next, bat *nhis, const bat *bid,
-						const bat *gid)
+			const bat *gid)
 	ATTR_VISIBILITY_HIDDEN;
 extern str GRPgroup3(Client ctx, bat *ngid, bat *next, const bat *bid)
 	ATTR_VISIBILITY_HIDDEN;

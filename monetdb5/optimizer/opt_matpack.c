@@ -17,7 +17,7 @@
 
 str
 OPTmatpackImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						 InstrPtr pci)
+			 InstrPtr pci)
 {
 	int v, i, j, limit, slimit;
 	InstrPtr p, q;
@@ -29,8 +29,8 @@ OPTmatpackImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	(void) stk;
 	for (i = 1; i < mb->stop; i++)
 		if (getModuleId(getInstrPtr(mb, i)) == matRef
-			&& getFunctionId(getInstrPtr(mb, i)) == packRef
-			&& isaBatType(getArgType(mb, getInstrPtr(mb, i), 1)))
+		    && getFunctionId(getInstrPtr(mb, i)) == packRef
+		    && isaBatType(getArgType(mb, getInstrPtr(mb, i), 1)))
 			break;
 	if (i == mb->stop)
 		goto wrapup;
@@ -44,17 +44,17 @@ OPTmatpackImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	for (i = 0; mb->errors == NULL && i < limit; i++) {
 		p = old[i];
 		if (getModuleId(p) == matRef && getFunctionId(p) == packRef
-			&& isaBatType(getArgType(mb, p, 1))) {
+		    && isaBatType(getArgType(mb, p, 1))) {
 			q = newInstruction(mb, matRef, packIncrementRef);
 			if (q == NULL) {
 				msg = createException(MAL, "optimizer.matpack",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			if (setDestVar(q, newTmpVariable(mb, getArgType(mb, p, 1))) < 0) {
 				freeInstruction(mb, q);
 				msg = createException(MAL, "optimizer.matpack",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 				break;
 			}
 			q = pushArgument(mb, q, getArg(p, 1));
@@ -67,7 +67,7 @@ OPTmatpackImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				q = newInstruction(mb, matRef, packIncrementRef);
 				if (q == NULL) {
 					msg = createException(MAL, "optimizer.matpack",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				q = pushArgument(mb, q, v);
@@ -75,7 +75,7 @@ OPTmatpackImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				if (setDestVar(q, newTmpVariable(mb, getVarType(mb, v))) < 0) {
 					freeInstruction(mb, q);
 					msg = createException(MAL, "optimizer.matpack",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+							      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 					break;
 				}
 				v = getArg(q, 0);

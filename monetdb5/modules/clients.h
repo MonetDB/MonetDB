@@ -20,6 +20,6 @@
 #include "mal_interpreter.h"
 
 mal_export str CLTshutdown(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
-						   InstrPtr pci);
+			   InstrPtr pci);
 
 #endif /* _CLIENTS_H */

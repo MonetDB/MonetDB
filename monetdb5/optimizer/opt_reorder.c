@@ -43,7 +43,7 @@
  */
 str
 OPTreorderImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-						 InstrPtr pci)
+			 InstrPtr pci)
 {
 	int i, j, k, blkcnt = 1, pc = 0, actions = 0;
 	InstrPtr p = NULL, *old = NULL;
@@ -85,7 +85,7 @@ OPTreorderImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			break;
 		k = off;
 		if (getModuleId(p) == sqlRef && getFunctionId(p) == tidRef
-			&& p->argc == 6) {
+		    && p->argc == 6) {
 			if (depth[getArg(p, 0)] == 0) {
 				k = getVarConstant(mb, getArg(p, p->argc - 2)).val.ival;
 				assert(k < MAXSLICES);
@@ -93,7 +93,7 @@ OPTreorderImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				depth[getArg(p, p->retc)] = k;	/* keep order of mvc input var */
 			}
 		} else if (getModuleId(p) == sqlRef && getFunctionId(p) == bindRef
-				   && p->argc == 8) {
+			   && p->argc == 8) {
 			if (depth[getArg(p, 0)] == 0) {
 				k = getVarConstant(mb, getArg(p, p->argc - 2)).val.ival;
 				assert(k < MAXSLICES);
@@ -131,7 +131,7 @@ OPTreorderImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				mb->ssize = slimit;
 				mb->stmt = old;
 				throw(MAL, "optimizer.reorder",
-					  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+				      SQLSTATE(HY013) MAL_MALLOC_FAIL);
 			}
 		}
 		blocks[k][top[k]] = p;
