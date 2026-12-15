@@ -156,6 +156,7 @@ BATcreatedesc(oid hseq, int tt, bool heapnames, role_t role, uint16_t width)
 			}
 			*sh = (Heap) {
 				.farmid = BBPselectfarm(role, tt, sketchheap),
+				.role = role,
 				.dirty = true,
 				.refs = ATOMIC_VAR_INIT(1),
 			};
