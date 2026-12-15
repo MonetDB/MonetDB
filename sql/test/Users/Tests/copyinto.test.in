@@ -30,8 +30,16 @@ INSERT INTO t VALUES (888)
 statement error 42000!COPY INTO: insufficient privileges: COPY INTO from file(s) requires database administrator rights, use 'COPY INTO "t" FROM file ON CLIENT' instead
 COPY 2 RECORDS INTO t FROM r'$TSTSRCDIR/copyfrom.csv' USING DELIMITERS ',', E'\n','"'
 
+@connection(id=usr)
+statement error 42000!file_loader: insufficient privileges: file_loader requires COPY FROM privileges
+INSERT INTO t SELECT * FROM file_loader(r'$TSTSRCDIR/copyfrom.csv')
+
 statement ok
 GRANT COPY FROM TO copyuser
+
+@connection(id=usr)
+statement ok
+INSERT INTO t SELECT * FROM file_loader(r'$TSTSRCDIR/copyfrom.csv')
 
 @connection(id=usr)
 statement ok
@@ -51,6 +59,10 @@ statement ok
 REVOKE COPY FROM FROM copyuser
 
 @connection(id=usr)
+statement error 42000!file_loader: insufficient privileges: file_loader requires COPY FROM privileges
+INSERT INTO t SELECT * FROM file_loader(r'$TSTSRCDIR/copyfrom.csv')
+
+@connection(id=usr)
 statement error 42000!COPY INTO: insufficient privileges: COPY INTO from file(s) requires database administrator rights, use 'COPY INTO "t" FROM file ON CLIENT' instead
 COPY 2 RECORDS INTO t FROM r'$TSTSRCDIR/copyfrom.csv' USING DELIMITERS ',', E'\n','"'
 
@@ -64,6 +76,8 @@ SELECT * FROM t
 24
 42
 888
+24
+42
 24
 42
 

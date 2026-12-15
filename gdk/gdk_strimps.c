@@ -454,7 +454,7 @@ BATcheckstrimps(BAT *b)
 				    && (desc & 0xff) == STRIMP_VERSION
 				    && ((npairs = NPAIRS(desc)) == STRIMP_PAIRS)
 				    && (hsize = HSIZE(desc)) >= 200 && hsize <= 584
-				    && ((desc >> 32) & 0xff) == 1 /* check the persistence byte */
+				    && (desc & (UINT64_C(1) << 32)) /* check the persistence byte */
 				    && fstat(fd, &st) == 0
 				    /* TODO: We might need padding in the UTF-8 case. */
 				    && st.st_size >= (off_t) (hp->strimps.free = hp->strimps.size =

@@ -205,7 +205,10 @@ bat_sketch(BATiter *bi, struct canditer *bci, void *sketch)
 	}
 
 	if (n_bci.tpe == cand_dense) {
-		rc = sketch_update_many(bi, sk, NULL, n_bci.ncand);
+		BUN slice_offset = n_bci.seq - bi->b->hseqbase;
+		BATiter tmp = *bi;
+		tmp.base = ((char *) tmp.base + (slice_offset << tmp.shift));
+		rc = sketch_update_many(&tmp, sk, NULL, n_bci.ncand);
 	} else {
 		random_state_engine rse;
 		init_random_state_engine(rse, (uint64_t) GDKusec());

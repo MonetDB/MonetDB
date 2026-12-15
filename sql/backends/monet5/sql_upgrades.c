@@ -236,6 +236,22 @@ check_sys_tables(Client c, mvc *m, sql_schema *s)
 		if (needsystabfix)
 			return sql_fix_system_tables(c, m);
 	}
+	{
+		/* some analytics (window) functions that return row numbers
+		 * were changed to return BIGINT instead of INT */
+		res_table *output = NULL;
+		err = SQLstatementIntern(c, "select type from sys.args where func_id in (select id from sys.functions where name in ('dense_rank','rank','row_number') and schema_id = 2000) and number = 0 and type = 'int';\n", "update", true, false, &output);
+		if (err)
+			return err;
+		BAT *b = BATdescriptor(output->cols[0].b);
+		res_table_destroy(output);
+		if (b == NULL)
+			throw(SQL, "sql.catalog", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+		bool needsystabfix = BATcount(b) > 0;
+		BBPunfix(b->batCacheid);
+		if (needsystabfix)
+			return sql_fix_system_tables(c, m);
+	}
 	return NULL;
 }
 
