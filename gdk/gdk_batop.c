@@ -1165,6 +1165,7 @@ BATappend2(BAT *b, BAT *n, BAT *s, bool force, bool mayshare)
 	}
 
 	if (b->tsheap) {
+		assert(ci.ncand != 0);
 		MT_lock_set(&b->theaplock);
 		void *sk_b = sheap_sketch(b->tsheap);
 		if (n->tsheap) {

@@ -173,6 +173,8 @@ monet_hello(void)
 	fflush(stdout);
 }
 
+static char monet_cwd[FILENAME_MAX];
+
 static str
 absolute_path(const char *s)
 {

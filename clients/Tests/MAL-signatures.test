@@ -5115,7 +5115,7 @@ batsql	covariancep	pattern batsql.covariancep(X_0:bat?[:int], X_1:bat?[:int], X_
 batsql	covariancep	pattern batsql.covariancep(X_0:bat?[:lng], X_1:bat?[:lng], X_2:bat?[:bit], X_3:bat?[:bit], X_4:int, X_5:bat?[:oid], X_6:bat?[:oid]):bat[:dbl]	SQLcovar_pop	return the covariance population value of groups
 batsql	covariancep	pattern batsql.covariancep(X_0:bat?[:sht], X_1:bat?[:sht], X_2:bat?[:bit], X_3:bat?[:bit], X_4:int, X_5:bat?[:oid], X_6:bat?[:oid]):bat[:dbl]	SQLcovar_pop	return the covariance population value of groups
 batsql	cume_dist	pattern batsql.cume_dist(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit]):bat[:dbl]	SQLcume_dist	return the accumulated distribution of the number of rows per group to the total number of partition rows
-batsql	dense_rank	pattern batsql.dense_rank(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit]):bat[:int]	SQLdense_rank	return the densely ranked groups
+batsql	dense_rank	pattern batsql.dense_rank(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit]):bat[:lng]	SQLdense_rank	return the densely ranked groups
 batsql	diff	pattern batsql.diff(X_0:bat[:any_1]):bat[:bit]	SQLdiff	return true if cur != prev row
 batsql	diff	pattern batsql.diff(X_0:bat[:bit], X_1:any_1):bat[:bit]	SQLdiff	return true if cur != prev row
 batsql	diff	pattern batsql.diff(X_0:bat[:bit], X_1:bat[:any_1]):bat[:bit]	SQLdiff	return true if cur != prev row
@@ -5143,9 +5143,9 @@ batsql	prod	pattern batsql.prod(X_0:bat[:flt], X_1:bat?[:bit], X_2:bat?[:bit], X
 batsql	prod	pattern batsql.prod(X_0:bat[:int], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:lng]	SQLprod	return the product of groups
 batsql	prod	pattern batsql.prod(X_0:bat[:lng], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:lng]	SQLprod	return the product of groups
 batsql	prod	pattern batsql.prod(X_0:bat[:sht], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:lng]	SQLprod	return the product of groups
-batsql	rank	pattern batsql.rank(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit]):bat[:int]	SQLrank	return the ranked groups
-batsql	row_number	pattern batsql.row_number(X_0:bat[:any], X_1:oid) (X_2:bat[:int], X_3:oid)	PBATSQLrow_number	Returns the unique row number.
-batsql	row_number	pattern batsql.row_number(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit]):bat[:int]	SQLrow_number	return the row_numer-ed groups
+batsql	rank	pattern batsql.rank(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit]):bat[:lng]	SQLrank	return the ranked groups
+batsql	row_number	pattern batsql.row_number(X_0:bat[:any], X_1:oid) (X_2:bat[:lng], X_3:oid)	PBATSQLrow_number	Returns the unique row number.
+batsql	row_number	pattern batsql.row_number(X_0:bat[:any_1], X_1:bat?[:bit], X_2:bat?[:bit]):bat[:lng]	SQLrow_number	return the row_numer-ed groups
 batsql	stdev	pattern batsql.stdev(X_0:bat[:bte], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:dbl]	SQLstddev_samp	return the standard deviation sample of groups
 batsql	stdev	pattern batsql.stdev(X_0:bat[:dbl], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:dbl]	SQLstddev_samp	return the standard deviation sample of groups
 batsql	stdev	pattern batsql.stdev(X_0:bat[:flt], X_1:bat?[:bit], X_2:bat?[:bit], X_3:int, X_4:bat?[:oid], X_5:bat?[:oid]):bat[:dbl]	SQLstddev_samp	return the standard deviation sample of groups
@@ -8003,7 +8003,7 @@ sql	delta	command sql.delta(X_0:bat[:any_1], X_1:bat[:oid], X_2:bat[:any_1]):bat
 sql	deltas	pattern sql.deltas(X_0:str) (X_1:bat[:int], X_2:bat[:lng], X_3:bat[:lng], X_4:bat[:lng], X_5:bat[:lng], X_6:bat[:lng], X_7:bat[:int])	mvc_delta_values	Return the delta values sizes of all columns of the schema's tables, plus the current transaction level
 sql	deltas	pattern sql.deltas(X_0:str, X_1:str) (X_2:bat[:int], X_3:bat[:lng], X_4:bat[:lng], X_5:bat[:lng], X_6:bat[:lng], X_7:bat[:lng], X_8:bat[:int])	mvc_delta_values	Return the delta values sizes from the table's columns, plus the current transaction level
 sql	deltas	pattern sql.deltas(X_0:str, X_1:str, X_2:str) (X_3:bat[:int], X_4:bat[:lng], X_5:bat[:lng], X_6:bat[:lng], X_7:bat[:lng], X_8:bat[:lng], X_9:bat[:int])	mvc_delta_values	Return the delta values sizes of a column, plus the current transaction level
-sql	dense_rank	pattern sql.dense_rank(X_0:any_1, X_1:bit, X_2:bit):int	SQLdense_rank	return the densely ranked groups
+sql	dense_rank	pattern sql.dense_rank(X_0:any_1, X_1:bit, X_2:bit):lng	SQLdense_rank	return the densely ranked groups
 sql	depend	unsafe pattern sql.depend(X_0:str, X_1:str, X_2:lng):void	mvc_add_dependency_change	Set dml dependency on current transaction for a table.
 sql	deregister	unsafe pattern sql.deregister():int	RAstatementEnd	Finish running transaction
 sql	diff	pattern sql.diff(X_0:any_1):bit	SQLdiff	return true if cur != prev row
@@ -8094,7 +8094,7 @@ sql	querylog_disable	unsafe command sql.querylog_disable():void	QLOGdisable	(emp
 sql	querylog_empty	unsafe pattern sql.querylog_empty():void	sql_querylog_empty	(empty)
 sql	querylog_enable	unsafe command sql.querylog_enable():void	QLOGenable	(empty)
 sql	querylog_enable	unsafe command sql.querylog_enable(X_0:int):void	QLOGenableThreshold	(empty)
-sql	rank	pattern sql.rank(X_0:any_1, X_1:bit, X_2:bit):int	SQLrank	return the ranked groups
+sql	rank	pattern sql.rank(X_0:any_1, X_1:bit, X_2:bit):lng	SQLrank	return the ranked groups
 sql	read_dump_rel	pattern sql.read_dump_rel(X_0:str):str	SQLread_dump_rel	Reads sql_rel string into sql_rel object and then writes it to the return value
 sql	register	unsafe pattern sql.register(X_0:str, X_1:str, X_2:str, X_3:str):int	RAstatement2	(empty)
 sql	register	unsafe pattern sql.register(X_0:str, X_1:str, X_2:str, X_3:str, X_4:str):int	RAstatement2	Compile the relational statement (rel_smt) and register it as mal function, mod.fname(signature)
@@ -8103,7 +8103,7 @@ sql	resultSet	unsafe pattern sql.resultSet(X_0:bat[:str], X_1:bat[:str], X_2:bat
 sql	resultSet	unsafe pattern sql.resultSet(X_0:str, X_1:str, X_2:str, X_3:int, X_4:int, X_5:int, X_6:any):int	mvc_scalar_value_wrap	Prepare a table result set for the client front-end.
 sql	resultSet	unsafe pattern sql.resultSet(X_0:bat[:str], X_1:bat[:str], X_2:bat[:str], X_3:bat[:int], X_4:bat[:int], X_5:bat[:any]...):int	mvc_table_result_wrap	Prepare a table result set for the client in default CSV format
 sql	resume_log_flushing	unsafe pattern sql.resume_log_flushing():void	SQLresume_log_flushing	Resume WAL log flushing
-sql	row_number	pattern sql.row_number(X_0:any_1, X_1:bit, X_2:bit):int	SQLrow_number	return the row_numer-ed groups
+sql	row_number	pattern sql.row_number(X_0:any_1, X_1:bit, X_2:bit):lng	SQLrow_number	return the row_numer-ed groups
 sql	sessions	pattern sql.sessions() (X_0:bat[:int], X_1:bat[:str], X_2:bat[:timestamp], X_3:bat[:timestamp], X_4:bat[:str], X_5:bat[:int], X_6:bat[:int], X_7:bat[:int], X_8:bat[:int], X_9:bat[:str], X_10:bat[:str], X_11:bat[:str], X_12:bat[:str], X_13:bat[:str], X_14:bat[:lng], X_15:bat[:str])	sql_sessions_wrap	SQL export table of active sessions, their timeouts and idle status
 sql	setVariable	unsafe pattern sql.setVariable(X_0:int, X_1:str, X_2:str, X_3:any_1):int	setVariable	Set the value of a session variable
 sql	set_count_distinct	unsafe pattern sql.set_count_distinct(X_0:str, X_1:str, X_2:str, X_3:lng):void	sql_set_count_distinct	Set count distinct for column

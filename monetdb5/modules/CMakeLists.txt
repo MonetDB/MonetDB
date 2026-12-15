@@ -20,6 +20,7 @@ target_sources(modules
   batMask.c
   bbp.c
   blob.c
+  bond.h
   calc.c batcalc.c
   clients.c clients.h
   groupby.c
@@ -64,6 +65,7 @@ target_sources(modules
   txtsim.c
   url.c
   uuid.c
+  vss.c
   xml.c batxml.c xml.h
   PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/bat5.h)

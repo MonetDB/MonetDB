@@ -2092,7 +2092,7 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 			}
 		}
 		/* determine opportunistic scan window for l */
-		lscan = 4 + ilog2(lci->ncand);
+		lscan = 4 + ilog2((uint64_t) lci->ncand);
 	} else {
 		/* if l not sorted, we will always use binary search
 		 * on r */
@@ -2104,7 +2104,7 @@ mergejoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	}
 	/* determine opportunistic scan window for r; if l is not
 	 * sorted this is only used to find range of equal values */
-	rscan = 4 + ilog2(rci->ncand);
+	rscan = 4 + ilog2((uint64_t) rci->ncand);
 
 	if (!equal_order) {
 		/* we go through r backwards */
