@@ -728,6 +728,9 @@ rel_file_loader(mvc *sql, list *exps, list *tl, char *tname)
 	sql_subfunc *f = NULL;
 	bool found = false;
 
+	if (!global_privs(sql, PRIV_COPYFROMFILE))
+		return sql_error(sql, 02, SQLSTATE(42000) "file_loader: insufficient privileges: file_loader requires COPY FROM privileges");
+
 	if ((f = bind_func_(sql, NULL, "file_loader", tl, F_UNION, true, &found, false))) {
 		list *nexps = exps;
 		if (list_empty(tl) || (nexps = check_arguments_and_find_largest_any_type(sql, NULL, exps, f, 1, false))) {
