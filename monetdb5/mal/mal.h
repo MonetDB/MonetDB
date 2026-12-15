@@ -39,7 +39,6 @@
  * for additional system variable settings.
  */
 #define MAXSCRIPT 64
-mal_export lng MALdebug;
 
 /*
  * MonetDB assumes it can use most of the machines memory,
@@ -47,8 +46,6 @@ mal_export lng MALdebug;
  */
 #define GB (((lng)1024)*1024*1024)
 #define MEMORY_THRESHOLD  (0.2 * GDK_mem_maxsize > 8 * GB?  GDK_mem_maxsize - 8 * GB: 0.8 * GDK_mem_maxsize)
-
-mal_export char monet_cwd[FILENAME_MAX];
 
 /*
   See gdk/gdk.h for the definition of all debug masks.

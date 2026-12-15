@@ -12,11 +12,6 @@
 #include "monetdb_config.h"
 #include "mal.h"
 
-char monet_cwd[FILENAME_MAX] = { 0 };
-
-/* The compile time debugging flags are turned into bit masks, akin to GDK */
-lng MALdebug;
-
 #include "mal_stack.h"
 #include "mal_linker.h"
 #include "mal_authorize.h"
@@ -136,7 +131,6 @@ mal_reset(void)
 	mal_module_reset();
 	mal_atom_reset();
 
-	memset((char *) monet_cwd, 0, sizeof(monet_cwd));
 	mal_namespace_reset();
 	GDKreset(0);				// terminate all other threads
 }

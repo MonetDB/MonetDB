@@ -7,19 +7,19 @@ CREATE TABLE refsrc (
 statement ok rowcount 4999999
 INSERT INTO refsrc
 SELECT CAST(value % 1000 AS INTEGER), value
-FROM sys.generate_series(1, 5000000);
+FROM sys.generate_series(1, 5000000)
 
-query I
+query I nosort
 SELECT SUM(v)
 FROM (
     SELECT v, ROW_NUMBER() OVER (ORDER BY v DESC) AS rn
     FROM refsrc
 ) AS warm_ranked
-WHERE rn <= 500000;
+WHERE rn <= 500000
 ----
 2374999750000
 
-query T
+query T nosort
 explain
 WITH
 g01 AS (SELECT v FROM (SELECT v, ROW_NUMBER() OVER (ORDER BY v DESC) AS rn FROM refsrc) AS ranked WHERE rn <= 500000),
@@ -38,9 +38,9 @@ project (
 | | | | project (
 | | | | | table("sys"."refsrc") [ "refsrc"."v" ]
 | | | | ) [ "refsrc"."v" ] [ "refsrc"."v" ]
-| | | ) [ int(19) "500000" ]
+| | | ) [ bigint(63) "500000" ]
 | | ) [ "refsrc"."v", "sys"."row_number"(varchar["sys"."star"()], boolean(1) "false", "sys"."diff"("refsrc"."v")) as "ranked"."rn" ]
-| ) [ ("ranked"."rn") <= (int(19) "500000") ]
+| ) [ ("ranked"."rn") <= (bigint(63) "500000") ]
 ) [ "refsrc"."v" as "g01"."v" ]
 project (
 | group by (
@@ -59,7 +59,7 @@ project (
 | ) [  ] [ "sys"."sum" no nil ("totals"."total") as "%3"."%3" ]
 ) [ "%3"."%3" as "answer" ]
 
-query T
+query T nosort
 explain
 WITH g AS (
     SELECT v
@@ -73,7 +73,7 @@ SELECT SUM(total) AS answer
 FROM (
     SELECT SUM(v) AS total FROM g
     UNION ALL SELECT SUM(v) FROM g
-) AS totals;
+) AS totals
 ----
 REF 1 (2)
 project (
@@ -83,9 +83,9 @@ project (
 | | | | project (
 | | | | | table("sys"."refsrc") [ "refsrc"."v" ]
 | | | | ) [ "refsrc"."v" ] [ "refsrc"."v" ]
-| | | ) [ int(19) "500000" ]
+| | | ) [ bigint(63) "500000" ]
 | | ) [ "refsrc"."v", "sys"."row_number"(varchar["sys"."star"()], boolean(1) "false", "sys"."diff"("refsrc"."v")) as "ranked"."rn" ]
-| ) [ ("ranked"."rn") <= (int(19) "500000") ]
+| ) [ ("ranked"."rn") <= (bigint(63) "500000") ]
 ) [ "refsrc"."v" as "g"."v" ]
 project (
 | group by (
@@ -105,4 +105,5 @@ project (
 ) [ "%3"."%3" as "answer" ]
 
 statement ok
-drop table refsrc;
+drop table refsrc
+
