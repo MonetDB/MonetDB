@@ -429,7 +429,7 @@ rev(oid x)
 	return x;
 }
 
-/* count trailing zeros, also see candmask_lobit in gdk_cand.h */
+/* count trailing zeros, also see candmask_lobit in gdk.h */
 ATTR_CONST
 static inline int
 ctz(oid x)
