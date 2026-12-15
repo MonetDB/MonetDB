@@ -130,7 +130,7 @@
 					 * no status/filename columns */
 #define GDKLIBRARY_USTR		061050U /* first in Aug2024:
 					 * no ustr */
-#define GDKLIBRARY		061051U /* first after Dec2025 */
+#define GDKLIBRARY		061051U /* first in r57 */
 
 #ifndef PATH_MAX
 #define PATH_MAX	1024

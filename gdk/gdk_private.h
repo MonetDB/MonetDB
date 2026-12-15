@@ -270,15 +270,17 @@ BAT *virtualize(BAT *bn)
  * 0x8 to 0xF give 4, etc.) */
 ATTR_CONST
 static inline unsigned
-ilog2(BUN x)
+ilog2(uint64_t x)
 {
 	if (x == 0)
 		return 0;
 #ifdef __has_builtin
-#if SIZEOF_BUN == 8 && __has_builtin(__builtin_clzll)
+#if __has_builtin(__builtin_clzll)
 	return (unsigned) (64 - __builtin_clzll((unsigned long long) x));
 #define BUILTIN_USED
 #elif __has_builtin(__builtin_clz)
+	if (x >> 32)
+		return 64 - __builtin_clz((unsigned) (x >> 32));
 	return (unsigned) (32 - __builtin_clz((unsigned) x));
 #define BUILTIN_USED
 #endif
@@ -286,27 +288,25 @@ ilog2(BUN x)
 #ifndef BUILTIN_USED
 #if defined(_MSC_VER)
 	unsigned long n;
-	if (
 #if SIZEOF_BUN == 8
-		_BitScanReverse64(&n, (unsigned __int64) x)
-#else
-		_BitScanReverse(&n, (unsigned long) x)
-#endif
-		)
+	if (_BitScanReverse64(&n, (unsigned __int64) x))
 		return (unsigned) n + 1;
-	else
-		return 0;
+#else
+	if (_BitScanReverse(&n, (unsigned) (x >> 32)))
+		return (unsigned) n + 33;
+	if (_BitScanReverse(&n, (unsigned) x))
+		return (unsigned) n + 1;
+#endif
+	return 0;		/* shouldn't ever happen */
 #else
 	unsigned n = 0;
-	BUN y;
+	uint64_t y;
 
 	/* use a "binary search" method */
-#if SIZEOF_BUN == 8
 	if ((y = x >> 32) != 0) {
 		x = y;
 		n += 32;
 	}
-#endif
 	if ((y = x >> 16) != 0) {
 		x = y;
 		n += 16;
