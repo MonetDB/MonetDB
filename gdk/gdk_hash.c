@@ -57,6 +57,13 @@ ATTR_CONST
 static inline BUN
 hashmask(BUN m)
 {
+#ifdef __has_builtin
+#if __has_builtin(__builtin_stdc_bit_ceil)
+	m = __builtin_stdc_bit_ceil(m) - 1;
+#define BUILTIN_USED
+#endif
+#endif
+#ifndef BUILTIN_USED
 	m |= m >> 1;
 	m |= m >> 2;
 	m |= m >> 4;
@@ -65,6 +72,8 @@ hashmask(BUN m)
 #if SIZEOF_BUN == 8
 	m |= m >> 32;
 #endif
+#endif
+#undef BUILTIN_USED
 	return m;
 }
 

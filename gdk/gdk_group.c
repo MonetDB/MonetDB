@@ -1122,6 +1122,13 @@ BATgroup_internal(BAT **groups, BAT **extents, BAT **histo,
 			 * assume the mask (i.e. nbucket-1) is a
 			 * power-of-two minus one, so make sure it
 			 * is */
+#ifdef __has_builtin
+#if __has_builtin(__builtin_stdc_bit_ceil)
+			nbucket = __builtin_stdc_bit_ceil(ci.ncand);
+#define BUILTIN_USED
+#endif
+#endif
+#ifndef BUILTIN_USED
 			nbucket = ci.ncand | ci.ncand >> 1;
 			nbucket |= nbucket >> 2;
 			nbucket |= nbucket >> 4;
@@ -1131,6 +1138,8 @@ BATgroup_internal(BAT **groups, BAT **extents, BAT **histo,
 			nbucket |= nbucket >> 32;
 #endif
 			nbucket++;
+#endif
+#undef BUILTIN_USED
 		} else {
 			nbucket = MAX(HASHmask(ci.ncand), 1 << 16);
 		}

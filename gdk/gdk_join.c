@@ -1089,10 +1089,8 @@ mergejoin_int(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri,
 	r2 = r2p ? *r2p : NULL;
 
 	/* determine opportunistic scan window for l and r */
-	for (nl = lend - lstart, lscan = 4; nl > 0; lscan++)
-		nl >>= 1;
-	for (nr = rend - rstart, rscan = 4; nr > 0; rscan++)
-		nr >>= 1;
+	lscan = ilog2(lend - lstart) + 4;
+	rscan = ilog2(rend - rstart) + 4;
 
 	if (!nil_matches) {
 		/* skip over nils at the start of the columns */
@@ -1393,10 +1391,8 @@ mergejoin_lng(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri,
 	r2 = r2p ? *r2p : NULL;
 
 	/* determine opportunistic scan window for l and r */
-	for (nl = lend - lstart, lscan = 4; nl > 0; lscan++)
-		nl >>= 1;
-	for (nr = rend - rstart, rscan = 4; nr > 0; rscan++)
-		nr >>= 1;
+	lscan = ilog2(lend - lstart) + 4;
+	rscan = ilog2(rend - rstart) + 4;
 
 	if (!nil_matches) {
 		/* skip over nils at the start of the columns */
@@ -1708,8 +1704,7 @@ mergejoin_cand(BAT **r1p, BAT **r2p, BATiter *li, BATiter *ri,
 	r2 = r2p ? *r2p : NULL;
 
 	/* determine opportunistic scan window for l and r */
-	for (nl = lend - lstart, lscan = 4; nl > 0; lscan++)
-		nl >>= 1;
+	lscan = ilog2(lend - lstart) + 4;
 
 	if (!nil_matches) {
 		/* skip over nils at the start of the columns */
