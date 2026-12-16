@@ -13,7 +13,7 @@
 #include "rel_bin.h"
 #include "rel_exp.h"
 #include "rel_copy.h"
-#include "mal_builder.h"
+#include "mal.h"
 #include "sql_pp_statement.h"
 #include "bin_partition.h"
 #include "sql_scenario.h"

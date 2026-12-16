@@ -14,7 +14,7 @@
  * type checked and optimized.
  */
 #include "monetdb_config.h"
-#include "mal_builder.h"
+#include "mal.h"
 #include "sql_mvc.h"
 #include "sql_optimizer.h"
 #include "sql_scenario.h"

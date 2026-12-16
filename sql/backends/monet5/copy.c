@@ -11,8 +11,7 @@
 #include "monetdb_config.h"
 #include "streams.h"
 #include "gdk.h"
-#include "mel.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_pipelines.h"
 #include "pipeline.h"
 #include "mal_interpreter.h"
@@ -978,7 +977,6 @@ static mel_func copy_init_funcs[] = {
 
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

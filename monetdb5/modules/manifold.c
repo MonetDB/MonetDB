@@ -13,8 +13,7 @@
  */
 #include "monetdb_config.h"
 #include "manifold.h"
-#include "mal_resolve.h"
-#include "mal_builder.h"
+#include "mal.h"
 
 /* The default iterator over known scalar commands.
  * It can be less efficient then the vector based implementations,
@@ -415,7 +414,6 @@ MANIFOLDremapMultiplex(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 	      *getArgReference_str(stk, p, p->retc + 1));
 }
 
-#include "mel.h"
 static mel_func manifold_init_funcs[] = {
  pattern("mal", "multiplex", MANIFOLDremapMultiplex, false, "", args(1,4, varargany("",0),arg("mod",str),arg("fcn",str),varargany("a",0))),
  pattern("mal", "multiplex", MANIFOLDremapMultiplex, false, "", args(1,4, varargany("",0),arg("card", lng), arg("mod",str),arg("fcn",str))),
@@ -424,7 +422,6 @@ static mel_func manifold_init_funcs[] = {
  pattern("mal", "manifold", MANIFOLDevaluate, false, "", args(1,4, batargany("",0),arg("mod",str),arg("fcn",str),varargany("a",0))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

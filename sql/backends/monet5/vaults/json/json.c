@@ -14,13 +14,9 @@
 #include "rel_file_loader.h"
 #include "rel_exp.h"
 
-#include "mal_instruction.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "mal_parser.h"
-#include "mal_builder.h"
-#include "mal_namespace.h"
-#include "mal_exception.h"
-#include "mal_linker.h"
 #include "mal_backend.h"
 #include "sql_types.h"
 #include "rel_bin.h"
@@ -361,7 +357,6 @@ JSONread_ndjson(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 }
 
 
-#include "mel.h"
 
 unsigned char _json_sql[300] = {
 "create function sys.read_ndjson(fname string)\n"
@@ -389,4 +384,3 @@ static mel_func json_init_funcs[] = {
 LIB_STARTUP_FUNC(init_json_mal)
 { mal_module("json", NULL, json_init_funcs);
   sql_register("json", _json_sql); }
-

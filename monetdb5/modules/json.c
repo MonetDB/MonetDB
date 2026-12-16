@@ -15,9 +15,6 @@
 #include <errno.h>
 #include "gdk.h"
 #include "mal.h"
-#include "mal_client.h"
-#include "mal_instruction.h"
-#include "mal_exception.h"
 #include "mal_interpreter.h"
 
 #include "json.h"
@@ -3139,7 +3136,6 @@ JSONsubjson(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *
 }
 
 
-#include "mel.h"
 static mel_atom json_init_atoms[] = {
 	{ .name="json", .basetype="str", .fromstr=JSONfromString, .tostr=JSONtoString },  { .cmp=NULL },
 };
@@ -3189,7 +3185,6 @@ static mel_func json_init_funcs[] = {
  command("aggr", "subjsonaggr", JSONsubjsoncand, false, "Grouped aggregation of values with candidates list.", args(1,6, batarg("",str),batarg("val",dbl),batarg("g",oid),batargany("e",1),batarg("s",oid),arg("skip_nils",bit))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

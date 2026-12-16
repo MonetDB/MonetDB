@@ -19,8 +19,6 @@
  */
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_exception.h"
-#include "mal_client.h"
 
 static gdk_return
 BATrandom(BAT **bn, const oid *base, const lng *size, const int *domain, int seed)
@@ -413,7 +411,6 @@ MBMskewed(Client ctx, bat *ret, const oid *base, const lng *size, const int *dom
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func microbenchmark_init_funcs[] = {
  command("microbenchmark", "random", MBMrandom, false, "Create a BAT with random integer distribution; domain == nil:int ? [0:RAND_MAX] : [0,domain)", args(1,4, batarg("",int),arg("base",oid),arg("size",lng),arg("domain",int))),
  command("microbenchmark", "random", MBMrandom_seed, false, "Create a BAT with random integer distribution, using given seed (seed == nil:int -> no seed used); domain == nil:int ? [0:RAND_MAX] : [0,domain)", args(1,5, batarg("",int),arg("base",oid),arg("size",lng),arg("domain",int),arg("seed",int))),
@@ -423,7 +420,6 @@ static mel_func microbenchmark_init_funcs[] = {
  command("microbenchmark", "skewed", MBMskewed, false, "Create a BAT with skewed integer distribution", args(1,5, batarg("",int),arg("base",oid),arg("size",lng),arg("domain",int),arg("skew",int))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

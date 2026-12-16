@@ -12,7 +12,6 @@
 #define _REMOTE_DEF
 
 #include "mal.h"
-#include "mal_client.h"
 
 typedef struct {
 	bat id;

@@ -18,9 +18,6 @@
 
 #include "gdk.h"
 #include "mal.h"
-#include "mal_client.h"
-#include "mal_instruction.h"
-#include "mal_exception.h"
 
 typedef str xml;
 

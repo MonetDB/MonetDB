@@ -10,7 +10,6 @@
 
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_exception.h"
 #include "mal_pipelines.h"
 #include "group.h"
 #include "pipeline.h"
@@ -51,14 +50,12 @@ LGRPgroup1(Client ctx, bat *ngid, bat *next, bat *nhis, const bat *bid)
 	return res;
 }
 
-#include "mel.h"
 mel_func pp_group_init_funcs[] = {
  command("lockedgroup", "group", LGRPgroup1, false, "", args(3,4, batarg("groups",oid),batarg("extents",oid),batarg("histo",lng),batargany("b",1))),
  command("lockedgroup", "group", LGRPgroup3, false, "", args(2,3, batarg("groups",oid),batarg("extents",oid),batargany("b",1))),
  command("lockedgroup", "subgroupdone", LGRPsubgroup2, false, "", args(3,5, batarg("groups",oid),batarg("extents",oid),batarg("histo",lng),batargany("b",1),batarg("g",oid))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

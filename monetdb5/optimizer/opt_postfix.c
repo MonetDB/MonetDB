@@ -13,7 +13,7 @@
  * Some of these patterns are captured in a postfix optimalisation.
  */
 #include "monetdb_config.h"
-#include "mal_instruction.h"
+#include "mal.h"
 #include "opt_postfix.h"
 
 #define isCandidateList(M,P,I) ((M)->var[getArg(P,I)].id[0]== 'C')

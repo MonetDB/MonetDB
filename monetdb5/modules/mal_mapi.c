@@ -31,10 +31,10 @@
  * the module remote.
  */
 #include "monetdb_config.h"
+#include "mal.h"
 #include "mal_client_intern.h"
 #include "mal_scenario.h"
 #include "mal_session.h"
-#include "mal_exception.h"
 #include "mal_interpreter.h"
 #include "mal_internal.h"
 #include "msabaoth.h"
@@ -2446,7 +2446,6 @@ SERVERbindBAT(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func mal_mapi_init_funcs[] = {
  command("mapi", "listen", SERVERlisten_default, false, "Start a Mapi server with the default settings.", args(1,1, arg("",int))),
  command("mapi", "listen", SERVERlisten_port, false, "Start a Mapi listener on the port given.", args(1,2, arg("",int),arg("port",int))),
@@ -2504,7 +2503,6 @@ static mel_func mal_mapi_init_funcs[] = {
 #endif
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

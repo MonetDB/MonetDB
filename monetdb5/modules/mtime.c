@@ -32,7 +32,7 @@
 
 #include "monetdb_config.h"
 #include "mtime.h"
-#include "mal_client.h"
+#include "mal.h"
 
 
 #ifndef HAVE_STRPTIME
@@ -1720,7 +1720,6 @@ func2(MTIMEtimestampdiff_year_ts_t, "timestampdiff_year",
       INIT_VARIN, INIT_VAROUT, GET_NEXT_VAR, GET_NEXT_VAR, APPEND_VAR,
       FINISH_INT_SINGLE, CLEAR_NOTHING)
 
-#include "mel.h"
 static mel_func mtime_init_funcs[] = {
  command("mtime", "epoch", MTIMEseconds_since_epoch, false, "unix-time (epoch) support: seconds since epoch", args(1,2, arg("",int),arg("t",timestamp))),
  pattern("batmtime", "epoch", MTIMEseconds_since_epoch_bulk, false, "", args(1,2, batarg("",int),batarg("t",timestamp))),
@@ -2241,7 +2240,6 @@ static mel_func mtime_init_funcs[] = {
  pattern("batmtime", "timestampdiff_year", MTIMEtimestampdiff_year_ts_t_bulk_p2, false, "", args(1,4, batarg("",int),batarg("val1",timestamp),arg("val2",daytime),batarg("s",oid))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

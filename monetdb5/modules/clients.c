@@ -20,11 +20,10 @@
 #include "monetdb_config.h"
 #include "clients.h"
 #include "mcrypt.h"
+#include "mal.h"
 #include "mal_scenario.h"
-#include "mal_instruction.h"
 #include "mal_runtime.h"
 #include "mal_client_intern.h"
-#include "mal_authorize.h"
 #include "mal_internal.h"
 #include "opt_pipes.h"
 
@@ -794,7 +793,6 @@ CLTsetClientInfo(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func clients_init_funcs[] = {
  pattern("clients", "setListing", CLTsetListing, true, "Turn on/off echo of MAL instructions: 1 - echo input, 2 - show mal instruction, 4 - show details of type resolutoin, 8 - show binding information.", args(1,2, arg("",int),arg("flag",int))),
  pattern("clients", "getId", CLTgetClientId, false, "Return a number that uniquely represents the current client.", args(1,1, arg("",int))),
@@ -835,7 +833,6 @@ static mel_func clients_init_funcs[] = {
  pattern("clients", "setinfo", CLTsetClientInfo, true, "set a clientinfo property", args(1, 3, arg("",str), arg("property", str), arg("value", str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

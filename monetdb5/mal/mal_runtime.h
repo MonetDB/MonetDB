@@ -16,8 +16,6 @@
 #endif
 
 #include "mal.h"
-#include "mal_client.h"
-#include "mal_instruction.h"
 
 /* During MAL interpretation we collect performance event data.
  * Their management is orchestrated from here.

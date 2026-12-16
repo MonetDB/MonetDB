@@ -13,7 +13,7 @@
  * For documentation see website
  */
 #include "monetdb_config.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_private.h"
 #include "mal_instruction_intern.h"
 

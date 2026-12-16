@@ -11,8 +11,8 @@
 #ifndef _MAL_MERGETABLE_
 #define _MAL_MERGETABLE_
 #include "opt_support.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_builder.h"
 
 extern str OPTmergetableImplementation(Client cntxt, MalBlkPtr mb,
 				       MalStkPtr stk, InstrPtr p);

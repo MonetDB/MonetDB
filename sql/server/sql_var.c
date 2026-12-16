@@ -18,7 +18,7 @@
 #include "sql_datetime.h"
 #include "sql_atom.h"
 #include "rel_rel.h"
-#include "mal_client.h"			/* for default_pipeline_mode */
+#include "mal.h"			/* for default_pipeline_mode */
 
 static void
 destroy_sql_var(void *gdata, void *data)

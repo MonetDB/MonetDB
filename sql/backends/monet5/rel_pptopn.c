@@ -16,7 +16,7 @@
 #include "rel_rewriter.h"
 #include "rel_basetable.h"
 #include "rel_orderby.h"
-#include "mal_builder.h"
+#include "mal.h"
 #include "sql_pp_statement.h"
 #include "bin_partition.h"
 #include "bin_partition_by_slice.h"
@@ -495,4 +495,3 @@ rel2bin_ordered_topn(backend *be, sql_rel *rel, list *refs, sql_rel *topn, stmt 
 	}
 	return psub;
 }
-

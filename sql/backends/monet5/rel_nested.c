@@ -4,8 +4,7 @@
 #include "rel_exp.h"
 #include "rel_nested.h"
 #include "rel_bin.h"
-#include "mal_namespace.h"
-#include "mal_builder.h"
+#include "mal.h"
 
 typedef struct result_subtype {
 	sql_subtype st;
@@ -630,4 +629,3 @@ has_nested(list *l)
 	}
 	return false;
 }
-

@@ -11,7 +11,7 @@
 #ifndef _OPT_CONSTANTS_
 #define _OPT_CONSTANTS_
 #include "opt_support.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 extern str OPTconstantsImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				      InstrPtr p);

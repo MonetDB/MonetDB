@@ -24,12 +24,8 @@
 #include "monetdb_config.h"
 #include "gdk.h"
 #include <time.h>
-#include "mal_resolve.h"
-#include "mal_client.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_listing.h"
-#include "mal_namespace.h"
 
 /*
  * Symbol table
@@ -630,7 +626,6 @@ INSPECTtypeName(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func inspect_init_funcs[] = {
  pattern("inspect", "getDefinition", INSPECTgetDefinition, false, "Returns a string representation of a specific function.", args(1,3, batarg("",str),arg("mod",str),arg("fcn",str))),
  pattern("inspect", "getExistence", INSPECTgetExistence, false, "Returns a boolean indicating existence of a definition of a specific function.", args(1,3, arg("",bit),arg("mod",str),arg("fcn",str))),
@@ -652,7 +647,6 @@ static mel_func inspect_init_funcs[] = {
  command("inspect", "getDatabaseName", INSPECTgetDatabaseName, false, "Return database name", args(1,1, arg("",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

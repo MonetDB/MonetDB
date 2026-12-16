@@ -15,16 +15,12 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_import.h"
+#include "mal.h"
 #include "mal_interpreter.h"	/* for showErrors() */
-#include "mal_linker.h"			/* for loadModuleLibrary() */
 #include "mal_scenario.h"
 #include "mal_parser.h"
-#include "mal_authorize.h"
 #include "mal_private.h"
 #include "mutils.h"
-
-#include "mal_prelude.h"
 
 #define MAX_MAL_MODULES 128
 static int mel_modules = 0, mel_modules_loaded = 0;

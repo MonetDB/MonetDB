@@ -10,8 +10,8 @@
 
 #include "monetdb_config.h"
 #include "opt_garbageCollector.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_builder.h"
 #include "mal_function_intern.h"
 
 /* The garbage collector is focused on removing temporary BATs only.

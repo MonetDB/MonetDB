@@ -13,7 +13,6 @@
 
 #include "mal.h"
 #include "gdk.h"
-#include "mal_client.h"
 
 extern str BKCnewBAT(bat *res, const int *tt, const BUN *cap, role_t role);
 

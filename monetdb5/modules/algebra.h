@@ -12,7 +12,7 @@
 #define ALGEBRA_H
 
 #include "gdk.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 
 extern str ALGprojection(Client ctx, bat *result, const bat *lid, const bat *rid);

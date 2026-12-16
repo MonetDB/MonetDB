@@ -29,8 +29,7 @@
  * front-end to produce reasonable efficient code.
  */
 #include "monetdb_config.h"
-#include "mal_resolve.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "mal_pipelines.h"
 #include "pp_mat.h"
@@ -291,7 +290,6 @@ MATpackValues(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 	throw(MAL, "mat.pack", GDK_EXCEPTION);
 }
 
-#include "mel.h"
 static mel_func mat_init_funcs[] = {
  pattern("mat", "new", MATpack, false, "Define a Merge Association Table (MAT). Fall back to the pack operation when this is called", args(1,2, batargany("",1),batvarargany("b",1))),
  pattern("bat", "pack", MATpackValues, false, "Materialize the values into a BAT. Avoiding a clash with mat.pack() in mergetable", args(1,2, batargany("",1),varargany("",1))),
@@ -301,7 +299,6 @@ static mel_func mat_init_funcs[] = {
  pattern("mat", "packIncrement", MATpackIncrement, false, "Prepare incremental mat pack", args(1,3, batargany("",1),batargany("b",1),batargany("c",1))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

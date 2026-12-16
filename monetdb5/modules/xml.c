@@ -18,6 +18,7 @@
  */
 #include "monetdb_config.h"
 #include "xml.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 
 #ifdef HAVE_LIBXML
@@ -909,7 +910,6 @@ XMLepilogue(Client ctx, void *ret)
 
 #endif /* HAVE_LIBXML */
 
-#include "mel.h"
 static mel_atom xml_init_atoms[] = {
  { .name="xml", .basetype="str", .fromstr=XMLfromString, .tostr=XMLtoString, },  { .cmp=NULL }
 };
@@ -934,7 +934,6 @@ static mel_func xml_init_funcs[] = {
  command("calc", "xml", XMLxml2xml, false, "", args(1,2, arg("",xml),arg("src",xml))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

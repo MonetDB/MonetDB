@@ -12,10 +12,7 @@
 #define _OIDX_H
 
 #include "mal.h"
-#include "mal_builder.h"
-#include "mal_instruction.h"
 #include "mal_interpreter.h"
-#include "mal_namespace.h"
 
 mal_export str OIDXcreateImplementation(Client cntxt, int tpe, BAT *b,
 					int pieces);

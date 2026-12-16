@@ -14,8 +14,8 @@
 #include "monetdb_config.h"
 #include "gdk.h"
 #include "gdk_time.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_exception.h"
 
 #define DAY_MSEC	(24 * 60 * 60 * 1000)
 

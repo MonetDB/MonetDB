@@ -9,9 +9,8 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_client.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_exception.h"
 
 static str
 ALGprojectionpath(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
@@ -54,12 +53,10 @@ ALGprojectionpath(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func projectionpath_init_funcs[] = {
  pattern("algebra", "projectionpath", ALGprojectionpath, false, "Routine to handle join paths.  The type analysis is rather tricky.", args(1,2, batargany("",0),batvarargany("l",0))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

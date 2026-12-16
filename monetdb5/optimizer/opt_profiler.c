@@ -14,7 +14,7 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_instruction.h"
+#include "mal.h"
 #include "mal_profiler.h"
 #include "opt_profiler.h"
 

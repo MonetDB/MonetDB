@@ -11,10 +11,8 @@
 #include "monetdb_config.h"
 #include "gdk.h"
 #include "gdk_time.h"
-#include "mal_arguments.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_instruction.h"
-#include "mal_exception.h"
 #include "mal_pipelines.h"
 #include "matomic.h"
 #include "pipeline.h"
@@ -4285,7 +4283,6 @@ OAHASHhash(Client cntxt, MalBlkPtr m, MalStkPtr stk, InstrPtr p)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func oa_hash_init_funcs[] = {
  pattern("oahash", "new", OAHASHnew, false, "", args(1,3, batargany("ht_sink",1),argany("tt",1),arg("size",lng))),
  pattern("oahash", "new", OAHASHnew, false, "", args(1,4, batargany("ht_sink",1),argany("tt",1),arg("size",lng),batargany("p",2))),
@@ -4354,7 +4351,6 @@ static mel_func oa_hash_init_funcs[] = {
 
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

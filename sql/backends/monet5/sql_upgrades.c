@@ -22,7 +22,7 @@
 #include "rel_rel.h"
 #include "rel_semantic.h"
 
-#include "mal_authorize.h"
+#include "mal.h"
 
 /* this function can be used to recreate the system tables (types,
  * functions, args) when internal types and/or functions have changed

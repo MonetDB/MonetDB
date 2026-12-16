@@ -11,8 +11,7 @@
 #include "monetdb_config.h"
 
 #include "mal_backend.h"
-#include "mal_instruction.h"
-#include "mal_namespace.h"
+#include "mal.h"
 #include "rel_bin.h"
 #include "rel_exp.h"
 #include "rel_pphash.h"
@@ -24,7 +23,6 @@
 #include "sql_storage.h"
 #include "sql_pp_statement.h"
 #include "bin_partition_by_value.h"
-#include "mal_builder.h"
 #include "sql_statement.h"
 #include "sql_types.h"
 

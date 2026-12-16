@@ -46,14 +46,8 @@
 #ifdef HAVE_DIRENT_H
 #include <dirent.h>
 #endif
-#include "mal_resolve.h"
-#include "mal_linker.h"
-#include "mal_client.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_namespace.h"
-#include "mal_authorize.h"
-#include "mal_function.h"
 
 #define MDBstatus(X)							\
 	if( stk->cmd && X==0 )						\
@@ -738,7 +732,6 @@ CMDmodules(Client ctx, bat *bid)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func mdb_init_funcs[] = {
  command("mdb", "modules", CMDmodules, false, "List available modules", args(1,1, batarg("",str))),
  pattern("mdb", "getVMsize", MDBgetVMsize, false, "Retrieve the max VM size", args(1,1, arg("",lng))),
@@ -765,7 +758,6 @@ static mel_func mdb_init_funcs[] = {
  command("mdb", "#dummy", MDBdummy, false, "Dummy function for testing", args(1,1, arg("",void))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

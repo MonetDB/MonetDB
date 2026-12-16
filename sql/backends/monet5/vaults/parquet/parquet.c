@@ -13,13 +13,9 @@
 #include "rel_file_loader.h"
 #include "rel_exp.h"
 
-#include "mal_instruction.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "mal_parser.h"
-#include "mal_builder.h"
-#include "mal_namespace.h"
-#include "mal_exception.h"
-#include "mal_linker.h"
 #include "mal_backend.h"
 #include "sql_types.h"
 #include "rel_bin.h"
@@ -1715,7 +1711,6 @@ bailout:
 }
 
 #include "sql_scenario.h"
-#include "mel.h"
 #include "rel_exp.h"
 #include "sql_atom.h"
 
@@ -1775,7 +1770,6 @@ static mel_func parquet_init_funcs[] = {
 { .imp=NULL }
 };
 
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

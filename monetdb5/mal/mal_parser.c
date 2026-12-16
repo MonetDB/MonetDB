@@ -12,16 +12,11 @@
  */
 
 #include "monetdb_config.h"
+#include "mal.h"
 #include "mal_parser.h"
-#include "mal_resolve.h"
-#include "mal_linker.h"
 #include "mal_atom.h"			/* for malAtomDefinition(), malAtomProperty() */
 #include "mal_interpreter.h"	/* for showErrors() */
-#include "mal_instruction.h"	/* for pushEndInstruction(), findVariableLength() */
-#include "mal_namespace.h"
 #include "mal_utils.h"
-#include "mal_builder.h"
-#include "mal_type.h"
 #include "mal_session.h"
 #include "mal_private.h"
 
@@ -1694,7 +1689,7 @@ fcnHeader(Client ctx, int kind)
 		curInstr = binding(ctx, curBlk, curInstr, 1);
 		/* the last argument may be variable length */
 		if (MALkeyword(ctx, "...", 3)) {
-			curInstr->varargs |= VARARGS;
+			curInstr->varargs = true;
 			setPolymorphic(curInstr, TYPE_any, TRUE);
 			break;
 		}
@@ -1729,7 +1724,7 @@ fcnHeader(Client ctx, int kind)
 		setVarType(curBlk, curInstr->argv[0], tpe);
 		/* we may be confronted by a variable target type list */
 		if (MALkeyword(ctx, "...", 3)) {
-			curInstr->varargs |= VARRETS;
+			curInstr->varrets = true;
 			setPolymorphic(curInstr, TYPE_any, TRUE);
 		}
 
@@ -1744,7 +1739,7 @@ fcnHeader(Client ctx, int kind)
 			curInstr = binding(ctx, curBlk, curInstr, 0);
 			/* we may be confronted by a variable target type list */
 			if (MALkeyword(ctx, "...", 3)) {
-				curInstr->varargs |= VARRETS;
+				curInstr->varrets = true;
 				setPolymorphic(curInstr, TYPE_any, TRUE);
 			}
 			if ((ch = currChar(ctx)) != ',') {

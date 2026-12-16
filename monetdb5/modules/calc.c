@@ -9,7 +9,7 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "calc.h"
 
@@ -939,7 +939,6 @@ CMDBATavg3comb(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func calc_init_funcs[] = {
 #ifdef HAVE_HGE
  pattern("calc", "iszero", CMDvarISZERO, false, "Unary check for zero of V", args(1,2, arg("",bit),arg("v",hge))),
@@ -2823,7 +2822,6 @@ static mel_func calc_init_funcs[] = {
  pattern("aggr", "not_anyequal", CMDvarNE, false, "", args(1,3, arg("",bit),argany("l",1),argany("r",1))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

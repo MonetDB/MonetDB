@@ -11,7 +11,7 @@
 #ifndef _MAL_PARSER_H
 #define _MAL_PARSER_H
 
-#include "mal_import.h"
+#include "mal.h"
 
 #define CURRENT(c) (c->fdin->buf + c->fdin->pos + c->yycur)
 #define currChar(X) (*CURRENT(X))

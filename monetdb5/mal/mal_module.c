@@ -16,12 +16,8 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_module.h"
-#include "mal_function.h"		/* for printFunction() */
-#include "mal_namespace.h"
-#include "mal_client.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_listing.h"
 #include "mal_private.h"
 
 /*

@@ -16,14 +16,11 @@
  */
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_client.h"
 #include "mal_interpreter.h"
-#include "mal_module.h"
 #include "mal_session.h"
-#include "mal_resolve.h"
-#include "mal_client.h"
 #include "mal_interpreter.h"
 #include "mal_profiler.h"
+#include "mal_internal.h"
 #include "mutils.h"
 
 static str
@@ -39,7 +36,7 @@ CMDbbpbind(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	lhs = &stk->stk[pci->argv[0]];
 	name = *getArgReference_str(stk, pci, 1);
-	if (name == NULL || isIdentifier(name) < 0)
+	if (name == NULL || !isIdentifier(name))
 		throw(MAL, "bbp.bind", IDENTIFIER_EXPECTED);
 	i = BBPindex(name);
 	if (i == 0)
@@ -545,7 +542,6 @@ CMDsetName(Client ctx, str *rname, const bat *bid, const char *const *name)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func bbp_init_funcs[] = {
  pattern("bbp", "bind", CMDbbpbind, false, "Locate the BAT using its logical name", args(1,2, batargany("",1),arg("name",str))),
  command("bbp", "getIndex", CMDbbpgetIndex, false, "Retrieve the index in the BBP", args(1,2, arg("",int),batargany("b",1))),
@@ -566,7 +562,6 @@ static mel_func bbp_init_funcs[] = {
  command("bbp", "getPageSize", CMDgetPageSize, false, "Obtain the memory page size", args(1,1, arg("",int))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

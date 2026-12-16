@@ -22,13 +22,8 @@
  */
 #include "monetdb_config.h"
 #include "opt_pipes.h"
-#include "mal_import.h"
+#include "mal.h"
 #include "opt_support.h"
-#include "mal_client.h"
-#include "mal_instruction.h"
-#include "mal_function.h"
-#include "mal_listing.h"
-#include "mal_linker.h"
 
 #define MAXOPTPIPES 64
 

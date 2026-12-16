@@ -41,15 +41,13 @@
 
 /* (author) M.L. Kersten */
 #include "monetdb_config.h"
+#include "mal.h"
 #include "mal_client_intern.h"
-#include "mal_import.h"
 #include "mal_parser.h"
-#include "mal_namespace.h"
 #include "mal_private.h"
 #include "mal_internal.h"
 #include "mal_interpreter.h"
 #include "mal_runtime.h"
-#include "mal_authorize.h"
 #include "mapi_prompt.h"
 
 int MAL_MAXCLIENTS = 0;

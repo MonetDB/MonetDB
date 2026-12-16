@@ -11,11 +11,8 @@
 #include "monetdb_config.h"
 #include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_authorize.h"
-#include "mal_client.h"
 #include "mal_runtime.h"
 #include "gdk_time.h"
-#include "mal_exception.h"
 #include "mal_internal.h"
 
 /* (c) M.L. Kersten
@@ -498,7 +495,6 @@ SYSMONstop(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				   " unknown to the user.", tag)));
 }
 
-#include "mel.h"
 static mel_func sysmon_init_funcs[] = {
 	pattern("sysmon", "pause", SYSMONpause, true, "Suspend query execution with OID id", args(0, 1, arg("id", lng))),
 	pattern("sysmon", "pause", SYSMONpause, true, "Sysadmin call, suspend query execution with OID id belonging to user", args(0, 2, arg("id", lng), arg("user", str))),
@@ -511,7 +507,6 @@ static mel_func sysmon_init_funcs[] = {
 	pattern("sysmon", "user_statistics", SYSMONstatistics, false, "", args(7, 7, batarg("user", str), batarg("querycount", lng), batarg("totalticks", lng), batarg("started", timestamp), batarg("finished", timestamp), batarg("maxticks", lng), batarg("maxquery", str))),
 	{ .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

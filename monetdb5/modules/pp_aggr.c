@@ -10,7 +10,6 @@
 
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_exception.h"
 #include "mal_pipelines.h"
 #include "aggr.h"
 #include "pipeline.h"
@@ -41,7 +40,6 @@ LAGGRsum3_hge(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat
 }
 #endif
 
-#include "mel.h"
 mel_func pp_aggr_init_funcs[] = {
  command("lockedaggr", "sum", LAGGRsum3_lng, false, "Grouped tail sum on lng", args(1,4, batarg("",lng),batarg("b",lng),batarg("g",oid),batargany("e",1))),
 #ifdef HAVE_HGE
@@ -49,7 +47,6 @@ mel_func pp_aggr_init_funcs[] = {
 #endif
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

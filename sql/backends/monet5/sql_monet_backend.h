@@ -34,9 +34,7 @@
 #include "sql_monet_backend.h"
 #include "mal_session.h"
 
-#include "mal_function.h"
-#include "mal_stack.h"
-#include "mal_interpreter.h"
+#include "mal.h"
 
 #include "tablet.h"
 #include "gdk_time.h"

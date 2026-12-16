@@ -9,7 +9,7 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_type.h"
+#include "mal.h"
 #include "sql_mem.h"
 #include "sql_stack.h"
 #include "sql_statement.h"
@@ -20,9 +20,6 @@
 #include "rel_exp.h"
 #include "rel_prop.h"
 #include "rel_nested.h"
-
-#include "mal_namespace.h"
-#include "mal_builder.h"
 
 /*
  * Some utility routines to generate code

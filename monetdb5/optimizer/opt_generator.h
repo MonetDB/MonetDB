@@ -11,9 +11,8 @@
 #ifndef _OPT_GENERATORCODE_
 #define _OPT_GENERATORCODE_
 #include "opt_support.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_instruction.h"
-#include "mal_function.h"
 
 extern str OPTgeneratorImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				      InstrPtr pci);

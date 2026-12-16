@@ -44,8 +44,7 @@
  * ensure we are still within safe bounds.
  */
 #include "monetdb_config.h"
-#include "mal_stack.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 /* #define DEBUG_MAL_STACK*/
 

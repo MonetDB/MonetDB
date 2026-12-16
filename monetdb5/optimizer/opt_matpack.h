@@ -11,9 +11,8 @@
 #ifndef _OPT_MATPACK_
 #define _OPT_MATPACK_
 #include "opt_support.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_instruction.h"
-#include "mal_function.h"
 
 extern str OPTmatpackImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				    InstrPtr pci);

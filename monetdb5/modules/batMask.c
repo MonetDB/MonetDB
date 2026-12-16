@@ -14,10 +14,9 @@
  * The current primitives are focused on the use of vectors as Candidate lists
  */
 #include "monetdb_config.h"
-#include "mal_client.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "gdk_time.h"
-#include "mal_exception.h"
 
 /*
  * BAT bitvector enhancements
@@ -124,13 +123,11 @@ MSKumask(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 }
 
 
-#include "mel.h"
 static mel_func batMask_init_funcs[] = {
  pattern("mask", "mask", MSKmask, false, "", args(1,2, batarg("r", msk), batarg("b",oid))),
  pattern("mask", "umask", MSKumask, false, "", args(1,2, batarg("r", oid), batarg("b",msk))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

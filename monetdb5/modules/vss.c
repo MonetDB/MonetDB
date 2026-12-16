@@ -22,15 +22,10 @@
 
 
 /* monetdb_config.h must be included as the first include file */
-#include "mal_errors.h"
+#include "mal.h"
 #include <monetdb_config.h>
 #include <gdk.h>
 
-/* mal_exception.h actually contains everything we need */
-#include <mal.h>
-#include <mal_exception.h>
-#include <mal_client.h>
-#include <mal_arguments.h>
 #include <mal_interpreter.h>
 
 /* system include files */
@@ -1083,7 +1078,6 @@ pdx(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func vss_init_funcs[] = {
 	pattern("vss", "bond", BONDknn_dbl, false, "BOND k-NN search on decomposed vector columns",
 		args(2, 4, batarg("", oid), batarg("", dbl),
@@ -1145,7 +1139,6 @@ static mel_func vss_init_funcs[] = {
 	{ .imp=NULL }		/* sentinel */
 };
 
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

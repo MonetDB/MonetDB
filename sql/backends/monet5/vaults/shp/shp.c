@@ -22,7 +22,6 @@
 #define __clang_major__ 0
 #endif
 #include "mal.h"
-#include "mal_client.h"
 
 /* these were previously defined in monetdb_config.h */
 #undef HAVE_DLFCN_H
@@ -33,7 +32,6 @@
 #include <ogr_api.h>
 #include <cpl_conv.h>		/* for CPLFree */
 #include "sql_execute.h"
-#include "mal_exception.h"
 
 #include "libgeom.h"
 
@@ -546,12 +544,10 @@ SHPload(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return SHPloadInternal(cntxt,mb,filename,"sys",tablename);
 }
 
-#include "mel.h"
 static mel_func shp_init_funcs[] = {
 	pattern("shp", "load", SHPloadSchema, false, "Import an ESRI Shapefile into a new table, on a certain schema", args(1, 4, arg("", void), arg("filename", str), arg("schemaname", str), arg("tablename", str))),
 	pattern("shp", "load", SHPload, false, "Import an ESRI Shapefile into a new table, on the sys schema", args(1, 3, arg("", void), arg("filename", str), arg("tablename", str))),
 	{.imp = NULL}};
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU", read)

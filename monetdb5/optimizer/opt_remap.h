@@ -12,10 +12,8 @@
 #define _OPT_REMAP_
 
 #include "opt_support.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_instruction.h"
-#include "mal_function.h"
-#include "mal_exception.h"
 
 extern str OPTremapImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				  InstrPtr pci);
