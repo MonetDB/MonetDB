@@ -38,7 +38,7 @@
 #include "mal_session.h"
 #include "mal_utils.h"
 
-void
+static void
 slash_2_dir_sep(str fname)
 {
 	char *s;

@@ -15,6 +15,7 @@
 #include "monetdb_config.h"
 #include "opt_coercion.h"
 #include "opt_aliases.h"
+#include "mal_function_intern.h"
 
 typedef struct {
 	int pc;

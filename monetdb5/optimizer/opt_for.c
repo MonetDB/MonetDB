@@ -10,6 +10,7 @@
 
 #include "monetdb_config.h"
 #include "opt_for.h"
+#include "mal_function_intern.h"
 
 #if 0
 static InstrPtr

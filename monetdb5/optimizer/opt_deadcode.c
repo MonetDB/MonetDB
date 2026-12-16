@@ -12,6 +12,7 @@
  */
 #include "monetdb_config.h"
 #include "opt_deadcode.h"
+#include "mal_function_intern.h"
 
 str
 OPTdeadcodeImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,

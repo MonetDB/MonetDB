@@ -21,7 +21,7 @@
 #include "mal_interpreter.h"
 #include "mal_namespace.h"		/* for initNamespace() */
 #include "mal_profiler.h"
-#include "mal_client.h"
+#include "mal_client_intern.h"
 #include "msabaoth.h"
 #include "mal_dataflow.h"
 #include "mal_private.h"
@@ -129,7 +129,7 @@ mal_reset(void)
 	mal_resource_reset();
 	mal_runtime_reset();
 	mal_module_reset();
-	mal_atom_reset();
+	//mal_atom_reset();	/* placeholder, maybe we'll implement this */
 
 	mal_namespace_reset();
 	GDKreset(0);				// terminate all other threads

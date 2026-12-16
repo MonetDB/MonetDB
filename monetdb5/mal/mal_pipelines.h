@@ -42,7 +42,9 @@ typedef struct Pipeline {
 	void *wls;	/* worker local storage */
 } Pipeline;
 
-mal_export str runMALpipelines(Client cntxt, MalBlkPtr mb, int startpc, int stoppc, int maxparts, bat sink, MalStkPtr stk);
+#ifdef LIBMONETDB5
+extern str runMALpipelines(Client cntxt, MalBlkPtr mb, int startpc, int stoppc, int maxparts, bat sink, MalStkPtr stk);
+#endif
 //mal_export int PIPELINEnext_counter(Pipeline *p);
 //mal_export void PIPELINEclear_counter(Pipeline *p);
 //

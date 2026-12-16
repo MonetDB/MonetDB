@@ -27,6 +27,7 @@
 #include "mal_resource.h"
 #include "mal_internal.h"
 #include "mal_private.h"
+#include "mal_instruction_intern.h"
 
 
 QueryQueue QRYqueue = NULL;

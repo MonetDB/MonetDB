@@ -16,8 +16,6 @@
 
 #include "mel.h"
 
-mal_export int mal_startup(void);
-
 mal_export void mal_module(const char *name, mel_atom * atoms,
 			   mel_func * funcs);
 mal_export void mal_module2(const char *name, mel_atom * atoms,

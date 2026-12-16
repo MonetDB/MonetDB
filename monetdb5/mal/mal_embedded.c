@@ -28,7 +28,7 @@
 #include "mal_parser.h"
 #include "mal_interpreter.h"
 #include "mal_namespace.h"		/* for initNamespace() */
-#include "mal_client.h"
+#include "mal_client_intern.h"
 #include "mal_dataflow.h"
 #include "mal_private.h"
 #include "mal_internal.h"
@@ -188,7 +188,7 @@ malEmbeddedReset(void)			//remove extra modules and set to non-initialized again
 	mal_resource_reset();
 	mal_runtime_reset();
 	mal_module_reset();
-	mal_atom_reset();
+	//mal_atom_reset();	/* placeholder, maybe we'll implement this */
 
 	mal_namespace_reset();
 	GDKreset(0);				// terminate all other threads

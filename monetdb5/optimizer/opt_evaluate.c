@@ -11,6 +11,7 @@
 #include "monetdb_config.h"
 #include "opt_evaluate.h"
 #include "opt_aliases.h"
+#include "mal_function_intern.h"
 
 static bool
 OPTallConstant(Client ctx, MalBlkPtr mb, InstrPtr p)

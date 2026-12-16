@@ -184,13 +184,3 @@ malAtomSize(int size, const char *name)
 	assert_shift_width(ATOMelmshift(ATOMsize(i)), ATOMsize(i));
 	return i;
 }
-
-void
-mal_atom_reset(void)
-{
-	int i;
-	for (i = 0; i < GDKatomcnt; i++)
-		if (BATatoms[i].atomNull) {
-			// TBD
-		}
-}
