@@ -1,6 +1,10 @@
 # ChangeLog file for devel
 # This file is updated with Maddlog
 
+* Wed Dec 16 2026 Sjoerd Mullender <sjoerd@acm.org>
+- All installed GDK include files except gdk_time.h have been combined
+  into a single file gdk.h.
+
 * Mon Nov 30 2026 Lucas Pereira <lucas.pereira@monetdbsolutions.com>
 - Do not use double as a fallback when a number exceeds the range of
   the largest supported numeric type.  The parser will report an error
