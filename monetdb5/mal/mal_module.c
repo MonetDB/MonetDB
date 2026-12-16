@@ -90,28 +90,6 @@ getModules(void)
 	return b;
 }
 
-// perform sanity check on duplicate occurrences as well
-void
-dumpModules(stream *out)
-{
-	int i;
-	Module s, n;
-	for (i = 0; i < MODULE_HASH_SIZE; i++) {
-		s = moduleIndex[i];
-		while (s) {
-			mnstr_printf(out, "[%d] module %s\n", i, s->name);
-			n = s->link;
-			while (n) {
-				if (n == s)
-					mnstr_printf(out,
-						     "ASSERTION error, double occurrence of symbol in symbol table\n");
-				n = n->link;
-			}
-			s = s->link;
-		}
-	}
-}
-
 /* Remove all globally known functions */
 void
 mal_module_reset(void)

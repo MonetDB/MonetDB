@@ -19,6 +19,7 @@
 #include "mal_listing.h"
 #include "mal_namespace.h"
 #include "mal_private.h"
+#include "mal_instruction_intern.h"
 
 Symbol
 newFunctionArgs(const char *mod, const char *nme, int kind, int args)

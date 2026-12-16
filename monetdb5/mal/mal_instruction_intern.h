@@ -12,8 +12,20 @@
 #define _MAL_INSTR_INTERN_H
 
 #include "mal_instruction.h"
+#include "mal_exception.h"
 
 extern void trimMalVariables(MalBlkPtr mb, MalStkPtr stk)
+	ATTR_VISIBILITY_HIDDEN;
+extern void addMalException(MalBlkPtr mb, const char *msg)
+	ATTR_VISIBILITY_HIDDEN;
+extern str createMalException(MalBlkPtr, int, enum malexception,
+			      _Printf_format_string_ const char *,
+			      ...)
+	ATTR_VISIBILITY_HIDDEN
+	ATTR_MALLOC
+	ATTR_FORMAT(__printf__, 4, 5)
+	ATTR_RETURNS_NONNULL;
+extern void resetMalTypes(MalBlkPtr mb, int stop)
 	ATTR_VISIBILITY_HIDDEN;
 
 #endif

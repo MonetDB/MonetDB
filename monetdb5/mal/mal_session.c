@@ -13,7 +13,7 @@
 #include "monetdb_config.h"
 #include "mal_scenario.h"
 #include "mal_session.h"
-#include "mal_instruction.h"	/* for pushEndInstruction() */
+#include "mal_instruction_intern.h"	/* for pushEndInstruction() */
 #include "mal_interpreter.h"	/* for runMAL(), garbageElement() */
 #include "mal_parser.h"			/* for parseMAL() */
 #include "mal_namespace.h"

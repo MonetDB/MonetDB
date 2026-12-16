@@ -36,12 +36,11 @@ static struct mel_module {
 	const char *code;
 } mel_module[MAX_MAL_MODULES];
 
-int
+void
 mal_startup(void)
 {
 	/* clean up the MAL internal structures before restart */
 	mel_modules_loaded = 0;
-	return 0;
 }
 
 /* all MAL related functions register themselves

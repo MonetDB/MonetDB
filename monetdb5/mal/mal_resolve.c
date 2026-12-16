@@ -23,6 +23,7 @@
 #include "mal_private.h"
 #include "mal_linker.h"
 #include "mal_function_intern.h"
+#include "mal_instruction_intern.h"
 
 #define MAXTYPEVAR  4
 

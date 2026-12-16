@@ -16,7 +16,6 @@
 #include "mal_module.h"
 #include "mal_linker.h"
 #include "mal_function.h"		/* for throw() */
-#include "mal_import.h"			/* for slash_2_dir_sep() */
 #include "mal_private.h"
 #include "mal_internal.h"
 
@@ -375,7 +374,7 @@ mal_linker_reset(void)
  * The plausible locations of the modules can be designated by
  * an environment variable.
  */
-char *
+static char *
 locate_file(allocator *ma, const char *basename, const char *ext)
 {
 	const char *mod_path = GDKgetenv("monet_mod_path");

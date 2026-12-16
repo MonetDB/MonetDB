@@ -129,7 +129,7 @@ mal_reset(void)
 	mal_resource_reset();
 	mal_runtime_reset();
 	mal_module_reset();
-	mal_atom_reset();
+	//mal_atom_reset();	/* placeholder, maybe we'll implement this */
 
 	mal_namespace_reset();
 	GDKreset(0);				// terminate all other threads

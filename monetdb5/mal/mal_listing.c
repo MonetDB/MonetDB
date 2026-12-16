@@ -13,7 +13,7 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_instruction.h"
+#include "mal_instruction_intern.h"
 #include "mal_function.h"		/* for getPC() */
 #include "mal_utils.h"
 #include "mal_exception.h"
@@ -680,40 +680,4 @@ printInstruction(stream *fd, MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
 		mnstr_printf(fd, "#failed instruction2str()");
 	}
 	mnstr_printf(fd, "\n");
-}
-
-void
-traceInstruction(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
-{
-	str ps;
-	TRC_DEBUG_IF(MAL_OPTIMIZER) {
-		ps = instruction2str(mb, stk, p, flg);
-		/* ps[strlen(ps)-1] = 0; remove '\n' */
-		if (ps) {
-			TRC_DEBUG_ENDIF(MAL_OPTIMIZER, "%s%s\n",
-					(flg & LIST_MAL_MAPI ? "=" : ""), ps);
-		} else {
-			TRC_DEBUG_ENDIF(MAL_OPTIMIZER, "Failed instruction2str()\n");
-		}
-	}
-}
-
-void
-printSignature(stream *fd, Symbol s, int flg)
-{
-	InstrPtr p;
-	str txt;
-
-	if (s->def == 0) {
-		mnstr_printf(fd, "missing definition of %s\n", s->name);
-		return;
-	}
-	allocator *ma = s->def->ma;
-	txt = ma_zalloc(ma, MAXLISTING);	/* some slack for large blocks */
-	if (txt) {
-		p = getSignature(s);
-		(void) fcnDefinition(s->def, p, txt, flg, txt, MAXLISTING);
-		mnstr_printf(fd, "%s\n", txt);
-	} else
-		mnstr_printf(fd, "printSignature: " MAL_MALLOC_FAIL);
 }
