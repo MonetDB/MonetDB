@@ -15,8 +15,6 @@
 
 #include "mal_module.h"
 
-#define SCENARIO_PROPERTIES 8
-
 enum clientmode {
 	FREECLIENT,
 	FINISHCLIENT,

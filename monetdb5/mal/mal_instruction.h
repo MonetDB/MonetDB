@@ -17,10 +17,6 @@
 
 #define isaSignature(P)  ((P)->token >=COMMANDsymbol || (P)->token == PATTERNsymbol)
 
-#ifdef HAVE_SYS_TIMES_H
-# include <sys/times.h>
-#endif
-
 #define DEBUG_MAL_INSTR
 #define MAXARG 8				/* was 4 BEWARE the code depends on this knowledge, where? */
 #define STMT_INCREMENT 4

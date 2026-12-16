@@ -24,6 +24,7 @@
 #include "mal_client.h"
 #include "mal_interpreter.h"
 #include "mal_profiler.h"
+#include "mal_internal.h"
 #include "mutils.h"
 
 static str
@@ -39,7 +40,7 @@ CMDbbpbind(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	lhs = &stk->stk[pci->argv[0]];
 	name = *getArgReference_str(stk, pci, 1);
-	if (name == NULL || isIdentifier(name) < 0)
+	if (name == NULL || !isIdentifier(name))
 		throw(MAL, "bbp.bind", IDENTIFIER_EXPECTED);
 	i = BBPindex(name);
 	if (i == 0)

@@ -206,8 +206,8 @@ findFunctionType(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 			InstrPtr sig = getSignature(s);
 			retc = sig->retc;
 			argc = sig->argc;
-			varargs = (sig->varargs & (VARARGS | VARRETS));
-			varrets = (sig->varargs & VARRETS);
+			varargs = sig->varargs | sig->varrets;
+			varrets = sig->varrets;
 			unsafe = s->def->unsafeProp;
 			inlineprop = s->def->inlineProp;
 			polymorphic = sig->polymorphic;

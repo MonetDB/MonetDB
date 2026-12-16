@@ -70,10 +70,6 @@
 #include "mal_private.h"
 #include "mal_session.h"
 
-#ifdef HAVE_SYS_TIMES_H
-# include <sys/times.h>
-#endif
-
 static struct SCENARIO scenarioRec[MAXSCEN] = {
 	{
 		.name = "mal",

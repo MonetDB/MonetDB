@@ -61,6 +61,5 @@
 mal_export str getTypeName(allocator *ma, malType tpe);
 mal_export str getTypeIdentifier(allocator *ma, malType tpe);
 mal_export int getAtomIndex(const char *nme, size_t len, int deftpe);
-mal_export int isIdentifier(str s);
 
 #endif /* MAL_TYPE_H */

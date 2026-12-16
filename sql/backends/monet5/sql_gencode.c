@@ -1274,7 +1274,7 @@ monet5_resolve_function(ptr M, sql_func *f, const char *fimp, bool *side_effect)
 				InstrPtr sig = getSignature(s);
 				retc = sig->retc;
 				argc = sig->argc - sig->retc;
-				varargs = (sig->varargs & VARARGS) == VARARGS;
+				varargs = sig->varargs;
 				unsafe = s->def->unsafeProp;
 			} else {
 				retc = s->func->retc;

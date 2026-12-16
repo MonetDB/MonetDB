@@ -28,24 +28,13 @@
 #define mal_export extern
 #endif
 
-#ifdef HAVE_SYS_TIMES_H
-# include <sys/times.h>
-#endif
-
-/*
- * MonetDB Calling Options
- * The number of invocation arguments is kept to a minimum.
- * See `man mserver5` or tools/mserver/mserver5.1
- * for additional system variable settings.
- */
-#define MAXSCRIPT 64
-
 /*
  * MonetDB assumes it can use most of the machines memory,
  * leaving a small portion for other programs.
  */
-#define GB (((lng)1024)*1024*1024)
-#define MEMORY_THRESHOLD  (0.2 * GDK_mem_maxsize > 8 * GB?  GDK_mem_maxsize - 8 * GB: 0.8 * GDK_mem_maxsize)
+#define MEMORY_THRESHOLD  (0.2 * GDK_mem_maxsize > (LL_CONSTANT(8) << 30) \
+			   ? GDK_mem_maxsize - (LL_CONSTANT(8) << 30)	\
+			   : 0.8 * GDK_mem_maxsize)
 
 /*
   See gdk/gdk.h for the definition of all debug masks.
@@ -72,12 +61,6 @@ mal_export void mal_reset(void);
 mal_export const char *mal_version(void)
 	ATTR_CONST;
 
-/* This should be here, but cannot, as "Client" isn't known, yet ... |-(
- * For now, we move the prototype declaration to src/mal/mal_client.c,
- * the only place where it is currently used. Maybe, we should consider
- * also moving the implementation there...
- */
-
 /* Listing modes are globally known */
 #define LIST_INPUT      1		/* echo original input */
 #define LIST_MAL_NAME   2		/* show variable name */
@@ -92,9 +75,6 @@ mal_export const char *mal_version(void)
 #define LIST_MAL_CALL  (LIST_MAL_NAME | LIST_MAL_VALUE )
 #define LIST_MAL_DEBUG (LIST_MAL_NAME | LIST_MAL_VALUE | LIST_MAL_TYPE | LIST_MAL_PROPS | LIST_MAL_FLOW)
 #define LIST_MAL_ALL   (LIST_MAL_NAME | LIST_MAL_VALUE | LIST_MAL_TYPE | LIST_MAL_MAPI)
-
-#define VARARGS 1				/* deal with variable arguments */
-#define VARRETS 2
 
 typedef int malType;
 typedef void (*MALfcn)(void);
@@ -141,12 +121,13 @@ typedef struct INSTR {
 	bte token;					/* instruction type */
 	bte barrier;				/* flow of control modifier takes:
 						   BARRIER, LEAVE, REDO, EXIT, CATCH, RAISE */
-	uint16_t polymorphic:3,		/* complex type analysis */
-		varargs:2,				/* variable number of arguments */
-		inlineProp:1,			/* inline property */
-		unsafeProp:1,			/* unsafe property */
-		gc:1,					/* garbage control flags */
-		typeresolved:1;			/* true if type is resolved */
+	uint16_t polymorphic:3;	/* complex type analysis */
+	bool varargs:1;		/* variable number of arguments */
+	bool varrets:1;		/* variable number of return arguments */
+	bool inlineProp:1;	/* inline property */
+	bool unsafeProp:1;	/* unsafe property */
+	bool gc:1;		/* garbage control flags */
+	bool typeresolved:1;	/* true if type is resolved */
 	int jump;					/* controlflow program counter */
 	int pc;						/* location in MAL plan for profiler */
 	MALfcn fcn;					/* resolved function address */

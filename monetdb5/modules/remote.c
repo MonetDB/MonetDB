@@ -57,6 +57,7 @@
  */
 #include "monetdb_config.h"
 #include "remote.h"
+#include "mal_internal.h"
 
 /*
  * Technically, these methods need to be serialised per connection,
@@ -789,7 +790,7 @@ RMTget(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		throw(ILLARG, "remote.get",
 		      ILLEGAL_ARGUMENT ": connection name is NULL or nil");
 	ident = *getArgReference_str(stk, pci, 2);
-	if (ident == 0 || isIdentifier(ident) < 0)
+	if (ident == 0 || !isIdentifier(ident))
 		throw(ILLARG, "remote.get",
 		      ILLEGAL_ARGUMENT ": identifier expected, got '%s'", ident);
 

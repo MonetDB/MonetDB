@@ -1694,7 +1694,7 @@ fcnHeader(Client ctx, int kind)
 		curInstr = binding(ctx, curBlk, curInstr, 1);
 		/* the last argument may be variable length */
 		if (MALkeyword(ctx, "...", 3)) {
-			curInstr->varargs |= VARARGS;
+			curInstr->varargs = true;
 			setPolymorphic(curInstr, TYPE_any, TRUE);
 			break;
 		}
@@ -1729,7 +1729,7 @@ fcnHeader(Client ctx, int kind)
 		setVarType(curBlk, curInstr->argv[0], tpe);
 		/* we may be confronted by a variable target type list */
 		if (MALkeyword(ctx, "...", 3)) {
-			curInstr->varargs |= VARRETS;
+			curInstr->varrets = true;
 			setPolymorphic(curInstr, TYPE_any, TRUE);
 		}
 
@@ -1744,7 +1744,7 @@ fcnHeader(Client ctx, int kind)
 			curInstr = binding(ctx, curBlk, curInstr, 0);
 			/* we may be confronted by a variable target type list */
 			if (MALkeyword(ctx, "...", 3)) {
-				curInstr->varargs |= VARRETS;
+				curInstr->varrets = true;
 				setPolymorphic(curInstr, TYPE_any, TRUE);
 			}
 			if ((ch = currChar(ctx)) != ',') {
