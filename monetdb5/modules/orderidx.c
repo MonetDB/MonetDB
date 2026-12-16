@@ -15,8 +15,7 @@
 #include "monetdb_config.h"
 #include "orderidx.h"
 #include "gdk.h"
-#include "mal_exception.h"
-#include "mal_function.h"
+#include "mal.h"
 
 #define MIN_PIECE	((BUN) 1000)	/* TODO use realistic size in production */
 
@@ -435,7 +434,6 @@ OIDXmerge(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func orderidx_init_funcs[] = {
  pattern("bat", "orderidx", OIDXcreate, false, "Introduces the OID index arrangement of ordered values", args(1,2, arg("",void),batargany("bv",1))),
  pattern("bat", "orderidx", OIDXcreate, false, "Introduces the OID index arrangement of ordered values", args(1,3, arg("",void),batargany("bv",1),arg("pieces",int))),
@@ -445,7 +443,6 @@ static mel_func orderidx_init_funcs[] = {
  command("algebra", "orderidx", OIDXorderidx, false, "Create an order index", args(1,3, batargany("",1),batargany("bv",1),arg("stable",bit))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

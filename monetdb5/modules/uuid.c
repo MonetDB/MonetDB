@@ -20,7 +20,6 @@
 #include <sys/random.h>
 #endif
 #include "mal.h"
-#include "mal_exception.h"
 #include "mal_interpreter.h"
 
 #if !defined(HAVE_GETENTROPY) && defined(HAVE_RAND_S)
@@ -400,7 +399,6 @@ UUIDuuid2str(Client ctx, str *retval, const uuid *u)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func uuid_init_funcs[] = {
  command("uuid", "new", UUIDgenerateUuid, true, "Generate a new uuid", args(1,1, arg("",uuid))),
  command("uuid", "new", UUIDgenerateUuidInt, false, "Generate a new uuid (dummy version for side effect free multiplex loop)", args(1,2, arg("",uuid),arg("d",int))),
@@ -416,7 +414,6 @@ static mel_func uuid_init_funcs[] = {
  command("batcalc", "uuid", UUIDuuid2uuid_bulk, false, "", args(1,3, batarg("",uuid),batarg("u",uuid),batarg("c",oid))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

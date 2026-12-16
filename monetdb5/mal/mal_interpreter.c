@@ -13,14 +13,12 @@
  * The MAL Interpreter
  */
 #include "monetdb_config.h"
+#include "mal.h"
 #include "mal_runtime.h"
 #include "mal_interpreter.h"
 #include "mal_resource.h"
-#include "mal_listing.h"
-#include "mal_type.h"
 #include "mal_private.h"
 #include "mal_internal.h"
-#include "mal_function.h"
 
 static lng qptimeout = 0;		/* how often we print still running queries (usec) */
 

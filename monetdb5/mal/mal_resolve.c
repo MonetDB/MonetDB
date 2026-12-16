@@ -18,10 +18,8 @@
  * This effectively overloads the MAL procedure.
  */
 #include "monetdb_config.h"
-#include "mal_resolve.h"
-#include "mal_namespace.h"
+#include "mal.h"
 #include "mal_private.h"
-#include "mal_linker.h"
 #include "mal_function_intern.h"
 #include "mal_instruction_intern.h"
 

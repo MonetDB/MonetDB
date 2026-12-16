@@ -35,10 +35,9 @@
 #include "sql_scenario.h"
 #include "sql_mvc.h"
 #include "sql_qc.h"
-#include "mal_namespace.h"
+#include "mal.h"
 #include "opt_support.h"
 #include "querylog.h"
-#include "mal_builder.h"
 
 #include "rel_select.h"
 #include "rel_prop.h"

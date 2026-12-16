@@ -18,9 +18,7 @@
  *
  */
 #include "monetdb_config.h"
-#include "mal_builder.h"
-#include "mal_function.h"
-#include "mal_namespace.h"
+#include "mal.h"
 #include "mal_instruction_intern.h"
 
 InstrPtr

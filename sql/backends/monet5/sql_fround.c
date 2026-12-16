@@ -10,7 +10,7 @@
 
 #include "monetdb_config.h"
 #include "sql_monet_backend.h"
-#include "mal_instruction.h"
+#include "mal.h"
 
 #define CONCAT_2(a, b)		a##b
 #define CONCAT_3(a, b, c)	a##b##c

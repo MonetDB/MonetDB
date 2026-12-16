@@ -10,7 +10,6 @@
 
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_exception.h"
 #include "mal_interpreter.h"
 
 static str
@@ -1024,7 +1023,6 @@ INETinet6containssymmetricinet6_bulk(Client ctx, bat *ret, const bat *bip1, cons
 				       false, true);
 }
 
-#include "mel.h"
 static mel_func inet46_init_funcs[] = {
  command("calc", "inet4", INETinet42inet4, false, "", args(1,2, arg("",inet4),arg("u",inet4))),
  command("calc", "inet4", INETstr2inet4, false, "Coerce a string to an inet4, validating its format", args(1,2, arg("",inet4),arg("s",str))),
@@ -1060,7 +1058,6 @@ static mel_func inet46_init_funcs[] = {
  command("inet46", "inet6containssymmetricinet6", INETinet6containssymmetricinet6_bulk, false, "", args(1,7, batarg("",bit),batarg("ip1",inet6),batarg("msk1",sht),batarg("c1",oid),batarg("ip2",inet6),batarg("msk2",sht),batarg("c2",oid))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

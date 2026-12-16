@@ -70,12 +70,8 @@
  * Instead, we maintain a simple lock with each connection, which can be
  * used to issue a safe, but blocking get/put/exec/register request.
  */
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_function.h"		/* for printFunction */
-#include "mal_listing.h"
-#include "mal_instruction.h"	/* for getmodule/func macros */
-#include "mal_authorize.h"
 #include "mapi.h"
 #include "mutils.h"
 
@@ -1679,7 +1675,6 @@ RMTregisterSupervisor(Client ctx, int *ret, const char *const *sup_uuid, const c
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func remote_init_funcs[] = {
  command("remote", "epilogue", RMTepilogue, false, "release the resources held by the remote module", args(1,1, arg("",void))),
  command("remote", "resolve", RMTresolve, false, "resolve a pattern against Merovingian and return the URIs", args(1,2, batarg("",str),arg("pattern",str))),
@@ -1701,7 +1696,6 @@ static mel_func remote_init_funcs[] = {
  command("remote", "register_supervisor", RMTregisterSupervisor, false, "Register the supervisor uuid at a remote site", args(1,3, arg("",int),arg("sup_uuid",str),arg("query_uuid",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

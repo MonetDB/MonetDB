@@ -17,7 +17,7 @@
 #include "sql_statement.h"
 #include "sql_env.h"
 #include "sql_mvc.h"
-#include "mal_function.h"
+#include "mal.h"
 
 extern int backend_dumpproc(backend *be, Client c, cq *q, sql_rel *r);
 extern int backend_dumpstmt(backend *be, MalBlkPtr mb, sql_rel *r, int top, int addend, const char *query);

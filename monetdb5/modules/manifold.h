@@ -17,7 +17,6 @@
 #include <string.h>
 
 #include "mal.h"
-#include "mal_exception.h"
 #include "mal_interpreter.h"
 
 extern MALfcn MANIFOLDtypecheck(Client cntxt, MalBlkPtr mb, InstrPtr pci,

@@ -12,9 +12,7 @@
  * (author) M.L. Kersten
  */
 #include "monetdb_config.h"
-#include "mal_type.h"
-#include "mal_namespace.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_private.h"
 
 #define HASHSIZE	(1 << 12)		/* power of two */

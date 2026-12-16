@@ -62,10 +62,8 @@
  *
  */
 #include "monetdb_config.h"
+#include "mal.h"
 #include "mal_scenario.h"
-#include "mal_client.h"
-#include "mal_authorize.h"
-#include "mal_exception.h"
 #include "mal_profiler.h"
 #include "mal_private.h"
 #include "mal_session.h"

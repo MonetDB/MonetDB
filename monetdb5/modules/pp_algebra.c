@@ -11,6 +11,7 @@
 #include "monetdb_config.h"
 #include "gdk.h"
 #include "gdk_time.h"
+#include "mal.h"
 #include "mal_pipelines.h"
 #include "pp_hash.h"
 #include "pipeline.h"
@@ -4837,7 +4838,6 @@ IALGfsum(Client ctx, dbl *result, dbl *com, lng *cnt, const bat *bid)
 	return IALGfsum_skipnil(ctx, result, com, cnt, bid, &skipnil);
 }
 
-#include "mel.h"
 static mel_func pp_algebra_init_funcs[] = {
 	command("igroup", "group", LALGgroup, false, "Group input.", args(2,3, batarg("gid", oid), batargany("sink",1), batargany("b",1))),
 	command("igroup", "group", LALGderive, false, "Sub Group input.", args(2,5, batarg("gid", oid), batargany("sink",1), batarg("pgid", oid), batargany("phash", 2), batargany("b",1))),
@@ -5151,7 +5151,6 @@ static mel_func pp_algebra_init_funcs[] = {
 	 * DONE: the global aggregate is the first value of the result bat of the locakedaggr functions. */
 	{ .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

@@ -40,7 +40,7 @@
 #include "sql_env.h"
 #include "sql_semantic.h"
 #include "sql_privileges.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 #ifdef HAVE_HGE
 #define	VAR_UPCAST hge

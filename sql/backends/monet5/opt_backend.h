@@ -12,7 +12,6 @@
 #define OPT_BACKEND_H
 
 #include "mal.h"
-#include "mal_client.h"
 #include "sql_mvc.h"
 
 struct subbackend;

@@ -29,7 +29,7 @@
  */
 #include "monetdb_config.h"
 #include "opt_reorder.h"
-#include "mal_instruction.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "opt_mitosis.h"
 #include "mal_function_intern.h"

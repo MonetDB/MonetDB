@@ -32,7 +32,7 @@
 
 #include "monetdb_config.h"
 #include "bat5.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 /*
  * The remainder contains the wrapper code over the mserver version 4
@@ -1067,7 +1067,6 @@ BKCdiffcand(Client ctx, bat *ret, const bat *aid, const bat *bid)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func bat5_init_funcs[] = {
  command("bat", "mirror", BKCmirror, false, "Returns the head-mirror image of a BAT (two head columns).", args(1,2, batarg("",oid),batargany("b",1))),
  command("batcalc", "identity", BKCmirror, false, "Returns the unique row identitfiers.", args(1,2, batarg("",oid),batargany("b",0))),
@@ -1111,7 +1110,6 @@ static mel_func bat5_init_funcs[] = {
  command("bat", "diffcand", BKCdiffcand, false, "Calculate difference of two candidate lists", args(1,3, batarg("",oid),batarg("a",oid),batarg("b",oid))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

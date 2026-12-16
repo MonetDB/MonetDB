@@ -27,7 +27,7 @@
  * The headless case assumes all head types are TYPE_void/TYPE_oid
  */
 #include "monetdb_config.h"
-#include "mal_type.h"
+#include "mal.h"
 #include "mal_internal.h"
 
 /*

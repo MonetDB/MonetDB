@@ -27,12 +27,10 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_import.h"
+#include "mal.h"
 #include "mal_interpreter.h"	/* for showErrors() */
-#include "mal_linker.h"			/* for loadModuleLibrary() */
 #include "mal_scenario.h"
 #include "mal_parser.h"
-#include "mal_authorize.h"
 #include "mal_private.h"
 #include "mal_internal.h"
 #include "mal_session.h"

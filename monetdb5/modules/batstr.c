@@ -12,9 +12,8 @@
 #include "gdk.h"
 #include <ctype.h>
 #include <string.h>
-#include "mal_client.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_exception.h"
 #include "str.h"
 
 /* In order to make available a bulk version of a string function with
@@ -6089,7 +6088,6 @@ BATSTRasciify(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return STRbatConvert(cntxt, mb, stk, pci, BATasciify, "batstr.asciify");
 }
 
-#include "mel.h"
 static mel_func batstr_init_funcs[] = {
 	pattern("batstr", "length", STRbatLength, false, "Return the length of a string.", args(1,2, batarg("",int),batarg("s",str))),
 	pattern("batstr", "length", STRbatLength, false, "Return the length of a string.", args(1,3, batarg("",int),batarg("s",str),batarg("s",oid))),
@@ -6289,7 +6287,6 @@ static mel_func batstr_init_funcs[] = {
 	pattern("batstr", "asciify", BATSTRasciify, false, "Transform BAT of strings from UTF8 to ASCII", args(1, 3, batarg("",str), batarg("b",str),batarg("s",oid))),
 	{ .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

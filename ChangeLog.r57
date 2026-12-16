@@ -2,6 +2,8 @@
 # This file is updated with Maddlog
 
 * Wed Dec 16 2026 Sjoerd Mullender <sjoerd@acm.org>
+- All installed MAL include files (mal*.h and also mel.h) have been
+  combined into a single file mal.h.
 - All installed GDK include files except gdk_time.h have been combined
   into a single file gdk.h.
 

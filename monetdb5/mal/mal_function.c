@@ -13,13 +13,13 @@
  * For documentation see website
  */
 #include "monetdb_config.h"
+#include "mal.h"
 #include "mal_function_intern.h"
-#include "mal_resolve.h"		/* for isPolymorphic() & chkProgram() */
 #include "mal_interpreter.h"	/* for showErrors() */
-#include "mal_listing.h"
-#include "mal_namespace.h"
 #include "mal_private.h"
 #include "mal_instruction_intern.h"
+
+#define MAXDEPTH 32
 
 Symbol
 newFunctionArgs(const char *mod, const char *nme, int kind, int args)

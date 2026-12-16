@@ -18,7 +18,7 @@
 #include "sql_catalog.h"
 #include "sql_relation.h"
 #include "rel_updates.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 list *
 partition_find_mergetables(mvc *sql, sql_table *t)

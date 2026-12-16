@@ -11,7 +11,7 @@
 #ifndef _MAL_PROFILER_H
 #define _MAL_PROFILER_H
 
-#include "mal_client.h"
+#include "mal.h"
 
 enum event_phase {
 	MAL_ENGINE = 0,

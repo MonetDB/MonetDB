@@ -14,13 +14,8 @@
 #include "monet_options.h"
 #include "mal.h"
 #include "mal_session.h"
-#include "mal_import.h"
-#include "mal_client.h"
-#include "mal_function.h"
-#include "mal_authorize.h"
 #include "msabaoth.h"
 #include "mutils.h"
-#include "mal_linker.h"
 #include "sql_execute.h"
 #include "sql_scenario.h"
 

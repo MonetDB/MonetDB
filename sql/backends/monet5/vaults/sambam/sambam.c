@@ -39,7 +39,7 @@
 
 #include "monetdb_config.h"
 #include "gdk.h"		// COLnew(), bunfastapp()
-#include "mal_builder.h"	// newStmtArgs(), pushStr()
+#include "mal.h"
 #include "rel_exp.h"		// exp_column()
 #include "rel_file_loader.h"	// fl_register(), fl_unregister()
 #include "sql_monet_backend.h"	// backend, getBackendContext()
@@ -536,7 +536,6 @@ SAMepilogue(Client cntxt, void *ret)
 }
 
 #include "sql_scenario.h"
-#include "mel.h"
 
 static mel_func sam_init_funcs[] = {
 	pattern("sam", "prelude", SAMprelude, false, "", noargs),
@@ -545,7 +544,6 @@ static mel_func sam_init_funcs[] = {
 { .imp=NULL }
 };
 
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

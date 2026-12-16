@@ -11,7 +11,7 @@
 #ifndef _AGGR_H_
 #define _AGGR_H_
 
-#include "mal_client.h"
+#include "mal.h"
 
 extern str AGGRsum3_lng(Client ctx, bat *retval, const bat *bid, const bat *gid,
 			const bat *eid);

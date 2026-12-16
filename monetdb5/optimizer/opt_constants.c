@@ -27,7 +27,7 @@
  * A hash structure could help out with further reduction.
  */
 #include "monetdb_config.h"
-#include "mal_instruction.h"
+#include "mal.h"
 #include "opt_constants.h"
 
 str

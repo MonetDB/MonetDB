@@ -63,6 +63,7 @@
 #include "monetdb_config.h"
 #include "str.h"
 #include <string.h>
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "mutf8.h"
 #include "bigram.h"
@@ -197,13 +198,6 @@ UTF8_strwidth(const char *S)
 	}
 	return (int) len;
 }
-
-/*
- * Here you find the wrappers around the version 4 library code
- * It also contains the direct implementation of the string
- * matching support routines.
- */
-#include "mal_exception.h"
 
 /*
  * The SQL like function return a boolean
@@ -2809,7 +2803,6 @@ STRcontainsjoin(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return STRjoin(stk, pci, "str.containsjoin", str_contains);
 }
 
-#include "mel.h"
 static mel_func str_init_funcs[] = {
 	command("str", "str", STRtostr, false, "Noop routine.", args(1,2, arg("",str),arg("s",str))),
 	command("str", "string", STRTail, false, "Return the tail s[offset..n] of a string s[0..n].", args(1,3, arg("",str),arg("s",str),arg("offset",int))),
@@ -2881,7 +2874,6 @@ static mel_func str_init_funcs[] = {
 	pattern("str", "containsjoin", STRcontainsjoin, false, "The same as STRcontainsjoin, but only produce one output + icase.", args(1,9,batarg("",oid),batarg("l",str),batarg("r",str),batarg("caseignore",bit),batarg("sl",oid),batarg("sr",oid),arg("nil_matches",bit),arg("estimate",lng), arg("anti",bit))),
 	{ .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

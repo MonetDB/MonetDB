@@ -13,8 +13,7 @@
 
 #include "monetdb_config.h"
 
-#include "mal_client.h"
-#include "mal_import.h"
+#include "mal.h"
 
 #define MAXMODULES  128
 

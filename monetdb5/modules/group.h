@@ -11,7 +11,7 @@
 #ifndef _GROUP_H_
 #define _GROUP_H_
 #include "gdk.h"
-#include "mal_client.h"
+#include "mal.h"
 
 extern str GRPgroup1(Client ctx, bat *ngid, bat *next, bat *nhis,
 		     const bat *bid)

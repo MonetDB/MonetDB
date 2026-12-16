@@ -14,7 +14,8 @@
 #error this file should not be included outside its source directory
 #endif
 
-#ifdef _MAL_CLIENT_H_
+#include "mal.h"
+
 /* _MAL_CLIENT_H_ is defined in the same file as Client */
 bool MCinit(void)
 	ATTR_VISIBILITY_HIDDEN;
@@ -22,7 +23,6 @@ void MCpopClientInput(Client c)
 	ATTR_VISIBILITY_HIDDEN;
 int MCreadClient(Client c)
 	ATTR_VISIBILITY_HIDDEN;
-#endif
 
 str malAtomDefinition(const char *name,int tpe)
 	ATTR_VISIBILITY_HIDDEN;

@@ -13,9 +13,7 @@
  * An include file name is also used as library name
  */
 #include "monetdb_config.h"
-#include "mal_module.h"
-#include "mal_linker.h"
-#include "mal_function.h"		/* for throw() */
+#include "mal.h"
 #include "mal_private.h"
 #include "mal_internal.h"
 

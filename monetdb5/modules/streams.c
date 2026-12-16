@@ -19,8 +19,7 @@
 
 #include "monetdb_config.h"
 #include "streams.h"
-#include "mal_exception.h"
-#include "mal_client.h"
+#include "mal.h"
 
 static str
 mnstr_open_rstreamwrap(Client ctx, Stream *S, const char *const *filename)
@@ -234,7 +233,6 @@ bstream_read_wrapwrap(Client ctx, int *res, const Bstream *BS, const int *size)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_atom streams_init_atoms[] = {
  { .name="streams", .basetype="ptr", },
  { .name="bstream", .basetype="ptr", },  { .cmp=NULL }
@@ -256,7 +254,6 @@ static mel_func streams_init_funcs[] = {
  command("streams", "read", bstream_read_wrapwrap, true, "read at least size bytes into the buffer of s", args(1,3, arg("",int),arg("s",bstream),arg("size",int))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

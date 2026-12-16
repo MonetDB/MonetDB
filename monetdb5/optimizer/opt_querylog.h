@@ -12,9 +12,8 @@
 #define _OPT_QUERYLOG_
 
 #include "opt_support.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_instruction.h"
-#include "mal_function.h"
 
 extern str OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				     InstrPtr pci);

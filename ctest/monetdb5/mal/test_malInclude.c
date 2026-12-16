@@ -10,7 +10,6 @@
 
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_import.h"
 #include "mal_parser.h"
 
 int

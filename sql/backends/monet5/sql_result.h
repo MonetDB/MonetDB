@@ -11,7 +11,7 @@
 #ifndef sql_result_H
 #define sql_result_H
 
-#include "mal_client.h"
+#include "mal.h"
 #include "stream.h"
 #include "sql_monet_backend.h"
 #include "sql_mvc.h"

@@ -11,7 +11,7 @@
 #include "monetdb_config.h"
 
 #include "rel_bin.h"
-#include "mal_namespace.h"
+#include "mal.h"
 #include "rel_copy.h"
 #include "rel_pphash.h"
 #include "rel_pptopn.h"
@@ -37,7 +37,6 @@
 #include "sql_optimizer.h"
 #include "sql_gencode.h"
 #include "sql_scenario.h"
-#include "mal_builder.h"
 
 static stmt * rel_bin(backend *be, sql_rel *rel);
 

@@ -20,8 +20,7 @@
 #define _TABLET_IO2_H_
 
 #include "gdk.h"
-#include "mal_exception.h"
-#include "mal_client.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 
 typedef struct Column_t {

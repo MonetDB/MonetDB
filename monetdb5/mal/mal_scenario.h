@@ -11,7 +11,7 @@
 #ifndef _MAL_SCENARIO_H
 #define _MAL_SCENARIO_H
 
-#include "mal_import.h"
+#include "mal.h"
 
 /*#define MAL_SCENARIO_DEBUG*/
 /*

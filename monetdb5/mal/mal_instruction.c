@@ -13,10 +13,9 @@
  * For documentation see website
  */
 #include "monetdb_config.h"
+#include "mal.h"
 #include "mal_instruction_intern.h"
-#include "mal_function.h"		/* for getPC() */
 #include "mal_utils.h"
-#include "mal_exception.h"
 #include "mal_private.h"
 
 /* to avoid memory fragmentation stmt and var blocks are allocated in chunks */

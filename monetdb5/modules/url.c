@@ -47,8 +47,6 @@
 #include "mal.h"
 #include "gdk.h"
 #include <ctype.h>
-#include "mal_exception.h"
-#include "mal_client.h"
 #include "str.h"
 
 typedef str url;
@@ -1006,7 +1004,6 @@ BATextractURLHost(Client ctx, bat *res, const bat *bid, const bit *no_www)
 }
 
 
-#include "mel.h"
 static mel_atom url_init_atoms[] = {
  { .name="url", .basetype="str", .fromstr=URLfromString, .tostr=URLtoString, },  { .cmp=NULL }
 };
@@ -1034,7 +1031,6 @@ static mel_func url_init_funcs[] = {
  command("baturl", "extractURLHost", BATextractURLHost, false, "Extract host from BAT of URLs", args(1,3, batarg("",str), batarg("s",str), arg("no_www", bit))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

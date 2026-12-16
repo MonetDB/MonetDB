@@ -10,7 +10,7 @@
 
 #include "monetdb_config.h"
 #include "sql_monet_backend.h"
-#include "mal_instruction.h"
+#include "mal.h"
 
 #define do_date_trunc(val, DIVISOR)					\
 	timestamp_create(timestamp_date(val),				\

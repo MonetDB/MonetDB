@@ -10,10 +10,9 @@
 
 #include "monetdb_config.h"
 #include "gdk.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "mal_pipelines.h"
-#include "mel.h"
 #include "pipeline.h"
 
 #include "sql_monet_backend.h"

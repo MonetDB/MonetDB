@@ -24,13 +24,11 @@
 #include <longnam.h>
 
 #include "mal.h"
-#include "mal_client.h"
 #include "mutils.h"
 #include "sql_mvc.h"
 #include "sql_scenario.h"
 #include "sql_execute.h"
 #include "sql_monet_backend.h"
-#include "mal_exception.h"
 
 #define FITS_INS_COL "INSERT INTO sys.fits_columns(id, name, type, units, number, table_id) \
 	 VALUES(%d,'%s','%s','%s',%d,%d);"
@@ -1155,7 +1153,6 @@ FITSloadTable(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return msg;
 }
 
-#include "mel.h"
 static mel_func fits_init_funcs[] = {
  pattern("fits", "listdir", FITSdir, true, "Attach all FITS files in the directory", args(1,2, arg("",void),arg("dirname",str))),
  pattern("fits", "listdirpattern", FITSdirpat, true, "Attach all FITS file in the directory, giving a pattern", args(1,3, arg("",void),arg("dirname",str),arg("pattern",str))),
@@ -1165,7 +1162,6 @@ static mel_func fits_init_funcs[] = {
  pattern("fits", "export", FITSexportTable, false, "Export a table to a FITS file", args(1,2, arg("",void),arg("tablename",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)
