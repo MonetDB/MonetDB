@@ -2345,7 +2345,7 @@ ARRAYparser(allocator *ma, char **S, Column *cols, int nr, int *elm, sql_subtype
 			if (t->multiset == MS_VECTOR)
 				id = (int)BATcount(cols[i].c);
 			else
-				id = (int)BATcount(cols[i + (t->multiset == MS_ARRAY?2:1)].c);
+				id = (int)BATcount(cols[i + (t->multiset == MS_ARRAY?2:1)].c); /* rowid col */
 			if (i < 0 || BUNappend(cols[i].c, &id, false) != GDK_SUCCEED)
 				throw(SQL, "SQLfrom_varchar", SQLSTATE(42000) "append failed");
 			i++;

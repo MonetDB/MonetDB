@@ -15,6 +15,7 @@
 #include "rel_tvtree.h"
 #include "rel_exp.h"
 #include "rel_bin.h"
+#include "rel_nested.h"
 #include "sql_statement.h"
 
 static tv_type
@@ -25,7 +26,7 @@ tv_get_type(sql_subtype *st)
 			return TV_MSET;
 		if (st->multiset == MS_SETOF)
 			return TV_SETOF;
-	} else if (st->type->composite)
+	} else if (st->type->composite || st->multiset == MS_VECTOR)
 		return TV_COMP;
 
 	return TV_BASIC;
@@ -101,7 +102,8 @@ static int
 append_values_from_varchar(backend *be, tv_tree *t, stmt *sl, stmt *left, stmt *sel)
 {
     node *n, *m;
-    int sid = 0;
+    int sid = 0, ridcnt = 0;
+	stmt *rid, *msid, *p = NULL;
 
 	switch(t->tvt) {
 		case TV_BASIC:
@@ -111,14 +113,13 @@ append_values_from_varchar(backend *be, tv_tree *t, stmt *sl, stmt *left, stmt *
 				list_append(t->vals, sl);
 			else if (sl->type == st_list) {
 				stmt *sa = sl->op4.lval->h->data;
-				list_append(t->vals, sa->op1);
+				list_append(t->vals, sa);
 			}
 			return 1;
 		case TV_COMP:
 			for (n = t->ctl->h, m = sl->op4.lval->h; n; n = n->next, m = m->next) {
 			    stmt *ts = m->data;
-			    assert(ts->type == st_alias);
-				append_values_from_varchar(be, n->data, ts->op1, left, sel);
+				append_values_from_varchar(be, n->data, ts, left, sel);
 			}
 			return list_length(t->ctl);
 		case TV_MSET:
@@ -127,12 +128,19 @@ append_values_from_varchar(backend *be, tv_tree *t, stmt *sl, stmt *left, stmt *
 
 			sid = append_values_from_varchar(be, t->ctl->h->data, sl, left, sel);
 
-			list_append(t->msid, list_fetch(sl->op4.lval, sid++));
+			ridcnt = list_length(t->rid);
+			if (ridcnt > 0)
+				p = list_fetch(t->rid, ridcnt-1);
+			msid = list_fetch(sl->op4.lval, sid++);
+			rid = nested_rowid(sl);
+			rid = stmt_renumber(be, rid, msid, p);
+
+			list_append(t->msid, msid);
 			if (t->tvt == TV_MSET)
 				list_append(t->msnr, list_fetch(sl->op4.lval, sid++));
-			list_append(t->rid, list_fetch(sl->op4.lval, sid++));
-
 			assert(list_length(sl->op4.lval) == sid);
+
+			list_append(t->rid, rid);
 
 			return sid;
 		default:
@@ -203,7 +211,6 @@ mset_value_from_literal(backend *be, tv_tree *t, sql_exp *values, stmt *left, st
 	assert(i->type == st_list);
 
 	append_values_from_varchar(be, t, i, left, sel);
-
     return true;
 }
 
@@ -362,27 +369,37 @@ tv_generate_stmts(backend *be, tv_tree *t)
 			append(s->op4.lval, ap);
 
 			/* msnr */
+			s->multiset = MS_SETOF;
 			if (t->tvt == TV_MSET) {
 				tmp = stmt_temp(be, tail_type(t->msnr->h->data));
 				ap = stmt_append_bulk(be, tmp, t->msnr);
 				append(s->op4.lval, ap);
+				s->multiset = MS_ARRAY;
 			}
 
 			/* rid */
 			tmp = stmt_temp(be, tail_type(t->rid->h->data));
 			ap = stmt_append_bulk(be, tmp, t->rid);
-			append(s->op4.lval, ap);
+
+			/* need to return nested object rid( elements, msid, msnr ) */
+			s->op1 = ap;
 
 			/* we've appended in the stmt_list so update nrcols */
 			stmt_set_nrcols(s);
+			s->nr = ap->nr;
 			s->subtype = *t->st;
+			s->nested = true;
 			return s;
 		case TV_COMP:
+			ap = stmt_create(be->mvc->sa, st_none);
+			ap->virt = true;
+			ap->composite = true;
+			ap->subtype = *t->st;
 			sl = sa_list(be->mvc->sa);
 			/* gather all the composite (sub)field's statements */
 			for (node *n = t->ctl->h; n; n = n->next)
 				list_append(sl, tv_generate_stmts(be, n->data));
-			return stmt_list(be, sl);
+			return nstmt_create(be, t->st, ap, sl);
 		default:
 			assert(0);
 			return NULL;

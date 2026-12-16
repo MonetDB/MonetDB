@@ -857,6 +857,7 @@ mal_export void freeStack(MalStkPtr stk);
 	FUNC(multiplex);					\
 	FUNC(mvc);						\
 	FUNC(new);						\
+	FUNC(nested);						\
 	FUNC(next);						\
 	FUNC(no_slices);					\
 	FUNC(not);						\

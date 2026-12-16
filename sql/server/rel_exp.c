@@ -494,11 +494,6 @@ nested_exps(mvc *sql, sql_subtype *t, sql_alias *p, const char *name)
 		set_intern(e);
 		append(nested, e);
 	}
-	if (t->multiset && (t->multiset != MS_VECTOR)) {
-		sql_exp *e = exp_alias(sql, atname, "rowid", atname, "rowid", it, CARD_MULTI, true, false, 1);
-		set_intern(e);
-		append(nested, e);
-	}
 	return nested;
 }
 

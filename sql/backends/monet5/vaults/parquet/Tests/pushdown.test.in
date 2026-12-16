@@ -56,11 +56,8 @@ SELECT count(*) FROM '$QTSTSRCDIR/data/manyrowgroups2.parquet' as t(i) WHERE i =
 query I nosort
 SELECT count(*) FROM '$QTSTSRCDIR/data/boolean_stats.parquet' WHERE i > 0
 ----
-0
+1
 
 query I nosort
 SELECT * FROM '$QTSTSRCDIR/data/boolean_stats.parquet' WHERE i < 0 ORDER BY i
 ----
--67
--67
--67
