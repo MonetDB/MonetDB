@@ -23,17 +23,9 @@ mal_export Symbol newFunction(const char *mod, const char *nme, int kind);
 mal_export Symbol newFunctionArgs(const char *mod, const char *nme, int kind, int args);
 mal_export int getPC(MalBlkPtr mb, InstrPtr p);
 
-mal_export str chkFlow(MalBlkPtr mb);
-mal_export str chkDeclarations(MalBlkPtr mb);
-mal_export void clrDeclarations(MalBlkPtr mb);
-mal_export int isLoopBarrier(MalBlkPtr mb, int pc);
-mal_export int getBlockExit(MalBlkPtr mb, int pc);
-mal_export int getBlockBegin(MalBlkPtr mb, int pc);
 mal_export void setVariableScope(MalBlkPtr mb);
 
 mal_export void printFunction(stream *fd, MalBlkPtr mb, MalStkPtr stk, int flg);
-mal_export void debugFunction(stream *fd, MalBlkPtr mb, MalStkPtr stk, int flg,
-			      int first, int size);
 
 #include "mal_exception.h"
 

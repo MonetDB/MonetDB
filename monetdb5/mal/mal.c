@@ -21,7 +21,7 @@
 #include "mal_interpreter.h"
 #include "mal_namespace.h"		/* for initNamespace() */
 #include "mal_profiler.h"
-#include "mal_client.h"
+#include "mal_client_intern.h"
 #include "msabaoth.h"
 #include "mal_dataflow.h"
 #include "mal_private.h"

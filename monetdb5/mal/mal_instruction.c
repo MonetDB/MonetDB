@@ -13,7 +13,7 @@
  * For documentation see website
  */
 #include "monetdb_config.h"
-#include "mal_instruction.h"
+#include "mal_instruction_intern.h"
 #include "mal_function.h"		/* for getPC() */
 #include "mal_utils.h"
 #include "mal_exception.h"
@@ -638,7 +638,7 @@ freeVariable(MalBlkPtr mb, int varid)
  * that do not contribute.
  * All temporary variables are renamed in the process to trim the varid.
  */
-void
+static void
 trimMalVariables_(MalBlkPtr mb, MalStkPtr glb)
 {
 	int *alias, cnt = 0, i, j;

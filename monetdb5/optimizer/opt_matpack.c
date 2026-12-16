@@ -14,6 +14,7 @@
  */
 #include "monetdb_config.h"
 #include "opt_matpack.h"
+#include "mal_function_intern.h"
 
 str
 OPTmatpackImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,

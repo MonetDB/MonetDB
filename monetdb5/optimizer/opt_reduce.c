@@ -11,6 +11,7 @@
 #include "monetdb_config.h"
 #include "opt_reduce.h"
 #include "mal_interpreter.h"
+#include "mal_instruction_intern.h"
 
 str
 OPTreduceImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)

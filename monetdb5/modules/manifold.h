@@ -20,7 +20,8 @@
 #include "mal_exception.h"
 #include "mal_interpreter.h"
 
-mal_export MALfcn MANIFOLDtypecheck(Client cntxt, MalBlkPtr mb, InstrPtr pci,
-				    int checkprops);
+extern MALfcn MANIFOLDtypecheck(Client cntxt, MalBlkPtr mb, InstrPtr pci,
+				int checkprops)
+	ATTR_VISIBILITY_HIDDEN;
 
 #endif /* _MANIFOLD_LIB_ */

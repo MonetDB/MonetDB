@@ -41,7 +41,7 @@
 
 /* (author) M.L. Kersten */
 #include "monetdb_config.h"
-#include "mal_client.h"
+#include "mal_client_intern.h"
 #include "mal_import.h"
 #include "mal_parser.h"
 #include "mal_namespace.h"

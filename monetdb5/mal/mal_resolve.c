@@ -22,6 +22,7 @@
 #include "mal_namespace.h"
 #include "mal_private.h"
 #include "mal_linker.h"
+#include "mal_function_intern.h"
 
 #define MAXTYPEVAR  4
 

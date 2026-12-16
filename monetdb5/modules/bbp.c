@@ -24,7 +24,6 @@
 #include "mal_client.h"
 #include "mal_interpreter.h"
 #include "mal_profiler.h"
-#include "bat5.h"
 #include "mutils.h"
 
 static str

@@ -21,14 +21,6 @@
 #define MIN_PIECE	((BUN) 1000)	/* TODO use realistic size in production */
 
 str
-OIDXdropImplementation(Client cntxt, BAT *b)
-{
-	(void) cntxt;
-	OIDXdestroy(b);
-	return MAL_SUCCEED;
-}
-
-str
 OIDXcreateImplementation(Client cntxt, int tpe, BAT *b, int pieces)
 {
 	int i, loopvar, arg;

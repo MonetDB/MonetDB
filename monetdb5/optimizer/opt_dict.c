@@ -10,6 +10,7 @@
 
 #include "monetdb_config.h"
 #include "opt_dict.h"
+#include "mal_function_intern.h"
 
 static inline InstrPtr
 ReplaceWithNil(MalBlkPtr mb, InstrPtr p, int pos)

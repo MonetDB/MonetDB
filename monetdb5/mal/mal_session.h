@@ -20,12 +20,8 @@ mal_export str MSinitClientPrg(Client cntxt, const char *mod, const char *nme);
 
 mal_export str MALinitClient(Client c, const char *, const char *, const char *);
 mal_export str MALexitClient(Client c);
-mal_export str MALparser(Client c);
 mal_export void MALengine(Client c);
 mal_export void MSresetInstructions(MalBlkPtr mb, int start);
-mal_export void MSresetVariables(MalBlkPtr mb);
-mal_export void MSresetStack(Client cntxt, MalBlkPtr mb, MalStkPtr glb);
-mal_export int MALcommentsOnly(MalBlkPtr mb);
 
 mal_export str optimizeMALBlock(Client cntxt, MalBlkPtr mb);
 

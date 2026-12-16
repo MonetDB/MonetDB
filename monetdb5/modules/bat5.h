@@ -15,6 +15,6 @@
 #include "gdk.h"
 #include "mal_client.h"
 
-mal_export str BKCnewBAT(bat *res, const int *tt, const BUN *cap, role_t role);
-mal_export str BKCmirror(Client ctx, bat *ret, const bat *bid);
+extern str BKCnewBAT(bat *res, const int *tt, const BUN *cap, role_t role);
+
 #endif /*_BAT_H_*/
