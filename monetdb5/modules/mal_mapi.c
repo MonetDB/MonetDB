@@ -31,7 +31,7 @@
  * the module remote.
  */
 #include "monetdb_config.h"
-#include "mal_client.h"
+#include "mal_client_intern.h"
 #include "mal_scenario.h"
 #include "mal_session.h"
 #include "mal_exception.h"

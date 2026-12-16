@@ -34,6 +34,8 @@ str malAtomProperty(mel_func *f)
 Symbol cloneFunction(Module scope, Symbol proc, MalBlkPtr mb, InstrPtr p)
 	ATTR_VISIBILITY_HIDDEN;
 #endif
+MALfcn getAddress(const char *modname, const char *fcnname)
+	ATTR_VISIBILITY_HIDDEN;
 int getBarrierEnvelop(MalBlkPtr mb)
 	ATTR_VISIBILITY_HIDDEN;
 void listFunction(stream *fd, MalBlkPtr mb, MalStkPtr stk, int flg, int first, int step)
@@ -71,6 +73,9 @@ void mal_resource_reset(void)
 	ATTR_VISIBILITY_HIDDEN;
 
 void mal_runtime_reset(void)
+	ATTR_VISIBILITY_HIDDEN;
+
+void mal_startup(void)
 	ATTR_VISIBILITY_HIDDEN;
 
 char *dupError(const char *err)

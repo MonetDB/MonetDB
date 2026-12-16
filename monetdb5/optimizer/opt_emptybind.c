@@ -21,6 +21,7 @@
 #include "opt_aliases.h"
 #include "opt_deadcode.h"
 #include "mal_builder.h"
+#include "mal_function_intern.h"
 
 #define emptyresult(I)					\
 	do {						\

@@ -14,6 +14,7 @@
 #include "monetdb_config.h"
 #include "opt_deadcode.h"
 #include "opt_projectionpath.h"
+#include "mal_function_intern.h"
 
 str
 OPTprojectionpathImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,

@@ -37,12 +37,12 @@ target_sources(mal
   mal_atom.c mal_atom.h
   mal_authorize.c
   mal_builder.c
-  mal_client.c
+  mal_client.c mal_client_intern.h
   mal_exception.c
-  mal_function.c mal_function.h
+  mal_function.c mal_function.h mal_function_intern.h
   mal_import.c
   mal_runtime.c mal_runtime.h
-  mal_instruction.c
+  mal_instruction.c mal_instruction_intern.h
   mal_resource.c mal_resource.h
   mal_interpreter.c mal_interpreter.h
   mal_dataflow.c mal_dataflow.h

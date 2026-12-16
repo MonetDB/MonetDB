@@ -24,7 +24,7 @@
 
 typedef str xml;
 
-mal_export int TYPE_xml;
+extern int TYPE_xml;
 
 extern str XMLxml2str(Client ctx, str *s, const xml *x)
 	ATTR_VISIBILITY_HIDDEN;

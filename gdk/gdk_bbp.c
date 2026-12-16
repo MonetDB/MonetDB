@@ -512,8 +512,7 @@ heapinit(BAT *b, const char *buf,
 		return -1;
 	}
 #if defined(HAVE_GEOM) && defined(GDKLIBRARY_USTR)
-#if GDKLIBRARY <= GDKLIBRARY_USTR
-	if (strcmp(type, "wkb") == 0) {
+	if (bbpversion <= GDKLIBRARY_USTR && strcmp(type, "wkb") == 0) {
 		/* don't trust properties having to do with ordering of
 		 * type wkb because of a bug in the wkbCOMP
 		 * implementation; this was fixed during the lifetime of
@@ -522,7 +521,6 @@ heapinit(BAT *b, const char *buf,
 		nosorted = norevsorted = 0;
 		properties &= ~0x0081;
 	}
-#endif
 #endif
 
 	if (properties & (bbpversion <= GDKLIBRARY_USTR ? ~0x1F81 : ~0x7F81)) {

@@ -19,6 +19,5 @@ mal_export str malIncludeString(Client c, const char *name, str mal,
 				int listing, MALfcn address);
 
 mal_export str malInclude(Client c, const char *name, int listing);
-mal_export void slash_2_dir_sep(str fname);
 
 #endif /*  _MAL_IMPORT_H */

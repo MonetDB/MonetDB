@@ -69,6 +69,15 @@ setFunctionId(InstrPtr p, const char *s)
 mal_export char *getVarNameIntoBuffer(MalBlkPtr mb, int idx, char *buf)
 ATTR_ACCESS(write_only, 3);
 
+static inline int
+getGDKType(int type)
+{
+	if (type <= TYPE_str)
+		return type;
+	if (type == TYPE_any || type == TYPE_void)
+		return TYPE_void;
+	return ATOMtype(type);
+}
 #define getVarKind(M,I)		((M)->var[I].kind)
 #define getVarGDKType(M,I)	getGDKType((M)->var[I].type)
 #define setVarType(M,I,V)	((M)->var[I].type = (V))
@@ -131,40 +140,38 @@ ATTR_ACCESS(write_only, 3);
 #define getDestVar(P)		((P)->argv[0])
 #define setDestVar(P,X)		((P)->argv[0] = (X))
 #define setDestType(M,P,V)	setVarType((M),getDestVar(P),V)
-#define getDestType(M,P)	destinationType(M,P)
+static inline malType
+getDestType(MalBlkPtr mb, InstrPtr p)
+{
+	if (p->argc > 0)
+		return getVarType(mb, getDestVar(p));
+	return TYPE_any;
+}
 #define getArg(P,I)			(P)->argv[I]
 #define setArg(P,I,R)		((P)->argv[I] = (R))
 #define getArgName(M,P,I)	(M)->var[(P)->argv[I]].name
 #define getArgNameIntoBuffer(M,P,I,B)	getVarNameIntoBuffer((M),(P)->argv[I], B)
 #define getArgType(M,P,I)	getVarType((M),(P)->argv[I])
 #define getArgGDKType(M,P,I) getVarGDKType((M),(P)->argv[I])
-#define getGDKType(T)		((T) <= TYPE_str ? (T) : ((T) == TYPE_any ? TYPE_void : findGDKtype(T)))
 
-mal_export void addMalException(MalBlkPtr mb, const char *msg);
-mal_export void mal_instruction_reset(void);
 mal_export InstrPtr newInstruction(MalBlkPtr mb, const char *modnme,
 				   const char *fcnnme);
 mal_export InstrPtr newInstructionArgs(MalBlkPtr mb, const char *modnme,
 				       const char *fcnnme, int args);
 mal_export InstrPtr copyInstruction(MalBlkPtr mb, const InstrRecord *p);
 mal_export InstrPtr copyInstructionArgs(MalBlkPtr mb, const InstrRecord *p, int args);
-mal_export void clrInstruction(InstrPtr p);
 mal_export void freeInstruction(MalBlkPtr mb, InstrPtr p);
 mal_export void clrFunction(InstrPtr p);
 mal_export Symbol newSymbol(const char *nme, int kind);
 mal_export void freeSymbol(Symbol s);
 mal_export void freeSymbolList(Symbol s);
-mal_export void printSignature(stream *fd, Symbol s, int flg);
 
 mal_export MalBlkPtr newMalBlk(int elements);
 mal_export str resetMalBlk(MalBlkPtr *mb);
-mal_export void resetMalTypes(MalBlkPtr mb, int stop);
 mal_export int newMalBlkStmt(MalBlkPtr mb, int elements);
 mal_export int resizeMalBlk(MalBlkPtr mb, int elements);
 mal_export void freeMalBlk(MalBlkPtr mb);
 mal_export MalBlkPtr copyMalBlk(MalBlkPtr mb);
-mal_export void trimMalVariables(MalBlkPtr mb, MalStkPtr stk);
-mal_export void trimMalVariables_(MalBlkPtr mb, MalStkPtr glb);
 mal_export void moveInstruction(MalBlkPtr mb, int pc, int target);
 mal_export str operatorName(int i);
 
@@ -173,11 +180,9 @@ mal_export int findVariableLength(MalBlkPtr mb, const char *name, int len);
 mal_export str getArgDefault(MalBlkPtr mb, InstrPtr p, int idx);
 mal_export int newVariable(MalBlkPtr mb, const char *name, size_t len,
 			   malType type);
-mal_export int cloneVariable(MalBlkPtr dst, MalBlkPtr src, int varid);
 mal_export void setVariableType(MalBlkPtr mb, const int idx, malType type);
 mal_export int newTmpVariable(MalBlkPtr mb, malType type);
 mal_export int newTypeVariable(MalBlkPtr mb, malType type);
-mal_export void freeVariable(MalBlkPtr mb, int varid);
 mal_export void clearVariable(MalBlkPtr mb, int varid);
 mal_export int cpyConstant(MalBlkPtr mb, VarPtr vr);
 mal_export int defConstant(MalBlkPtr mb, int type, ValPtr cst);
@@ -186,13 +191,11 @@ mal_export str convertConstant(allocator *ma, malType type, ValPtr vr);
 
 mal_export void pushInstruction(MalBlkPtr mb, InstrPtr p);
 mal_export InstrPtr pushArgument(MalBlkPtr mb, InstrPtr p, int varid);
-mal_export InstrPtr setArgument(MalBlkPtr mb, InstrPtr p, int idx, int varid);
 mal_export InstrPtr pushReturn(MalBlkPtr mb, InstrPtr p, int varid);
 mal_export InstrPtr pushArgumentId(MalBlkPtr mb, InstrPtr p, const char *name);
 mal_export void delArgument(InstrPtr p, int varid);
 mal_export void setArgType(MalBlkPtr mb, InstrPtr p, int i, int tpe);
 mal_export void setReturnArgument(InstrPtr p, int varid);
-mal_export malType destinationType(MalBlkPtr mb, InstrPtr p);
 mal_export void setPolymorphic(InstrPtr p, int tpe, int force);
 /* Utility macros to inspect an instruction */
 #define functionStart(X) ((X)->token == FUNCTIONsymbol ||	\
@@ -209,10 +212,5 @@ mal_export void setPolymorphic(InstrPtr p, int tpe, int force);
 		       (X)->barrier== RETURNsymbol)
 #define isLinearFlow(X)  (!(blockStart(X) || blockExit(X) ||		\
 			    (X)->barrier== LEAVEsymbol ||  (X)->barrier== REDOsymbol))
-
-mal_export void strBeforeCall(ValPtr v, ValPtr bak);
-mal_export void strAfterCall(ValPtr v, ValPtr bak);
-mal_export void batBeforeCall(ValPtr v, ValPtr bak);
-mal_export void batAfterCall(ValPtr v, ValPtr bak);
 
 #endif /*  _MAL_INSTR_H */

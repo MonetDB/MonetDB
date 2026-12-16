@@ -35,7 +35,6 @@ mal_export Symbol findSymbol(Module usermodule, const char *mod,
 			     const char *fcn);
 mal_export Symbol findSymbolInModule(Module v, const char *fcn);
 mal_export void getModuleList(allocator *ma, Module **out, int *length);
-mal_export void dumpModules(stream *out);
 mal_export BAT *getModules(void);
 
 #define getSymbolIndex(N)  (int)(*(unsigned char*)(N))

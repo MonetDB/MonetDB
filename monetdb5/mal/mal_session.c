@@ -13,7 +13,7 @@
 #include "monetdb_config.h"
 #include "mal_scenario.h"
 #include "mal_session.h"
-#include "mal_instruction.h"	/* for pushEndInstruction() */
+#include "mal_instruction_intern.h"	/* for pushEndInstruction() */
 #include "mal_interpreter.h"	/* for runMAL(), garbageElement() */
 #include "mal_parser.h"			/* for parseMAL() */
 #include "mal_namespace.h"
@@ -22,6 +22,8 @@
 #include "msabaoth.h"
 #include "mal_private.h"
 #include "mal_internal.h"
+#include "mal_client_intern.h"
+#include "mal_function_intern.h"
 #include "gdk.h"				/* for opendir and friends */
 
 /*
@@ -178,7 +180,7 @@ MSresetInstructions(MalBlkPtr mb, int start)
  * The values of global variables are retained.
  * Global variables should not start with C_ or X_
  */
-void
+static void
 MSresetStack(Client cntxt, MalBlkPtr mb, MalStkPtr glb)
 {
 	InstrPtr sig = getInstrPtr(mb, 0);
@@ -213,24 +215,6 @@ MSresetStack(Client cntxt, MalBlkPtr mb, MalStkPtr glb)
 	}
 	assert(k <= mb->vsize);
 	mb->vtop = k;
-}
-
-/* The symbol table be become filled with constant values to be garbage collected
- * The signature is always left behind.
- */
-
-void
-MSresetVariables(MalBlkPtr mb)
-{
-	InstrPtr sig = getInstrPtr(mb, 0);
-	int i;
-
-	if (mb->errors == MAL_SUCCEED)
-		for (i = sig->argc; i < mb->vtop; i++)
-			if (isVarConstant(mb, i)) {
-				VALclear(&getVarConstant(mb, i));
-				clrVarConstant(mb, i);
-			}
 }
 
 /*
@@ -310,7 +294,7 @@ prepareMalBlk(MalBlkPtr mb, const char *s)
 	return resizeMalBlk(mb, cnt);
 }
 
-str
+static str
 MALparser(Client c)
 {
 	InstrPtr p;
@@ -360,7 +344,7 @@ MALparser(Client c)
 	return MAL_SUCCEED;
 }
 
-int
+static int
 MALcommentsOnly(MalBlkPtr mb)
 {
 	int i;

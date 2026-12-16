@@ -18,6 +18,7 @@
 #include "opt_remap.h"
 #include "opt_inline.h"
 #include "opt_multiplex.h"
+#include "mal_function_intern.h"
 
 static InstrPtr
 pushNilAt(MalBlkPtr mb, InstrPtr p, int pos)

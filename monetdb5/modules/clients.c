@@ -23,7 +23,7 @@
 #include "mal_scenario.h"
 #include "mal_instruction.h"
 #include "mal_runtime.h"
-#include "mal_client.h"
+#include "mal_client_intern.h"
 #include "mal_authorize.h"
 #include "mal_internal.h"
 #include "opt_pipes.h"

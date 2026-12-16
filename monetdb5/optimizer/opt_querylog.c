@@ -11,6 +11,7 @@
 #include "monetdb_config.h"
 #include "opt_querylog.h"
 #include "querylog.h"
+#include "mal_function_intern.h"
 
 str
 OPTquerylogImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
