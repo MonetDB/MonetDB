@@ -44,13 +44,6 @@ mal_export str createException(enum malexception, const char *,
 	ATTR_MALLOC
 	ATTR_FORMAT(__printf__, 3, 4)
 	ATTR_RETURNS_NONNULL;
-/*FIXmal_export str createMalException(MalBlkPtr mb, int pc, enum malexception type, const char *prev, const char *format, ...);*/
-mal_export str createMalException(MalBlkPtr, int, enum malexception,
-				  _Printf_format_string_ const char *,
-				  ...)
-	ATTR_MALLOC
-	ATTR_FORMAT(__printf__, 4, 5)
-	ATTR_RETURNS_NONNULL;
 mal_export char *concatErrors(char *err1, const char *err2)
 	ATTR_NONNULL(1, 2)
 	ATTR_RETURNS_NONNULL;

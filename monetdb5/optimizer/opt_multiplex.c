@@ -12,6 +12,7 @@
 #include "opt_multiplex.h"
 #include "manifold.h"
 #include "mal_interpreter.h"
+#include "mal_function_intern.h"
 
 /*
  * The generic solution to the multiplex operators is to translate

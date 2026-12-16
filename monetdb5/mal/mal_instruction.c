@@ -13,7 +13,7 @@
  * For documentation see website
  */
 #include "monetdb_config.h"
-#include "mal_instruction.h"
+#include "mal_instruction_intern.h"
 #include "mal_function.h"		/* for getPC() */
 #include "mal_utils.h"
 #include "mal_exception.h"
@@ -400,13 +400,6 @@ clrFunction(InstrPtr p)
 }
 
 void
-clrInstruction(InstrPtr p)
-{
-	clrFunction(p);
-	memset(p, 0, offsetof(InstrRecord, argv) + p->maxarg * sizeof(p->argv[0]));
-}
-
-void
 freeInstruction(MalBlkPtr mb, InstrPtr p)
 {
 	assert(p && mb && mb->instr_allocator);
@@ -558,35 +551,6 @@ newVariable(MalBlkPtr mb, const char *name, size_t len, malType type)
 	return n;
 }
 
-/* Simplified cloning. */
-int
-cloneVariable(MalBlkPtr tm, MalBlkPtr mb, int x)
-{
-	int res;
-	if (isVarConstant(mb, x))
-		res = cpyConstant(tm, getVar(mb, x));
-	else {
-		res = newTmpVariable(tm, getVarType(mb, x));
-		if (mb->var[x].name)
-			tm->var[x].name = ma_strdup(tm->ma, mb->var[x].name);
-	}
-	if (res < 0)
-		return res;
-	if (isVarFixed(mb, x))
-		setVarFixed(tm, res);
-	if (isVarUsed(mb, x))
-		setVarUsed(tm, res);
-	if (isVarInit(mb, x))
-		setVarInit(tm, res);
-	if (isVarDisabled(mb, x))
-		setVarDisabled(tm, res);
-	if (isVarCleanup(mb, x))
-		setVarCleanup(tm, res);
-	getVarSTC(tm, x) = getVarSTC(mb, x);
-	setVarKind(tm, x, getVarKind(mb, x));
-	return res;
-}
-
 int
 newTmpVariable(MalBlkPtr mb, malType type)
 {
@@ -628,7 +592,7 @@ clearVariable(MalBlkPtr mb, int varid)
 	v->stc = 0;
 }
 
-void
+static void
 freeVariable(MalBlkPtr mb, int varid)
 {
 	clearVariable(mb, varid);
@@ -638,7 +602,7 @@ freeVariable(MalBlkPtr mb, int varid)
  * that do not contribute.
  * All temporary variables are renamed in the process to trim the varid.
  */
-void
+static void
 trimMalVariables_(MalBlkPtr mb, MalStkPtr glb)
 {
 	int *alias, cnt = 0, i, j;
@@ -918,7 +882,7 @@ pushArgument(MalBlkPtr mb, InstrPtr p, int varid)
 	return p;
 }
 
-InstrPtr
+static InstrPtr
 setArgument(MalBlkPtr mb, InstrPtr p, int idx, int varid)
 {
 	int i;
@@ -994,14 +958,6 @@ void
 setReturnArgument(InstrPtr p, int i)
 {
 	setDestVar(p, i);
-}
-
-malType
-destinationType(MalBlkPtr mb, InstrPtr p)
-{
-	if (p->argc > 0)
-		return getVarType(mb, getDestVar(p));
-	return TYPE_any;
 }
 
 /* For polymorphic instructions we should keep around the maximal

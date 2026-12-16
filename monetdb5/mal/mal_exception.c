@@ -15,6 +15,7 @@
 #include "monetdb_config.h"
 #include "mal_exception.h"
 #include "mal_private.h"
+#include "mal_instruction_intern.h"
 
 static const char *exceptionNames[] = {
 	/* 0 */ "MALException",

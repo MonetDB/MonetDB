@@ -196,8 +196,6 @@ extern str sql_dense_rank(bat *rid, const bat *bid)
 	ATTR_VISIBILITY_HIDDEN;
 extern str SQLidentity(Client ctx, oid *rid, const void *i)
 	ATTR_VISIBILITY_HIDDEN;
-extern str BATSQLidentity(Client ctx, bat *rid, const bat *bid)
-	ATTR_VISIBILITY_HIDDEN;
 extern str PBATSQLidentity(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	ATTR_VISIBILITY_HIDDEN;
 extern str create_table_or_view(mvc *sql, char *sname, char *tname, sql_table *t, int temp, int replace)

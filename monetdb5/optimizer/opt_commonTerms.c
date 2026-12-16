@@ -11,6 +11,8 @@
 #include "monetdb_config.h"
 #include "opt_commonTerms.h"
 #include "mal_exception.h"
+#include "mal_function_intern.h"
+
 /*
  * Caveat. A lot of time was lost due to constants that are indistinguisable
  * at the surface level.  It requires the constant optimizer to be ran first.
@@ -23,6 +25,22 @@
 /*
  * Speed up simple insert operations by skipping the common terms.
  */
+
+static void
+traceInstruction(MalBlkPtr mb, MalStkPtr stk, InstrPtr p, int flg)
+{
+	str ps;
+	TRC_DEBUG_IF(MAL_OPTIMIZER) {
+		ps = instruction2str(mb, stk, p, flg);
+		/* ps[strlen(ps)-1] = 0; remove '\n' */
+		if (ps) {
+			TRC_DEBUG_ENDIF(MAL_OPTIMIZER, "%s%s\n",
+					(flg & LIST_MAL_MAPI ? "=" : ""), ps);
+		} else {
+			TRC_DEBUG_ENDIF(MAL_OPTIMIZER, "Failed instruction2str()\n");
+		}
+	}
+}
 
 ATTR_PURE
 static int

@@ -22,8 +22,7 @@
 #define RTLD_GLOBAL 4
 #endif
 
-mal_export MALfcn getAddress(const char *modname, const char *fcnname);
 mal_export char *MSP_locate_sqlscript(allocator *ma, const char *mod_name);
 mal_export str loadLibrary(const char *modulename, int flag);
-mal_export char *locate_file(allocator *ma, const char *basename, const char *ext);
+
 #endif /* _MAL_LINKER_H */

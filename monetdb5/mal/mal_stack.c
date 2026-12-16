@@ -89,7 +89,7 @@ reallocGlobalStack(allocator *ma, MalStkPtr old, int cnt)
  * it may happen that entries are never set to a real value.
  * This can be recognized by the vtype component
  */
-void
+static void
 clearStack(MalStkPtr s)
 {
 	if (!s)

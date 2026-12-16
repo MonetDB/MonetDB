@@ -17,6 +17,5 @@ mal_export str addPipeDefinition(Client cntxt, const char *name,
 				 const char *pipe);
 mal_export bool isOptimizerPipe(const char *name);
 mal_export str addOptimizerPipe(Client cntxt, MalBlkPtr mb, const char *name);
-mal_export void opt_pipes_reset(void);
 
 #endif

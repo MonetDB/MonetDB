@@ -42,7 +42,6 @@
 #include "mal_authorize.h"
 #include "mcrypt.h"
 #include "mutils.h"
-#include "bat5.h"
 #include "msabaoth.h"
 #include "gdk_time.h"
 #include "optimizer.h"

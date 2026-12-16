@@ -12,6 +12,8 @@
 #include "gdk.h"
 #include "opt_mitosis.h"
 #include "mal_interpreter.h"
+#include "mal_client_intern.h"
+#include "mal_function_intern.h"
 
 #define MAXSLICES 128			/* to be refined */
 #define MIN_PART_SIZE 100000	/* minimal record count per partition */

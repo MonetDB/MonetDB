@@ -32,6 +32,7 @@
 #include "mal_instruction.h"
 #include "mal_interpreter.h"
 #include "opt_mitosis.h"
+#include "mal_function_intern.h"
 
 
 #define MAXSLICES 1024			/* to be refined */

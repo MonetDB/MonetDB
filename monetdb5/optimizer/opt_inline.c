@@ -10,6 +10,7 @@
 
 #include "monetdb_config.h"
 #include "opt_inline.h"
+#include "mal_function_intern.h"
 
 #define MAXEXPANSION 256
 

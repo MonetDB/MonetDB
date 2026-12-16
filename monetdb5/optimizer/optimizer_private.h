@@ -15,3 +15,4 @@
 #endif
 
 str OPTwrapper(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p);
+extern void opt_pipes_reset(void);

@@ -200,14 +200,6 @@ getAtomIndex(const char *nme, size_t len, int deftype)
 	return deftype;
 }
 
-inline int
-findGDKtype(int type)
-{
-	if (type == TYPE_any || type == TYPE_void)
-		return TYPE_void;
-	return ATOMtype(type);
-}
-
 int
 isIdentifier(str s)
 {

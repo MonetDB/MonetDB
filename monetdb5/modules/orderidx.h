@@ -19,6 +19,5 @@
 
 mal_export str OIDXcreateImplementation(Client cntxt, int tpe, BAT *b,
 					int pieces);
-mal_export str OIDXdropImplementation(Client cntxt, BAT *b);
 
 #endif /* _OIDX_H */

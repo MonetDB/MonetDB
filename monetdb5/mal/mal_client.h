@@ -189,19 +189,10 @@ mal_export bool default_pipeline_mode;
 
 mal_export Client MCgetClient(int id);
 mal_export Client MCinitClient(oid user, bstream *fin, stream *fout);
-mal_export void MCstopClients(Client c);
-mal_export int MCactiveClients(void);
 mal_export void MCcloseClient(Client c);
-mal_export str MCsuspendClient(int id);
-mal_export str MCawakeClient(int id);
 mal_export int MCpushClientInput(Client c, bstream *new_input, int listing,
 				 const char *prompt);
 mal_export int MCvalid(Client c);
 mal_export void MCsetClientInfo(Client c, const char *property, const char *value);
-
-#ifdef LIBMONETDB5
-extern int MCinitClientThread(Client c);
-extern bool MCshutdowninprogress(void);
-#endif
 
 #endif /* _MAL_CLIENT_H_ */

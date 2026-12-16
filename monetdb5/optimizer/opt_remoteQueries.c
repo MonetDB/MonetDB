@@ -12,6 +12,7 @@
 #include "opt_remoteQueries.h"
 #include "mal_interpreter.h"	/* for showErrors() */
 #include "mal_builder.h"
+#include "mal_function_intern.h"
 
 /*
  * The instruction sent is produced with a variation of call2str

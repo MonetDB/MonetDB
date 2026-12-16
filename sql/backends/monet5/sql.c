@@ -40,7 +40,6 @@
 #include "mal_interpreter.h"
 #include "mal_scenario.h"
 #include "mal_profiler.h"
-#include "bat5.h"
 #include "opt_pipes.h"
 #include "clients.h"
 #include "mal_instruction.h"
@@ -3564,13 +3563,6 @@ SQLidentity(Client ctx, oid *ret, const void *i)
 }
 
 str
-BATSQLidentity(Client ctx, bat *ret, const bat *bid)
-{
-	(void) ctx;
-	return BKCmirror(ctx, ret, bid);
-}
-
-str
 PBATSQLidentity(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	bat *res = getArgReference_bat(stk, pci, 0);
@@ -6636,7 +6628,6 @@ static mel_func sql_init_funcs[] = {
  pattern("sql", "createorderindex", sql_createorderindex, true, "Instantiate the order index on a column", args(0,3, arg("sch",str),arg("tbl",str),arg("col",str))),
  pattern("sql", "droporderindex", sql_droporderindex, true, "Drop the order index on a column", args(0,3, arg("sch",str),arg("tbl",str),arg("col",str))),
  command("calc", "identity", SQLidentity, false, "Returns a unique row identitfier.", args(1,2, arg("",oid),argany("",0))),
- command("batcalc", "identity", BATSQLidentity, false, "Returns the unique row identitfiers.", args(1,2, batarg("",oid),batargany("b",0))),
  pattern("batcalc", "identity", PBATSQLidentity, false, "Returns the unique row identitfiers.", args(2,4, batarg("resb",oid),arg("ns",oid),batargany("b",0),arg("s",oid))),
  pattern("batsql", "row_number", PBATSQLrow_number, false, "Returns the unique row number.", args(2,4, batarg("resb",lng),arg("ns",oid),batargany("b",0),arg("s",oid))),
  pattern("sql", "querylog_catalog", sql_querylog_catalog, false, "Obtain the query log catalog", args(8,8, batarg("id",oid),batarg("user",str),batarg("defined",timestamp),batarg("query",str),batarg("pipe",str),batarg("plan",str),batarg("mal",int),batarg("optimize",lng))),

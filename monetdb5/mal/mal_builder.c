@@ -21,6 +21,7 @@
 #include "mal_builder.h"
 #include "mal_function.h"
 #include "mal_namespace.h"
+#include "mal_instruction_intern.h"
 
 InstrPtr
 newAssignmentArgs(MalBlkPtr mb, int args)
@@ -80,16 +81,6 @@ newStmtArgs(MalBlkPtr mb, const char *module, const char *name, int args)
 }
 
 InstrPtr
-newReturnStmt(MalBlkPtr mb)
-{
-	InstrPtr q = newAssignment(mb);
-
-	if (q != NULL)
-		q->barrier = RETURNsymbol;
-	return q;
-}
-
-InstrPtr
 newFcnCallArgs(MalBlkPtr mb, const char *mod, const char *fcn, int args)
 {
 	const char *fcnName, *modName;
@@ -111,34 +102,6 @@ InstrPtr
 newFcnCall(MalBlkPtr mb, const char *mod, const char *fcn)
 {
 	return newFcnCallArgs(mb, mod, fcn, MAXARG);
-}
-
-InstrPtr
-newComment(MalBlkPtr mb, const char *val)
-{
-	InstrPtr q = newInstruction(mb, NULL, NULL);
-	ValRecord cst;
-	int k;
-
-	if (q == NULL)
-		return NULL;
-	q->token = REMsymbol;
-	q->barrier = 0;
-	if (VALinit(mb->ma, &cst, TYPE_str, val) == NULL) {
-		str msg = createException(MAL, "newComment", "Can not allocate comment");
-		addMalException(mb, msg);
-		freeInstruction(mb, q);
-		return NULL;
-	}
-	k = defConstant(mb, TYPE_str, &cst);
-	if (k < 0) {
-		freeInstruction(mb, q);
-		return NULL;
-	}
-	getArg(q, 0) = k;
-	clrVarConstant(mb, getArg(q, 0));
-	setVarDisabled(mb, getArg(q, 0));
-	return q;
 }
 
 InstrPtr
