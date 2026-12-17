@@ -32,18 +32,13 @@
 #include "rel_physical.h"
 #include "rel_remote.h"
 #include "mal.h"
-#include "mal_client.h"
 #include "mal_interpreter.h"
-#include "mal_resolve.h"
-#include "mal_client.h"
 #include "mal_interpreter.h"
 #include "mal_scenario.h"
 #include "mal_profiler.h"
 #include "opt_pipes.h"
 #include "clients.h"
-#include "mal_instruction.h"
 #include "mal_resource.h"
-#include "mal_authorize.h"
 #include "mal_pipelines.h"
 #include "pipeline.h"
 
@@ -5530,7 +5525,6 @@ SQLstr_stop_vacuum(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 #include "sql_transaction.h"
 #include "for.h"
 #include "dict.h"
-#include "mel.h"
 
 
 static str
@@ -6703,7 +6697,6 @@ static mel_func sql_init_funcs[] = {
  command("sql", "no_slices", SQLno_slices, false, "Return number of slices of table", args(1,3, arg("", int), arg("schema",str), arg("table",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

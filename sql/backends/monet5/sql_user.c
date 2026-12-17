@@ -22,7 +22,7 @@
 #include "sql_mvc.h"
 #include "sql_privileges.h"
 #include "mal_interpreter.h"
-#include "mal_authorize.h"
+#include "mal.h"
 #include "mcrypt.h"
 #include "sql_execute.h"
 #include "opt_pipes.h"

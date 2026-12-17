@@ -11,8 +11,8 @@
 #ifndef _OPTIMIZER_H
 #define _OPTIMIZER_H
 
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_namespace.h"
 #include "opt_support.h"
 
 extern str optimizer_epilogue(Client ctx, void *ret);

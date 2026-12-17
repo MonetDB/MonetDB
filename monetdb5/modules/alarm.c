@@ -24,10 +24,8 @@
  */
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_client.h"
 #include "mal_interpreter.h"
 #include <time.h>
-#include "mal_exception.h"
 
 static str
 ALARMusec(Client ctx, lng *ret)
@@ -111,7 +109,6 @@ ALARMtime(Client ctx, int *res)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func alarm_init_funcs[] = {
  pattern("alarm", "sleep", ALARMsleep, true, "Sleep a few milliseconds and return the slept value", args(1,2, argany("",1),argany("msecs",1))),
  command("alarm", "usec", ALARMusec, true, "Return time since Jan 1, 1970 in microseconds.", args(1,1, arg("",lng))),
@@ -120,7 +117,6 @@ static mel_func alarm_init_funcs[] = {
  command("alarm", "ctime", ALARMctime, true, "Return the current time as a C-time string.", args(1,1, arg("",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

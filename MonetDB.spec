@@ -651,8 +651,7 @@ used from the MAL level.
 
 %files server-devel
 %defattr(-,root,root)
-%{_includedir}/monetdb/mal*.h
-%{_includedir}/monetdb/mel.h
+%{_includedir}/monetdb/mal.h
 %{_libdir}/libmonetdb5*.so
 %{_libdir}/pkgconfig/monetdb5.pc
 %{_datadir}/monetdb/cmake/monetdb5Targets*.cmake
@@ -725,6 +724,7 @@ This package contains files needed to develop SQL extensions.
 
 %files SQL-devel
 %defattr(-,root,root)
+%{_includedir}/monetdb/mal_backend.h
 %{_includedir}/monetdb/opt_backend.h
 %{_includedir}/monetdb/rel_*.h
 %{_includedir}/monetdb/sql*.h

@@ -21,8 +21,6 @@
  */
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_exception.h"
-#include "mal_client.h"
 #include <fenv.h>
 #include "mmath_private.h"
 
@@ -725,7 +723,6 @@ MATHpi(Client ctx, dbl *pi)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func mmath_init_funcs[] = {
  command("mmath", "acos", MATHunary_ACOSflt, false, "", args(1,2, arg("",flt),arg("x",flt))),
  command("mmath", "acos", MATHunary_ACOSdbl, false, "The acos(x) function calculates the arc cosine of x, that is the value whose cosine is x. The value is returned in radians and is mathematically defined to be between 0 and PI (inclusive).", args(1,2, arg("",dbl),arg("x",dbl))),
@@ -788,7 +785,6 @@ static mel_func mmath_init_funcs[] = {
  command("mmath", "pi", MATHpi, false, "return an important mathematical value", args(1,1, arg("",dbl))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

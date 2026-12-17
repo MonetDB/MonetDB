@@ -10,7 +10,6 @@
 
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_exception.h"
 #include "group.h"
 
 str
@@ -171,7 +170,6 @@ GRPsubgroup21(Client ctx, bat *ngid, const bat *bid, const bat *gid)
 	return GRPsubgroup5(ctx, ngid, NULL, NULL, bid, NULL, gid, NULL, NULL);
 }
 
-#include "mel.h"
 static mel_func group_init_funcs[] = {
  command("group", "group", GRPgroup1, false, "", args(3,4, batarg("groups",oid),batarg("extents",oid),batarg("histo",lng),batargany("b",1))),
  command("group", "group", GRPgroup2, false, "", args(3,5, batarg("groups",oid),batarg("extents",oid),batarg("histo",lng),batargany("b",1),batarg("s",oid))),
@@ -211,7 +209,6 @@ static mel_func group_init_funcs[] = {
  command("group", "subgroupdone", GRPsubgroup51, false, "", args(1,6, batarg("",oid),batargany("b",1),batarg("s",oid),batarg("g",oid),batarg("e",oid),batarg("h",lng))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

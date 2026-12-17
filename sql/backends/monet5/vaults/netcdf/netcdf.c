@@ -14,9 +14,7 @@
 #include "sql_monet_backend.h"
 #include "sql_execute.h"
 #include "sql_scenario.h"
-#include "mal_exception.h"
 #include "mal.h"
-#include "mal_client.h"
 
 /* SQL statements for population of NetCDF catalog */
 #define INSFILE \
@@ -965,7 +963,6 @@ NCDFimportVariable(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return msg;
 }
 
-#include "mel.h"
 static mel_func netcdf_init_funcs[] = {
  command("netcdf", "test", NCDFtest, false, "Returns number of variables in a given NetCDF dataset (file)", args(1,2, arg("",int),arg("filename",str))),
  pattern("netcdf", "attach", NCDFattach, true, "Register a NetCDF file in the vault", args(1,2, arg("",void),arg("filename",str))),
@@ -973,7 +970,6 @@ static mel_func netcdf_init_funcs[] = {
  pattern("netcdf", "importvariable", NCDFimportVariable, true, "Import variable: create array and load data from variable varname of file fileid", args(1,3, arg("",void),arg("fileid",int),arg("varname",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

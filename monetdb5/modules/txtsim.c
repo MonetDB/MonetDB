@@ -12,7 +12,6 @@
 #include "gdk.h"
 #include "str.h"
 #include "mal.h"
-#include "mal_exception.h"
 #include "mal_interpreter.h"
 #include "mutf8.h"
 #include <string.h>
@@ -1502,7 +1501,6 @@ str_2_qgrams(Client ctx, bat *ret, const char *const *val)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func txtsim_init_funcs[] = {
 	pattern("txtsim", "dameraulevenshtein", TXTSIMdameraulevenshtein, false, "Calculates Damerau-Levenshtein distance between two strings, operation costs (ins/del = 1, replacement = 1, transposition = 2)", args(1,3,arg("",int),arg("x",str),arg("y",str))),
 	pattern("txtsim", "dameraulevenshtein", TXTSIMdameraulevenshtein, false, "Calculates Damerau-Levenshtein distance between two strings, variable operation costs (ins/del, replacement, transposition)", args(1,6,arg("",int),arg("x",str),arg("y",str),arg("insdel_cost",int),arg("replace_cost",int),arg("transpose_cost",int))),
@@ -1526,7 +1524,6 @@ static mel_func txtsim_init_funcs[] = {
 	command("txtsim", "minjarowinklerjoin", TXTSIMminjarowinklerjoin, false, "", args(2, 10, batarg("",oid),batarg("",oid), batarg("l",str),batarg("r",str),batarg("threshold",dbl),batarg("sl",oid),batarg("sr",oid),arg("nil_matches",bit),arg("estimate",lng),arg("anti",bit))),
 	{ .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

@@ -10,7 +10,7 @@
 
 #include "monetdb_config.h"
 #include "opt_generator.h"
-#include "mal_builder.h"
+#include "mal.h"
 
 /*
  * (c) Martin Kersten, Sjoerd Mullender

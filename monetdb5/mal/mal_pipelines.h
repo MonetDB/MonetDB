@@ -12,7 +12,6 @@
 #define _MAL_PIPELINES_H
 
 #include "mal.h"
-#include "mal_client.h"
 
 typedef struct Pipelines {
 	Client cntxt;   /* for debugging and client resolution */

@@ -25,7 +25,7 @@
 #include "sql_storage.h"
 #include "sql_semantic.h"
 #include "sql_parser.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 #define PRIV_ROLE_ADMIN 0
 

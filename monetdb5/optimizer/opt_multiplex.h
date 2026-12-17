@@ -11,7 +11,6 @@
 #ifndef _OPT_MULTIPLEX_H_
 #define _OPT_MULTIPLEX_H_
 #include "mal.h"
-#include "mal_builder.h"
 #include "opt_support.h"
 
 extern str OPTmultiplexImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,

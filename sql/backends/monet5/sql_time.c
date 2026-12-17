@@ -11,7 +11,7 @@
 #include "monetdb_config.h"
 #include "sql_monet_backend.h"
 #include "sql_datetime.h"
-#include "mal_instruction.h"
+#include "mal.h"
 
 static inline daytime
 daytime_2time_daytime_imp(daytime input,

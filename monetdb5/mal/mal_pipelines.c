@@ -9,13 +9,12 @@
  */
 
 #include "monetdb_config.h"
+#include "mal.h"
 #include "mal_pipelines.h"
-#include "mal_exception.h"
 #include "mal_private.h"
 #include "mal_internal.h"
 #include "mal_runtime.h"
 #include "mal_resource.h"
-#include "mal_function.h"
 
 #include "gdk.h"
 

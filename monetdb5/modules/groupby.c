@@ -46,7 +46,6 @@
 #include "mal.h"
 #include "mal_interpreter.h"
 #include "group.h"
-#include "mal_exception.h"
 
 /*
  * The implementation is based on a two-phase process. In phase 1, we estimate
@@ -195,12 +194,10 @@ GROUPmulticolumngroup(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return msg;
 }
 
-#include "mel.h"
 static mel_func groupby_init_funcs[] = {
  pattern("group", "multicolumn", GROUPmulticolumngroup, false, "Derivation of a group index over multiple columns.", args(3,4, batarg("ref",oid),batarg("grp",oid),batargany("hist",0),batvarargany("b",0))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

@@ -11,7 +11,7 @@
 #include "monetdb_config.h"
 #include <fenv.h>
 #include "mmath_private.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 
 static str
@@ -697,7 +697,6 @@ CMDscience_bat_logbs(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return CMDscienceBINARY(stk, pci, logbsf, logbs, "batmmath.logbs");
 }
 
-#include "mel.h"
 static mel_func batmmath_init_funcs[] = {
  pattern("batmmath", "asin", CMDscience_bat_asin, false, "", args(1,2, batarg("",dbl),batarg("x",dbl))),
  pattern("batmmath", "asin", CMDscience_bat_asin, false, "", args(1,3, batarg("",dbl),batarg("x",dbl),batarg("s",oid))),
@@ -824,7 +823,6 @@ static mel_func batmmath_init_funcs[] = {
  pattern("batmmath", "rand", CMDscience_bat_randintarg, true, "", args(1,2, batarg("",int),arg("card",lng))), /* version with cardinality input */
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

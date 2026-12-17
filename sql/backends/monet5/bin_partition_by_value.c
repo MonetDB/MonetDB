@@ -20,7 +20,7 @@
 #include "rel_bin.h"
 #include "rel_exp.h"
 #include "rel_rewriter.h"
-#include "mal_builder.h"
+#include "mal.h"
 #include "sql_pp_statement.h"
 #include "sql_storage.h"
 

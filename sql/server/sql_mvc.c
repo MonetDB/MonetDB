@@ -30,9 +30,8 @@
 #include "rel_statistics.h"
 #include "rel_remote.h"
 
-#include "mal_authorize.h"
+#include "mal.h"
 #include "mal_profiler.h"
-#include "mal_exception.h"
 #include "mal_interpreter.h"
 
 static void

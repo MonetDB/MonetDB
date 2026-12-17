@@ -12,7 +12,7 @@
 #include "sql_monet_backend.h"
 #include "sql_cast.h"
 #include "sql_result.h"
-#include "mal_instruction.h"
+#include "mal.h"
 
 /* TODO get max size for all from type */
 static size_t

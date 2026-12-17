@@ -473,13 +473,17 @@ class server(Popen):
     def __init__(self, args=[], stdin=None, stdout=None, stderr=None,
                  mapiport=None, dbname=os.getenv('TSTDB'), dbfarm=None,
                  dbextra=None, bufsize=0,
-                 notrace=False, ipv6=True, cleandb=False):
+                 notrace=False, ipv6=True, cleandb=False, nthreads=None):
         '''Start a server process.'''
         cmd = _server[:]
         if not cmd:
             cmd = ['mserver5',
-                   '--set', 'mapi_listenaddr=all' if ipv6 else 'mapi_listenaddr=0.0.0.0',
-                   '--set', 'gdk_nr_threads=1']
+                   '--set', 'mapi_listenaddr=all' if ipv6 else 'mapi_listenaddr=0.0.0.0']
+        if nthreads is not None:
+            cmd.extend(['--set', f'gdk_nr_threads={nthreads}'])
+        elif os.getenv('GDK_NR_THREADS') is not None:
+            cmd.extend(['--set',
+                        'gdk_nr_threads=' + os.getenv('GDK_NR_THREADS')])
         if os.getenv('PIPELINE'):
             cmd.append('--pipeline')
         if os.getenv('NOWAL'):
@@ -592,10 +596,6 @@ class server(Popen):
                          encoding='utf-8',
                          **kw)
         self.isserver = True
-        if stderr == PIPE:
-            self.stderr = _BufferedPipe(self.stderr)
-        if stdout == PIPE:
-            self.stdout = _BufferedPipe(self.stdout)
         # store database name and port in the returned instance for the
         # client to pick up
         self.dbname = dbname
@@ -646,3 +646,7 @@ class server(Popen):
                     sys.stdout.write(self.stdout.read())
                 raise TimeoutExpired(cmd, 30)
             time.sleep(0.1)
+        if stderr == PIPE:
+            self.stderr = _BufferedPipe(self.stderr)
+        if stdout == PIPE:
+            self.stdout = _BufferedPipe(self.stdout)

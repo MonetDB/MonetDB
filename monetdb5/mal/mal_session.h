@@ -11,8 +11,7 @@
 #ifndef _MAL_SESSION_H
 #define _MAL_SESSION_H
 
-#include "mal_client.h"
-#include "mal_resolve.h"
+#include "mal.h"
 
 mal_export str malBootstrap(const char *const *modules, bool embedded,
 			    const char *initpasswd);

@@ -27,7 +27,8 @@
  * The headless case assumes all head types are TYPE_void/TYPE_oid
  */
 #include "monetdb_config.h"
-#include "mal_type.h"
+#include "mal.h"
+#include "mal_internal.h"
 
 /*
  * At any point we should be able to construct an ascii representation of
@@ -200,13 +201,13 @@ getAtomIndex(const char *nme, size_t len, int deftype)
 	return deftype;
 }
 
-int
-isIdentifier(str s)
+bool
+isIdentifier(const char *s)
 {
 	if (!isalpha((unsigned char) *s))
-		return -1;
+		return false;
 	for (; s && *s; s++)
 		if (!isalnum((unsigned char) *s) && *s != '_')
-			return -1;
-	return 0;
+			return false;
+	return true;
 }

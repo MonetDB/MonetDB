@@ -32,9 +32,8 @@
  * @+ Module Definition
  */
 #include "monetdb_config.h"
-#include "mal_client.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_exception.h"
 
 static str
 BLOBnitems(Client ctx, int *ret, blob **b)
@@ -277,7 +276,6 @@ BLOBblob_fromstr_bulk(Client ctx, bat *res, const bat *bid, const bat *sid)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func blob_init_funcs[] = {
  command("blob", "blob", BLOBblob_blob, false, "Noop routine.", args(1,2, arg("",blob),arg("s",blob))),
  command("blob", "blob", BLOBblob_fromstr, false, "", args(1,2, arg("",blob),arg("s",str))),
@@ -291,7 +289,6 @@ static mel_func blob_init_funcs[] = {
  command("batcalc", "blob", BLOBblob_fromstr_bulk, false, "", args(1,3, batarg("",blob),batarg("b",str),batarg("s",oid))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

@@ -11,7 +11,7 @@
 #ifndef _MAL_FUNCTION_INTERN_H_
 #define _MAL_FUNCTION_INTERN_H_
 
-#include "mal_function.h"
+#include "mal.h"
 
 extern str chkFlow(MalBlkPtr mb);
 extern str chkDeclarations(MalBlkPtr mb);

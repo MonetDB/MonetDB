@@ -10,9 +10,8 @@
 
 #include "monetdb_config.h"
 #include "gdk.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_instruction.h"
-#include "mal_exception.h"
 #include "mal_pipelines.h"
 #include "pipeline.h"
 
@@ -1034,7 +1033,6 @@ SOPfetch_global(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr p)
 	return SOPfetch_(cntxt, mb, stk, p, 0);
 }
 
-#include "mel.h"
 static mel_func pp_sort_init_funcs[] = {
  pattern("sort", "merge", PPmerge, false, "", args(3,7,
 			batarg("rzzl", int), batarg("rzzb", int), batarg("rzza", int),
@@ -1053,7 +1051,6 @@ static mel_func pp_sort_init_funcs[] = {
  pattern("sop", "fetch_global", SOPfetch_global, false, "fetch a set of global bats", args(1,2, batvarargany("res",0), batarg("tree", oid))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

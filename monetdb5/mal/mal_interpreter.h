@@ -16,9 +16,8 @@
 #ifndef _MAL_INTERPRET_H
 #define _MAL_INTERPRET_H
 
-#include "mal_client.h"
+#include "mal.h"
 #include "mal_profiler.h"
-#include "mal_arguments.h"
 
 /*
  * Activation of a thread requires construction of the argument list

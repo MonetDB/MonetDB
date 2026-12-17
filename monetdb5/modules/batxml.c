@@ -31,11 +31,10 @@
 #ifdef HAVE_LIBXML
 #include <libxml/parser.h>
 #endif
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_function.h"
 #include "xml.h"
 
-#include "mel.h"
 
 #ifdef HAVE_LIBXML
 
@@ -1742,7 +1741,6 @@ AGGRsubxml(Client ctx, bat *retval, const bat *bid, const bat *gid, const bat *e
 
 #endif /* HAVE_LIBXML */
 
-#include "mel.h"
 static mel_func batxml_init_funcs[] = {
  command("batxml", "xml", BATXMLstr2xml, false, "Cast the string to an xml compliant string.", args(1,2, batarg("",xml),batarg("src",str))),
  command("batxml", "str", BATXMLxml2str, false, "Cast the xml to a string.", args(1,2, batarg("",str),batarg("src",xml))),
@@ -1768,7 +1766,6 @@ static mel_func batxml_init_funcs[] = {
  command("batcalc", "xml", BATXMLstr2xml, false, "", args(1,2, batarg("",xml),batarg("src",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

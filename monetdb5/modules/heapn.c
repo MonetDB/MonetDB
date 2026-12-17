@@ -10,7 +10,7 @@
 
 #include "monetdb_config.h"
 #include "gdk.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "mal_pipelines.h"
 #include "pipeline.h"
@@ -1989,7 +1989,6 @@ HEAPgroups(Client ctx, bat *rid, bat *pid, bat *gid)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func heapn_init_funcs[] = {
 	pattern("heapn", "new", HEAPnew, false, "return new heap sink, simple topn no order by cols", args(1,3,
 				batarg("sink",oid),
@@ -2054,7 +2053,6 @@ static mel_func heapn_init_funcs[] = {
 	{ .imp=NULL }
 };
 
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

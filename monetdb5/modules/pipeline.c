@@ -10,7 +10,7 @@
 
 #include "monetdb_config.h"
 #include "gdk.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "mal_pipelines.h"
 #include "pp_hash.h"
@@ -657,7 +657,6 @@ source_next(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func pipeline_init_funcs[] = {
  pattern("pipeline", "counter", PPcounter, true, "return counter source", args(1,2,
 	 batarg("sink", bte),
@@ -730,7 +729,6 @@ static mel_func pipeline_init_funcs[] = {
  )),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

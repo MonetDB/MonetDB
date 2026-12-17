@@ -12,8 +12,7 @@
 #define _OPT_FOR_
 #include "opt_support.h"
 #include "mal_interpreter.h"
-#include "mal_instruction.h"
-#include "mal_function.h"
+#include "mal.h"
 
 extern str OPTforImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				InstrPtr pci);

@@ -9,25 +9,7 @@
 #]]
 
 set(mal_public_headers
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_arguments.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_authorize.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_client.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_errors.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_exception.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_function.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_import.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_instruction.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_builder.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_linker.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_listing.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_module.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_namespace.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_resolve.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_stack.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_type.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mal_prelude.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/mel.h)
+  ${CMAKE_CURRENT_SOURCE_DIR}/mal.h)
 
 add_library(mal OBJECT)
 
@@ -39,7 +21,7 @@ target_sources(mal
   mal_builder.c
   mal_client.c mal_client_intern.h
   mal_exception.c
-  mal_function.c mal_function.h mal_function_intern.h
+  mal_function.c mal_function_intern.h
   mal_import.c
   mal_runtime.c mal_runtime.h
   mal_instruction.c mal_instruction_intern.h
@@ -47,16 +29,16 @@ target_sources(mal
   mal_interpreter.c mal_interpreter.h
   mal_dataflow.c mal_dataflow.h
   mal_pipelines.c
-  mal_linker.c  mal_linker.h
-  mal_listing.c mal_listing.h
+  mal_linker.c
+  mal_listing.c
   mal_module.c
   mal_namespace.c
   mal_parser.c mal_parser.h
   mal_profiler.c mal_profiler.h
-  mal_resolve.c mal_resolve.h
+  mal_resolve.c
   mal_scenario.c mal_scenario.h
   mal_session.c mal_session.h
-  mal_stack.c mal_stack.h
+  mal_stack.c
   mal_type.c
   mal_utils.c mal_utils.h
   mal_embedded.c mal_embedded.h

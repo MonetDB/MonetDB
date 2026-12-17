@@ -13,11 +13,9 @@
  */
 
 #include "monetdb_config.h"
+#include "mal.h"
 #include "mal_instruction_intern.h"
-#include "mal_function.h"		/* for getPC() */
 #include "mal_utils.h"
-#include "mal_exception.h"
-#include "mal_listing.h"
 
 /*
  * Since MAL programs can be created on the fly by linked-in query
@@ -284,7 +282,7 @@ fcnDefinition(MalBlkPtr mb, InstrPtr p, str t, int flg, str base, size_t len)
 	}
 
 	advance(t, base, len);
-	if (p->varargs & VARARGS && !copystring(&t, "...", &len))
+	if (p->varargs && !copystring(&t, "...", &len))
 		return base;
 
 	if (p->retc == 1) {
@@ -294,7 +292,7 @@ fcnDefinition(MalBlkPtr mb, InstrPtr p, str t, int flg, str base, size_t len)
 		if (!copystring(&t, tpe, &len)) {
 			return base;
 		}
-		if (p->varargs & VARRETS && !copystring(&t, "...", &len))
+		if (p->varrets && !copystring(&t, "...", &len))
 			return base;
 	} else {
 		if (!copystring(&t, ") (", &len))
@@ -308,7 +306,7 @@ fcnDefinition(MalBlkPtr mb, InstrPtr p, str t, int flg, str base, size_t len)
 			if (i < p->retc - 1 && !copystring(&t, ", ", &len))
 				return base;
 		}
-		if (p->varargs & VARRETS && !copystring(&t, "...", &len))
+		if (p->varrets && !copystring(&t, "...", &len))
 			return base;
 		if (!copystring(&t, ")", &len))
 			return base;

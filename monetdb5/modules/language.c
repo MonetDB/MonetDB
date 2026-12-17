@@ -27,10 +27,7 @@
 
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_module.h"
 #include "mal_session.h"
-#include "mal_resolve.h"
-#include "mal_client.h"
 #include "mal_interpreter.h"
 #include "mal_dataflow.h"
 #include "mal_pipelines.h"
@@ -79,7 +76,6 @@ MALpipelines( Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return runMALpipelines(cntxt, mb, pc, pci->jump, maxparts, sink, stk);
 }
 
-#include "mel.h"
 static mel_func language_init_funcs[] = {
  pattern("language", "dataflow", MALstartDataflow, false, "The current guarded block is executed using dataflow control.", args(1,1, arg("",bit))),
  pattern("language", "pass", MALpass, false, "Cheap instruction to discard storage while retaining the dataflow dependency", args(0,1, argany("v",1))),
@@ -88,7 +84,6 @@ static mel_func language_init_funcs[] = {
  pattern("language", "pipelines", MALpipelines, false, "The current guarded block in Parallel Pipelines", args(3,4, arg("",bit), arg("counter", int), arg("handle", ptr), batargany("sink", 1))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

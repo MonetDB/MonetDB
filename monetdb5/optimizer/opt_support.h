@@ -12,9 +12,6 @@
 #define _OPT_SUPPORT_H
 
 #include "mal.h"
-#include "mal_function.h"
-#include "mal_client.h"
-#include "mal_builder.h"
 
 /*
  * The optimizers should all be equipped with debugging code

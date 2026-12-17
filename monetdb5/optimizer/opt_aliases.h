@@ -11,7 +11,7 @@
 #ifndef _OPT_ALIASES_
 #define _OPT_ALIASES_
 #include "opt_support.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 extern str OPTaliasesImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				    InstrPtr p);

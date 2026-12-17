@@ -12,7 +12,7 @@
 #include "stream.h"
 #include "mapi.h"
 #include "monetdbe_mapi.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 #define MAPIalloc(sz) malloc(sz)
 #define MAPIfree(p)   free(p)

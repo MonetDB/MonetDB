@@ -12,14 +12,10 @@
 #include "monetdb_config.h"
 #include "mal.h"
 
-#include "mal_stack.h"
-#include "mal_linker.h"
-#include "mal_authorize.h"
 #include "mal_session.h"
 #include "mal_scenario.h"
 #include "mal_parser.h"
 #include "mal_interpreter.h"
-#include "mal_namespace.h"		/* for initNamespace() */
 #include "mal_profiler.h"
 #include "mal_client_intern.h"
 #include "msabaoth.h"

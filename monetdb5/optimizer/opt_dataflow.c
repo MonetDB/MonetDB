@@ -13,7 +13,7 @@
  */
 #include "monetdb_config.h"
 #include "opt_dataflow.h"
-#include "mal_instruction.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "mal_function_intern.h"
 #include "manifold.h"

@@ -11,8 +11,7 @@
 #ifndef _MAL_INSTR_INTERN_H
 #define _MAL_INSTR_INTERN_H
 
-#include "mal_instruction.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 extern void trimMalVariables(MalBlkPtr mb, MalStkPtr stk)
 	ATTR_VISIBILITY_HIDDEN;

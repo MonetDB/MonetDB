@@ -40,6 +40,7 @@
 	} while (0)
 
 #include "monetdb_config.h"
+#include "mal.h"
 #include "algebra.h"
 
 /*
@@ -2075,7 +2076,6 @@ ALGcorr(Client ctx, dbl *res, const bat *bid1, const bat *bid2)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func algebra_init_funcs[] = {
  command("algebra", "groupby", ALGgroupby, false, "Produces a new BAT with groups identified by the head column. The result contains tail times the head value, ie the tail contains the result group sizes.", args(1,3, batarg("",oid),batarg("gids",oid),batarg("cnts",lng))),
  command("algebra", "find", ALGfind, false, "Returns the index position of a value.  If no such BUN exists return OID-nil.", args(1,3, arg("",oid),batargany("b",1),argany("t",1))),
@@ -2160,7 +2160,6 @@ static mel_func algebra_init_funcs[] = {
  command("aggr", "exist", ALGexist, false, "", args(1,3, arg("",bit),batargany("b",2),argany("h",1))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)
