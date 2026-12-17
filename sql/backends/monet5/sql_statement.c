@@ -9,7 +9,7 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_type.h"
+#include "mal.h"
 #include "sql_mem.h"
 #include "sql_stack.h"
 #include "sql_statement.h"
@@ -20,9 +20,6 @@
 #include "rel_exp.h"
 #include "rel_prop.h"
 #include "rel_nested.h"
-
-#include "mal_namespace.h"
-#include "mal_builder.h"
 
 /*
  * Some utility routines to generate code
@@ -339,7 +336,22 @@ stmt_bat_new(backend *be, sql_subtype *tpe, lng estimate)
 		q = pushInt(be->mb, q, (int)estimate);
 	pushInstruction(be->mb, q);
 
-	stmt *s = stmt_create(be->mvc->sa, st_alias);
+	stmt *s = stmt_create(be->mvc->sa, st_bat);
+	if (tpe->type->composite || tpe->multiset) { /* handle nested types */
+		/* sofar only handles composites */
+		list * nl = sa_list(be->mvc->sa);
+		if (tpe->type->composite) {
+			for (node *n = tpe->type->d.fields->h; n; n = n->next) {
+				sql_arg *f = n->data;
+				stmt * i = stmt_bat_new(be, &f->type, estimate);
+				append(nl, i);
+			}
+		}
+		s->op4.lval = nl;
+		s->composite = tpe->type->composite;
+		s->multiset = tpe->multiset;
+		s->nested = true;
+	}
 	s->subtype = *tpe;
 	s->q = q;
 	s->nr = q->argv[0];
@@ -369,7 +381,7 @@ stmt_bat_new2(backend *be, sql_subtype *tpe, stmt *sz_base)
 	qq = pushArgument(be->mb, qq, q->argv[0]);
 	pushInstruction(be->mb, qq);
 
-	stmt *s = stmt_create(be->mvc->sa, st_alias);
+	stmt *s = stmt_create(be->mvc->sa, st_bat);
 	s->subtype = *tpe;
 	s->q = qq;
 	s->nr = qq->argv[0];
@@ -723,7 +735,7 @@ stmt_bat(backend *be, sql_column *c, sql_alias *tname, int access, int partition
 
 	/* for read access tid.project(col) */
 	if (!c->t->s && ATOMIC_PTR_GET(&c->t->data)) { /* declared table */
-		stmt *s = stmt_create(be->mvc->sa, st_bat);
+		stmt *s = stmt_create(be->mvc->sa, st_col);
 		int *l = ATOMIC_PTR_GET(&c->t->data);
 
 		if (s == NULL) {
@@ -784,7 +796,7 @@ stmt_bat(backend *be, sql_column *c, sql_alias *tname, int access, int partition
 
 	bool enabled = ma_get_eb(be->mvc->sa)->enabled;
 	ma_get_eb(be->mvc->sa)->enabled = false;
-	stmt *s = stmt_create(be->mvc->sa, st_bat);
+	stmt *s = stmt_create(be->mvc->sa, st_col);
 	ma_get_eb(be->mvc->sa)->enabled = enabled;
 	if (s == NULL) {
 		freeInstruction(be->mb, q);
@@ -848,7 +860,7 @@ stmt_idxbat(backend *be, sql_idx *i, sql_alias *tname, int access, int partition
 
 	bool enabled = ma_get_eb(be->mvc->sa)->enabled;
 	ma_get_eb(be->mvc->sa)->enabled = false;
-	stmt *s = stmt_create(be->mvc->sa, st_idxbat);
+	stmt *s = stmt_create(be->mvc->sa, st_idx);
 	ma_get_eb(be->mvc->sa)->enabled = enabled;
 	if (s == NULL) {
 		freeInstruction(be->mb, q);
@@ -1199,6 +1211,7 @@ stmt_const(backend *be, stmt *s, stmt *val)
 	InstrPtr q = NULL;
 	MalBlkPtr mb = be->mb;
 
+	s = nested_rowid(s); /* iff nested only project constant over the rowids column */
 	if (s == NULL)
 		goto bailout;
 	if (val)
@@ -2672,6 +2685,8 @@ stmt_join_cand(backend *be, stmt *op1, stmt *op2, stmt *lcand, stmt *rcand, int 
 	InstrPtr q = NULL;
 	const char *sjt = inner?joinRef:outerjoinRef;
 
+	op1 = nested_rowid(op1);
+	op2 = nested_rowid(op2);
 	if (need_left) {
 		cmptype = cmp_equal;
 		sjt = leftjoinRef;
@@ -2793,6 +2808,8 @@ stmt_semijoin(backend *be, stmt *op1, stmt *op2, stmt *lcand, stmt *rcand, int i
 	MalBlkPtr mb = be->mb;
 	InstrPtr q = NULL;
 
+	op1 = nested_rowid(op1);
+	op2 = nested_rowid(op2);
 	if (op1 == NULL || op2 == NULL || op1->nr < 0 || op2->nr < 0)
 		goto bailout;
 
@@ -2878,13 +2895,12 @@ stmt_project(backend *be, stmt *op1, stmt *op2)
 	if (!op2->nrcols)
 		return stmt_const(be, op1, op2);
 	if (op2->nested)
-		return stmt_nest(be, op1, op2, &stmt_project);
+		return stmt_nested_project(be, op1, op2);
 	InstrPtr q = stmt_project_join(be, op1, op2, false);
 	if (q) {
 		stmt *s = stmt_create(be->mvc->sa, st_join);
-		if (s == NULL) {
+		if (s == NULL)
 			return NULL;
-		}
 
 		s->op1 = op1;
 		s->op2 = op2;
@@ -3571,6 +3587,7 @@ nested_dump_header(mvc *sql, MalBlkPtr mb, InstrPtr instrlist, InstrPtr tblPtr, 
 			lenPtr = pushInt(mb, lenPtr, t->digits);
 			scalePtr = pushInt(mb, scalePtr, t->scale);
 			if (c->nested) {
+				/* first a dummy column */
 				multisetPtr = pushInt(mb, multisetPtr, c->subtype.multiset + (c->nested?MS_OUTPUT_ARG:0));
 				dimPtr = pushInt(mb, dimPtr, c->subtype.dim);
 				InstrPtr q = newStmt(mb, batRef, newRef);
@@ -3583,12 +3600,26 @@ nested_dump_header(mvc *sql, MalBlkPtr mb, InstrPtr instrlist, InstrPtr tblPtr, 
 				instrlist = pushArgument(mb, instrlist, getArg(q, 0));
 
 				instrlist = nested_dump_header(sql, mb, instrlist, tblPtr, nmePtr, tpePtr, lenPtr, scalePtr, multisetPtr, dimPtr, unnest_stmt(c));
+				if (c->multiset) {
+					/* at end add array_id's */
+					tblPtr = pushStr(mb, tblPtr, fqtn);
+					nmePtr = pushStr(mb, nmePtr, cn);
+					tpePtr = pushStr(mb, tpePtr, (t->type->localtype == TYPE_void ? "char" : t->type->base.name));
+					lenPtr = pushInt(mb, lenPtr, t->digits);
+					scalePtr = pushInt(mb, scalePtr, t->scale);
+
+					multisetPtr = pushInt(mb, multisetPtr, 0);
+					dimPtr = pushInt(mb, dimPtr, 0);
+					while (c->type == st_alias && c->op1)
+						c = c->op1;
+					instrlist = pushArgument(mb, instrlist, c->op1?c->op1->nr:c->nr);
+				}
 				if (!instrlist)
 					return NULL;
 			} else {
 				multisetPtr = pushInt(mb, multisetPtr, 0);
 				dimPtr = pushInt(mb, dimPtr, 0);
-				instrlist = pushArgument(mb, instrlist,c->nr);
+				instrlist = pushArgument(mb, instrlist, c->nr);
 			}
 		} else {
 			ma_close(&ta_state);
@@ -3808,83 +3839,15 @@ stmt_append_bulk(backend *be, stmt *c, list *l)
 	return NULL;
 }
 
-static int
-renumber(backend *be, stmt *p, stmt *c)
-{
-	list *ms = unnest_stmt(c);
-	int len = list_length(ms) - 1;
 
-	/* next_value_ms + renumber */
-	stmt *rowids = ms->t->data;
-
-	/* call next_value_ms */
-	InstrPtr r = newStmt(be->mb, batsqlRef, "next_value_ms");
-	r = pushReturn(be->mb, r, newTmpVariable(be->mb, TYPE_int));
-	r = pushArgument(be->mb, r, rowids->nr);
-	if (p)
-		r = pushArgument(be->mb, r, p->flag);
-	else
-		r = pushInt(be->mb, r, 0); /* start from 1 */
-	pushInstruction(be->mb, r);
-
-	len--;
-	if (c->subtype.multiset == MS_ARRAY)
-		len--;
-	stmt *msid = list_fetch(ms, len);
-
-	/* call renumber */
-	InstrPtr q = newStmt(be->mb, batsqlRef, "renumber");
-	q = pushArgument(be->mb, q, msid->nr);
-	q = pushArgument(be->mb, q, rowids->nr);
-	q = pushArgument(be->mb, q, getArg(r, 0));
-	pushInstruction(be->mb, q);
-
-	/* now update msid and rowids */
-	rowids->nr = getArg(r, 0);
-	msid->nr = getArg(q, 0);
-	return getArg(r, 1);
-}
-
-static stmt *
+stmt *
 stmt_packn(backend *be, stmt *c, stmt *nr)
 {
 	MalBlkPtr mb = be->mb;
 	InstrPtr q = NULL;
 
-	if (c->nested) {
-		int ctnr = 0;
-		if (c->subtype.multiset)
-			ctnr = renumber(be, NULL, c);
-
-		list *ops = unnest_stmt(c);
-		list *nops = sa_list(be->mvc->sa);
-		sql_subtype *st = tail_type(c);
-		for(node *n = ops->h; n; n = n->next) {
-			stmt *i = n->data, *oi = i;
-
-			i = stmt_packn(be, oi, nr);
-			i->nested = oi->nested;
-			i->subtype = *tail_type(oi);
-			i->tname = oi->tname;
-			i->cname = oi->cname;
-			i->label = oi->label;
-			append(nops, i);
-		}
-		stmt *r = stmt_list(be, nops);
-		if (r == NULL)
-			return NULL;
-		r->nested = true;
-		r->subtype = *st;
-		r->tname = c->tname;
-		r->cname = c->cname;
-		r->label = c->label;
-		if (c->type == st_alias)
-			r = stmt_alias(be, r, c->label, c->tname, c->cname);
-
-		if (r && ctnr)
-			r->flag = ctnr;
-		return r;
-	}
+	if (c->nested)
+		return nested_packn(be, c, nr);
 	if (c == NULL || c->nr < 0)
 		goto bailout;
 	q = newStmtArgs(mb, matRef, packIncrementRef, 3);
@@ -3927,39 +3890,8 @@ stmt_pack_add(backend *be, stmt *c, stmt *a)
 	MalBlkPtr mb = be->mb;
 	InstrPtr q = NULL;
 
-	if (c->nested) {
-		int ctnr = 0;
-		if (c->subtype.multiset)
-			ctnr = renumber(be, c, a);
-		list *ops1 = unnest_stmt(c);
-		list *ops2 = unnest_stmt(a);
-		list *nops = sa_list(be->mvc->sa);
-		sql_subtype *st = tail_type(a);
-		for(node *n = ops1->h, *m = ops2->h; n && m; n = n->next, m = m->next) {
-			stmt *i1 = n->data, *i2 = m->data;
-			stmt *i = i2, *oi = i;
-			i = stmt_pack_add(be, i1, oi);
-			i->nested = oi->nested;
-			i->subtype = *tail_type(oi);
-			i->tname = oi->tname;
-			i->cname = oi->cname;
-			i->label = oi->label;
-			append(nops, i);
-		}
-		stmt *r = stmt_list(be, nops);
-		if (r == NULL)
-			return NULL;
-		r->nested = true;
-		r->subtype = *st;
-		r->tname = a->tname;
-		r->cname = a->cname;
-		r->label = a->label;
-		if (a->type == st_alias)
-			r = stmt_alias(be, r, a->label, a->tname, a->cname);
-		if (r && ctnr)
-			r->flag = ctnr;
-		return r;
-	}
+	if (c->nested)
+		return nested_pack_add(be, c, a);
 
 	if (c == NULL || a == NULL || c->nr < 0 || a->nr < 0)
 		goto bailout;
@@ -4201,7 +4133,7 @@ stmt_exception(backend *be, stmt *cond, const char *errstr, int errcode)
 	return NULL;
 }
 
-/* The type setting is not propagated to statements such as st_bat and st_append,
+/* The type setting is not propagated to statements such as st_col and st_append,
 	because they are not considered projections */
 static void
 tail_set_type(mvc *m, stmt *st, sql_subtype *t)
@@ -4568,6 +4500,25 @@ stmt_binop(backend *be, stmt *op1, stmt *op2, stmt *sel, sql_subfunc *op)
 }
 
 #define LANG_INT_OR_MAL(l)  ((l)==FUNC_LANG_INT || (l)==FUNC_LANG_MAL)
+
+list *
+unnest_stmt_deep(stmt *o)
+{
+	while (o->type == st_alias)
+		o = o->op1;
+	if (stmt_has_nested_objs(o) || (o && o->type == st_list && o->op4.lval)) {
+		list *l = sa_list(o->op4.lval->sa);
+		for (node *n = o->op4.lval->h; n; n = n->next) {
+			stmt *s = n->data;
+			if (s->nested)
+				list_join(l, unnest_stmt_deep(s));
+			else
+				list_append(l, s);
+		}
+		return l;
+	}
+	return o->op4.lval;
+}
 
 stmt *
 stmt_Nop(backend *be, stmt *ops, stmt *sel, sql_subfunc *f, stmt* rows)
@@ -5090,9 +5041,9 @@ tail_type(stmt *st)
 		case st_list:
 			st = st->op4.lval->t->data;
 			continue;
-		case st_bat:
+		case st_col:
 			return &st->op4.cval->type;
-		case st_idxbat:
+		case st_idx:
 			if (hash_index(st->op4.idxval->type)) {
 				return sql_fetch_localtype(TYPE_lng);
 			} else if (oid_index(st->op4.idxval->type)) {
@@ -5160,7 +5111,7 @@ stmt_has_null(stmt *s)
 		return stmt_has_null(s->op1);
 	case st_join:
 		return stmt_has_null(s->op2);
-	case st_bat:
+	case st_col:
 		return s->op4.cval->null;
 
 	default:
@@ -5199,6 +5150,8 @@ static const char *_column_name(allocator *sa, stmt *st);
 const char *
 column_name(allocator *sa, stmt *st)
 {
+	if (!st)
+		return NULL;
 	if (!st->cname)
 		st->cname = _column_name(sa, st);
 	return st->cname;
@@ -5245,7 +5198,7 @@ _column_name(allocator *sa, stmt *st)
 		if (st->op3)
 			return column_name(sa, st->op3);
 		break;
-	case st_bat:
+	case st_col:
 		return st->op4.cval->base.name;
 	case st_atom:
 		if (st->op4.aval->data.vtype == TYPE_str)

@@ -11,7 +11,7 @@
 #include "monetdb_config.h"
 #include "querylog.h"
 #include "gdk_time.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 /* (c) M.L. Kersten
  * The query logger facility is hardwired to avoid interference
@@ -442,7 +442,6 @@ QLOGcall(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return msg;
 }
 
-#include "mel.h"
 static mel_func querylog_init_funcs[] = {
  command("querylog", "enable", QLOGenableThreshold, false, "Turn on the query logger", args(0,1, arg("threshold",int))),
  command("querylog", "enable", QLOGenable, false, "Turn on the query logger", noargs),
@@ -455,7 +454,6 @@ static mel_func querylog_init_funcs[] = {
  pattern("querylog", "call", QLOGcall, false, "Add a new query call to the query log", args(0,8, arg("tick1",timestamp),arg("tick2",timestamp),arg("arg",str),arg("tuples",lng),arg("xtime",lng),arg("rtime",lng),arg("cpu",int),arg("iowait",int))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

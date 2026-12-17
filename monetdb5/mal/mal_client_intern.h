@@ -11,7 +11,7 @@
 #ifndef _MAL_CLIENT_INTERN_H_
 #define _MAL_CLIENT_INTERN_H_
 
-#include "mal_client.h"
+#include "mal.h"
 
 extern int MCinitClientThread(Client c)
 	ATTR_VISIBILITY_HIDDEN;

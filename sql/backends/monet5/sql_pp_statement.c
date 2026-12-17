@@ -9,14 +9,11 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_instruction.h"
-#include "mal_type.h"
+#include "mal.h"
 #include "sql_gencode.h"
 #include "sql_statement.h"
 #include "sql_pp_statement.h"
 #include "rel_exp.h"
-
-#include "mal_builder.h"
 
 void
 set_need_pipeline(backend *be)

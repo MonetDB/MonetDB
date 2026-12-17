@@ -21,10 +21,8 @@
  * They should be implemented with parameter-less functions.
  */
 #include "monetdb_config.h"
-#include "mal_instruction.h"
+#include "mal.h"
 #include "mal_atom.h"
-#include "mal_namespace.h"
-#include "mal_exception.h"
 #include "mal_private.h"
 
 str

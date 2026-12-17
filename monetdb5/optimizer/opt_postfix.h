@@ -11,7 +11,7 @@
 #ifndef _OPT_POSTFIX_
 #define _OPT_POSTFIX_
 #include "opt_support.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 extern str OPTpostfixImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				    InstrPtr p);

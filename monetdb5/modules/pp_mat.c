@@ -14,9 +14,8 @@
  * check mat into partitioned set.
  */
 #include "monetdb_config.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_instruction.h"
 #include "mal_pipelines.h"
 #include "pp_mat.h"
 #include "pp_hash.h"
@@ -572,7 +571,6 @@ MATcounters_get(Client ctx, int *partid, int *sliceid, const bat *mat, const int
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 mel_func pp_mat_init_funcs[] = {
  pattern("mat", "new", MATnew, false, "Create mat for partitioning", args(1,3, batargany("mat",1),argany("tt",1),arg("nr",int))),
  pattern("mat", "new", MATnew, false, "Create mat for partitioning", args(1,4, batargany("mat",1),argany("tt",1),arg("nr",int), arg("hashsize", lng))),
@@ -588,7 +586,6 @@ mel_func pp_mat_init_funcs[] = {
  command("mat", "counters_get", MATcounters_get, false, "Return part and slice id", args(2, 4, arg("partid", int), arg("sliceid", int), batargany("mat", 1), arg("partnr", int))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

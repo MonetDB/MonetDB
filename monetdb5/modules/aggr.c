@@ -10,7 +10,6 @@
 
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_exception.h"
 #include "aggr.h"
 
 /*
@@ -1580,7 +1579,6 @@ uniques_guess(Client c, lng *guess, const bat *bid)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func aggr_init_funcs[] = {
  command("aggr", "sum", AGGRsum3_dbl, false, "Grouped tail sum on bte", args(1,4, batarg("",dbl),batarg("b",bte),batarg("g",oid),batargany("e",1))),
  command("aggr", "sum", AGGRsum3_bte, false, "Grouped tail sum on bte", args(1,4, batarg("",bte),batarg("b",bte),batarg("g",oid),batargany("e",1))),
@@ -1987,7 +1985,6 @@ static mel_func aggr_init_funcs[] = {
 
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

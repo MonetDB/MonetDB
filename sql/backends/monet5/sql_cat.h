@@ -20,7 +20,7 @@
 #include "sql_statement.h"
 #include "sql_env.h"
 #include "sql_mvc.h"
-#include "mal_function.h"
+#include "mal.h"
 
 extern str SQLcreate_seq(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci) ;
 extern str SQLalter_seq(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci) ;

@@ -21,9 +21,8 @@
 #include "sql_mvc.h"
 #include "sql_qc.h"
 #include "sql_optimizer.h"
-#include "mal_namespace.h"
+#include "mal.h"
 #include "querylog.h"
-#include "mal_builder.h"
 
 #include "rel_select.h"
 #include "rel_prop.h"

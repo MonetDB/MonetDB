@@ -16,7 +16,6 @@
 #endif
 
 #include "mal.h"
-#include "mal_client.h"
 
 extern str runMALdataflow(Client cntxt, MalBlkPtr mb, int startpc, int stoppc,
 			  MalStkPtr stk);

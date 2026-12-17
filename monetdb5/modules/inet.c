@@ -22,8 +22,6 @@
 #include "monetdb_config.h"
 #include "gdk.h"
 #include "mal.h"
-#include "mal_exception.h"
-#include "mal_client.h"
 
 /*
  * @* Implementation Code
@@ -821,7 +819,6 @@ INETnull(void)
 	return &inet_nil;
 }
 
-#include "mel.h"
 static mel_atom inet_init_atoms[] = {
  { .name="inet", .basetype="lng", .size=sizeof(inet), .null=INETnull, .cmp=INETcompare, .equal=INETequal, .fromstr=INETfromString, .tostr=INETtoString, },  { .cmp=NULL }
 };
@@ -851,7 +848,6 @@ static mel_func inet_init_funcs[] = {
  command("calc", "inet", INET_fromstr, false, "Convert a string to an inet", args(1,2, arg("",inet),arg("s",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

@@ -11,7 +11,7 @@
 #ifndef _MAL_MINIMAL_PIPE_
 #define _MAL_MINIMAL_PIPE_
 #include "opt_support.h"
-#include "mal_instruction.h"
+#include "mal.h"
 
 extern str OPTminimalpipeImplementation(Client cntxt, MalBlkPtr mb,
 					MalStkPtr stk, InstrPtr p);

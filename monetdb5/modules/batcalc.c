@@ -10,7 +10,7 @@
 
 #include "monetdb_config.h"
 #include "gdk.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 
 static str
@@ -1273,7 +1273,6 @@ CMDifthen(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 
 static str
 batcalc_init(void)
@@ -2114,7 +2113,6 @@ static mel_func batcalc_init_funcs[] = {
  { .imp=NULL }
 
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

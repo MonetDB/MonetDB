@@ -10,7 +10,7 @@
 
 #include "monetdb_config.h"
 #include "opt_commonTerms.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_function_intern.h"
 
 /*

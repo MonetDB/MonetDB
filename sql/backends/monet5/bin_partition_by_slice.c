@@ -17,11 +17,10 @@
 
 #include "bin_partition_by_slice.h"
 #include "bin_partition.h"
-#include "mal_namespace.h"
+#include "mal.h"
 #include "rel_bin.h"
 #include "rel_exp.h"
 #include "rel_rewriter.h"
-#include "mal_builder.h"
 #include "sql_gencode.h"
 #include "sql_pp_statement.h"
 #include "sql_scenario.h"

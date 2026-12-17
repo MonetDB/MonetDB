@@ -21,6 +21,7 @@
  * The routines below are linked with the kernel by default
  */
 #include "monetdb_config.h"
+#include "mal.h"
 #include "mal_scenario.h"
 #include "optimizer.h"
 #include "optimizer_private.h"
@@ -41,7 +42,6 @@ optimizer_epilogue(Client ctx, void *ret)
 		pattern("optimizer", NAME, OPTwrapper, false, DESC, args(1,3, arg("",str),arg("mod",str),arg("fcn",str)))
 
 
-#include "mel.h"
 static mel_func optimizer_init_funcs[] = {
 	optwrapper_pattern("aliases", "Alias removal optimizer"),
 	optwrapper_pattern("coercions", "Handle simple type coercions"),
@@ -87,7 +87,6 @@ static mel_func optimizer_init_funcs[] = {
 	{.imp = NULL}
 };
 
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

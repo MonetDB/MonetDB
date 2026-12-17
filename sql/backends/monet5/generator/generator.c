@@ -17,7 +17,6 @@
 #include "gdk_time.h"
 #include "mal.h"
 #include "mal_backend.h"
-#include "mal_function.h"
 #include "mal_interpreter.h"
 
 #define IDENTITY(x) (x)
@@ -2087,7 +2086,6 @@ VLTgenerator_new(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return msg;
 }
 
-#include "mel.h"
 static mel_func generator_init_funcs[] = {
 	pattern("generator", "new", VLTgenerator_new, false, "",
 		args(1, 3, batarg("", bte), arg("first", bte),
@@ -2462,7 +2460,6 @@ static mel_func generator_init_funcs[] = {
 		     batarg("gen", hge))),
 #endif
 	{.imp = NULL}};
-#include "mal_import.h"
 #ifdef _MSC_VER
 # undef read
 # pragma section(".CRT$XCU", read)

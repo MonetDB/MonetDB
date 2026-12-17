@@ -19,9 +19,7 @@
 #include <string.h>
 
 #include "mal.h"
-#include "mal_client.h"
 #include "mal_interpreter.h"
-#include "mal_exception.h"
 
 #include <wchar.h>
 
@@ -1844,7 +1842,6 @@ LIKEjoin1(Client ctx, bat *r1, const bat *lid, const bat *rid, const bat *elid,
 			*elid, *cid, *anti);
 }
 
-#include "mel.h"
 static mel_func pcre_init_funcs[] = {
  command("pcre", "match", PCREmatch, false, "Perl Compatible Regular Expression pattern matching against a string", args(1,3, arg("",bit),arg("s",str),arg("pat",str))),
  command("pcre", "imatch", PCREimatch, false, "Caseless Perl Compatible Regular Expression pattern matching against a string", args(1,3, arg("",bit),arg("s",str),arg("pat",str))),
@@ -1869,7 +1866,6 @@ static mel_func pcre_init_funcs[] = {
  command("algebra", "likejoin", LIKEjoin1, false, "The same as LIKEjoin_esc, but only produce one output", args(1,10,batarg("",oid),batarg("l",str),batarg("r",str),batarg("esc",str),batarg("caseignore",bit),batarg("sl",oid),batarg("sr",oid),arg("nil_matches",bit),arg("estimate",lng), arg("anti",bit))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

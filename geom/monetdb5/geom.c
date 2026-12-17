@@ -16,7 +16,7 @@
 #include "geom.h"
 #include "geod.h"
 #include "geom_atoms.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 mbr mbrNIL = {0}; // will be initialized properly by geom prelude
 
@@ -5735,7 +5735,6 @@ batgeom_YMaxFromMBR_mbr(Client ctx, bat *ret, bat *b)
 	return wkbCoordinateFromMBR_bat(ctx, ret, b, &(int){4});
 }
 
-#include "mel.h"
 static mel_atom geom_init_atoms[] = {
  { .name="mbr", .basetype="lng", .size=sizeof(mbr), .tostr=mbrTOSTR, .fromstr=mbrFROMSTR, .hash=mbrHASH, .null=mbrNULL, .cmp=mbrCOMP, .equal=mbrEQ, .read=mbrREAD, .write=mbrWRITE, },
  { .name="wkb", .tostr=wkbTOSTR, .fromstr=wkbFROMSTR, .hash=wkbHASH, .null=wkbNULL, .cmp=wkbCOMP, .equal=wkbEQ, .read=wkbREAD, .write=wkbWRITE, .put=wkbPUT, .del=wkbDEL, .length=wkbLENGTH, .heap=wkbHEAP, },
@@ -6013,7 +6012,6 @@ static mel_func geom_init_funcs[] = {
  command("batgeom", "YMaxFromMBR", batgeom_YMaxFromMBR_mbr, false, "", args(1,2, batarg("",dbl),batarg("b",mbr))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

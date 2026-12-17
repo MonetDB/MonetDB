@@ -23,11 +23,9 @@
  * access the runtime stack to (push)pull the values needed.
  */
 #include "monetdb_config.h"
-#include "mal_client.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "bat5.h"
-#include "mal_instruction.h"
-#include "mal_exception.h"
 
 /*
  * BAT enhancements
@@ -312,7 +310,6 @@ CMDBATvacuum(Client ctx, bat *r, const bat *bid)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func batExtensions_init_funcs[] = {
  pattern("bat", "new", CMDBATnew, false, "", args(1,2, batargany("",1),argany("tt",1))),
  pattern("bat", "new", CMDBATnew, false, "", args(1,3, batargany("",1),argany("tt",1),arg("size",int))),
@@ -329,7 +326,6 @@ static mel_func batExtensions_init_funcs[] = {
  command("bat", "vacuum", CMDBATvacuum, false, "", args(1,2, batarg("",str),batarg("b",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

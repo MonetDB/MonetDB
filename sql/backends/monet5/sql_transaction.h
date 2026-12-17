@@ -20,7 +20,7 @@
 #include "sql_statement.h"
 #include "sql_env.h"
 #include "sql_mvc.h"
-#include "mal_function.h"
+#include "mal.h"
 
 extern str SQLtransaction_begin(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci) ;
 extern str SQLtransaction_release(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci) ;
@@ -28,4 +28,3 @@ extern str SQLtransaction_commit(Client cntxt, MalBlkPtr mb, MalStkPtr stk, Inst
 extern str SQLtransaction_rollback(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci) ;
 
 #endif /* _SQL_TRANSACTION_H */
-

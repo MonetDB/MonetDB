@@ -41,6 +41,7 @@ target_sources(modules
   mkey.c
   mmath.c batmmath.c mmath_private.h
   mtime.c mtime.h
+  nested.c
   orderidx.c orderidx.h
   pcre.c
   pipeline.c pipeline.h

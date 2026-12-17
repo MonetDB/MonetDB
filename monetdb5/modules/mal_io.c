@@ -42,10 +42,8 @@
  */
 #include "monetdb_config.h"
 #include "mal.h"
-#include "mal_instruction.h"
 #include "mal_interpreter.h"
 #include "mutils.h"
-#include "mal_exception.h"
 
 #define MAXFORMAT 64*1024
 
@@ -608,7 +606,6 @@ IOtable(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func mal_io_init_funcs[] = {
  pattern("io", "stdin", io_stdin, false, "return the input stream to the database client", args(1,1, arg("",bstream))),
  pattern("io", "stdout", io_stdout, false, "return the output stream for the database client", args(1,1, arg("",streams))),
@@ -622,7 +619,6 @@ static mel_func mal_io_init_funcs[] = {
  pattern("io", "printf", IOprintfStream, false, "Select default format", args(1,3, arg("",void),arg("filep",streams),arg("fmt",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

@@ -20,14 +20,11 @@
 #include "monetdb_config.h"
 
 #include "mal_embedded.h"
-#include "mal_builder.h"
-#include "mal_stack.h"
-#include "mal_linker.h"
+#include "mal.h"
 #include "mal_session.h"
 #include "mal_scenario.h"
 #include "mal_parser.h"
 #include "mal_interpreter.h"
-#include "mal_namespace.h"		/* for initNamespace() */
 #include "mal_client_intern.h"
 #include "mal_dataflow.h"
 #include "mal_private.h"
@@ -35,9 +32,7 @@
 #include "mal_runtime.h"
 #include "mal_atom.h"
 #include "mal_resource.h"
-#include "mal_atom.h"
 #include "msabaoth.h"
-#include "mal_authorize.h"
 #include "mal_profiler.h"
 #include "mutils.h"
 

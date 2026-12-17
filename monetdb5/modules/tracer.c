@@ -18,7 +18,6 @@
 #include "monetdb_config.h"
 #include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_exception.h"
 
 static str
 TRACERflush_buffer(Client ctx, void *ret)
@@ -164,7 +163,6 @@ TRACERcomp_info(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func tracer_init_funcs[] = {
  command("logging", "flush", TRACERflush_buffer, true, "Flush the buffer", args(1,1, arg("",void))),
  command("logging", "setcomplevel", TRACERset_component_level, true, "Sets the log level for a specific component", args(1,3, arg("",void),arg("comp",str),arg("lvl",str))),
@@ -178,7 +176,6 @@ static mel_func tracer_init_funcs[] = {
  pattern("logging", "compinfo", TRACERcomp_info, false, "Returns in the form of a SQL result-set all the components along with their ID and the their current logging level being set", args(3,3, batarg("id",int),batarg("component",str),batarg("log_level",str))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

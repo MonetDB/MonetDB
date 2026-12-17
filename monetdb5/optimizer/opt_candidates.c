@@ -13,7 +13,7 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_instruction.h"
+#include "mal.h"
 #include "opt_candidates.h"
 
 str

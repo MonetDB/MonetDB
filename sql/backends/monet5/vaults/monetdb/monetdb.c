@@ -12,13 +12,9 @@
 #include "rel_proto_loader.h"
 #include "rel_exp.h"
 
-#include "mal_instruction.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "mal_parser.h"
-#include "mal_builder.h"
-#include "mal_namespace.h"
-#include "mal_exception.h"
-#include "mal_linker.h"
 #include "mal_backend.h"
 #include "sql_types.h"
 #include "rel_bin.h"
@@ -287,7 +283,6 @@ MONETDBepilogue(Client cntxt, void *ret)
 }
 
 #include "sql_scenario.h"
-#include "mel.h"
 
 static mel_func monetdb_init_funcs[] = {
 	pattern("monetdb", "prelude", MONETDBprelude, false, "", noargs),
@@ -295,7 +290,6 @@ static mel_func monetdb_init_funcs[] = {
 { .imp=NULL }
 };
 
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

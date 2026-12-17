@@ -12,7 +12,7 @@
 #define _CALC_H_
 
 #include "gdk.h"
-#include "mal_client.h"
+#include "mal.h"
 
 extern str CMDBATsum (Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci);
 extern str CMDBATprod(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci);

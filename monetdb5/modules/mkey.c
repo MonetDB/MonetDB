@@ -113,7 +113,6 @@
 #include "monetdb_config.h"
 #include "mal.h"
 #include "mal_interpreter.h"
-#include "mal_exception.h"
 
 #define MKEYHASH_bte(valp)	((lng) valp)
 #define MKEYHASH_sht(valp)	((lng) valp)
@@ -758,7 +757,6 @@ MKEYconstbulk_rotate_xor_hash(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 	return msg;
 }
 
-#include "mel.h"
 static mel_func mkey_init_funcs[] = {
  pattern("mkey", "hash", MKEYhash, false, "calculate a hash value", args(1,2, arg("",lng),argany("v",0))),
  pattern("batmkey", "hash", MKEYbathash, false, "calculate a hash value", args(1,2, batarg("",lng),batargany("b",0))),
@@ -772,7 +770,6 @@ static mel_func mkey_init_funcs[] = {
  pattern("batmkey", "rotate_xor_hash", MKEYbulk_rotate_xor_hash, false, "pre: h and b should be synced on head post: [:xor=]([:rotate=](h, nbits), [hash](b)), with candidate lists", args(1,6, batarg("",lng),batarg("h",lng),arg("nbits",int),batargany("b",0),batarg("s1",oid),batarg("s2",oid))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

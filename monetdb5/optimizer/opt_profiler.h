@@ -11,7 +11,7 @@
 #ifndef _OPT_PROFILER_
 #define _OPT_PROFILER_
 #include "opt_support.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 extern str OPTprofilerImplementation(Client cntxt, MalBlkPtr mb, MalStkPtr stk,
 				     InstrPtr p);

@@ -10,7 +10,7 @@
 
 #include "monetdb_config.h"
 #include "mal_interpreter.h"
-#include "mal_exception.h"
+#include "mal.h"
 
 #include "copy.h"
 #include "rel_copy.h"

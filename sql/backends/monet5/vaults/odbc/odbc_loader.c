@@ -11,9 +11,7 @@
 #include "monetdb_config.h"
 #include "gdk.h"	// COLnew(), bunfastapp()
 #include "gdk_time.h"	// date_create(), daytime_create(), timestamp_create()
-#include "mal_exception.h"
-#include "mal_builder.h"
-#include "mal_client.h"
+#include "mal.h"
 #include "mutils.h"	/* utf8toutf16(), utf16toutf8() */
 #include "rel_proto_loader.h"
 #include "rel_exp.h"
@@ -1645,7 +1643,6 @@ ODBCepilogue(Client cntxt, void *ret)
 }
 
 #include "sql_scenario.h"
-#include "mel.h"
 
 static mel_func odbc_init_funcs[] = {
 	pattern("odbc", "prelude", ODBCprelude, false, "", noargs),
@@ -1654,7 +1651,6 @@ static mel_func odbc_init_funcs[] = {
 { .imp=NULL }
 };
 
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

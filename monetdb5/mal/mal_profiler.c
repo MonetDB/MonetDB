@@ -20,9 +20,7 @@
 #include "monetdb_config.h"
 #include "mutils.h"				/* mercurial_revision */
 #include "msabaoth.h"			/* msab_getUUID */
-#include "mal_authorize.h"
-#include "mal_function.h"
-#include "mal_listing.h"
+#include "mal.h"
 #include "mal_profiler.h"
 #include "mal_runtime.h"
 #include "mal_utils.h"

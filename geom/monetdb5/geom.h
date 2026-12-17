@@ -17,8 +17,6 @@
 
 #include "mal.h"
 #include "mal_atom.h"
-#include "mal_exception.h"
-#include "mal_client.h"
 #include "stream.h"
 
 #include <string.h>

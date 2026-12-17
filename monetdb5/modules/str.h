@@ -12,7 +12,6 @@
 #define __string_H__
 #include "gdk.h"
 #include "mal.h"
-#include "mal_exception.h"
 
 /* Get the last char in (X2), and #bytes it takes, but do not decrease
  * the pos in (X2).  See gdk_atoms.c for UTF-8 encoding */

@@ -10118,6 +10118,7 @@ mtime	weekofyear	command mtime.weekofyear(X_0:date):bte	MTIMEdate_extract_weekof
 mtime	year	command mtime.year(X_0:date):int	MTIMEdate_extract_year	extracts year from date.
 mtime	year	command mtime.year(X_0:int):int	MTIMEsql_year	(empty)
 mtime	year	command mtime.year(X_0:timestamp):int	MTIMEtimestamp_year	(empty)
+nested	project	command nested.project(X_0:bat[:int], X_1:bat[:int]):bat[:oid]	NSTproject	(empty)
 netcdf	attach	unsafe pattern netcdf.attach(X_0:str):void	NCDFattach	Register a NetCDF file in the vault
 netcdf	epilogue	command netcdf.epilogue():void	NETCDFepilogue	(empty)
 netcdf	hdf5dataset	unsafe pattern netcdf.hdf5dataset(X_0:str, X_1:str, X_2:ptr):bat[:any]...	HDF5dataset	Load dataset from hdf5

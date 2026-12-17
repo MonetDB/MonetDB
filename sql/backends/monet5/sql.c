@@ -33,18 +33,13 @@
 #include "rel_remote.h"
 #include "rel_nested.h"
 #include "mal.h"
-#include "mal_client.h"
 #include "mal_interpreter.h"
-#include "mal_resolve.h"
-#include "mal_client.h"
 #include "mal_interpreter.h"
 #include "mal_scenario.h"
 #include "mal_profiler.h"
 #include "opt_pipes.h"
 #include "clients.h"
-#include "mal_instruction.h"
 #include "mal_resource.h"
-#include "mal_authorize.h"
 #include "mal_pipelines.h"
 #include "pipeline.h"
 #include "json.h"
@@ -5744,7 +5739,6 @@ SQLstr_stop_vacuum(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 #include "sql_transaction.h"
 #include "for.h"
 #include "dict.h"
-#include "mel.h"
 
 
 static str
@@ -7455,7 +7449,6 @@ static mel_func sql_init_funcs[] = {
  pattern("sql", "from_varchar", SQLfrom_varchar, false, "Converts string into table of nested/multiset structures", args(1,3, batvarargany("t",0), optbatarg("input", str), arg("type", ptr))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

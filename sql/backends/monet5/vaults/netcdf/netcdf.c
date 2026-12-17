@@ -9,7 +9,7 @@
  */
 
 #include "gdk.h"
-#include "mal_arguments.h"
+#include "mal.h"
 #include "monetdb_config.h"
 #include "sql_mem.h"
 #include "rel_file_loader.h"
@@ -21,12 +21,7 @@
 #include "sql_execute.h"
 #include "sql_relation.h"
 #include "sql_scenario.h"
-#include "mal_exception.h"
-#include "mal_instruction.h"
-#include "mal_builder.h"
 #include <netcdf.h>
-#include "mal.h"
-#include "mal_client.h"
 #include "sql_statement.h"
 #include "sql_types.h"
 
@@ -1385,7 +1380,6 @@ NETCDFepilogue(void *ret)
 }
 
 
-#include "mel.h"
 static mel_func netcdf_init_funcs[] = {
 	pattern("netcdf", "prelude", NETCDFprelude, false, "", noargs),
 	command("netcdf", "epilogue", NETCDFepilogue, false, "", noargs),
@@ -1396,7 +1390,6 @@ static mel_func netcdf_init_funcs[] = {
 	pattern("netcdf", "hdf5dataset", HDF5dataset, true, "Load dataset from hdf5", args(1,4, batvararg("",any), arg("filename",str), arg("dataset",str), arg("type", ptr))),
 	{ .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

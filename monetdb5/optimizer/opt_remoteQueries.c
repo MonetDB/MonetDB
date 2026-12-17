@@ -10,8 +10,8 @@
 
 #include "monetdb_config.h"
 #include "opt_remoteQueries.h"
+#include "mal.h"
 #include "mal_interpreter.h"	/* for showErrors() */
-#include "mal_builder.h"
 #include "mal_function_intern.h"
 
 /*

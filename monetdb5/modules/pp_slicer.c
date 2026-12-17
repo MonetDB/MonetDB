@@ -10,7 +10,7 @@
 
 #include "monetdb_config.h"
 #include "gdk.h"
-#include "mal_exception.h"
+#include "mal.h"
 #include "mal_interpreter.h"
 #include "mal_pipelines.h"
 #include "pipeline.h"
@@ -217,14 +217,12 @@ SLICERno_slices(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	return MAL_SUCCEED;
 }
 
-#include "mel.h"
 static mel_func pp_slicer_init_funcs[] = {
  command("algebra", "subslice", LALGsubslice, false, "Returns the slice of a pipelined result", args(3,6, batarg("gid", oid), batarg("rid", oid), batarg("tid", oid), batargany("b", 1), arg("limit", lng), arg("offset", lng))),
  pattern("slicer", "nth_slice", SLICERnth_slice, false, "Return the n-th slice, of SLICE_SIZE rrows, from the input BAT", args(1,3, batargany("slice",1), batargany("b",1), arg("nr",int))),
  pattern("slicer", "no_slices", SLICERno_slices, false, "Returns the number of slices into which the input BAT is to be sliced", args(1,2, arg("slices", int), batargany("b",1))),
  { .imp=NULL }
 };
-#include "mal_import.h"
 #ifdef _MSC_VER
 #undef read
 #pragma section(".CRT$XCU",read)

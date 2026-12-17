@@ -11,7 +11,7 @@
 #include "monetdb_config.h"
 
 #include "rel_bin.h"
-#include "mal_namespace.h"
+#include "mal.h"
 #include "rel_copy.h"
 #include "rel_pphash.h"
 #include "rel_pptopn.h"
@@ -39,7 +39,6 @@
 #include "sql_optimizer.h"
 #include "sql_gencode.h"
 #include "sql_scenario.h"
-#include "mal_builder.h"
 
 static stmt * rel_bin(backend *be, sql_rel *rel);
 
@@ -271,11 +270,11 @@ list_find_column_nid(backend *be, list *l, int label)
 		if (s->nested) {
 			while(s->type == st_alias)
 				s = s->op1;
-			if (s->type == st_list) {
-				s = list_find_column_nid(be, s->op4.lval, label);
-				if (s)
-					return s;
-			}
+			//if (s->type == st_list) {
+			s = list_find_column_nid(be, s->op4.lval, label);
+			if (s)
+				return s;
+			//}
 		}
 	}
 	return NULL;
@@ -385,6 +384,8 @@ bin_find_smallest_column(backend *be, stmt *sub)
 		}
 	if (res->nrcols == 0)
 		return const_column(be, res);
+	if (res && res->nested && res->multiset)
+		return nested_rowid(res);
 	return res;
 }
 
@@ -472,7 +473,7 @@ subrel_project(backend *be, stmt *s, list *refs, sql_rel *rel)
 		bool outer_zero = false;
 		stmt *c = n->data;
 
-		assert(c->type == st_alias || (c->type == st_join && c->flag == cmp_project) || c->type == st_bat || c->type == st_idxbat || c->type == st_single);
+		assert(c->type == st_alias || (c->type == st_join && c->flag == cmp_project) || c->type == st_col || c->type == st_idx || c->type == st_single);
 		if (c->flag & OUTER_ZERO)
 			outer_zero = true;
 		if (c->type != st_alias || c->q != c->op1->q) {
@@ -1800,7 +1801,9 @@ exp_bin(backend *be, sql_exp *e, stmt *left, stmt *right, stmt *grp, stmt *ext, 
 			s = stmt_convert(be, l, (!push&&l->nrcols==0)?NULL:sel, from, to);
 		}
 		if (s && s->type == st_list && e->f) {
-			s = nested_stmts(be, e, &s->op4.lval->h);
+			assert(s->nested);
+			if (s->nested)
+				nested_map_nids(s, e);
 		}
 	} 	break;
 	case e_func: {
@@ -2522,24 +2525,9 @@ rel2bin_basetable(backend *be, sql_rel *rel)
 			assert(cn);
 			sql_column *c = cn->data;
 			if (exp->f && (c->type.multiset || c->type.type->composite)) {
-				s = rel2bin_subtable(be, t, dels, c, cn, exp->f);
+				s = rel2bin_subtable(be, t, dels, c, c == fcol ? col : NULL, cn, exp);
 				if (!s)
 					return s;
-				s->nested = true;
-				if (s && s->type == st_list
-					   	&& c->type.multiset
-					   	&& c->type.multiset != MS_VECTOR) { /* keep rowid at the end */
-					stmt *ls = s->op4.lval->t->data;
-					stmt *ns = (c == fcol) ? col : stmt_col(be, c, complex?dels:NULL, dels->partition);
-					ns->subtype = ls->subtype; // TODO find correct type of rowid/msid (don't use msnr type
-					list_append(s->op4.lval, ns);
-					s->nr = ns->nr;
-					s->subtype = *exp_subtype(exp);
-					s->multiset = s->subtype.multiset;
-				} else if (s && s->type == st_list
-					   	&& (c->type.type->composite || c->type.multiset == MS_VECTOR)) {
-					s->subtype = *exp_subtype(exp);
-				}
 			} else {
 				s = (c == fcol) ? col : stmt_col(be, c, complex?dels:NULL, dels->partition);
 			}
@@ -6058,17 +6046,12 @@ insert_ms(backend *be, sql_table *st, sql_subtype *ct, stmt *ms)
 {
 	mvc *sql = be->mvc;
 
-	while(ms && ms->type == st_alias)
-		ms = ms->op1;
-	if (ms->type != st_list)
-		return NULL;
-
 	int len;
 	stmt **updates = table_update_stmts(sql, st, &len);
 	stmt *insert = NULL, *cnt, *pos = NULL;
 
 	node *n, *m;
-	for (n = ol_first_node(st->columns), m = ms->op4.lval->h; n && m; ) {
+	for (n = ol_first_node(st->columns), m = unnest_stmt(ms)->h; n && m; ) {
 		sql_column *c = n->data;
 
 		if (c->type.multiset) {
@@ -6101,7 +6084,9 @@ insert_ms(backend *be, sql_table *st, sql_subtype *ct, stmt *ms)
 
 	int mvc_var = be->mvc_var;
 	stmt *msid = updates[len-1 -((ct->multiset == MS_ARRAY)?1:0)];
-	stmt *rowids = m ? m->data : msid;
+	assert(!m);
+
+	stmt *rowids = nested_rowid(ms);
 
 	/* nrowids = next_value_for(rowids, "schema?", st->base.name) */
 	InstrPtr r = newStmt(be->mb, batsqlRef, "next_value_ms");
@@ -6135,6 +6120,7 @@ insert_ms(backend *be, sql_table *st, sql_subtype *ct, stmt *ms)
 	}
 	be->mvc_var = mvc_var;
 
+	ms->nr = rowids->nr; /* also pass rowids via multi set */
 	return rowids;
 }
 

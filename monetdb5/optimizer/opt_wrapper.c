@@ -17,7 +17,7 @@
  */
 
 #include "monetdb_config.h"
-#include "mal_listing.h"
+#include "mal.h"
 
 /*
  * The optimizer used so far
