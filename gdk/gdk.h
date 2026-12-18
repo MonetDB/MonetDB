@@ -725,7 +725,7 @@ gdk_export char *GDKgetbuf(void);
 	(						\
 		(l)->locker = __func__,			\
 		(l)->thread = MT_thread_getname(),	\
-		(l)->locktime = GDKusec();		\
+		(l)->locktime = GDKusec(),		\
 		MT_thread_add_mylock(l)			\
 	)
 
@@ -2321,6 +2321,14 @@ gdk_export bool mul_int64_overflow(int64_t a, int64_t b, int64_t *d);
 #ifdef HAVE_INT128_T
 gdk_export bool mul_int128_overflow(int128_t a, int128_t b, int128_t *d);
 #endif
+
+/* Timers
+ * The following relative timers are available for inspection.
+ * Note that they may consume recognizable overhead.
+ *
+ */
+gdk_export lng GDKusec(void);
+gdk_export int GDKms(void);
 
 /* BAT iterator, also protects use of BAT heaps with reference counts.
  *
@@ -4165,14 +4173,6 @@ gdk_export const char *GDKlibversion(void)
 gdk_export jmp_buf GDKfataljump;
 gdk_export char *GDKfatalmsg;
 gdk_export bool GDKfataljumpenable;
-
-/* Timers
- * The following relative timers are available for inspection.
- * Note that they may consume recognizable overhead.
- *
- */
-gdk_export lng GDKusec(void);
-gdk_export int GDKms(void);
 
 /* functions defined in gdk_bat.c */
 gdk_export gdk_return void_inplace(BAT *b, oid id, const void *val, bool force)
