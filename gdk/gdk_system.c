@@ -204,6 +204,7 @@ struct mtthread {
 	ATOMIC_PTR_TYPE lockwait; /* lock we're waiting for */
 	ATOMIC_PTR_TYPE semawait; /* semaphore we're waiting for */
 	ATOMIC_PTR_TYPE condwait; /* condition variable we're waiting for */
+	ATOMIC_TYPE waittime;	  /* time when we started waiting */
 #ifdef LOCK_OWNER
 	MT_Lock *mylocks;	/* locks we're holding */
 #endif
@@ -235,7 +236,10 @@ static struct mtthread mainthread = {
 	.threadname = "main-thread",
 	.exited = ATOMIC_VAR_INIT(0),
 	.working = ATOMIC_PTR_VAR_INIT(NULL),
+	.lockwait = ATOMIC_PTR_VAR_INIT(NULL),
 	.semawait = ATOMIC_PTR_VAR_INIT(NULL),
+	.condwait = ATOMIC_PTR_VAR_INIT(NULL),
+	.waittime = ATOMIC_VAR_INIT(0),
 	.refs = 1,
 	.tid = 1,
 };
@@ -329,6 +333,7 @@ dump_threads(FILE *outf)
 		MT_Lock *lk = ATOMIC_PTR_GET(&t->lockwait);
 		MT_Sema *sm = ATOMIC_PTR_GET(&t->semawait);
 		MT_Cond *cn = ATOMIC_PTR_GET(&t->condwait);
+		lng st = (lng) ATOMIC_GET(&t->waittime);
 		struct mtthread *jn = t->joinwait;
 		const char *working = ATOMIC_PTR_GET(&t->working);
 		char mabuf[300];
@@ -342,8 +347,7 @@ dump_threads(FILE *outf)
 #ifdef HAVE_GETTID
 				   "LWP %ld, "
 #endif
-				   "%" PRIu32 " free bats, waiting for %s%s%s, "
-				   "working on %.200s",
+				   "%" PRIu32 " free bats, waiting for %s%s",
 				   t->threadname,
 				   t->tid,
 #ifdef HAVE_PTHREAD_H
@@ -354,7 +358,14 @@ dump_threads(FILE *outf)
 #endif
 				   t->freebats.nfreebats,
 				   lk ? "lock " : sm ? "semaphore " : cn ? "condvar " : jn ? "thread " : "",
-				   lk ? lk->name : sm ? sm->name : cn ? cn->name : jn ? jn->threadname : "nothing",
+				   lk ? lk->name : sm ? sm->name : cn ? cn->name : jn ? jn->threadname : "nothing");
+		if (lk || cn || jn) /* not semaphore, waiting long is normal */
+			pos += snprintf(buf + pos, sizeof(buf) - pos,
+					" for " LLFMT " usec",
+					GDKusec() - st);
+		pos += snprintf(buf + pos, sizeof(buf) - pos,
+				   "%s, "
+				   "working on %.200s",
 				   mabuf,
 				   ATOMIC_GET(&t->exited) ? "exiting" :
 				   working ? working : "nothing");
@@ -362,7 +373,9 @@ dump_threads(FILE *outf)
 		const char *sep = ", locked: ";
 		for (MT_Lock *l = t->mylocks; l && pos < (int) sizeof(buf); l = l->nxt) {
 			pos += snprintf(buf + pos, sizeof(buf) - pos,
-					"%s%s(%s)", sep, l->name, l->locker);
+					"%s%s(%s) for " LLFMT "usec",
+					sep, l->name, l->locker,
+					GDKusec() - l->locktime);
 			sep = ", ";
 		}
 #endif
@@ -470,7 +483,10 @@ MT_thread_register(void)
 		.tid = (MT_Id) ATOMIC_INC(&GDKthreadid),
 		.exited = ATOMIC_VAR_INIT(0),
 		.working = ATOMIC_PTR_VAR_INIT(NULL),
+		.lockwait = ATOMIC_PTR_VAR_INIT(NULL),
 		.semawait = ATOMIC_PTR_VAR_INIT(NULL),
+		.condwait = ATOMIC_PTR_VAR_INIT(NULL),
+		.waittime = ATOMIC_VAR_INIT(0),
 	};
 	snprintf(self->threadname, sizeof(self->threadname), "foreign %zu", self->tid);
 	self->ma = create_allocator(self->threadname, false);
@@ -655,8 +671,10 @@ MT_thread_setlockwait(MT_Lock *lock)
 		return;
 	struct mtthread *self = thread_self();
 
-	if (self)
+	if (self) {
+		ATOMIC_SET(&self->waittime, (ATOMIC_TYPE) GDKusec());
 		ATOMIC_PTR_SET(&self->lockwait, lock);
+	}
 }
 
 void
@@ -666,8 +684,10 @@ MT_thread_setsemawait(MT_Sema *sema)
 		return;
 	struct mtthread *self = thread_self();
 
-	if (self)
+	if (self) {
+		ATOMIC_SET(&self->waittime, (ATOMIC_TYPE) GDKusec());
 		ATOMIC_PTR_SET(&self->semawait, sema);
+	}
 }
 
 static void
@@ -677,8 +697,10 @@ MT_thread_setcondwait(MT_Cond *cond)
 		return;
 	struct mtthread *self = thread_self();
 
-	if (self)
+	if (self) {
+		ATOMIC_SET(&self->waittime, (ATOMIC_TYPE) GDKusec());
 		ATOMIC_PTR_SET(&self->condwait, cond);
+	}
 }
 
 #ifdef LOCK_OWNER
@@ -886,6 +908,8 @@ join_threads(void)
 				t->waiting = true;
 				thread_unlock();
 				TRC_DEBUG(THRD, "Join thread \"%s\"\n", t->threadname);
+				ATOMIC_SET(&self->waittime,
+					   (ATOMIC_TYPE) GDKusec());
 				self->joinwait = t;
 #ifdef HAVE_PTHREAD_H
 				pthread_join(t->hdl, NULL);
@@ -920,6 +944,8 @@ join_detached_threads(void)
 				t->waiting = true;
 				thread_unlock();
 				TRC_DEBUG(THRD, "Join thread \"%s\"\n", t->threadname);
+				ATOMIC_SET(&self->waittime,
+					   (ATOMIC_TYPE) GDKusec());
 				self->joinwait = t;
 #ifdef HAVE_PTHREAD_H
 				pthread_join(t->hdl, NULL);
@@ -987,7 +1013,10 @@ MT_create_thread(MT_Id *t, void (*f) (void *), void *arg, enum MT_thr_detach d, 
 		.tid = (MT_Id) ATOMIC_INC(&GDKthreadid),
 		.exited = ATOMIC_VAR_INIT(0),
 		.working = ATOMIC_PTR_VAR_INIT(NULL),
+		.lockwait = ATOMIC_PTR_VAR_INIT(NULL),
 		.semawait = ATOMIC_PTR_VAR_INIT(NULL),
+		.condwait = ATOMIC_PTR_VAR_INIT(NULL),
+		.waittime = ATOMIC_VAR_INIT(0),
 		.ma = create_allocator(threadname, false),
 	};
 	if (self->ma == NULL) {
@@ -1122,6 +1151,7 @@ MT_join_thread(MT_Id tid)
 		return -1;
 	TRC_DEBUG(THRD, "Join thread \"%s\"\n", t->threadname);
 	struct mtthread *self = thread_self();
+	ATOMIC_SET(&self->waittime, (ATOMIC_TYPE) GDKusec());
 	self->joinwait = t;
 #ifdef HAVE_PTHREAD_H
 	int ret = pthread_join(t->hdl, NULL);
