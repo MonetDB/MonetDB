@@ -284,7 +284,11 @@ struct ATTR_DESIGNATED_INIT mel_func {
 typedef str (*mel_init)(void);
 
 typedef struct ATTR_DESIGNATED_INIT mel_func_arg {
-	uint16_t type:8, nr:2, isbat:1, vargs:1, opt:1;
+	uint16_t type:8;
+	uint16_t nr:2;
+	bool isbat:1;
+	bool vargs:1;
+	bool opt:1;
 } mel_func_arg;
 
 /* var arg of arguments of type mel_func_arg */
