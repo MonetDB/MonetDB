@@ -1167,8 +1167,10 @@ BATappend2(BAT *b, BAT *n, BAT *s, bool force, bool mayshare)
 			else if (sketch_merge(sk_b, sk_n) != GDK_SUCCEED)
 				MT_UNREACHABLE();
 		} else if (atom_sketchable(ni.type)) {
-			if (bat_sketch(&ni, &ci, sk_b) != GDK_SUCCEED)
+			if (bat_sketch(&ni, &ci, sk_b) != GDK_SUCCEED) {
+				MT_lock_unset(&b->theaplock);
 				goto bailout;
+			}
 		} else if (ni.type == TYPE_void && b->tkey) {
 			*sheap_enabled(b->tsheap) = 0;
 		} else if (ni.type == TYPE_void && !b->tkey) {

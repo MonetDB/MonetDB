@@ -447,6 +447,67 @@ pqc_data_pageV2(pqc_reader_t *r, pqc_creader_t *pr, int64_t pos, uint32_t *num_v
 	return pos;
 }
 
+static void
+decimal_read(unsigned char *src, int nr_bytes, char *dst, int width, uint64_t num_values)
+{
+	if (width == 4) {
+		uint32_t *res = (uint32_t*)dst;
+		for(uint32_t i = 0; i<num_values; i++, src += nr_bytes) {
+			uint32_t v = (((char*)src)[0]<0) ? ~(uint32_t)0:0;
+			for (int i = 0; i < nr_bytes; i++)
+				v = (v << 8) | src[i];
+			res[i] = v;
+		}
+	} else if (width == 8) {
+		uint64_t *res = (uint64_t*)dst;
+		for(uint32_t i = 0; i<num_values; i++, src += nr_bytes) {
+			uint64_t v = (((char*)src)[0]<0) ? ~(uint64_t)0:0;
+			for (int i = 0; i < nr_bytes; i++)
+				v = (v << 8) | src[i];
+			res[i] = v;
+		}
+	} else if (width == 16) {
+		uint128_t *res = (uint128_t*)dst;
+		for(uint32_t i = 0; i<num_values; i++, src += nr_bytes) {
+			uint128_t v = (((char*)src)[0]<0) ? ~(uint128_t)0:0;
+			for (int i = 0; i < nr_bytes; i++)
+				v = (v << 8) | src[i];
+			res[i] = v;
+		}
+	}
+}
+
+static int
+decimal_width( int nr_bytes)
+{
+	int width = 4;
+	if (nr_bytes < 4)
+		width = 4;
+	else if (nr_bytes < 8)
+		width = 8;
+	else if (nr_bytes < 16)
+		width = 16;
+	return width;
+}
+
+static int
+decimal_read_dict( pqc_creader_t *cr,  pqc_reader_t *r, uint32_t num_values)
+{
+	int nr_bytes = r->pse->type_length;
+	assert((nr_bytes * num_values) == cr->dictsize);
+	int width = decimal_width(nr_bytes);
+	char *mem = NEW_ARRAY(char, width * num_values);
+	unsigned char *dict = (unsigned char*)cr->dict;
+	decimal_read(dict, nr_bytes, mem, width, num_values);
+	if (cr->dict_allocated)
+		_DELETE(cr->dict);
+	cr->dict = mem;
+	cr->dictsize = num_values * width;
+	cr->dict_num_values = num_values;
+	cr->dict_allocated = true;
+	return 0;
+}
+
 static int
 string_read_dict( pqc_creader_t *cr, uint32_t num_values)
 /* in 32 bit len, string (without zero) */
@@ -771,7 +832,12 @@ pqc_page_header( pqc_reader_t *r, pqc_creader_t *pr, int64_t pos)
 			pr->dict_num_values = pr->dictsize / (r->pse->size/8);
 		else if (r->pse->precision && r->pse->type_length)
 			pr->dict_num_values = pr->dictsize / r->pse->type_length;
-		if (num_values && r->pse->type == stringtype) {
+		if (num_values && r->pse->type == decimaltype &&
+				r->pse->type_length != 1 && r->pse->type_length != 2 && r->pse->type_length != 4 &&
+				r->pse->type_length != 8 && r->pse->type_length != 16) {
+			if (decimal_read_dict(pr, r, num_values) < 0)
+				return -1;
+		} else if (num_values && r->pse->type == stringtype) {
 			if (string_read_dict(pr, num_values) < 0)
 				return -1;
 		} else if (num_values && r->pse->type == blobtype) {
@@ -1128,6 +1194,22 @@ pqc_definition( pqc_reader_t *r, pqc_creader_t *cr, void *output, uint32_t num_v
 	return pos; //nr_bytes + sizeof(nr_bytes);
 }
 
+static uint32_t
+decimal_size(int digits)
+{
+	if (digits <= 4)
+		return 2;
+	if (digits <= 9)
+		return 4;
+	if (digits <= 18)
+		return 8;
+#ifdef HAVE_HGE
+	return 16;
+#else
+	return 8;
+#endif
+}
+
 #define T uint8_t
 #define P uint8_t
 #define pqc_dict_lookup pqc_dict_lookup_uchr_uchr
@@ -1218,21 +1300,6 @@ pqc_definition( pqc_reader_t *r, pqc_creader_t *cr, void *output, uint32_t num_v
 #undef T
 #undef pqc_dict_lookup
 
-static int
-decimal_size(int digits)
-{
-	if (digits <= 4)
-		return 2;
-	if (digits <= 9)
-		return 4;
-	if (digits <= 18)
-		return 8;
-#ifdef HAVE_HGE
-	return 16;
-#else
-	return 8;
-#endif
-}
 static int64_t
 pqc_dict_lookup( pqc_reader_t *r, pqc_creader_t *cr, void *output, void *voutput, int64_t nrows, int64_t pos, size_t *ssize, int *dict)
 {
@@ -1418,42 +1485,42 @@ pqc_dict_lookup( pqc_reader_t *r, pqc_creader_t *cr, void *output, void *voutput
 		} else {
 			return pqc_dict_lookup_var_vart( cr, output, nrows, pos, ssize);
 		}
-	} else if (r->pse->precision == 8) {
+	} else if (r->pse->precision == 8 && r->pse->type != decimaltype) {
 		if (r->pse->size == 8)
 			return pqc_dict_lookup_uchr_uchr( cr, output, nrows, pos);
 		if (r->pse->size == 16)
 			return pqc_dict_lookup_uchr_usht( cr, output, nrows, pos);
 		if (r->pse->size == 32)
 			return pqc_dict_lookup_uchr_uint( cr, output, nrows, pos);
-	} else if (r->pse->precision == 16) {
+	} else if (r->pse->precision == 16 && r->pse->type != decimaltype) {
 		if (r->pse->size == 16)
 			return pqc_dict_lookup_usht_usht( cr, output, nrows, pos);
 		return pqc_dict_lookup_usht_uint( cr, output, nrows, pos);
-	} else if (r->pse->precision == 32) {
+	} else if (r->pse->precision == 32 && r->pse->type != decimaltype) {
 		return pqc_dict_lookup_uint_uint( cr, output, nrows, pos);
-	} else if (r->pse->precision == 64 || (r->pse->precision < 8 && r->pse->size == 64)) {
+	} else if ((r->pse->precision == 64 || (r->pse->precision < 8 && r->pse->size == 64)) && r->pse->type != decimaltype) {
 		return pqc_dict_lookup_ulng_ulng( cr, output, nrows, pos);
-	} else if (r->pse->precision == 96) {
+	} else if (r->pse->precision == 96 && r->pse->type != decimaltype) {
 		return pqc_dict_lookup_ulng_ulng( cr, output, nrows, pos);
 #ifdef HAVE_HGE
 	} else if (r->pse->precision == 128 || r->pse->precision == 38) {
 		return pqc_dict_lookup_uhge_uhge( cr, output, nrows, pos);
 #endif
 	} else if (r->pse->type == decimaltype) {
-		int width = decimal_size(r->pse->precision);
+		uint32_t width = r->pse->type_length ? r->pse->type_length : decimal_size(r->pse->precision);
 		if (width == 1)
 			return pqc_dict_lookup_uchr_uchr(cr, output, nrows, pos);
-		if (width == 2)
+		if (width <= 2)
 			return pqc_dict_lookup_usht_usht(cr, output, nrows, pos);
-		if (width == 4)
+		if (width <= 4)
 			return pqc_dict_lookup_uint_uint(cr, output, nrows, pos);
-		if (width == 8)
+		if (width <= 8)
 			return pqc_dict_lookup_ulng_ulng(cr, output, nrows, pos);
 #ifdef HAVE_HGE
-		if (width == 16)
+		if (width <= 16)
 			return pqc_dict_lookup_uhge_uhge(cr, output, nrows, pos);
 #endif
-		pqc_set_error(r, "dict lookup not supported for decimal precision %d width %d", r->pse->precision, width);
+		pqc_set_error(r, "dict lookup not supported for decimal precision %d width %u", r->pse->precision, width);
 		return -1;
 	} else {
 		pqc_set_error(r, "dict lookup not supported for type %d precision %d size %d", r->pse->type, r->pse->precision, r->pse->size);
@@ -1907,8 +1974,10 @@ pqc_mark_chunk( pqc_reader_t *r, int nr_workers, int wnr, uint64_t nrows)
 static uint64_t
 pqc_nrows( pqc_creader_t *cr, uint64_t nrows, uint64_t *nulls)
 {
-	if (cr->cc->cur_page.num_nulls == nrows)
-		return 0;
+	if (cr->cc->cur_page.num_nulls == nrows) {
+		*nulls = nrows;
+		return nrows;
+	}
 
 	int cur = cr->curdef, sdef = cr->cursubdef;
 	int def = cr->first_definition;
@@ -2163,6 +2232,30 @@ pqc_max_definition( pqc_schema_element *pse)
 #define mkdate(y, m, d) (((uint32_t) (((y) + YEAR_OFFSET) * 12 + (m) - 1) << DTMONTH_SHIFT) | ((uint32_t) (d) << DTDAY_SHIFT))
 
 
+static void
+swap_decimals(void *output, uint64_t irows, uint32_t width)
+{
+	if (width == 2) {
+		uint16_t *dst = output;
+		for(uint64_t i = 0; i < irows; i++)
+			dst[i] = pqc_be_sht(dst[i]);
+	} else if (width == 4) {
+		uint32_t *dst = output;
+		for(uint64_t i = 0; i < irows; i++)
+			dst[i] = pqc_be_int(dst[i]);
+	} else if (width == 8) {
+		uint64_t *dst = output;
+		for(uint64_t i = 0; i < irows; i++)
+			dst[i] = pqc_be_lng(dst[i]);
+#ifdef HAVE_HGE
+	} else if (width == 16) {
+		uint128_t *dst = output;
+		for(uint64_t i = 0; i < irows; i++)
+			dst[i] = pqc_be_hge(dst[i]);
+#endif
+	}
+}
+
 static int64_t
 pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed sized atom storage */, void *voutput /* var storage */, uint64_t nrows, size_t *ssize, int *dict)
 {
@@ -2183,7 +2276,10 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 			nrows = pqc_dict_lookup(r, cr, output, voutput, irows, pos, ssize, dict);
 		if (cr->definition) {
 			if (r->pse->type == decimaltype && r->pse->precision) {
-				(void)pqc_add_nil(r, cr, output, output, orows, nulls, decimal_size(r->pse->precision));
+				uint32_t width = r->pse->type_length ? r->pse->type_length : decimal_size(r->pse->precision);
+				swap_decimals(output, irows, width);
+				swapped = true;
+				(void)pqc_add_nil(r, cr, output, output, orows, nulls, width);
 			} else if (r->pse->type == inttype && r->pse->precision != r->pse->size) {
 				(void)pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->precision/8);
 			} else if (r->pse->size >= 8) {
@@ -2264,6 +2360,12 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 									*(uint16_t*)dst = pqc_be_sht(*(uint16_t*)dst);
 								pos += len;
 							}
+						} else if (r->pse->type_length &&
+								r->pse->type_length != 1 && r->pse->type_length != 2 &&
+								r->pse->type_length != 4 && r->pse->type_length != 8 &&
+								r->pse->type_length != 16) {
+							int width = decimal_width(r->pse->type_length);
+							decimal_read(((unsigned char*)cr->data)+pos, r->pse->type_length, output, width, irows);
 						} else {
 							char *dst = output;
 							size_t len = (size_t) (pse_get_width(r->pse) * irows);
@@ -2328,7 +2430,11 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 			}
 			if (cr->definition) {
 				if (r->pse->type == decimaltype && r->pse->precision) {
-					(void)pqc_add_nil(r, cr, output, output, orows, nulls, decimal_size(r->pse->precision));
+					uint32_t width = r->pse->type_length ? r->pse->type_length : decimal_size(r->pse->precision);
+					swap_decimals(output, irows, width);
+					swapped = true;
+					width = decimal_size(r->pse->precision);
+					(void)pqc_add_nil(r, cr, output, output, orows, nulls, width);
 				} else if (r->pse->type == inttype && r->pse->precision != r->pse->size) {
 					(void)pqc_add_nil(r, cr, output, output, orows, nulls, r->pse->precision/8);
 				} else if (r->pse->size >= 8) {
@@ -2376,14 +2482,11 @@ pqc_read_page_chunk( pqc_reader_t *r, pqc_creader_t *cr, void *output /*fixed si
 			}
 	} else
 #endif
-#ifdef HAVE_HGE
-	if (!swapped && r->pse->type == decimaltype && r->pse->precision == 38) { /* check should only be done once */
-		int128_t *r = output;
-		for(uint64_t i=0; i< nrows; i++) {
-			r[i] = swap_int128(r[i]);
-		}
+	if (!swapped && r->pse->type == decimaltype && r->pse->physical_type == PT_FIXED_LEN_BYTE_ARRAY) {
+		uint32_t width = r->pse->type_length ? r->pse->type_length : decimal_size(r->pse->precision);
+		swap_decimals(output, irows, width);
+		swapped = true;
 	}
-#endif
 	if (r->pse->precision == 32 && !r->pse->isSigned) {
 		uint32_t *l = output;
 		l += nrows-1;
