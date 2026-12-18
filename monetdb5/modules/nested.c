@@ -37,7 +37,7 @@ NSTproject(Client ctx, bat *res, const bat *base_cand, const bat *nested)
 	return MAL_SUCCEED;
 }
 
-static mel_func algebra_init_funcs[] = {
+static mel_func nested_init_funcs[] = {
  command("nested", "project", NSTproject, false, "", args(1,3, batarg("r",oid),batarg("c",int), batarg("b",int))),
  { .imp=NULL }
 };
@@ -45,5 +45,5 @@ static mel_func algebra_init_funcs[] = {
 #undef read
 #pragma section(".CRT$XCU",read)
 #endif
-LIB_STARTUP_FUNC(init_algebra_mal)
-{ mal_module("algebra", NULL, algebra_init_funcs); }
+LIB_STARTUP_FUNC(init_nested_mal)
+{ mal_module("nested", NULL, nested_init_funcs); }
