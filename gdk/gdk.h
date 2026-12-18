@@ -725,6 +725,7 @@ gdk_export char *GDKgetbuf(void);
 	(						\
 		(l)->locker = __func__,			\
 		(l)->thread = MT_thread_getname(),	\
+		(l)->locktime = GDKusec();		\
 		MT_thread_add_mylock(l)			\
 	)
 
@@ -762,6 +763,7 @@ typedef struct MT_Lock {
 #if defined(LOCK_STATS) || defined(LOCK_OWNER)
 	const char *locker;
 	const char *thread;
+	lng locktime;
 #endif
 #ifdef LOCK_OWNER
 	struct MT_Lock *nxt;
@@ -869,6 +871,7 @@ typedef struct MT_Lock {
 #if defined(LOCK_STATS) || defined(LOCK_OWNER)
 	const char *locker;
 	const char *thread;
+	lng locktime;
 #endif
 #ifdef LOCK_OWNER
 	struct MT_Lock *nxt;

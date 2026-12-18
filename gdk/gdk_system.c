@@ -373,7 +373,9 @@ dump_threads(FILE *outf)
 		const char *sep = ", locked: ";
 		for (MT_Lock *l = t->mylocks; l && pos < (int) sizeof(buf); l = l->nxt) {
 			pos += snprintf(buf + pos, sizeof(buf) - pos,
-					"%s%s(%s)", sep, l->name, l->locker);
+					"%s%s(%s) for " LLFMT "usec",
+					sep, l->name, l->locker,
+					GDKusec() - l->locktime);
 			sep = ", ";
 		}
 #endif
