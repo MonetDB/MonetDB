@@ -73,21 +73,21 @@ stream_fwf_read(stream *restrict s, void *restrict buf, size_t elmsize, size_t c
 			s->eof = fsd->eof;
 
 			for (field_idx = 0; field_idx < fsd->num_fields; field_idx++) {
-				char *val_start, *val_end;
-				if (fsd->widths[field_idx] > 0) {
-					val_start = fsd->in_buf + in_buf_pos;
-					in_buf_pos += fsd->widths[field_idx];
-					val_end = fsd->in_buf + in_buf_pos - 1;
-					while (*val_start == fsd->filler)
-						val_start++;
-					while (*val_end == fsd->filler)
-						val_end--;
-					while (val_start <= val_end) {
-						if (*val_start == STREAM_FWF_FIELD_SEP) {
-							fsd->out_buf[out_buf_pos++] = STREAM_FWF_ESCAPE;
-						}
-						fsd->out_buf[out_buf_pos++] = *val_start++;
+				/* Compute field boundaries */
+				char *val_start = fsd->in_buf + in_buf_pos;
+				in_buf_pos += fsd->widths[field_idx];
+				char *val_end = fsd->in_buf + in_buf_pos;
+				/* strip leading and trailing spaces */
+				while (val_start < val_end && val_start[0] == fsd->filler)
+					val_start++;
+				while (val_start < val_end && val_end[-1] == fsd->filler)
+					val_end--;
+				/* copy the value to the out buf */
+				while (val_start < val_end) {
+					if (*val_start == STREAM_FWF_FIELD_SEP) {
+						fsd->out_buf[out_buf_pos++] = STREAM_FWF_ESCAPE;
 					}
+					fsd->out_buf[out_buf_pos++] = *val_start++;
 				}
 				fsd->out_buf[out_buf_pos++] = STREAM_FWF_FIELD_SEP;
 			}
