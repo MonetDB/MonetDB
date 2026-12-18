@@ -134,6 +134,34 @@ SELECT * FROM '$QTSTSRCDIR/data/arrow/int32_decimal.parquet' order by 1 limit 50
 23.00
 24.00
 
+query D
+SELECT * FROM '$QTSTSRCDIR/data/arrow/int64_decimal.parquet' order by 1 limit 50
+----
+1.00
+2.00
+3.00
+4.00
+5.00
+6.00
+7.00
+8.00
+9.00
+10.00
+11.00
+12.00
+13.00
+14.00
+15.00
+16.00
+17.00
+18.00
+19.00
+20.00
+21.00
+22.00
+23.00
+24.00
+
 #query I
 #SELECT * FROM '$QTSTSRCDIR/data/map.parquet' limit 50;
 #----
@@ -319,6 +347,72 @@ SELECT * FROM '$QTSTSRCDIR/data/arrow/byte_array_decimal.parquet' limit 50
 23.00
 24.00
 
+query D
+SELECT * FROM '$QTSTSRCDIR/data/arrow/fixed_length_decimal.parquet' limit 50;
+----
+1.00
+2.00
+3.00
+4.00
+5.00
+6.00
+7.00
+8.00
+9.00
+10.00
+11.00
+12.00
+13.00
+14.00
+15.00
+16.00
+17.00
+18.00
+19.00
+20.00
+21.00
+22.00
+23.00
+24.00
+
+query D
+SELECT * FROM '$QTSTSRCDIR/data/arrow/fixed_length_decimal_legacy.parquet' limit 50;
+----
+1.00
+2.00
+3.00
+4.00
+5.00
+6.00
+7.00
+8.00
+9.00
+10.00
+11.00
+12.00
+13.00
+14.00
+15.00
+16.00
+17.00
+18.00
+19.00
+20.00
+21.00
+22.00
+23.00
+24.00
+
+#query DDDDDD
+#SELECT * FROM '$QTSTSRCDIR/data/parquet-testing/decimal/pandas_decimal.parquet' limit 50;
+#----
+#1234.012.3412345.6789123456789.98765433922337203685477580700.92230685477500000
+#-1234.0-12.34-9765.4321-987654321.12345680-922337236854775807.92233720306854775
+#1.01.001.00001.000000001.00000000000000000
+#-1.0-1.00-1.0000-1.00000000-1.00000000000000000
+#0.00.000.00000E-80E-17
+#NULLNULLNULLNULL0E-17
+#
 #query II
 #SELECT * FROM parquet_scan('data/parquet-testing/arrow/list_columns.parquet') limit 50;
 #----
@@ -514,34 +608,6 @@ SELECT * FROM '$QTSTSRCDIR/data/arrow/byte_array_decimal.parquet' limit 50
 #----
 #NULL
 #
-#query I
-#SELECT * FROM parquet_scan('data/parquet-testing/arrow/int64_decimal.parquet') limit 50;
-#----
-#1.00
-#2.00
-#3.00
-#4.00
-#5.00
-#6.00
-#7.00
-#8.00
-#9.00
-#10.00
-#11.00
-#12.00
-#13.00
-#14.00
-#15.00
-#16.00
-#17.00
-#18.00
-#19.00
-#20.00
-#21.00
-#22.00
-#23.00
-#24.00
-#
 #query IIIIIIIIIIIIIIIIIII
 #SELECT * FROM parquet_scan('data/parquet-testing/filter_bug1391.parquet') limit 50;
 #----
@@ -597,65 +663,9 @@ SELECT * FROM '$QTSTSRCDIR/data/arrow/byte_array_decimal.parquet' limit 50
 #2571900-01-01 00:00:00.0009999-12-31 00:00:00.000XYZ1900-01-01 00:00:00.0009999-12-31 00:00:00.000141Therapies CBU1900-01-01 00:00:00.0009999-12-31 00:00:00.0007Ward/UnitNULLNULL1900-01-01 00:00:00.0009999-12-31 00:00:00.0001900-01-01 00:00:00.0009999-12-31 00:00:00.000CODE
 #
 #query I
-#SELECT * FROM parquet_scan('data/parquet-testing/arrow/fixed_length_decimal_legacy.parquet') limit 50;
-#----
-#1.00
-#2.00
-#3.00
-#4.00
-#5.00
-#6.00
-#7.00
-#8.00
-#9.00
-#10.00
-#11.00
-#12.00
-#13.00
-#14.00
-#15.00
-#16.00
-#17.00
-#18.00
-#19.00
-#20.00
-#21.00
-#22.00
-#23.00
-#24.00
-#
-#query I
 #SELECT * FROM parquet_scan('data/parquet-testing/timestamp.parquet') limit 50;
 #----
 #2020-10-05 17:21:49.48844
-#
-#query I
-#SELECT * FROM parquet_scan('data/parquet-testing/arrow/fixed_length_decimal.parquet') limit 50;
-#----
-#1.00
-#2.00
-#3.00
-#4.00
-#5.00
-#6.00
-#7.00
-#8.00
-#9.00
-#10.00
-#11.00
-#12.00
-#13.00
-#14.00
-#15.00
-#16.00
-#17.00
-#18.00
-#19.00
-#20.00
-#21.00
-#22.00
-#23.00
-#24.00
 #
 #query IIIIIIIIIIIIIIIIIIII
 #SELECT * FROM parquet_scan('data/parquet-testing/leftdate3_192_loop_1.parquet') limit 50;
@@ -1016,72 +1026,6 @@ SELECT * FROM '$QTSTSRCDIR/data/arrow/byte_array_decimal.parquet' limit 50
 #7False111101.10000002384185810.104/01/0912009-04-01 00:01:00
 #
 #query I
-#SELECT * FROM parquet_scan('data/parquet-testing/decimal/int32_decimal.parquet') limit 50;
-#----
-#1.00
-#2.00
-#3.00
-#4.00
-#5.00
-#6.00
-#7.00
-#8.00
-#9.00
-#10.00
-#11.00
-#12.00
-#13.00
-#14.00
-#15.00
-#16.00
-#17.00
-#18.00
-#19.00
-#20.00
-#21.00
-#22.00
-#23.00
-#24.00
-#
-#query IIIII
-#SELECT * FROM parquet_scan('data/parquet-testing/decimal/pandas_decimal.parquet') limit 50;
-#----
-#1234.012.3412345.6789123456789.98765433922337203685477580700.92230685477500000
-#-1234.0-12.34-9765.4321-987654321.12345680-922337236854775807.92233720306854775
-#1.01.001.00001.000000001.00000000000000000
-#-1.0-1.00-1.0000-1.00000000-1.00000000000000000
-#0.00.000.00000E-80E-17
-#NULLNULLNULLNULL0E-17
-#
-#query I
-#SELECT * FROM parquet_scan('data/parquet-testing/decimal/arrow/byte_array_decimal.parquet') limit 50;
-#----
-#1.00
-#2.00
-#3.00
-#4.00
-#5.00
-#6.00
-#7.00
-#8.00
-#9.00
-#10.00
-#11.00
-#12.00
-#13.00
-#14.00
-#15.00
-#16.00
-#17.00
-#18.00
-#19.00
-#20.00
-#21.00
-#22.00
-#23.00
-#24.00
-#
-#query I
 #SELECT * FROM parquet_scan('data/parquet-testing/decimal/decimal_dc.parquet') limit 50
 #----
 #NULL
@@ -1134,90 +1078,6 @@ SELECT * FROM '$QTSTSRCDIR/data/arrow/byte_array_decimal.parquet' limit 50
 #NULL
 #NULL
 #NULL
-#
-#query I
-#SELECT * FROM parquet_scan('data/parquet-testing/decimal/int64_decimal.parquet') limit 50
-#----
-#1.00
-#2.00
-#3.00
-#4.00
-#5.00
-#6.00
-#7.00
-#8.00
-#9.00
-#10.00
-#11.00
-#12.00
-#13.00
-#14.00
-#15.00
-#16.00
-#17.00
-#18.00
-#19.00
-#20.00
-#21.00
-#22.00
-#23.00
-#24.00
-#
-#query I
-#SELECT * FROM parquet_scan('data/parquet-testing/decimal/fixed_length_decimal_legacy.parquet') limit 50;
-#----
-#1.00
-#2.00
-#3.00
-#4.00
-#5.00
-#6.00
-#7.00
-#8.00
-#9.00
-#10.00
-#11.00
-#12.00
-#13.00
-#14.00
-#15.00
-#16.00
-#17.00
-#18.00
-#19.00
-#20.00
-#21.00
-#22.00
-#23.00
-#24.00
-#
-#query I
-#SELECT * FROM parquet_scan('data/parquet-testing/decimal/fixed_length_decimal.parquet') limit 50;
-#----
-#1.00
-#2.00
-#3.00
-#4.00
-#5.00
-#6.00
-#7.00
-#8.00
-#9.00
-#10.00
-#11.00
-#12.00
-#13.00
-#14.00
-#15.00
-#16.00
-#17.00
-#18.00
-#19.00
-#20.00
-#21.00
-#22.00
-#23.00
-#24.00
 #
 #query II
 #SELECT * FROM parquet_scan('data/parquet-testing/glob2/t1.parquet') limit 50;
