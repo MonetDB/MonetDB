@@ -61,11 +61,17 @@ pqc_export int pqc_get_string( char *in, char **s, int *len); /* need way to buf
 #define pqc_int(s) swap_int32(s)
 #define pqc_lng(s) swap_int64(s)
 #define pqc_be_sht(s) (s)
+#define pqc_be_int(s) (s)
+#define pqc_be_lng(s) (s)
+#define pqc_be_hge(s) (s)
 #else
 #define pqc_sht(s) (s)
 #define pqc_int(s) (s)
 #define pqc_lng(s) (s)
 #define pqc_be_sht(s) swap_int16(s)
+#define pqc_be_int(s) swap_int32(s)
+#define pqc_be_lng(s) swap_int64(s)
+#define pqc_be_hge(s) swap_int128(s)
 #endif
 
 #define get_uint16(c) pqc_sht(READ_UNALIGNED(16, c))
