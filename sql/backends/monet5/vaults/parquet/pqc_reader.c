@@ -461,7 +461,7 @@ decimal_read(unsigned char *src, int nr_bytes, char *dst, int width, uint64_t nu
 	if (width == 4) {
 		uint32_t *res = (uint32_t*)dst;
 		for(uint32_t i = 0; i<num_values; i++, src += nr_bytes) {
-			uint32_t v = (((char*)src)[0]<0) ? ~(uint32_t)0:0;
+			uint32_t v = (((signed char*)src)[0]<0) ? ~(uint32_t)0:0;
 			for (int i = 0; i < nr_bytes; i++)
 				v = (v << 8) | src[i];
 			res[i] = v;
@@ -469,7 +469,7 @@ decimal_read(unsigned char *src, int nr_bytes, char *dst, int width, uint64_t nu
 	} else if (width == 8) {
 		uint64_t *res = (uint64_t*)dst;
 		for(uint32_t i = 0; i<num_values; i++, src += nr_bytes) {
-			uint64_t v = (((char*)src)[0]<0) ? ~(uint64_t)0:0;
+			uint64_t v = (((signed char*)src)[0]<0) ? ~(uint64_t)0:0;
 			for (int i = 0; i < nr_bytes; i++)
 				v = (v << 8) | src[i];
 			res[i] = v;
@@ -478,7 +478,7 @@ decimal_read(unsigned char *src, int nr_bytes, char *dst, int width, uint64_t nu
 	} else if (width == 16) {
 		uint128_t *res = (uint128_t*)dst;
 		for(uint32_t i = 0; i<num_values; i++, src += nr_bytes) {
-			uint128_t v = (((char*)src)[0]<0) ? ~(uint128_t)0:0;
+			uint128_t v = (((signed char*)src)[0]<0) ? ~(uint128_t)0:0;
 			for (int i = 0; i < nr_bytes; i++)
 				v = (v << 8) | src[i];
 			res[i] = v;
