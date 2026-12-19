@@ -466,6 +466,7 @@ decimal_read(unsigned char *src, int nr_bytes, char *dst, int width, uint64_t nu
 				v = (v << 8) | src[i];
 			res[i] = v;
 		}
+#ifdef HAVE_HGE
 	} else if (width == 16) {
 		uint128_t *res = (uint128_t*)dst;
 		for(uint32_t i = 0; i<num_values; i++, src += nr_bytes) {
@@ -474,6 +475,7 @@ decimal_read(unsigned char *src, int nr_bytes, char *dst, int width, uint64_t nu
 				v = (v << 8) | src[i];
 			res[i] = v;
 		}
+#endif
 	}
 }
 
