@@ -672,7 +672,7 @@ MT_thread_setlockwait(MT_Lock *lock)
 	struct mtthread *self = thread_self();
 
 	if (self) {
-		ATOMIC_SET(&self->waittime, (ATOMIC_TYPE) GDKusec());
+		ATOMIC_SET(&self->waittime, (ATOMIC_BASE_TYPE) GDKusec());
 		ATOMIC_PTR_SET(&self->lockwait, lock);
 	}
 }
@@ -685,7 +685,7 @@ MT_thread_setsemawait(MT_Sema *sema)
 	struct mtthread *self = thread_self();
 
 	if (self) {
-		ATOMIC_SET(&self->waittime, (ATOMIC_TYPE) GDKusec());
+		ATOMIC_SET(&self->waittime, (ATOMIC_BASE_TYPE) GDKusec());
 		ATOMIC_PTR_SET(&self->semawait, sema);
 	}
 }
@@ -698,7 +698,7 @@ MT_thread_setcondwait(MT_Cond *cond)
 	struct mtthread *self = thread_self();
 
 	if (self) {
-		ATOMIC_SET(&self->waittime, (ATOMIC_TYPE) GDKusec());
+		ATOMIC_SET(&self->waittime, (ATOMIC_BASE_TYPE) GDKusec());
 		ATOMIC_PTR_SET(&self->condwait, cond);
 	}
 }
@@ -909,7 +909,7 @@ join_threads(void)
 				thread_unlock();
 				TRC_DEBUG(THRD, "Join thread \"%s\"\n", t->threadname);
 				ATOMIC_SET(&self->waittime,
-					   (ATOMIC_TYPE) GDKusec());
+					   (ATOMIC_BASE_TYPE) GDKusec());
 				self->joinwait = t;
 #ifdef HAVE_PTHREAD_H
 				pthread_join(t->hdl, NULL);
@@ -945,7 +945,7 @@ join_detached_threads(void)
 				thread_unlock();
 				TRC_DEBUG(THRD, "Join thread \"%s\"\n", t->threadname);
 				ATOMIC_SET(&self->waittime,
-					   (ATOMIC_TYPE) GDKusec());
+					   (ATOMIC_BASE_TYPE) GDKusec());
 				self->joinwait = t;
 #ifdef HAVE_PTHREAD_H
 				pthread_join(t->hdl, NULL);
@@ -1151,7 +1151,7 @@ MT_join_thread(MT_Id tid)
 		return -1;
 	TRC_DEBUG(THRD, "Join thread \"%s\"\n", t->threadname);
 	struct mtthread *self = thread_self();
-	ATOMIC_SET(&self->waittime, (ATOMIC_TYPE) GDKusec());
+	ATOMIC_SET(&self->waittime, (ATOMIC_BASE_TYPE) GDKusec());
 	self->joinwait = t;
 #ifdef HAVE_PTHREAD_H
 	int ret = pthread_join(t->hdl, NULL);
