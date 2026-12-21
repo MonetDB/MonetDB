@@ -323,7 +323,7 @@ CLTsetmemorylimit(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	(void) mb;
 	if (pci->argc == 3) {
 		if (ctx->user == MAL_ADMIN) {
-			idx = *getArgReference_sht(stk, pci, 1);
+			idx = *getArgReference_int(stk, pci, 1);
 			limit = *getArgReference_int(stk, pci, 2);
 		} else {
 			throw(MAL, "clients.setmemorylimit",
