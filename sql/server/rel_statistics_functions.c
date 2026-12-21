@@ -424,10 +424,14 @@ sql_case_propagate_statistics(mvc *sql, sql_exp *e)
 		for (node *n = l->h->next->next ; n ; n = n->next) {
 			sql_exp *next = n->data;
 			if ((i & 1) || n == l->t) { /* only the result branches, not the conditions */
-				if ((lval = find_prop_and_get(next->p, PROP_MAX)))
+				if (curmax && (lval = find_prop_and_get(next->p, PROP_MAX)))
 					curmax = !curmax || atom_cmp(lval, curmax) > 0 ? lval : curmax;
-				if ((lval = find_prop_and_get(next->p, PROP_MIN)))
+				else
+					curmax = NULL;
+				if (curmin && (lval = find_prop_and_get(next->p, PROP_MIN)))
 					curmin = !curmin || atom_cmp(lval, curmin) > 0 ? curmin : lval;
+				else
+					curmin = 0;
 				p = find_prop(next->p, PROP_NUNIQUES);
 				nuniques += p ? p->value.dval : 1;
 			}

@@ -61,14 +61,8 @@ makeAtomNode(mvc *m, const char* type, const char* val, unsigned int digits, uns
 
 #ifdef HAVE_HGE
 #define MAX_DEC_DIGITS 38
-#define MAX_HEX_DIGITS 32
-#define MAX_OCT_DIGITS 64 /* TODO */
-#define MAX_BIN_DIGITS 128
 #else
 #define MAX_DEC_DIGITS 18
-#define MAX_HEX_DIGITS 16
-#define MAX_OCT_DIGITS 32 /* TODO */
-#define MAX_BIN_DIGITS 64
 #endif
 
 static inline int
@@ -5847,35 +5841,28 @@ literal:
 		}
 	|	BINARYNUM
 		{
-			int len = _strlen($1), i = 2, err = 0;
-			char * binary = $1;
+			int len = _strlen($1);
+			bool err = false;
+			char *binary = $1;
 			sql_subtype t;
 #ifdef HAVE_HGE
 			hge res = 0;
 #else
 			lng res = 0;
 #endif
-			/* skip leading '0' */
-			while (i < len && binary[i] == '0')
-				i++;
-			if (len - i < MAX_BIN_DIGITS || (len - i == MAX_BIN_DIGITS && binary[i] < '2'))
-				while (err == 0 && i < len) {
-					if (binary[i] == '_') {
-						i++;
-						continue;
-					}
-					res <<= 1;
-					if (binary[i] == '0' || binary[i] == '1') // TODO: an be asserted
-						res = res + (binary[i] - '0');
-					else
-						err = 1;
-					i++;
+			for (int i = 2; i < len; i++) {
+				if (binary[i] == '_')
+					continue;
+				/* top 2 bits must be zero, or else there is overflow */
+				if ((res >> (sizeof(res) * 8 - 2)) != 0) {
+					/* overflow */
+					err = true;
+					break;
 				}
-			else
-				err = 1;
+				res = (res << 1) | (binary[i] - '0');
+			}
 
-			if (err == 0) {
-				assert(res >= 0);
+			if (!err) {
 				/* use smallest type that can accommodate the given value */
 				if (res <= GDK_bte_max)
 					sql_find_subtype(&t, "tinyint", 7, 0 );
@@ -5890,10 +5877,10 @@ literal:
 					sql_find_subtype(&t, "hugeint", 127, 0 );
 #endif
 				else
-					err = 1;
+					err = true;
 			}
 
-			if (err != 0) {
+			if (err) {
 				sqlformaterror(m, SQLSTATE(22003) "Invalid binary number or binary too large (%s)", $1);
 				$$ = NULL;
 				YYABORT;
@@ -5903,7 +5890,8 @@ literal:
 		}
 	|	OCTALNUM
 		{
-			int len = _strlen($1), i = 2, err = 0;
+			int len = _strlen($1);
+			bool err = false;
 			char * octal = $1;
 			sql_subtype t;
 #ifdef HAVE_HGE
@@ -5911,29 +5899,19 @@ literal:
 #else
 			lng res = 0;
 #endif
-			/* skip leading '0' */
-			while (i < len && octal[i] == '0')
-				i++;
-
-			if (len - i < MAX_OCT_DIGITS || (len - i == MAX_OCT_DIGITS && octal[i] < '8'))
-				while (err == 0 && i < len) {
-					if (octal[i] == '_') {
-						i++;
-						continue;
-					}
-					res <<= 3;
-					if ('0' <= octal[i] && octal[i] < '8')
-						res = res + (octal[i] - '0');
-					else
-						err = 1;
-					i++;
+			for (int i = 2; i < len; i++) {
+				if (octal[i] == '_')
+					continue;
+				/* top 4 bits must be zero, or else there is overflow */
+				if ((res >> (sizeof(res) * 8 - 4)) != 0) {
+					/* overflow */
+					err = true;
+					break;
 				}
-			else
-				err = 1;
+				res = (res << 3) | (octal[i] - '0');
+			}
 
-			if (err == 0) {
-				assert(res >= 0);
-
+			if (!err) {
 				/* use smallest type that can accommodate the given value */
 				if (res <= GDK_bte_max)
 					sql_find_subtype(&t, "tinyint", 7, 0 );
@@ -5948,10 +5926,10 @@ literal:
 					sql_find_subtype(&t, "hugeint", 127, 0 );
 #endif
 				else
-					err = 1;
+					err = true;
 			}
 
-			if (err != 0) {
+			if (err) {
 				sqlformaterror(m, SQLSTATE(22003) "Invalid octal number or octal too large (%s)", $1);
 				$$ = NULL;
 				YYABORT;
@@ -5961,42 +5939,42 @@ literal:
 		}
 	|	HEXADECIMALNUM
 		{
-			int len = _strlen($1), i = 2, err = 0;
+			int len = _strlen($1);
+			bool err = false;
 			char * hexa = $1;
 			sql_subtype t;
 #ifdef HAVE_HGE
 			hge res = 0;
-			hge mask = ((hge) 0xF) << 123;
 #else
 			lng res = 0;
-			lng mask = ((lng) 0xF) << 59;
 #endif
 			/* we only support positive values that fit in a signed 128-bit type,
 			 * i.e., max. 63/127 bit => < 2^63/2^127 => < 0x800...
 			 * (leading sign (-0x...) is handled separately elsewhere)
 			 */
-			while (err == 0 && i < len) {
-				if (hexa[i] == '_') {
-					i++;
+			for (int i = 2; i < len; i++) {
+				if (hexa[i] == '_')
 					continue;
-				}
-				if ((res & mask) != 0) {
-					err = 1;
+				/* top 5 bits must be zero, or else there is overflow */
+				if ((res >> (sizeof(res) * 8 - 5)) != 0) {
+					/* overflow */
+					err = true;
 					break;
 				}
 				res <<= 4;
-				if (isdigit((unsigned char) hexa[i]))
-					res = res + (hexa[i] - '0');
-				else if ('A' <= hexa[i] && hexa[i] <= 'F')
-					res = res + (hexa[i] - 'A' + 10);
+				if ('0' <= hexa[i] && hexa[i] <= '9')
+					res |= hexa[i] - '0';
 				else if ('a' <= hexa[i] && hexa[i] <= 'f')
-					res = res + (hexa[i] - 'a' + 10);
-				else
-					err = 1;
-				i++;
+					res |= hexa[i] - 'a' + 10;
+				else if ('A' <= hexa[i] && hexa[i] <= 'F')
+					res |= hexa[i] - 'A' + 10;
+				else {
+					err = true;
+					break;
+				}
 			}
 
-			if (err == 0) {
+			if (!err) {
 				assert(res >= 0);
 
 				/* use smallest type that can accommodate the given value */
@@ -6013,10 +5991,10 @@ literal:
 					sql_find_subtype(&t, "hugeint", 127, 0 );
 #endif
 				else
-					err = 1;
+					err = true;
 			}
 
-			if (err != 0) {
+			if (err) {
 				sqlformaterror(m, SQLSTATE(22003) "Invalid hexadecimal number or hexadecimal too large (%s)", $1);
 				$$ = NULL;
 				YYABORT;
