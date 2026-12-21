@@ -270,3 +270,4 @@ KNOWNFAIL?8010-first_value-last_value-partition-range-bug
 8163-minjarowinkler
 HAVE_HGE?8168-binary-literal-hugeint
 8145-interval-overflow
+8149-overflow
