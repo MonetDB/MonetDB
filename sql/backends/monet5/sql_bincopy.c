@@ -566,6 +566,7 @@ export_column(backend *be, BAT *b, bool byteswap, str filename, int onclient)
 		s = open_wstream(filename);
 	}
 	if (s == NULL || mnstr_errnr(s) != MNSTR_NO__ERROR) {
+			bailout("%s", mnstr_peek_error(s));
 	}
 	msg = wrap_onclient_compression(&s, "sql.copy_from", onclient, true);
 	if (msg != NULL)
