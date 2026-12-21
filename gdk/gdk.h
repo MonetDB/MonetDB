@@ -3543,7 +3543,7 @@ bunfastapp_nocheckVAR(BAT *b, const void *v)
 }
 
 /* Strimps exported functions */
-gdk_export gdk_return STRMPcreate(BAT *b, BAT *s);
+gdk_export gdk_return STRMPcreate(BAT *b);
 gdk_export BAT *STRMPfilter(BAT *b, BAT *s, const char *q,
 			    const bool keep_nils);
 gdk_export void STRMPdestroy(BAT *b);
