@@ -5,3 +5,4 @@ HAVE_DATA_PATH?different_user
 THREADS>=2?partition_elim
 remote_info_missing
 create-remote-flavors
+HAVE_DATA_PATH?remote_access

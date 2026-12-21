@@ -532,8 +532,8 @@ table_privs(mvc *m, sql_table *t, int priv)
 {
 	/* temporary tables are owned by the session user */
 	if (t->persistence == SQL_DECLARED_TABLE ||
-	    (!t->system && t->persistence != SQL_PERSIST) ||
-	    (priv == PRIV_SELECT && (t->persistence != SQL_PERSIST || t->commit_action)))
+	    (!t->system && (t->persistence != SQL_PERSIST && t->persistence != SQL_REMOTE)) ||
+	    (priv == PRIV_SELECT && ((t->persistence != SQL_PERSIST && t->persistence != SQL_REMOTE) || t->commit_action)))
 		return 1;
 	if (admin_privs(m->user_id) || admin_privs(m->role_id) ||
 	    (t->s && (m->user_id == t->s->auth_id || m->role_id == t->s->auth_id)) ||
@@ -551,8 +551,8 @@ column_privs(mvc *m, sql_column *c, int priv)
 	/* only SELECT and UPDATE privileges for columns are available */
 	/* temporary tables are owned by the session user, so does it's columns */
 	if (c->t->persistence == SQL_DECLARED_TABLE ||
-	    (!c->t->system && c->t->persistence != SQL_PERSIST) ||
-	    (priv == PRIV_SELECT && (c->t->persistence != SQL_PERSIST || c->t->commit_action)))
+	    (!c->t->system && c->t->persistence != SQL_PERSIST && c->t->persistence != SQL_REMOTE) ||
+	    (priv == PRIV_SELECT && ((c->t->persistence != SQL_PERSIST && c->t->persistence != SQL_REMOTE) || c->t->commit_action)))
 		return 1;
 	if (admin_privs(m->user_id) || admin_privs(m->role_id) ||
 	    (c->t->s && (m->user_id == c->t->s->auth_id || m->role_id == c->t->s->auth_id)) ||

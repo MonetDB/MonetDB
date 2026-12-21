@@ -965,7 +965,6 @@ JSONfilterInternal(Client ctx, json *ret, const json *js, const char *const *exp
 	json result = 0;
 	size_t l;
 
-	(void) other;
 	if (strNil(j)) {
 		*ret = ma_strdup(ma, j);
 		if (*ret == NULL)
@@ -993,7 +992,13 @@ JSONfilterInternal(Client ctx, json *ret, const json *js, const char *const *exp
 				      "Expression too complex to parse");
 		goto bailout;
 	}
-	result = s;
+	if (s == NULL && other != NULL) {
+		msg = JSONstr2json_intern(ta, &result, &(size_t){0}, &other);
+		if (msg)
+			goto bailout;
+	} else {
+		result = s;
+	}
 	bool return_array = false;
 	// process all other PATH expression
 	for (tidx++; tidx < MAXTERMS && terms[tidx].token; tidx++)
@@ -1638,7 +1643,7 @@ JSONfilter(Client ctx, json *ret, const json *js, const char *const *expr)
 		*ret = (json) str_nil;
 		return MAL_SUCCEED;
 	}
-	return JSONfilterInternal(ctx, ret, js, expr, 0);
+	return JSONfilterInternal(ctx, ret, js, expr, NULL);
 }
 
 // glue all values together with an optional separator
