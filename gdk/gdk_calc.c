@@ -3135,7 +3135,7 @@ VARcalcand(ValPtr ret, const ValRecord *lft, const ValRecord *rgt)
 #define LSH(a, b)		((a) << (b))
 
 #define SHIFT_CHECK(a, b)	((b) < 0 || (b) >= 8 * (int) sizeof(a))
-#define NO_SHIFT_CHECK(a, b)	0
+#define NO_SHIFT_CHECK(a, b)	((b) < 0)
 
 /* In standard C, left shift is undefined if any of the following
  * conditions hold:

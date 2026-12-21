@@ -1,0 +1,22 @@
+statement ok
+CREATE TABLE t (h HUGEINT NOT NULL, s TINYINT NOT NULL)
+
+statement ok
+INSERT INTO t VALUES (1, -1), (256, -2)
+
+statement ok
+CREATE FUNCTION lsh_bte(a HUGEINT, b TINYINT) RETURNS HUGEINT EXTERNAL NAME calc."<<"
+
+statement error
+SELECT h, s, lsh_bte(h, s) AS r FROM t ORDER BY h
+
+statement error
+SELECT h << s FROM t
+
+statement error
+SELECT CAST(1 AS HUGEINT) << CAST(-1 AS TINYINT)
+
+statement ok
+drop function lsh_bte
+
+
