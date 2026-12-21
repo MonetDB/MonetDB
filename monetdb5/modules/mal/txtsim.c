@@ -412,26 +412,30 @@ BATTXTSIMmaxlevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	BATloop(left, p, q) {
 		lv = BUNtail(li, p);
 		rv = BUNtail(ri, p);
-		llen = UTF8_strlen(lv);
-		rlen = UTF8_strlen(rv);
-		if (abs((int) llen - (int) rlen) > (int) *k)
-			v = false;
-		else {
-			if (llen > maxlen) {
-				size_t osz = maxlen * sizeof(unsigned int);
-				maxlen = llen;
-				buffer = ma_realloc(ma, buffer, (maxlen + 1) * sizeof(unsigned int), osz);
-				if (buffer == NULL) {
-					bat_iterator_end(&li);
-					bat_iterator_end(&ri);
-					msg = createException(MAL, "battxtsim.maxlevenshtein",
-										  SQLSTATE(HY013) MAL_MALLOC_FAIL);
-					goto exit;
+		if (strNil(lv) || strNil(rv)) {
+			v = bit_nil;
+		} else {
+			llen = UTF8_strlen(lv);
+			rlen = UTF8_strlen(rv);
+			if (abs((int) llen - (int) rlen) > (int) *k) {
+				v = false;
+			} else {
+				if (llen > maxlen) {
+					size_t osz = maxlen * sizeof(unsigned int);
+					maxlen = llen;
+					buffer = ma_realloc(ma, buffer, (maxlen + 1) * sizeof(unsigned int), osz);
+					if (buffer == NULL) {
+						bat_iterator_end(&li);
+						bat_iterator_end(&ri);
+						msg = createException(MAL, "battxtsim.maxlevenshtein",
+											  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+						goto exit;
+					}
 				}
+				d = levenshtein2(lv, rv, llen, rlen, buffer, insdel_cost,
+								 replace_cost, (int) *k);
+				v = (bit) (d <= (int) *k);
 			}
-			d = levenshtein2(lv, rv, llen, rlen, buffer, insdel_cost,
-							 replace_cost, (int) *k);
-			v = (bit) (d <= (int) *k);
 		}
 		if (BUNappend(bn, (const void *) &v, false) != GDK_SUCCEED) {
 			bat_iterator_end(&li);
