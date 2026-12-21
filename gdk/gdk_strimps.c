@@ -155,7 +155,7 @@ inline static size_t
 bytes2histindex(uint8_t *bytes, uint8_t psize)
 {
 	(void)psize;
-	return pairToIndex(bytes[0], bytes[1]);
+	return pairToIndex(bytes[1], bytes[0]);
 }
 
 inline static bool

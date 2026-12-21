@@ -271,3 +271,7 @@ KNOWNFAIL?8010-first_value-last_value-partition-range-bug
 HAVE_HGE?8168-binary-literal-hugeint
 8145-interval-overflow
 8149-overflow
+8185-decref-assertion
+8186-out-of-mem-to_hex
+8188-maxlevenshtein-with-null
+8193-negative-left-shift

@@ -1,0 +1,21 @@
+statement ok
+CREATE TABLE t (a VARCHAR(64), b VARCHAR(64))
+
+statement ok
+INSERT INTO t VALUES ('abc', 'abc'), (NULL, 'ab')
+
+query I rowsort
+SELECT maxlevenshtein(a, b, 2) AS m FROM t WHERE a IS NOT NULL
+----
+1
+
+query I rowsort
+SELECT maxlevenshtein(a, b, 2) AS m FROM t WHERE a IS NULL
+----
+NULL
+
+query I rowsort
+SELECT levenshtein(CAST(NULL AS VARCHAR(10)), 'ab')
+----
+NULL
+
