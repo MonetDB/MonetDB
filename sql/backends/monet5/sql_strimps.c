@@ -62,21 +62,15 @@ sql_load_bat(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, BAT **b)
 str
 sql_createstrimps(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
-	BAT *b, *s;
+	BAT *b;
 	gdk_return res;
 	str msg = MAL_SUCCEED;
 
 	if ((msg = sql_load_bat(cntxt, mb, stk, pci, &b)) != MAL_SUCCEED)
 		return msg;
 
-	if (!(s = BATdense(0, 0, b->batCount))) {
-		BBPunfix(b->batCacheid);
-		throw(SQL, "sql.createstrimps", SQLSTATE(HY013) MAL_MALLOC_FAIL);
-	}
-
-	res = STRMPcreate(b, s);
+	res = STRMPcreate(b, NULL);
 	BBPunfix(b->batCacheid);
-	BBPunfix(s->batCacheid);
 	if (res != GDK_SUCCEED)
 		throw(SQL, "sql.createstrimps", GDK_EXCEPTION);
 
