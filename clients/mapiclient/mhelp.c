@@ -143,28 +143,27 @@ SQLhelp sqlhelp1[] = {
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-loading/copy-from/"},
 	{"CREATE AGGREGATE",
 	 "Create a user-defined aggregate function.",
-	 "CREATE [ OR REPLACE ] AGGREGATE [ FUNCTION ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "CREATE [ OR REPLACE ] AGGREGATE [ FUNCTION ] [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
 	 "    RETURNS function_return_data_type\n"
 	 "    EXTERNAL NAME ident '.' ident\n",
-	 "qname,param,function_return_data_type,ident,external_code",
+	 "qname,param,function_return_data_type,ident",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/function-definitions/"},
 	{"CREATE FILTER FUNCTION",
 	 "Create a user-defined filter function. Currently only MAL definitions\n"
-	 "CREATE [ OR REPLACE ] FILTER [ FUNCTION ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "CREATE [ OR REPLACE ] FILTER [ FUNCTION ] [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
 	 "    RETURNS function_return_data_type\n"
 	 "    EXTERNAL NAME ident '.' ident",
 	 "qname,param,function_return_data_type,ident",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/function-definitions/"},
 	{"CREATE FUNCTION",
-	 "Create a user-defined function (UDF). The body of the function can be defined in\n"
-	 " PL/SQL.",
-	 "CREATE [ OR REPLACE ] FUNCTION qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "Create a user-defined function (UDF). The body of the function can be defined in PL/SQL.",
+	 "CREATE [ OR REPLACE ] FUNCTION [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
 	 "    RETURNS function_return_data_type\n"
 	 "    BEGIN [ ATOMIC ] statement [ ';' ...] END\n"
-	 "CREATE [ OR REPLACE ] FUNCTION qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "CREATE [ OR REPLACE ] FUNCTION [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
 	 "    RETURNS function_return_data_type\n"
 	 "    EXTERNAL NAME ident '.' ident\n",
-	 "qname,param,function_return_data_type,statement,ident,external_code",
+	 "qname,param,function_return_data_type,statement,ident",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/function-definitions/"},
 	{"CREATE INDEX",
 	 "Create a hint for a secondary index on a column or set of columns of a table",
@@ -178,9 +177,9 @@ SQLhelp sqlhelp1[] = {
 	 "See also https://www.monetdb.org/documentation/admin-guide/distributed-query-processing/"},
 	{"CREATE PROCEDURE",
 	 "Create a user-defined procedure",
-	 "CREATE [ OR REPLACE ] PROCEDURE qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "CREATE [ OR REPLACE ] PROCEDURE [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
 	 "    BEGIN [ ATOMIC ] procedure_statement [ ';' ...] END\n"
-	 "CREATE [ OR REPLACE ] PROCEDURE qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "CREATE [ OR REPLACE ] PROCEDURE [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
 	 "    EXTERNAL NAME ident '.' ident",
 	 "qname,param,procedure_statement,ident",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/procedure-definitions/"},
@@ -220,11 +219,11 @@ SQLhelp sqlhelp1[] = {
 	 "Create a new table",
 	 "CREATE TABLE [ IF NOT EXISTS ] qname table_source [STORAGE ident string]\n"
 	 "CREATE [ LOCAL | GLOBAL ] { TEMPORARY | TEMP } TABLE [ IF NOT EXISTS ] qname table_source [on_commit]",
-	 "table_source,on_commit,function_ref",
+	 "qname,table_source,on_commit",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/table-definition/"},
 	{"CREATE TRIGGER",
 	 "Define a triggered action for a table data update event",
-	 "CREATE [ OR REPLACE ] TRIGGER ident { BEFORE | AFTER }\n"
+	 "CREATE [ OR REPLACE ] TRIGGER [ IF NOT EXISTS ] ident { BEFORE | AFTER }\n"
 	 " { INSERT | DELETE | TRUNCATE | UPDATE [ OF ident_list ] | LOGIN }\n"
 	 " [ ON qname ] [ REFERENCING trigger_reference [...] ] triggered_action",
 	 "qname,ident_list,trigger_reference,triggered_action",
@@ -249,15 +248,15 @@ SQLhelp sqlhelp1[] = {
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/privileges/"},
 	{"CREATE VIEW",
 	 "Create a new view",
-	 "CREATE [ OR REPLACE ] VIEW qname [ column_list ]\n"
+	 "CREATE [ OR REPLACE ] VIEW [ IF NOT EXISTS ] qname [ column_list ]\n"
 	 "    AS { query_expression | '(' query_expression ')' } [ WITH CHECK OPTION ]\n"
-	 "CREATE [ OR REPLACE ] [ LOCAL ] { TEMPORARY | TEMP } VIEW qname [ column_list ]\n"
+	 "CREATE [ OR REPLACE ] [ LOCAL ] { TEMPORARY | TEMP } VIEW [ IF NOT EXISTS ] qname [ column_list ]\n"
 	 "    AS { query_expression | '(' query_expression ')' }",
 	 "qname,column_list,query_expression",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/view-definition/"},
 	{"CREATE WINDOW",
 	 "Create a user-defined window function. Currently only MAL definitions are supported.",
-	 "CREATE [ OR REPLACE ] WINDOW [ FUNCTION ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "CREATE [ OR REPLACE ] WINDOW [ FUNCTION ] [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
 	 "    RETURNS function_return_data_type\n"
 	 "    EXTERNAL NAME ident '.' ident",
 	 "qname,param,function_return_data_type,ident",
