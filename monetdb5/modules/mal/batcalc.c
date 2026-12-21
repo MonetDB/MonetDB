@@ -1993,7 +1993,7 @@ CALCbat_to_hex_lng(Client ctx, bat *resbat, bat *valuesbat)
 	valiter = bat_iterator(values);
 
 	res = COLnew(values->hseqbase, TYPE_str, BATcount(values), TRANSIENT);
-	if (values == NULL) {
+	if (res == NULL) {
 		msg = createException(MAL, "CALCbat_to_hex_lng", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 		goto end;
 	}
