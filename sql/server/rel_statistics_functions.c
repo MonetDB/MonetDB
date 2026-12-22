@@ -566,7 +566,7 @@ sql_mod_propagate_statistics(mvc *sql, sql_exp *e)
 		while (d && d->type == e_convert)
 			d = d->l;
 		atom *a = d ? (atom*)d->l : NULL;
-		if (a && a->tpe.type->eclass == EC_NUM) {
+		if (a && !a->isnull && a->tpe.type && a->tpe.type->eclass == EC_NUM && atom_cmp(a, zero) > 0) {
 			prop *p = e->p = prop_create(sql->sa, PROP_NUNIQUES, e->p);
 			p->value.dval = (dbl)atom_get_int(a);
 			set_minmax_property(sql, e, PROP_MAX, a);

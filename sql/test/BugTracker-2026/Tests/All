@@ -275,6 +275,8 @@ HAVE_HGE?8168-binary-literal-hugeint
 8162-pipeline-uuid-groupby
 8170-is-distinct-from-self
 8171-or-cse-empty-branch
+8173-mod-negative-divisor-where
+8175-mod-null-union
 8185-decref-assertion
 8186-out-of-mem-to_hex
 8188-maxlevenshtein-with-null

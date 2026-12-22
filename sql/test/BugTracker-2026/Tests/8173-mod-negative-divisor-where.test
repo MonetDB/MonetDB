@@ -1,0 +1,5 @@
+-- #8173: MOD with negative divisor in WHERE must not crash
+query I rowsort
+SELECT COUNT(*) FROM (SELECT 1 WHERE MOD('1', -1)) AS v
+----
+0
