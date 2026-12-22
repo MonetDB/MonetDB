@@ -277,6 +277,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8154-limit-offset-groupby
 8156-constant-empty-offset-sample
 8157-pipeline-schema-identity
+8158-unreachable-case-subquery
 8159-json-filter-default
 8160-row-number-negative-upper-bound
 8161-drop-user-orphaned-grantor
