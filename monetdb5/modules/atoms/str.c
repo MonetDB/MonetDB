@@ -1668,8 +1668,7 @@ STRprefix(Client ctx, str *res, const char *const *arg1, const int *ll)
 str
 str_suffix(str *buf, size_t *buflen, const char *s, int l)
 {
-	int start = (int) (strlen(s) - l);
-	return str_Sub_String(buf, buflen, s, start, l);
+	return str_Sub_String(buf, buflen, s, -l, l);
 }
 
 static str
