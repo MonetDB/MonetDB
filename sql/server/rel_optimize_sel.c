@@ -3151,7 +3151,9 @@ rel_simplify_fk_joins(visitor *v, sql_rel *rel)
 		return rel;
 
 	r = rel->l;
-	while(r && is_simple_project(r->op))
+	/* don't look through a distinct projection: COUNT(*) over
+	 * SELECT DISTINCT ... is not COUNT(*) over the join (#8174) */
+	while (r && is_simple_project(r->op) && !need_distinct(r))
 		r = r->l;
 
 	while (is_groupby(rel->op) && !rel_is_ref(rel) && r && (is_join(r->op)) && list_length(r->exps) == 1 && !(rel_is_ref(r)) &&
