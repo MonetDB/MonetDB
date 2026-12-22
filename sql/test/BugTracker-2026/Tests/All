@@ -274,6 +274,7 @@ KNOWNFAIL?8010-first_value-last_value-partition-range-bug
 HAVE_HGE?8168-binary-literal-hugeint
 8145-interval-overflow
 8149-overflow
+8154-limit-offset-groupby
 8156-constant-empty-offset-sample
 8157-pipeline-schema-identity
 8159-json-filter-default

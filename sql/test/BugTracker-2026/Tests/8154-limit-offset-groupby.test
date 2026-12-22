@@ -1,0 +1,71 @@
+statement ok
+CREATE SCHEMA bug8154
+
+statement ok
+SET SCHEMA bug8154
+
+statement ok
+CREATE TABLE t (k INT NOT NULL, v INT NOT NULL)
+
+# generate_series(1, 200001) yields 200000 rows, one per group key 1..200000.
+statement ok
+INSERT INTO t SELECT CAST(((value - 1) % 200000) + 1 AS INT), 1 FROM sys.generate_series(1, 200001)
+
+# ANALYZE records the column min/max statistics; the grouping column's
+# [min .. max] domain is then a sound upper bound on the number of groups.
+statement ok
+ANALYZE bug8154.t
+
+query I nosort
+SELECT COUNT(*) FROM t
+----
+200000
+
+# A constant OFFSET beyond the sound upper bound on the group count prunes
+# the GROUP BY and the TOP N entirely.
+query T nosort
+EXPLAIN SELECT k, SUM(v) AS s FROM t GROUP BY k LIMIT 1 OFFSET 200000
+----
+project (
+| project (
+| | select (
+| | |  [ int(18) NULL as "t"."k", int(19) NULL as "%1"."%1" ]
+| | ) [ boolean(1) "false" ]
+| ) [ "t"."k", "%1"."%1" ]
+) [ "t"."k", "%1"."%1" as "s" ]
+
+query II nosort
+SELECT k, SUM(v) AS s FROM t GROUP BY k LIMIT 1 OFFSET 200000
+----
+
+# Just below the bound, the last group is still returned. The GROUP BY
+# output order is not guaranteed (pipeline mode partitions differently),
+# so ORDER BY k pins the boundary group.
+query II nosort
+SELECT k, SUM(v) AS s FROM t GROUP BY k ORDER BY k LIMIT 1 OFFSET 199999
+----
+200000
+1
+
+# Without column statistics (no ANALYZE) there is no sound bound, so nothing
+# is pruned; the query still returns the correct (empty) result.
+statement ok
+CREATE TABLE u (k INT NOT NULL, v INT NOT NULL)
+
+statement ok
+INSERT INTO u SELECT CAST(((value - 1) % 100) + 1 AS INT), 1 FROM sys.generate_series(1, 101)
+
+query T nosort
+EXPLAIN SELECT k, SUM(v) AS s FROM u GROUP BY k LIMIT 1 OFFSET 100
+----
+project (
+| top N (
+| | group by (
+| | | table("bug8154"."u") [ "u"."k", "u"."v" ]
+| | ) [ "u"."k" ] [ "u"."k", "sys"."sum" no nil ("u"."v") as "%1"."%1" ]
+| ) [ bigint(63) "1", bigint(63) "100" ]
+) [ "u"."k", "%1"."%1" as "s" ]
+
+query II nosort
+SELECT k, SUM(v) AS s FROM u GROUP BY k LIMIT 1 OFFSET 100
+----

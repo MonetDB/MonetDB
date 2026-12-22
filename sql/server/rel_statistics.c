@@ -867,6 +867,69 @@ rel_count_is_exact(sql_rel *rel)
 	return isTable(t) && t->s && !isDeclaredTable(t) && !isView(t);
 }
 
+/* A sound upper bound on the number of groups produced by a GROUP BY: when
+   every grouping expression is a numeric column with known min/max statistics,
+   no group can repeat a value outside its column's [min .. max] domain, so
+   the product of the domain sizes bounds the group count from above. The
+   group count estimate itself (a sketch) may undercount and cannot prove
+   emptiness; this bound can. BUN_NONE when a grouping expression has no
+   domain bound. */
+static BUN
+rel_groupby_nuniques_ub(mvc *sql, sql_rel *rel)
+{
+	while (rel && (is_physical(rel->op) || is_simple_project(rel->op)))
+		rel = rel->l;
+	if (!rel || rel->op != op_groupby || list_empty(rel->r))
+		return BUN_NONE;
+	BUN ub = 1;
+	for (node *n = ((list *) rel->r)->h ; n ; n = n->next) {
+		sql_exp *e = n->data;
+		sql_rel *bt = NULL;
+		sql_column *c;
+		atom *min, *max, *sub;
+		sql_subtype *tp = exp_subtype(e);
+
+		if (!tp || (tp->type->eclass != EC_NUM && tp->type->eclass != EC_DEC))
+			return BUN_NONE;
+		rel_find_exp_and_corresponding_rel(rel->l, e, false, &bt, NULL);
+		min = max = NULL;
+		if (bt && bt->op == op_basetable && (c = rel_base_find_column(bt, e->nid)) != NULL) {
+			/* read the min/max column statistics from the catalog:
+			 * the propagated min/max properties need not be present
+			 * on the expression chain */
+			bool nonil, unique;
+			double unique_est;
+			ValRecord vmin, vmax;
+			int ok = mvc_col_stats(sql, c, &nonil, &unique, &unique_est, &vmin, &vmax);
+			if ((ok & 3) == 3) {
+				if (!VALisnil(&vmin) && !VALisnil(&vmax)) {
+					min = atom_from_valptr(sql->sa, &c->type, &vmin);
+					max = atom_from_valptr(sql->sa, &c->type, &vmax);
+				}
+				VALclear(&vmin);
+				VALclear(&vmax);
+			}
+		}
+		if (!min || !max)
+			return BUN_NONE;
+		/* the number of distinct values in the [min .. max] domain
+		 * bounds the group count from above; the range includes min
+		 * and max, so the atom_inc call is needed; a range that does
+		 * not fit a non-negative cardinality (overflow, inconsistent
+		 * statistics) yields no bound */
+		if (!(sub = atom_sub(sql->sa, max, min)) ||
+		    !(sub = atom_inc(sql->sa, sub)))
+			return BUN_NONE;
+		if (sub->data.val.oval < 1 || sub->data.val.oval > BUN_MAX)
+			return BUN_NONE;
+		BUN eub = (BUN) sub->data.val.oval;
+		if (ub > BUN_MAX / eub)
+			return BUN_NONE;
+		ub *= eub;
+	}
+	return ub;
+}
+
 sql_rel *
 rel_get_statistics_(visitor *v, sql_rel *rel)
 {
@@ -1290,10 +1353,16 @@ rel_get_statistics_(visitor *v, sql_rel *rel)
 			}
 			if (lv > 0 && list_length(rel->exps) > 1) {
 				sql_exp *oe = rel->exps->h->next->data;
-				/* an offset beyond an exactly known input cardinality empties the result */
-				if (oe->l && exp_is_not_null(oe) && rel_count_is_exact(rel->l) &&
-					(BUN) ((atom*)oe->l)->data.val.lval >= get_rel_count(rel->l))
-					lv = 0;
+				/* an offset beyond an exactly known input cardinality, or
+				   beyond a sound upper bound on the group count of a
+				   GROUP BY, empties the result */
+				if (oe->l && exp_is_not_null(oe)) {
+					BUN offset = (BUN) ((atom*)oe->l)->data.val.lval;
+					BUN bound = rel_count_is_exact(rel->l) ? get_rel_count(rel->l)
+								  : rel_groupby_nuniques_ub(v->sql, rel->l);
+					if (bound != BUN_NONE && offset >= bound)
+						lv = 0;
+				}
 			}
 			set_count_prop(v->sql->sa, rel, lv);
 			if (lv == 0 && can_be_pruned)
