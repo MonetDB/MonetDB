@@ -689,7 +689,7 @@ drop_table(mvc *sql, char *sname, char *tname, int drop_action, int if_exists)
 						continue;
 
 					/* make sure it is not a self referencing key */
-					if (fk->t != t)
+					if (fk->t->base.id != t->base.id)
 						throw(SQL,"sql.drop_table", SQLSTATE(40000) "DROP TABLE: FOREIGN KEY %s.%s depends on %s", fk->t->base.name, fk->base.name, tname);
 				}
 			}
