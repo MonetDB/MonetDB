@@ -724,6 +724,7 @@ exps_cse_dis( visitor *v, list *oexps, sql_exp *de)
 		lpos++;
 	}
 	if (changes) {
+		bool any_empty = false;
 		for (node *n = dis->h; n; ) {
 			node *nxt = n->next;
 			if (!n->data)
@@ -732,12 +733,14 @@ exps_cse_dis( visitor *v, list *oexps, sql_exp *de)
 				sql_exp *e = n->data;
 				assert(e->type == e_cmp && e->flag == cmp_con);
 				list *l = e->l;
-				if (list_empty(l))
-					list_remove_node(dis, NULL, n);
+				if (list_empty(l)) {
+					any_empty = true;
+					break;
+				}
 			}
 			n = nxt;
 		}
-		if (list_empty(dis))
+		if (any_empty || list_empty(dis))
 			de = exp_atom_bool(v->sql->sa, 1);
 	}
 	append(oexps, de);
