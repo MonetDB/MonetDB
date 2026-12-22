@@ -2102,7 +2102,7 @@ exp_is_true(sql_exp *e)
 {
 	if (e->type == e_atom && e->l)
 		return atom_is_true(e->l);
-	if (e->type == e_cmp && e->flag == cmp_equal && !(is_anti(e) && !is_semantics(e))) {
+	if (e->type == e_cmp && e->flag == cmp_equal && !is_anti(e)) {
 		if (exp_match(e->l, e->r) && exp_is_not_null(e->l))
 			return true;
 		return (exp_is_true(e->l) && exp_is_true(e->r) && exp_match_exp(e->l, e->r));

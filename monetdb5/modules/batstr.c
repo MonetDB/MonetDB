@@ -3864,7 +3864,7 @@ STRbatSubstitute(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
   bailout:
 	ma_close(&ma_state);
 	finalize_output(res, bn, msg, nils, ci1.ncand);
-	unfix_inputs(8, arg1, arg1, arg2, arg2s, arg3, arg3s, arg4, arg4s);
+	unfix_inputs(8, arg1, arg1s, arg2, arg2s, arg3, arg3s, arg4, arg4s);
 	return msg;
 }
 

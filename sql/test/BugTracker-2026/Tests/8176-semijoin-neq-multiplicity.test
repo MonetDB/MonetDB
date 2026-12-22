@@ -1,0 +1,36 @@
+-- #8176: an inner join on "<>" (a cmp_equal exp with the anti flag)
+-- over a primary key was rewritten into a semijoin, collapsing the
+-- join's multiplicity: each left row matches several right rows, so
+-- the semijoin (at most one output row per left row) is not valid.
+statement ok
+CREATE TABLE t8176 (c0 INT PRIMARY KEY);
+
+statement ok
+INSERT INTO t8176 VALUES (1), (2), (3);
+
+query I
+SELECT COUNT(*) FROM (SELECT a.c0 AS c FROM t8176 a INNER JOIN t8176 b ON a.c0 <> b.c0) x;
+----
+6
+
+query I
+SELECT a.c0 FROM t8176 a INNER JOIN t8176 b ON a.c0 <> b.c0 ORDER BY a.c0;
+----
+1
+1
+2
+2
+3
+3
+
+-- control: an equi-join with a primary key still rewrites to a
+-- semijoin (each left row matches at most one right row)
+query T
+EXPLAIN SELECT a.c0 FROM t8176 a INNER JOIN t8176 b ON a.c0 = b.c0;
+----
+project (
+| semijoin (
+| | table("sys"."t8176") [ "t8176"."c0" as "a"."c0" ],
+| | table("sys"."t8176") [ "t8176"."c0" as "b"."c0" ]
+| ) [ ("a"."c0") = ("b"."c0") ]
+) [ "a"."c0" ]

@@ -155,7 +155,7 @@ inline static size_t
 bytes2histindex(uint8_t *bytes, uint8_t psize)
 {
 	(void)psize;
-	return pairToIndex(bytes[0], bytes[1]);
+	return pairToIndex(bytes[1], bytes[0]);
 }
 
 inline static bool
@@ -700,7 +700,7 @@ persistStrimp(BAT *b)
  *
  */
 static Strimps *
-STRMPcreateStrimpHeap(BAT *b, BAT *s)
+STRMPcreateStrimpHeap(BAT *b)
 {
 	uint8_t *h1, *h2;
 	Strimps *r = NULL;
@@ -718,7 +718,7 @@ STRMPcreateStrimpHeap(BAT *b, BAT *s)
 	}
 
 	if ((r = b->tstrimps) == NULL &&
-		STRMPbuildHeader(b, s, hpairs)) { /* Find the header pairs, put
+		STRMPbuildHeader(b, NULL, hpairs)) { /* Find the header pairs, put
 						 the result in hpairs */
 		/* The 64th bit in the bit string is used to indicate if
 		   the string is NULL. So the corresponding pair does
@@ -871,15 +871,13 @@ BATsetstrimps(BAT *b)
  *
  */
 gdk_return
-STRMPcreate(BAT *b, BAT *s)
+STRMPcreate(BAT *b)
 {
 	lng t0 = 0;
 	BAT *pb;
 	Strimps *r = NULL;
 	BATiter bi;
 	BUN i;
-	oid x;
-	struct canditer ci;
 	uint64_t *dh;
 
 	TRC_DEBUG_IF(ACCELERATOR) t0 = GDKusec();
@@ -930,7 +928,7 @@ STRMPcreate(BAT *b, BAT *s)
 
 			assert(pb->tstrimps == NULL);
 
-			if ((r = STRMPcreateStrimpHeap(pb, s)) == NULL) {
+			if ((r = STRMPcreateStrimpHeap(pb)) == NULL) {
 				/* Strimp creation failed, but it still
 				 * exists in the SQL layer. Set the
 				 * pointer to 2 so that construction
@@ -964,11 +962,9 @@ STRMPcreate(BAT *b, BAT *s)
 	}
 	dh = (uint64_t *)r->bitstrings_base + b->hseqbase;
 	bi = bat_iterator(b);
-	canditer_init_bi(&ci, &bi, s);
 
-	for (i = 0; i < ci.ncand; i++) {
-		x = canditer_next(&ci) - b->hseqbase;
-		const char *cs = BUNtvar(&bi, x);
+	for (i = 0; i < bi.count; i++) {
+		const char *cs = BUNtvar(&bi, i);
 		if (!strNil(cs))
 			*dh++ = STRMPmakebitstring(cs, r);
 		else

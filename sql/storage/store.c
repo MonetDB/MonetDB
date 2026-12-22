@@ -22,6 +22,8 @@
 /* version 05.23.05 of catalog */
 #define CATALOG_VERSION 52307	/* first after Dec2025 */
 
+static bool flushnow_enabled = false;
+
 static void
 obj_lock_init( MT_Lock *l, char c, sqlid id)
 {
@@ -2517,6 +2519,8 @@ store_manager(sqlstore *store)
 {
 	MT_thread_setworking("sleeping");
 
+	flushnow_enabled = GDKgetenv_istrue("flushnow_enabled"); /* only set at system startup */
+
 	// In the main loop we always hold the lock except when sleeping or doing cleanups
 	MT_lock_set(&store->flush);
 	store->debug |= 1024;		/* first time, activate log */
@@ -4438,7 +4442,7 @@ sql_trans_commit(sql_trans *tr)
 		/* log changes should only be done if there is something to log */
 		const bool log = !tr->parent && tr->logchanges > 0;
 
-		if (log) {
+		if (log && flushnow_enabled) {
 			const lng min_changes = ATOMIC_GET(&GDKdebug) & TESTINGMASK ? 5 : 1000000;
 			flush = (tr->logchanges > min_changes && list_empty(store->changes));
 		}

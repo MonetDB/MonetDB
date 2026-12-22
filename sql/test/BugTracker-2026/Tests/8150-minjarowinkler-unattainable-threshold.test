@@ -1,0 +1,25 @@
+statement ok
+CREATE TABLE jw8150_left (s VARCHAR(32) NOT NULL)
+
+statement ok
+CREATE TABLE jw8150_right (s VARCHAR(32) NOT NULL)
+
+statement ok
+INSERT INTO jw8150_left VALUES ('left_1'), ('left_2')
+
+statement ok
+INSERT INTO jw8150_right VALUES ('right_1'), ('right_2')
+
+query I rowsort
+SELECT COUNT(*)
+FROM jw8150_left AS l,
+     jw8150_right AS r
+WHERE [l.s] minjarowinkler [r.s, CAST(2.0 AS DOUBLE)]
+----
+0
+
+statement ok
+drop table jw8150_left
+
+statement ok
+drop table jw8150_right

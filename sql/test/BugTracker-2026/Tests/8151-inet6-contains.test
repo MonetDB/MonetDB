@@ -1,0 +1,25 @@
+statement ok
+CREATE TABLE t (
+    id INTEGER NOT NULL,
+    ip inet6 NOT NULL
+)
+
+statement ok
+INSERT INTO t VALUES
+    (1, CAST('8000::1' AS inet6)),
+    (2, CAST('0:0:0:0:0:0:0:1' AS inet6)),
+    (3, CAST('8100::1' AS inet6))
+
+query II rowsort
+SELECT id,
+       CASE WHEN contains(ip, CAST(128 AS SMALLINT),
+                          CAST('8000::' AS inet6), CAST(1 AS SMALLINT))
+                       = CASE WHEN id IN (1, 3) THEN TRUE ELSE FALSE END
+            THEN 1 ELSE 0 END AS prefix_oracle
+FROM t
+ORDER BY id
+----
+1	1
+2	1
+3	1
+

@@ -1,0 +1,26 @@
+-- #8174: COUNT(*) over SELECT DISTINCT over a PK-FK join must not
+-- ignore the DISTINCT.  rel_simplify_fk_joins looked through the
+-- distinct projection between the count and the join and rewrote the
+-- join into a scan of the foreign key table.
+statement ok
+CREATE TABLE t8174 (id INT PRIMARY KEY);
+
+statement ok
+CREATE TABLE u8174 (fk INT REFERENCES t8174(id));
+
+statement ok
+INSERT INTO t8174 VALUES (1), (2);
+
+statement ok
+INSERT INTO u8174 VALUES (1), (1), (2);
+
+query I
+SELECT COUNT(*) FROM (SELECT DISTINCT u8174.fk FROM t8174 JOIN u8174 ON t8174.id = u8174.fk) s;
+----
+2
+
+-- control: without the DISTINCT the fk-join simplification is valid
+query I
+SELECT COUNT(*) FROM t8174 JOIN u8174 ON t8174.id = u8174.fk;
+----
+3

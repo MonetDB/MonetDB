@@ -1179,7 +1179,14 @@ BATappend2(BAT *b, BAT *n, BAT *s, bool force, bool mayshare)
 			MT_UNREACHABLE();
 		}
 		b->tsheap->dirty = true;
-		b->tunique_est = sketch_estimate(sk_b);
+		/* Set tunique_est to 0 for now to avoid calling
+		   sketch_estimate in COPY INTO and friends too many
+		   times. Needs to be improved in the future.
+		   0 is fine because upper layers notice sheap existence
+		   and call sketch_estimate on sheap_sketch.
+		 */
+		/* b->tunique_est = sketch_estimate(sk_b); */
+		b->tunique_est = 0;
 		MT_lock_unset(&b->theaplock);
 	}
 
