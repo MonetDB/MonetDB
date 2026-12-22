@@ -596,8 +596,8 @@ selectjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 static gdk_return
 mergejoin_void(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	       struct canditer *restrict lci, struct canditer *restrict rci,
-	       bool nil_on_miss, bool only_misses, lng t0, bool swapped,
-	       const char *reason)
+	       bool nil_on_miss, bool only_misses, bool nil_matches,
+	       lng t0, bool swapped, const char *reason)
 {
 	oid lo, hi;
 	BUN i;
@@ -634,7 +634,7 @@ mergejoin_void(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 		r1 = BATselect(li->b, lci->s, &lo, &hi, true, false, only_misses, false);
 		if (r1 == NULL)
 			return GDK_FAIL;
-		if (only_misses && !li->nonil) {
+		if (only_misses && !li->nonil && nil_matches) {
 			/* also look for NILs */
 			r2 = BATselect(li->b, lci->s, &oid_nil, NULL, true, false, false, false);
 			if (r2 == NULL) {
@@ -4540,8 +4540,8 @@ leftjoin(BAT **r1p, BAT **r2p, BAT **r3p, BATiter *li, BATiter *ri,
 	} else if (BATtdensebi(ri) && rci.tpe == cand_dense) {
 		/* use special implementation for dense right-hand side */
 		rc = mergejoin_void(r1p, r2p, r3p, li, ri, &lci, &rci,
-				    nil_on_miss, only_misses, t0, false,
-				    func);
+				    nil_on_miss, only_misses, nil_matches,
+				    t0, false, func);
 		goto doreturn;
 	} else if (BATtdensebi(li)
 		   && lci.tpe == cand_dense
@@ -5005,12 +5005,14 @@ BATjoin(BAT **r1p, BAT **r2p, BAT *l, BAT *r, BAT *sl, BAT *sr, bool nil_matches
 	} else if (BATtdensebi(&ri) && rci.tpe == cand_dense) {
 		/* use special implementation for dense right-hand side */
 		rc = mergejoin_void(r1p, r2p, NULL, &li, &ri, &lci, &rci,
-				    false, false, t0, false, __func__);
+				    false, false, nil_matches,
+				    t0, false, __func__);
 		goto doreturn;
 	} else if (BATtdensebi(&li) && lci.tpe == cand_dense) {
 		/* use special implementation for dense right-hand side */
 		rc = mergejoin_void(r2p ? r2p : &r2, r1p, NULL, &ri, &li, &rci, &lci,
-				    false, false, t0, true, __func__);
+				    false, false, nil_matches,
+				    t0, true, __func__);
 		if (rc == GDK_SUCCEED && r2p == NULL)
 			BBPunfix(r2->batCacheid);
 		goto doreturn;

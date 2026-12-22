@@ -3570,10 +3570,25 @@ rel_push_select_down(visitor *v, sql_rel *rel)
 									break;
 								}
 								if (strcmp(rankf->func->base.name, "row_number") == 0 && list_empty(r->r) && !is_topn(pl->op)) {
-									tn = r->l = rel_topn(v->sql->sa, r->l, append(sa_list(v->sql->sa), e->r));
-									tn->grouped = 1;
-									v->changes++;
-									break;
+									bool ok = true;
+									sql_exp *re = e->r;
+									if (re && exp_is_atom(re)) {
+										atom *a = re->l;
+										if (a->isnull) {
+											ok = false;
+										} else {
+											if (e->flag == cmp_equal || e->flag == cmp_lte)
+												ok = atom_gte_one(a);
+											else /* cmp_lt */
+												ok = atom_gt_one(a);
+										}
+									}
+									if (ok) {
+										tn = r->l = rel_topn(v->sql->sa, r->l, append(sa_list(v->sql->sa), e->r));
+										tn->grouped = 1;
+										v->changes++;
+										break;
+									}
 								}
 							}
 						}

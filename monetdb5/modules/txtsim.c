@@ -978,7 +978,7 @@ minjarowinklerjoin(BAT **r1, BAT **r2, BAT *l, BAT *r, BAT *sl, BAT *sr,
 		goto exit;
 	}
 
-	if (lci.ncand == 0 || rci.ncand == 0)
+	if (lci.ncand == 0 || rci.ncand == 0 || threshold > 1.0)
 		goto exit1;
 
 	r1t->tsorted = r1t->trevsorted = false;
