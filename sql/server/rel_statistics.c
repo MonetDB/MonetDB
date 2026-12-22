@@ -820,6 +820,53 @@ rel_calc_nuniques(mvc *sql, sql_rel *l, list *exps)
 	return lv;
 }
 
+/* replace the child of a statically empty topn/sample relation by a dummy
+   empty relation with the same columns, so the child plan is not evaluated */
+static sql_rel *
+rel_prune_empty(visitor *v, sql_rel *rel)
+{
+	list *exps = rel_projections(v->sql, rel->l, NULL, 1, 1);
+	for (node *n = exps->h ; n ; n = n->next) {
+		sql_exp *e = n->data, *a = exp_atom(v->sql->sa, atom_general(v->sql->sa, exp_subtype(e), NULL, 0));
+		exp_prop_alias(v->sql->sa, a, e);
+		n->data = a;
+	}
+	list_hash_clear(exps);
+	rel_destroy(v->sql, rel->l);
+	rel->l = NULL;
+	sql_rel *l = rel_project(v->sql->sa, NULL, exps);
+	set_count_prop(v->sql->sa, l, 1);
+	l = rel_select(v->sql->sa, l, exp_atom_bool(v->sql->sa, 0));
+	set_count_prop(v->sql->sa, l, 0);
+	rel->op = op_project;
+	rel->l = l;
+	rel->exps = rel_projections(v->sql, l, NULL, 1, 1);
+	set_count_prop(v->sql->sa, rel, 0);
+	set_nodistinct(rel); /* set relations may have distinct flag set */
+	v->changes++;
+	return rel;
+}
+
+/* the row count of rel is exact only if it bottoms out in a persistent table:
+   estimated counts (the 1000-row fallbacks of table functions, views, ...)
+   cannot prove that an offset beyond the count empties the input */
+static int
+rel_count_is_exact(sql_rel *rel)
+{
+	while (rel && (is_physical(rel->op) || is_simple_project(rel->op)))
+		rel = rel->l;
+	if (rel && rel->op == op_munion) {
+		for (node *n = ((list*)rel->l)->h; n; n = n->next)
+			if (!rel_count_is_exact(n->data))
+				return 0;
+		return 1;
+	}
+	if (!rel || rel->op != op_basetable)
+		return 0;
+	sql_table *t = (sql_table *) rel->l;
+	return isTable(t) && t->s && !isDeclaredTable(t) && !isView(t);
+}
+
 sql_rel *
 rel_get_statistics_(visitor *v, sql_rel *rel)
 {
@@ -1241,48 +1288,42 @@ rel_get_statistics_(visitor *v, sql_rel *rel)
 				BUN limit = (BUN) ((atom*)le->l)->data.val.lval;
 				lv = MIN(lv, limit);
 			}
-			set_count_prop(v->sql->sa, rel, lv);
-			if (lv == 0 && can_be_pruned) {
-				list *exps = rel_projections(v->sql, rel->l, NULL, 1, 1);
-				for (node *n = exps->h ; n ; n = n->next) {
-					sql_exp *e = n->data, *a = exp_atom(v->sql->sa, atom_general(v->sql->sa, exp_subtype(e), NULL, 0));
-					exp_prop_alias(v->sql->sa, a, e);
-					n->data = a;
-				}
-				list_hash_clear(exps);
-				rel_destroy(v->sql, rel->l);
-				rel->l = NULL;
-				sql_rel *l = rel_project(v->sql->sa, NULL, exps);
-				set_count_prop(v->sql->sa, l, 1);
-				l = rel_select(v->sql->sa, l, exp_atom_bool(v->sql->sa, 0));
-				set_count_prop(v->sql->sa, l, 0);
-				rel->op = op_project;
-				rel->l = l;
-				rel->exps = rel_projections(v->sql, l, NULL, 1, 1);
-				set_count_prop(v->sql->sa, rel, 0);
-				set_nodistinct(rel); /* set relations may have distinct flag set */
-				v->changes++;
+			if (lv > 0 && list_length(rel->exps) > 1) {
+				sql_exp *oe = rel->exps->h->next->data;
+				/* an offset beyond an exactly known input cardinality empties the result */
+				if (oe->l && exp_is_not_null(oe) && rel_count_is_exact(rel->l) &&
+					(BUN) ((atom*)oe->l)->data.val.lval >= get_rel_count(rel->l))
+					lv = 0;
 			}
+			set_count_prop(v->sql->sa, rel, lv);
+			if (lv == 0 && can_be_pruned)
+				rel = rel_prune_empty(v, rel);
 		}
 		break;
 	}
 	case op_sample: {
 		BUN lv = get_rel_count(rel->l);
+		sql_exp *se = rel->exps->h->data;
+		sql_subtype *tp = exp_subtype(se);
 
-		if (lv != BUN_NONE) {
-			sql_exp *se = rel->exps->h->data;
-			sql_subtype *tp = exp_subtype(se);
-
-			if (se->l && tp->type->eclass == EC_NUM) { /* sample is a number of rows */
-				BUN sample = (BUN) ((atom*)se->l)->data.val.lval;
-				lv = MIN(lv, sample);
-			} else if (se->l) { /* sample is a percentage of rows */
-				dbl percent = ((atom*)se->l)->data.val.dval;
-				assert(tp->type->eclass == EC_FLT);
-				lv = (BUN) ceil((dbl)lv * percent);
-			}
-			set_count_prop(v->sql->sa, rel, lv);
+		if (lv == BUN_NONE) {
+			/* SAMPLE 0 empties the input whatever the (unknown) child count is */
+			if (se->l && exp_is_not_null(se) && tp->type->eclass == EC_NUM &&
+			    (BUN) ((atom*)se->l)->data.val.lval == 0 && can_be_pruned)
+				rel = rel_prune_empty(v, rel);
+			break;
 		}
+		if (se->l && tp->type->eclass == EC_NUM) { /* sample is a number of rows */
+			BUN sample = (BUN) ((atom*)se->l)->data.val.lval;
+			lv = MIN(lv, sample);
+		} else if (se->l) { /* sample is a percentage of rows */
+			dbl percent = ((atom*)se->l)->data.val.dval;
+			assert(tp->type->eclass == EC_FLT);
+			lv = (BUN) ceil((dbl)lv * percent);
+		}
+		set_count_prop(v->sql->sa, rel, lv);
+		if (lv == 0 && exp_is_not_null(se) && can_be_pruned)
+			rel = rel_prune_empty(v, rel);
 		break;
 	}
 	case op_table: {
