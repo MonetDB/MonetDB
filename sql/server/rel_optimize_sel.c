@@ -2131,7 +2131,12 @@ find_candidate_join2semi(visitor *v, sql_rel *rel, bool *swap)
 			for (node *n=rel->exps->h; n && !ok; n = n->next) {
 				sql_exp *e = n->data;
 
-				ok |= e->type == e_cmp && e->flag == cmp_equal && !exp_has_func(e) && !rel_rebind_exp(v->sql, l, e) && !rel_rebind_exp(v->sql, r, e) &&
+				/* a negated equality ("<>") is a cmp_equal exp with the
+				 * anti flag; the unique side no longer bounds the number
+				 * of matches per row (each left row may match many right
+				 * rows), so the semijoin would collapse the join's
+				 * multiplicity (#8176) */
+				ok |= e->type == e_cmp && e->flag == cmp_equal && !is_anti(e) && !exp_has_func(e) && !rel_rebind_exp(v->sql, l, e) && !rel_rebind_exp(v->sql, r, e) &&
 					(found == ALL_VALUES_DISTINCT || !is_semantics(e) || !has_nil((sql_exp *)e->l) || !has_nil((sql_exp *)e->r));
 			}
 		}
