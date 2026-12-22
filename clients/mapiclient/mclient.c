@@ -2806,11 +2806,11 @@ doFile(Mapi mid, stream *fp, bool useinserts, bool interactive, bool save_histor
 						free(query);
 						CHECK_RESULT(mid, hdl, buf, fp);
 						while (mapi_fetch_row(hdl) == 3) {
+							int type_width = mapi_get_len(hdl, 0);
+							int name_width = mapi_get_len(hdl, 1);
 							const char *type = mapi_fetch_field(hdl, 0);
 							const char *name = mapi_fetch_field(hdl, 1);
 							const char *remark = mapi_fetch_field(hdl, 2);
-							int type_width = mapi_get_len(hdl, 0);
-							int name_width = mapi_get_len(hdl, 1);
 							mnstr_printf(toConsole,
 								     "%-*s  %-*s",
 								     type_width, type,

@@ -1381,7 +1381,7 @@ PCRElikeselect(Client ctx, bat *ret, const bat *bid, const bat *sid, const char 
 	 * the BAT contains NULLs.
 	 */
 	if (BAThasstrimps(b)) {
-		if (STRMPcreate(b, NULL) == GDK_SUCCEED) {
+		if (STRMPcreate(b) == GDK_SUCCEED) {
 			BAT *tmp_s = STRMPfilter(b, s, *pat, *anti);
 			if (tmp_s) {
 				old_s = s;

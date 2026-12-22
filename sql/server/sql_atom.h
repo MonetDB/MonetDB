@@ -65,6 +65,8 @@ extern int atom_is_true(atom *a);
 extern int atom_is_false(atom *a);
 extern int atom_is_zero(atom *a);
 extern int atom_is_one(atom *a);
+extern int atom_gt_one(atom *a);
+extern int atom_gte_one(atom *a);
 
 extern unsigned int atom_digits(atom *a);
 

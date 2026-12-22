@@ -587,7 +587,7 @@ BUN dofsum(const void *restrict values, oid seqb,
 					nils++;				\
 					((TYPE3 *) dst)[k] = TYPE3##_nil; \
 				} else if (CHECK(v1, v2)) {		\
-					GDKerror("%s: shift operand too large in " \
+					GDKerror("%s: shift operand out of range in " \
 						 #FUNC"("FMT##TYPE1","FMT##TYPE2").\n", \
 						 func,			\
 						 CST##TYPE1 v1,		\
@@ -610,7 +610,7 @@ BUN dofsum(const void *restrict values, oid seqb,
 					nils++;				\
 					((TYPE3 *) dst)[k] = TYPE3##_nil; \
 				} else if (CHECK(v1, v2)) {		\
-					GDKerror("%s: shift operand too large in " \
+					GDKerror("%s: shift operand out of range in " \
 						 #FUNC"("FMT##TYPE1","FMT##TYPE2").\n", \
 						 func,			\
 						 CST##TYPE1 v1,		\

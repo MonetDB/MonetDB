@@ -4517,22 +4517,22 @@ clear_storage(sql_trans *tr, sql_table *t, storage *s)
  * this function returns BUN_NONE on LOG_ERR and BUN_NONE - 1 on LOG_CONFLICT
  */
 static BUN
-clear_del(sql_trans *tr, sql_table *t, int in_transaction)
+clear_del(sql_trans *tr, sql_table *t, bool renew)
 {
-	int clear = !in_transaction, ok = LOG_OK;
+	int ok = LOG_OK;
 	bool conflict = false;
 	storage *bat;
 
-	if ((bat = bind_del_data(tr, t, clear?&conflict:NULL)) == NULL)
+	if ((bat = bind_del_data(tr, t, renew?&conflict:NULL)) == NULL)
 		return conflict?BUN_NONE-1:BUN_NONE;
 
-	if (!clear) {
+	if (!renew) {
 		lock_table(tr->store, t);
 		ok = delete_range(tr, t, bat, 0, bat->segs->t->end);
 		unlock_table(tr->store, t);
 	}
 	assert(t->persistence != SQL_DECLARED_TABLE);
-	if (!in_transaction)
+	if (renew)
 		trans_add_obj(tr, &t->base, bat, &tc_gc_del, &commit_update_del, NOT_TO_BE_LOGGED(t) ? NULL : &log_update_del);
 	if (ok == LOG_ERR)
 		return BUN_NONE;
@@ -4548,7 +4548,7 @@ clear_table(sql_trans *tr, sql_table *t)
 	node *n = ol_first_node(t->columns);
 	sql_column *c = n->data;
 	storage *d = tab_timestamp_storage(tr, t);
-	int in_transaction, clear;
+	int in_transaction, renew;
 	BUN sz, clear_ok;
 
 	while (c && c->type.type->composite && !c->type.multiset) {
@@ -4560,9 +4560,9 @@ clear_table(sql_trans *tr, sql_table *t)
 	lock_table(tr->store, t);
 	in_transaction = segments_in_transaction(tr, t);
 	unlock_table(tr->store, t);
-	clear = !in_transaction;
+	renew = !in_transaction;
 	sz = count_col(tr, c, CNT_ACTIVE);
-	if ((clear_ok = clear_del(tr, t, in_transaction)) >= BUN_NONE - 1)
+	if ((clear_ok = clear_del(tr, t, renew)) >= BUN_NONE - 1)
 		return clear_ok;
 
 	if (in_transaction)
@@ -4574,7 +4574,7 @@ clear_table(sql_trans *tr, sql_table *t)
 		if (c->type.type->composite && !c->type.multiset)
 			continue;
 
-		if ((clear_ok = clear_col(tr, c, clear)) >= BUN_NONE - 1)
+		if ((clear_ok = clear_col(tr, c, renew)) >= BUN_NONE - 1)
 			return clear_ok;
 	}
 	if (t->idxs) {
@@ -4582,11 +4582,11 @@ clear_table(sql_trans *tr, sql_table *t)
 			sql_idx *ci = n->data;
 
 			if (isTable(ci->t) && idx_has_column(ci->type) &&
-				(clear_ok = clear_idx(tr, ci, clear)) >= BUN_NONE - 1)
+				(clear_ok = clear_idx(tr, ci, renew)) >= BUN_NONE - 1)
 				return clear_ok;
 		}
 	}
-	if (clear) {
+	if (renew) {
 		d->segs->nr_reused = 0;
 		ATOMIC_SET(&d->segs->deleted, 0);
 	}

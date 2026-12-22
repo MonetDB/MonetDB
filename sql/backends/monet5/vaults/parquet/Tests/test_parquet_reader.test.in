@@ -347,6 +347,7 @@ SELECT * FROM '$QTSTSRCDIR/data/arrow/byte_array_decimal.parquet' limit 50
 23.00
 24.00
 
+onlyif has-hugeint
 query D
 SELECT * FROM '$QTSTSRCDIR/data/arrow/fixed_length_decimal.parquet' limit 50;
 ----
@@ -374,6 +375,10 @@ SELECT * FROM '$QTSTSRCDIR/data/arrow/fixed_length_decimal.parquet' limit 50;
 22.00
 23.00
 24.00
+
+skipif has-hugeint
+statement error HY002!Error reading parquet file, type 'decimal' missing
+SELECT * FROM '$QTSTSRCDIR/data/arrow/fixed_length_decimal.parquet' limit 50;
 
 query D
 SELECT * FROM '$QTSTSRCDIR/data/arrow/fixed_length_decimal_legacy.parquet' limit 50;

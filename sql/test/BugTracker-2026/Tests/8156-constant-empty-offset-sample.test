@@ -1,0 +1,108 @@
+statement ok
+CREATE SCHEMA bug8156
+
+statement ok
+SET SCHEMA bug8156
+
+statement ok
+CREATE TABLE t(i BIGINT)
+
+statement ok
+INSERT INTO t SELECT value FROM sys.generate_series(1, 1000)
+
+statement ok
+CREATE TABLE g(i BIGINT, k INT)
+
+statement ok
+INSERT INTO g SELECT value, CAST(value % 100 AS INT) FROM sys.generate_series(1, 1000)
+
+query I nosort
+SELECT COUNT(*) FROM t
+----
+999
+
+# LIMIT 0 was already pruned before the fix (control).
+query T nosort
+EXPLAIN SELECT i FROM t LIMIT 0
+----
+project (
+| project (
+| | select (
+| | |  [ bigint(63) NULL as "t"."i" ]
+| | ) [ boolean(1) "false" ]
+| ) [ "t"."i" ]
+) [ "t"."i" ]
+
+# A constant OFFSET beyond the exact table cardinality prunes the scan.
+query T nosort
+EXPLAIN SELECT i FROM t ORDER BY i OFFSET 999
+----
+project (
+| select (
+| |  [ bigint(63) NULL as "t"."i" ]
+| ) [ boolean(1) "false" ]
+) [ "t"."i" ]
+
+# One below the cardinality one row remains: no pruning.
+query T nosort
+EXPLAIN SELECT i FROM t ORDER BY i OFFSET 998
+----
+top N (
+| project (
+| | table("bug8156"."t") [ "t"."i" ]
+| ) [ "t"."i" ] [ "t"."i" ]
+) [ bigint(63) NULL, bigint(63) "998" ]
+
+query I nosort
+SELECT i FROM t ORDER BY i OFFSET 998
+----
+999
+
+# SAMPLE 0 over a table prunes.
+query T nosort
+EXPLAIN SELECT i FROM t SAMPLE 0
+----
+project (
+| project (
+| | select (
+| | |  [ bigint(63) NULL as "t"."i" ]
+| | ) [ boolean(1) "false" ]
+| ) [ "t"."i" ]
+) [ "t"."i" ]
+
+# SAMPLE 0 over an aggregation prunes (#8156).
+query T nosort
+EXPLAIN SELECT COUNT(*) AS row_count FROM (SELECT k, SUM(i) AS total FROM g GROUP BY k) AS grouped SAMPLE 0
+----
+project (
+| project (
+| | select (
+| | |  [ bigint(63) NULL as "%2"."%2" ]
+| | ) [ boolean(1) "false" ]
+| ) [ "%2"."%2" ]
+) [ "%2"."%2" as "row_count" ]
+
+# SAMPLE 0 over a table function prunes (#8144).
+query T nosort
+EXPLAIN SELECT value FROM sys.generate_series(1, 100000) SAMPLE 0
+----
+project (
+| project (
+| | select (
+| | |  [ int(31) NULL as "%1"."value" ]
+| | ) [ boolean(1) "false" ]
+| ) [ "%1"."value" ]
+) [ "%1"."value" ]
+
+# OFFSET beyond the estimated 1000-row fallback cardinality of a table
+# function is not exact: no pruning.
+query T nosort
+EXPLAIN SELECT value FROM sys.generate_series(1, 100000) OFFSET 1500
+----
+project (
+| top N (
+| | table ("sys"."generate_series"(int(1) "1", int(17) "100000"), 
+| | ) [ "%1"."value" ]
+| ) [ bigint(63) NULL, bigint(63) "1500" ]
+) [ "%1"."value" ]
+

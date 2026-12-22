@@ -142,29 +142,31 @@ SQLhelp sqlhelp1[] = {
 	 "nrofrecords,qname,column_list,headerlist,separators",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-loading/copy-from/"},
 	{"CREATE AGGREGATE",
-	 "Create a user-defined aggregate function.",
-	 "CREATE [ OR REPLACE ] AGGREGATE [ FUNCTION ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
-	 "    RETURNS function_return_data_type\n"
-	 "    EXTERNAL NAME ident '.' ident\n",
-	 "qname,param,function_return_data_type,ident,external_code",
-	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/function-definitions/"},
+	 "Create or replace a user-defined aggregate function. Currently only MAL references are supported.",
+	 "CREATE [ OR REPLACE ] AGGREGATE [ FUNCTION ] [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "    [ RETURNS function_return_data_type ]\n"
+	 "    [ ORDERED | WITH ORDER ]\n"
+	 "    EXTERNAL NAME ident '.' ident",
+	 "qname,param,function_return_data_type,ident",
+	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/aggregate-tables/"},
 	{"CREATE FILTER FUNCTION",
-	 "Create a user-defined filter function. Currently only MAL definitions\n"
-	 "CREATE [ OR REPLACE ] FILTER [ FUNCTION ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
-	 "    RETURNS function_return_data_type\n"
+	 "Create or replace a user-defined filter function. Currently only MAL references are supported.",
+	 "CREATE [ OR REPLACE ] [ GROUP ] FILTER [ FUNCTION ] [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "    [ RETURNS function_return_data_type ]\n"
+	 "    [ ORDERED | WITH ORDER ]\n"
 	 "    EXTERNAL NAME ident '.' ident",
 	 "qname,param,function_return_data_type,ident",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/function-definitions/"},
 	{"CREATE FUNCTION",
-	 "Create a user-defined function (UDF). The body of the function can be defined in\n"
-	 " PL/SQL.",
-	 "CREATE [ OR REPLACE ] FUNCTION qname '(' { '*' | [ param [',' ...]] } ')'\n"
-	 "    RETURNS function_return_data_type\n"
-	 "    BEGIN [ ATOMIC ] statement [ ';' ...] END\n"
-	 "CREATE [ OR REPLACE ] FUNCTION qname '(' { '*' | [ param [',' ...]] } ')'\n"
-	 "    RETURNS function_return_data_type\n"
-	 "    EXTERNAL NAME ident '.' ident\n",
-	 "qname,param,function_return_data_type,statement,ident,external_code",
+	 "Create or replace a user-defined function (UDF). The body of the function can be defined in PL/SQL.",
+	 "CREATE [ OR REPLACE ] FUNCTION [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "    [ RETURNS function_return_data_type ]\n"
+	 "    { return_statement | { BEGIN [ ATOMIC ] procedure_statement ';' [ ... ';' ] END } }\n"
+	 "CREATE [ OR REPLACE ] FUNCTION [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "    [ RETURNS function_return_data_type ]\n"
+	 "    [ ORDERED | WITH ORDER ]\n"
+	 "    EXTERNAL NAME ident '.' ident",
+	 "qname,param,ident,function_return_data_type,procedure_statement,return_statement",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/function-definitions/"},
 	{"CREATE INDEX",
 	 "Create a hint for a secondary index on a column or set of columns of a table",
@@ -172,28 +174,31 @@ SQLhelp sqlhelp1[] = {
 	 NULL,
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/index-definitions/"},
 	{"CREATE MERGE TABLE",
-	 "",
+	 "Create a new merge table",
 	 "CREATE MERGE TABLE [ IF NOT EXISTS ] qname table_source [ partition_by ]",
-	 "table_source,partition_by",
-	 "See also https://www.monetdb.org/documentation/admin-guide/distributed-query-processing/"},
+	 "qname,table_source,partition_by",
+	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/table-definition/#merge-tables"},
 	{"CREATE PROCEDURE",
-	 "Create a user-defined procedure",
-	 "CREATE [ OR REPLACE ] PROCEDURE qname '(' { '*' | [ param [',' ...]] } ')'\n"
-	 "    BEGIN [ ATOMIC ] procedure_statement [ ';' ...] END\n"
-	 "CREATE [ OR REPLACE ] PROCEDURE qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "Create or replace a user-defined procedure. The body of the procedure can be defined in PL/SQL.",
+	 "CREATE [ OR REPLACE ] PROCEDURE [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "    { procedure_statement | { BEGIN [ ATOMIC ] procedure_statement ';' [ ... ';' ] END } }\n"
+	 "CREATE [ OR REPLACE ] PROCEDURE [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
 	 "    EXTERNAL NAME ident '.' ident",
-	 "qname,param,procedure_statement,ident",
+	 "qname,param,ident,procedure_statement",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/procedure-definitions/"},
 	{"CREATE REMOTE TABLE",
-	 "",
-	 "CREATE REMOTE TABLE [ IF NOT EXISTS ] qname ON string [WITH [USER 'username'] [[ENCRYPTED] PASSWORD 'password']]",
-	 NULL,
-	 "remote name should match mapi:monetdb://host:port/database[/schema[/table]]"},
+	 "Create an alias for a remote table or view. Use uri_string format:\n"
+	 "   'mapi:monetdb://host:port/dbname'\n"
+	 "or 'mapi:monetdb://host:port/dbname/schema_name'\n"
+	 "or 'mapi:monetdb://host:port/dbname/schema_name/table_name'",
+	 "CREATE REMOTE TABLE [ IF NOT EXISTS ] qname ON uri_string [WITH [USER 'username'] [[ENCRYPTED] PASSWORD 'password']]",
+	 "qname",
+	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/table-definition/#remote-tables"},
 	{"CREATE REPLICA TABLE",
-	 "",
+	 "Create a new replica table",
 	 "CREATE REPLICA TABLE [ IF NOT EXISTS ] qname table_source",
-	 NULL,
-	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/table-definition/"},
+	 "qname,table_source",
+	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/table-definition/#replica-tables"},
 	{"CREATE ROLE",
 	 "Create a new role. You can grant privileges to a role and next\n"
 	 "grant a role (or multiple roles) to specific users",
@@ -220,11 +225,11 @@ SQLhelp sqlhelp1[] = {
 	 "Create a new table",
 	 "CREATE TABLE [ IF NOT EXISTS ] qname table_source [STORAGE ident string]\n"
 	 "CREATE [ LOCAL | GLOBAL ] { TEMPORARY | TEMP } TABLE [ IF NOT EXISTS ] qname table_source [on_commit]",
-	 "table_source,on_commit,function_ref",
+	 "qname,table_source,on_commit",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/table-definition/"},
 	{"CREATE TRIGGER",
-	 "Define a triggered action for a table data update event",
-	 "CREATE [ OR REPLACE ] TRIGGER ident { BEFORE | AFTER }\n"
+	 "Define or replace a triggered action for a table data update event",
+	 "CREATE [ OR REPLACE ] TRIGGER [ IF NOT EXISTS ] ident { BEFORE | AFTER }\n"
 	 " { INSERT | DELETE | TRUNCATE | UPDATE [ OF ident_list ] | LOGIN }\n"
 	 " [ ON qname ] [ REFERENCING trigger_reference [...] ] triggered_action",
 	 "qname,ident_list,trigger_reference,triggered_action",
@@ -236,10 +241,9 @@ SQLhelp sqlhelp1[] = {
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-types/udf-types/"},
 	{"CREATE UNLOGGED TABLE",
 	 "Create a new unlogged table",
-	 "CREATE UNLOGGED TABLE [ IF NOT EXISTS ] qname table_source [STORAGE ident string]\n"
-	 "CREATE UNLOGGED TABLE [ IF NOT EXISTS ] qname table_source [on_commit]",
-	 "table_source,on_commit,function_ref",
-	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/table-definition/"},
+	 "CREATE UNLOGGED TABLE [ IF NOT EXISTS ] qname table_source",
+	 "qname,table_source",
+	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/table-definition/#unlogged-tables"},
 	{"CREATE USER",
 	 "Create a new database user",
 	 "CREATE USER [ IF NOT EXISTS ] ident WITH [ENCRYPTED | UNENCRYPTED] PASSWORD string NAME string\n"
@@ -248,20 +252,21 @@ SQLhelp sqlhelp1[] = {
 	 "ident",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/privileges/"},
 	{"CREATE VIEW",
-	 "Create a new view",
-	 "CREATE [ OR REPLACE ] VIEW qname [ column_list ]\n"
+	 "Create or replace a view definition",
+	 "CREATE [ OR REPLACE ] VIEW [ IF NOT EXISTS ] qname [ column_list ]\n"
 	 "    AS { query_expression | '(' query_expression ')' } [ WITH CHECK OPTION ]\n"
-	 "CREATE [ OR REPLACE ] [ LOCAL ] { TEMPORARY | TEMP } VIEW qname [ column_list ]\n"
+	 "CREATE [ OR REPLACE ] [ LOCAL ] { TEMPORARY | TEMP } VIEW [ IF NOT EXISTS ] qname [ column_list ]\n"
 	 "    AS { query_expression | '(' query_expression ')' }",
 	 "qname,column_list,query_expression",
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-definition/view-definition/"},
 	{"CREATE WINDOW",
-	 "Create a user-defined window function. Currently only MAL definitions are supported.",
-	 "CREATE [ OR REPLACE ] WINDOW [ FUNCTION ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
-	 "    RETURNS function_return_data_type\n"
+	 "Create or replace a user-defined window function. Currently only MAL references are supported.",
+	 "CREATE [ OR REPLACE ] WINDOW [ FUNCTION ] [ IF NOT EXISTS ] qname '(' { '*' | [ param [',' ...]] } ')'\n"
+	 "    [ RETURNS function_return_data_type ]\n"
+	 "    [ ORDERED | WITH ORDER ]\n"
 	 "    EXTERNAL NAME ident '.' ident",
 	 "qname,param,function_return_data_type,ident",
-	 "See also https://www.monetdb.org/documentation/user-guide/sql-manual/data-manipulation/window-expressions/"},
+	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/function-definitions/"},
 	{"CURRENT_DATE",
 	 "Pseudo column or function to get the current date",
 	 "CURRENT_DATE [ '(' ')' ]",
@@ -599,8 +604,8 @@ SQLhelp sqlhelp2[] = {
 	 NULL,
 	 NULL},
 	{"case_statement",
-	 "Case statement for procedures/functions",
-	 "CASE scalar_expression [ when_statement ...]  [ELSE procedure_statement ... ] END CASE",
+	 "Case statement for expressions/procedures/functions",
+	 "CASE scalar_expression [ when_statement [...] ]  [ELSE procedure_statement ';' [... ';']] END CASE",
 	 NULL,
 	 "See also https://www.monetdb.org/documentation/user-guide/sql-programming/flow-of-control/"},
 	{"column_def",
@@ -858,8 +863,11 @@ SQLhelp sqlhelp2[] = {
 	 NULL},
 	{"procedure_statement",
 	 NULL,
-	 "{ update_statement | declare_statement | set_statement | control_statement | select_single_row } ';'",
-	 "update_statement,declare_statement,set_statement,control_statement,select_single_row",
+	 "declare_statement | set_statement | control_statement | call_statement |\n"
+	 "        transaction_statement | update_statement | select_single_row | schema |\n"
+	 "        create_statement | alter_statement | drop_statement | analyze_statement | grant | revoke",
+	 "declare_statement,set_statement,control_statement,call_statement,transaction_statement,update_statement,"
+	 "select_single_row,schema,create_statement,alter_statement,drop_statement,analyze_statement,grant,revoke",
 	 NULL},
 	{"qualify_clause",
 	 NULL,

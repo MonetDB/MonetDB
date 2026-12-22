@@ -1,0 +1,84 @@
+-- #8167: NOT IN over OID must not retain rows with NULL left operands.
+-- With a dense right-hand side the join is executed by mergejoin_void,
+-- which used to include NILs on the left among the misses even when
+-- nil_matches is not set; for NOT IN a NIL left operand is UNKNOWN and must be
+-- dropped. Plain differences (EXCEPT) must still include them.
+query I rowsort
+SELECT COUNT(*)
+FROM (
+  SELECT i, CAST(NULL AS OID) AS k
+  FROM (VALUES (10), (20), (30), (40)) AS t(i)
+) AS p
+WHERE k NOT IN (
+  SELECT CAST(i AS OID)
+  FROM (VALUES (1)) AS r(i)
+)
+----
+0
+
+query I rowsort
+SELECT COALESCE(SUM(i), 0)
+FROM (
+  SELECT i, CAST(NULL AS OID) AS k
+  FROM (VALUES (10), (20), (30), (40)) AS t(i)
+) AS p
+WHERE k NOT IN (
+  SELECT CAST(i AS OID)
+  FROM (VALUES (1)) AS r(i)
+)
+----
+0
+
+-- control: the same query with BIGINT (was already correct)
+query I rowsort
+SELECT COUNT(*)
+FROM (
+  SELECT i, CAST(NULL AS BIGINT) AS k
+  FROM (VALUES (10), (20), (30), (40)) AS t(i)
+) AS p
+WHERE k NOT IN (
+  SELECT CAST(i AS BIGINT)
+  FROM (VALUES (1)) AS r(i)
+)
+----
+0
+
+-- NOT IN with a NULL among otherwise matching values: the NULL row is
+-- dropped, the two non-matching values are kept
+query I rowsort
+SELECT COUNT(*) FROM (
+  SELECT CAST(x AS OID) AS k FROM (VALUES (1), (2), (3), (NULL)) AS s(x)
+) AS t
+WHERE k NOT IN (
+  SELECT CAST(y AS OID) FROM (VALUES (1)) AS r(y)
+)
+AND k IS NOT NULL
+----
+2
+
+-- EXCEPT (plain difference) over the same data: NILs on the left never
+-- match and must still be reported as misses
+query I rowsort
+SELECT COUNT(*) FROM (
+  SELECT k FROM (
+    SELECT CAST(x AS OID) AS k FROM (VALUES (1), (2), (3), (NULL)) AS s(x)
+  ) AS t
+  EXCEPT
+  SELECT CAST(y AS OID) FROM (VALUES (1)) AS r(y)
+) AS x
+WHERE k IS NULL
+----
+1
+
+query I rowsort
+SELECT COUNT(*) FROM (
+  SELECT k FROM (
+    SELECT CAST(x AS OID) AS k FROM (VALUES (1), (2), (3), (NULL)) AS s(x)
+  ) AS t
+  EXCEPT
+  SELECT CAST(y AS OID) FROM (VALUES (1)) AS r(y)
+) AS x
+WHERE k IS NOT NULL
+----
+2
+

@@ -1970,28 +1970,29 @@ LALGderive(Client ctx, bat *rid, bat *uid, bat *Gid, bat *Ph, bat *bid)
 			qry_ctx = qry_ctx ? qry_ctx : &(QryCtx) {.endtime = 0};
 			vderive()
 			else derive(bit)
-				else derive(bte)
-					else derive(sht)
-						else derive(int)
-							else derive(date)
-								else derive(lng)
-									else derive(oid)
-										else derive(daytime)
-											else derive(timestamp)
+			else derive(bte)
+			else derive(sht)
+			else derive(int)
+			else derive(date)
+			else derive(lng)
+			else derive(oid)
+			else derive(daytime)
+			else derive(timestamp)
 #ifdef HAVE_HGE
-												else derive(hge)
+			else derive(hge)
 #endif
-													else derive(flt)
-														else derive(dbl)
-															else if (ATOMvarsized(tt)) {
-																if (local_storage) {
-																	aderive_(str,p)
-																		} else {
-																	aderive(str)
-																		}
-															} else {
-																err = createException(MAL, "igroup.group", "Type (%s) not handled yet\n", ATOMname(tt));
-															}
+			else derive(flt)
+			else derive(dbl)
+			else derive(uuid)
+			else if (ATOMvarsized(tt)) {
+				if (local_storage) {
+					aderive_(str,p)
+				} else {
+					aderive(str)
+				}
+			} else {
+				err = createException(MAL, "igroup.group", "Type (%s) not handled yet\n", ATOMname(tt));
+			}
 			ht_deactivate(h);
 			TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "igroup.group", RUNTIME_QRY_TIMEOUT));
 		}
@@ -3400,7 +3401,7 @@ compute_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		}
 #ifdef HAVE_HGE
 		else if (a->ttype == TYPE_hge) {
-			lng *ca = Tloc(a, 0);
+			hge *ca = Tloc(a, 0);
 			for(BUN i = 0; i<n; i++)
 				cres[i] = cc[i] ? ((dbl)ca[i]) + ((dbl)cr[i])/cc[i] : dbl_nil;
 		}

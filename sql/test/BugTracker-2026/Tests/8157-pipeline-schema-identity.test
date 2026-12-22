@@ -1,0 +1,46 @@
+statement ok
+CREATE SCHEMA bug8157
+
+statement ok
+SET SCHEMA bug8157
+
+statement ok
+CREATE FUNCTION "identity"(x BIGINT)
+RETURNS BIGINT
+RETURN x + 1000000
+
+statement ok
+CREATE TABLE t(i BIGINT NOT NULL)
+
+statement ok
+INSERT INTO t
+SELECT value FROM sys.generate_series(0, 1000)
+
+query I nosort
+SELECT MIN("identity"(i)) FROM t
+----
+1000000
+
+statement ok
+SET pipeline = 1
+
+query III nosort
+SELECT MIN("identity"(i)) AS cmin, MAX("identity"(i)) AS cmax, COUNT(DISTINCT "identity"(i)) AS cdist FROM t
+----
+1000000	1000999	1000
+
+query I nosort
+SELECT SUM("identity"(i)) FROM t
+----
+1000499500
+
+query I nosort
+SELECT COUNT(*) FROM t a JOIN t b ON a.i = b.i - 500 WHERE "identity"(a.i) > 1000500
+----
+0
+
+query II nosort
+SELECT "identity"(i) % 10 AS g, COUNT(*) FROM t GROUP BY "identity"(i) % 10 ORDER BY g LIMIT 1
+----
+0	100
+

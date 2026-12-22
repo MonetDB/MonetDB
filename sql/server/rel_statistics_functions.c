@@ -424,10 +424,14 @@ sql_case_propagate_statistics(mvc *sql, sql_exp *e)
 		for (node *n = l->h->next->next ; n ; n = n->next) {
 			sql_exp *next = n->data;
 			if ((i & 1) || n == l->t) { /* only the result branches, not the conditions */
-				if ((lval = find_prop_and_get(next->p, PROP_MAX)))
+				if (curmax && (lval = find_prop_and_get(next->p, PROP_MAX)))
 					curmax = !curmax || atom_cmp(lval, curmax) > 0 ? lval : curmax;
-				if ((lval = find_prop_and_get(next->p, PROP_MIN)))
+				else
+					curmax = NULL;
+				if (curmin && (lval = find_prop_and_get(next->p, PROP_MIN)))
 					curmin = !curmin || atom_cmp(lval, curmin) > 0 ? curmin : lval;
+				else
+					curmin = 0;
 				p = find_prop(next->p, PROP_NUNIQUES);
 				nuniques += p ? p->value.dval : 1;
 			}
@@ -562,7 +566,7 @@ sql_mod_propagate_statistics(mvc *sql, sql_exp *e)
 		while (d && d->type == e_convert)
 			d = d->l;
 		atom *a = d ? (atom*)d->l : NULL;
-		if (a && a->tpe.type->eclass == EC_NUM) {
+		if (a && !a->isnull && a->tpe.type && a->tpe.type->eclass == EC_NUM && atom_cmp(a, zero) > 0) {
 			prop *p = e->p = prop_create(sql->sa, PROP_NUNIQUES, e->p);
 			p->value.dval = (dbl)atom_get_int(a);
 			set_minmax_property(sql, e, PROP_MAX, a);

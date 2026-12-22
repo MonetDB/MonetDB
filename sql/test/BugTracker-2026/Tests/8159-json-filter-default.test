@@ -1,0 +1,24 @@
+statement ok
+START TRANSACTION
+
+statement ok
+CREATE FUNCTION filter_default(js JSON, idx BIGINT, fallback STRING)
+RETURNS JSON EXTERNAL NAME json.filter
+
+query T rowsort
+SELECT CASE
+         WHEN CAST(filter_default(JSON '[10,20]', CAST(1 AS BIGINT), '42') AS STRING) <> '20'
+         THEN 'FAIL: overload binding/control failed'
+         WHEN CAST(filter_default(JSON '[10,20]', CAST(9 AS BIGINT), '42') AS STRING) = '42'
+         THEN 'PASS'
+         ELSE 'FAIL: fallback argument ignored'
+       END AS oracle
+----
+PASS
+
+statement ok
+DROP FUNCTION filter_default(JSON, BIGINT, STRING)
+
+statement ok
+ROLLBACK
+
