@@ -896,7 +896,7 @@ sql_create_user(mvc *sql, char *user, char *passwd, bool enc, char *fullname, ch
 static int
 id_cmp(sqlid *id1, sqlid *id2)
 {
-	return *id1 == *id2;
+	return (*id1 - *id2) ;
 }
 
 static char *
@@ -966,20 +966,25 @@ sql_drop_granted_users(mvc *sql, sqlid user_id, char *user, list *deleted_users)
 		A = store->table_api.rids_select(tr, find_sql_column(auths, "grantor"), &user_id, &user_id, NULL);
 		if (!A)
 			throw(SQL, "sql.drop_user", SQLSTATE(HY013) MAL_MALLOC_FAIL);
-		/* remove them and continue the deletion */
-		for(rid = store->table_api.rids_next(A); !is_oid_nil(rid) && log_res == LOG_OK && msg; rid = store->table_api.rids_next(A)) {
-			sqlid nuid = store->table_api.column_find_sqlid(tr, find_sql_column(auths, "id"), rid);
+		list *owners = sa_list(sql->sa);
+		/* collect names first: recursion deletes auth rows */
+		for(rid = store->table_api.rids_next(A); !is_oid_nil(rid) && !msg; rid = store->table_api.rids_next(A)) {
 			char *nname = store->table_api.column_find_value(tr, find_sql_column(auths, "name"), rid);
-
 			if (!nname)
 				msg = createException(SQL, "sql.drop_user", SQLSTATE(HY013) MAL_MALLOC_FAIL);
-			else if (!(msg = sql_drop_granted_users(sql, nuid, nname, deleted_users)))
-				log_res = store->table_api.table_delete(tr, auths, rid);
-			_DELETE(nname);
+			else
+				list_append(owners, nname);
 		}
 		store->table_api.rids_destroy(A);
-		if (!msg && log_res != LOG_OK)
-			throw(SQL, "sql.drop_user", SQLSTATE(42000) "DROP USER: failed%s", log_res == LOG_CONFLICT ? " due to conflict with another transaction" : "");
+		/* remove them and continue the deletion */
+		if (!msg) {
+			for (node *n = owners->h; n && !msg; n = n->next) {
+				char *nname = n->data;
+				sqlid nuid = sql_find_auth(sql, nname);
+				msg = sql_drop_granted_users(sql, nuid, nname, deleted_users);
+				_DELETE(nname);
+			}
+		}
 	}
 	return msg;
 }

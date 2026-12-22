@@ -1,0 +1,22 @@
+statement ok
+CREATE USER parent_8161 WITH PASSWORD 'pw' NAME 'parent_8161' SCHEMA sys
+
+statement ok
+GRANT sysadmin TO parent_8161
+
+statement ok
+SET USER parent_8161
+
+statement ok
+SET ROLE sysadmin
+
+statement ok
+CREATE USER child_8161 WITH PASSWORD 'pw' NAME 'child_8161' SCHEMA sys
+
+statement ok
+DROP USER parent_8161
+
+query I rowsort
+SELECT COUNT(*) FROM sys.auths WHERE name = 'child_8161'
+----
+0
