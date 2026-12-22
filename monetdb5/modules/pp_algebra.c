@@ -3401,7 +3401,7 @@ compute_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		}
 #ifdef HAVE_HGE
 		else if (a->ttype == TYPE_hge) {
-			lng *ca = Tloc(a, 0);
+			hge *ca = Tloc(a, 0);
 			for(BUN i = 0; i<n; i++)
 				cres[i] = cc[i] ? ((dbl)ca[i]) + ((dbl)cr[i])/cc[i] : dbl_nil;
 		}
