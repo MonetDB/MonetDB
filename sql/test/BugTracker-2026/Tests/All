@@ -237,3 +237,4 @@ HAVE_HGE?8168-binary-literal-hugeint
 HAVE_HGE?8193-negative-left-shift
 8203-url-extract-host
 8207-floating-round
+8211-oidx-double-with-nil
