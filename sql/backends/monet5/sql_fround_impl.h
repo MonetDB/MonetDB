@@ -339,12 +339,16 @@ round_body(TYPE v, int r)
 	if (r < 0) {
 		int d = -r;
 		TYPE rnd = (TYPE) (scales[d] >> 1);
-
-		res = (TYPE) (floor(((v + rnd) / ((TYPE) (scales[d])))) * scales[d]);
+		if (v < 0)
+			res = (TYPE) -(floor((-v + rnd) / (TYPE) scales[d]) * scales[d]);
+		else
+			res = (TYPE) (floor((v + rnd) / (TYPE) scales[d]) * scales[d]);
 	} else if (r > 0) {
 		int d = r;
-
-		res = (TYPE) (floor(v * (TYPE) scales[d] + .5) / scales[d]);
+		if (v < 0)
+			res = (TYPE) -(floor(-v * (TYPE) scales[d] + .5) / scales[d]);
+		else
+			res = (TYPE) (floor(v * (TYPE) scales[d] + .5) / scales[d]);
 	} else {
 		res = (TYPE) round(v);
 	}
