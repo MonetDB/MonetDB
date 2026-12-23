@@ -522,7 +522,7 @@ selectjoin(BAT **r1p, BAT **r2p, BAT **r3p, BAT *l, BAT *r,
 			mark = BATcount(n) == 0 ? 0 : bit_nil;
 			BBPreclaim(n);
 		}
-		r3 = BATconstant(0, TYPE_bit, &mark, lci->ncand, TRANSIENT);
+		r3 = BATconstant(0, TYPE_bit, &mark, lci->ncand * bncount, TRANSIENT);
 		if (r3 == NULL)
 			goto bailout;
 		*r3p = r3;
