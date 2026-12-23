@@ -946,7 +946,7 @@ typedef HEADER32 HEADER_OTHER;
 typedef HEADER32 HEADER;
 typedef HEADER64 HEADER_OTHER;
 #endif
-typedef struct hfblock {
+typedef struct fblock {
 	size_t size;		/* Size of this block in freelist */
 	size_t next;		/* index of next block */
 } CHUNK;
