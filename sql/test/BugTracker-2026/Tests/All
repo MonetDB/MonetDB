@@ -295,6 +295,5 @@ HAVE_HGE?8168-binary-literal-hugeint
 8185-decref-assertion
 8186-out-of-mem-to_hex
 8188-maxlevenshtein-with-null
-8192-oid-groupby-distinct
 HAVE_HGE?8193-negative-left-shift
 8194-pipeline-grouped-sum-overflow
