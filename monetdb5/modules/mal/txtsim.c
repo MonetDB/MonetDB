@@ -423,7 +423,10 @@ BATTXTSIMmaxlevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				if (llen > maxlen) {
 					size_t osz = maxlen * sizeof(unsigned int);
 					maxlen = llen;
-					buffer = ma_realloc(ma, buffer, (maxlen + 1) * sizeof(unsigned int), osz);
+					if (buffer == NULL)
+						buffer = ma_alloc(ma, (maxlen + 1) * sizeof(unsigned int));
+					else
+						buffer = ma_realloc(ma, buffer, (maxlen + 1) * sizeof(unsigned int), osz);
 					if (buffer == NULL) {
 						bat_iterator_end(&li);
 						bat_iterator_end(&ri);
