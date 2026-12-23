@@ -291,6 +291,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8176-semijoin-neq-multiplicity
 8181-scalar-subquery-outer-join-on
 8182-recursive-cte-shared-base
+8183-declared-table-delete-segfault
 8185-decref-assertion
 8186-out-of-mem-to_hex
 8188-maxlevenshtein-with-null

@@ -8339,7 +8339,7 @@ output_rel_bin(backend *be, sql_rel *rel, int top)
 	be->pp = be->nrparts = 0;
 
 	list *refs = sa_list(sql->sa);
-	if (!sql->recursive) {
+	if (!sql->recursive && !is_ddl(rel->op)) {
 		refs = rel_find_refs(sql, refs, rel);
 		if (!list_empty(refs)) {
 			list *pairedrefs = deduplicate_refs(be->mvc, ta, refs, rel); /* ref + its replica */
