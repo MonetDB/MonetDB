@@ -1,0 +1,23 @@
+-- #8192: GROUP BY or DISTINCT on an OID column aborted the server: the
+-- min-to-max domain estimate in rel_calc_nuniques had a leftover assert(0).
+-- OID columns carry PROP_MIN/PROP_MAX (the bat's min/max positions are
+-- tracked on insert), so every GROUP BY/DISTINCT over them hit the assert.
+statement ok
+CREATE TABLE t (a OID)
+
+statement ok
+INSERT INTO t VALUES (CAST(1 AS OID)), (CAST(2 AS OID)), (CAST(10 AS OID))
+
+query T rowsort
+SELECT a FROM t GROUP BY a
+----
+10@0
+1@0
+2@0
+
+query T rowsort
+SELECT DISTINCT a FROM t
+----
+10@0
+1@0
+2@0
