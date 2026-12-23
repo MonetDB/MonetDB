@@ -1866,9 +1866,9 @@ dedup_collect_refs(visitor *v, sql_rel *rel, list *refs)
 		list_append(refs, rel);
 	if (rel->l) {
 		if (is_join(rel->op) || is_semi(rel->op) || is_select(rel->op) || is_set(rel->op) || is_modify(rel->op) ||
-		    is_simple_project(rel->op) || is_groupby(rel->op) || is_topn(rel->op) || is_sample(rel->op) /*|| rel->op == op_table*/)
+		    is_simple_project(rel->op) || is_groupby(rel->op) || is_topn(rel->op) || is_sample(rel->op) /*|| rel->op == op_table*/) {
 			dedup_collect_refs(v, rel->l, refs);
-		else if (is_munion(rel->op) || is_inter(rel->op) || is_except(rel->op)) {
+		} else if ((is_munion(rel->op) && !is_recursive(rel)) || is_inter(rel->op) || is_except(rel->op)) {
 			for (node *n = ((list*)rel->l)->h; n; n = n->next)
 				dedup_collect_refs(v, n->data, refs);
 		}

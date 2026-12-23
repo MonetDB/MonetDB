@@ -188,6 +188,7 @@ mnstr_close_streamwrap(Client ctx, void *ret, const Stream *S)
 	(void) ret;
 
 	close_stream(*(stream **) S);
+	*(stream **) S = NULL;
 
 	return MAL_SUCCEED;
 }

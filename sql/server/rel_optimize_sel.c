@@ -414,6 +414,33 @@ rel_remove_redundant_join_(visitor *v, sql_rel *rel)
 		}
 		return rel;
 	}
+	if (is_simple_project(rel->op) && rel->l && is_join(((sql_rel *) rel->l)->op)) {
+		sql_rel *j = (sql_rel *) rel->l, *jl = j->l, *jr = j->r;
+
+		/* the right input of the join produces a single row and the join
+		 * has neither attribute columns nor conditions: the join only
+		 * multiplies the left side by one row.  Drop the join when every
+		 * expression of the parent binds to the left input, which keeps
+		 * the constant column (issue #8158) */
+		if ((j->op == op_left || j->op == op_join) && jl && jr &&
+		    is_simple_project(jl->op) && !jl->l && !jl->r &&
+		    jr->card == CARD_ATOM && list_empty(j->attr) &&
+		    list_empty(j->exps) && !rel_is_ref(jl)) {
+			bool ok = true;
+
+			for (node *n = rel->exps ? rel->exps->h : NULL; n && ok; n = n->next)
+				ok = rel_rebind_exp(v->sql, jl, n->data);
+			if (ok) {
+				sql_rel *nl = jl;
+
+				j->l = NULL;
+				rel_destroy(v->sql, j);
+				rel->l = nl;
+				v->changes++;
+				return rel;
+			}
+		}
+	}
 	return rel;
 }
 

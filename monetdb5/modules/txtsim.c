@@ -1510,6 +1510,168 @@ str_2_qgrams(Client ctx, bat *ret, const char *const *val)
 	return MAL_SUCCEED;
 }
 
+/*
+ * Select variants of the txtsim filter functions. When a filter function
+ * is applied to a column and a constant, the SQL binner emits a call to
+ * <mod>.<fn>select(bat, cand, consts..., anti) (stmt_genselect); the
+ * like/not_like and str string filters register such variants, but the
+ * txtsim filters did not, so the MAL compiler could not resolve the call
+ * (TypeException: txtsim.minjarowinklerselect undefined, issue #8139).
+ */
+
+typedef struct {
+	int kind; /* 0: minjarowinkler, 1: maxlevenshtein */
+	dbl threshold;
+	int k, insdel_cost, replace_cost;
+} txtsim_sel_aux;
+
+static str
+txtsim_sel_match(const char *x, const char *y, txtsim_sel_aux *aux, bool *match)
+{
+	if (aux->kind == 0) {
+		dbl s = 1;
+		str msg = TXTSIMjarowinkler(NULL, &s, &x, &y);
+
+		if (msg)
+			return msg;
+		*match = s >= aux->threshold;
+		return MAL_SUCCEED;
+	} else {
+		int d;
+		str msg = levenshtein(&d, x, y, aux->insdel_cost, aux->replace_cost, aux->k);
+
+		if (msg)
+			return msg;
+		*match = d <= aux->k;
+		return MAL_SUCCEED;
+	}
+}
+
+static str
+txtsim_select(bat *RL, const bat *L, const bat *CL, const char *const *y,
+	      txtsim_sel_aux *aux, bool anti, const char *fname)
+{
+	str msg = MAL_SUCCEED;
+	QryCtx *qry_ctx = MT_thread_get_qry_ctx();
+	BAT *l = NULL, *cl = NULL, *rl = NULL;
+	BATiter l_i;
+	struct canditer lci;
+	oid l_base;
+	const char *lvals, *lvars;
+	int lwidth;
+	var_t off;
+	const char *yv = y ? *y : NULL;
+
+	if (!(l = BATdescriptor(*L)))
+		throw(MAL, fname, RUNTIME_OBJECT_MISSING);
+	if (CL && !is_bat_nil(*CL) && !(cl = BATdescriptor(*CL))) {
+		BBPunfix(l->batCacheid);
+		throw(MAL, fname, RUNTIME_OBJECT_MISSING);
+	}
+
+	l_i = bat_iterator(l);
+	canditer_init_bi(&lci, &l_i, cl);
+	l_base = l->hseqbase;
+	lvals = (const char *) Tloc(l, 0);
+	lvars = l->tvheap->base;
+	lwidth = l->twidth;
+
+	rl = COLnew(0, TYPE_oid, lci.ncand, TRANSIENT);
+	if (rl == NULL) {
+		bat_iterator_end(&l_i);
+		BBPunfix(l->batCacheid);
+		if (cl)
+			BBPunfix(cl->batCacheid);
+		throw(MAL, fname, MAL_MALLOC_FAIL);
+	}
+
+	if (yv && !strNil(yv)) {
+		TIMEOUT_LOOP(lci.ncand, qry_ctx) {
+			oid lo = canditer_next(&lci);
+			const char *ls = VALUE(l, lo - l_base);
+			bool m = false;
+
+			if (strNil(ls))
+				continue;	/* nil never matches */
+			msg = txtsim_sel_match(ls, yv, aux, &m);
+			if (msg)
+				goto exit;
+			if (m != anti)
+				APPEND(rl, lo);
+		}
+	}
+
+	BATsetcount(rl, BATcount(rl));
+	if (BATcount(rl) > 0) {
+		BATclearprops(rl);
+		rl->tsorted = true;
+		rl->tkey = true;
+		rl->tnonil = true;
+		rl->tnil = false;
+	}
+	*RL = rl->batCacheid;
+	BBPkeepref(rl);
+
+  exit:
+	bat_iterator_end(&l_i);
+	BBPunfix(l->batCacheid);
+	if (cl)
+		BBPunfix(cl->batCacheid);
+	if (msg)
+		BBPunfix(rl->batCacheid);
+	return msg;
+}
+
+static str
+TXTSIMminjarowinklerselect(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	txtsim_sel_aux aux = { .kind = 0, .threshold = 1.0 };
+	bat *ret = getArgReference_bat(stk, pci, 0);
+	const bat *bid = getArgReference_bat(stk, pci, 1);
+	const bat *sid = getArgReference_bat(stk, pci, 2);
+	const char *const *r = (const char *const *) getArgReference_str(stk, pci, 3);
+	const dbl *threshold = getArgReference_dbl(stk, pci, 4);
+	const bit *anti = getArgReference_bit(stk, pci, 5);
+
+	(void) ctx;
+	(void) mb;
+	if (threshold)
+		aux.threshold = *threshold;
+	return txtsim_select(ret, bid, sid, r, &aux, anti ? *anti : false,
+			     "txtsim.minjarowinklerselect");
+}
+
+static str
+TXTSIMmaxlevenshteinselect(Client ctx, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
+{
+	txtsim_sel_aux aux = { .kind = 1, .k = 0, .insdel_cost = 1, .replace_cost = 1 };
+	bat *ret = getArgReference_bat(stk, pci, 0);
+	const bat *bid = getArgReference_bat(stk, pci, 1);
+	const bat *sid = getArgReference_bat(stk, pci, 2);
+	const char *const *y = (const char *const *) getArgReference_str(stk, pci, 3);
+	const int *k = getArgReference_int(stk, pci, 4);
+	const bit *anti;
+
+	(void) ctx;
+	(void) mb;
+	if (k)
+		aux.k = *k;
+	if (pci->argc >= 8) { /* with explicit costs */
+		const int *insdel = getArgReference_int(stk, pci, 5);
+		const int *replace = getArgReference_int(stk, pci, 6);
+
+		if (insdel)
+			aux.insdel_cost = *insdel;
+		if (replace)
+			aux.replace_cost = *replace;
+		anti = getArgReference_bit(stk, pci, 7);
+	} else {
+		anti = getArgReference_bit(stk, pci, 5);
+	}
+	return txtsim_select(ret, bid, sid, y, &aux, anti ? *anti : false,
+			     "txtsim.maxlevenshteinselect");
+}
+
 static mel_func txtsim_init_funcs[] = {
 	pattern("txtsim", "dameraulevenshtein", TXTSIMdameraulevenshtein, false, "Calculates Damerau-Levenshtein distance between two strings, operation costs (ins/del = 1, replacement = 1, transposition = 2)", args(1,3,arg("",int),arg("x",str),arg("y",str))),
 	pattern("txtsim", "dameraulevenshtein", TXTSIMdameraulevenshtein, false, "Calculates Damerau-Levenshtein distance between two strings, variable operation costs (ins/del, replacement, transposition)", args(1,6,arg("",int),arg("x",str),arg("y",str),arg("insdel_cost",int),arg("replace_cost",int),arg("transpose_cost",int))),
@@ -1531,6 +1693,9 @@ static mel_func txtsim_init_funcs[] = {
 	command("txtsim", "jarowinkler", TXTSIMjarowinkler, false, "Calculate Jaro Winkler similarity", args(1,3, arg("",dbl),arg("x",str),arg("y",str))),
 	command("txtsim", "minjarowinkler", TXTSIMminjarowinkler, false, "", args(1, 4, arg("",bit), arg("l",str),arg("r",str),arg("threshold",dbl))),
 	command("txtsim", "minjarowinklerjoin", TXTSIMminjarowinklerjoin, false, "", args(2, 10, batarg("",oid),batarg("",oid), batarg("l",str),batarg("r",str),batarg("threshold",dbl),batarg("sl",oid),batarg("sr",oid),arg("nil_matches",bit),arg("estimate",lng),arg("anti",bit))),
+	pattern("txtsim", "minjarowinklerselect", TXTSIMminjarowinklerselect, false, "Select all head values of the first input BAT for which the Jaro-Winkler similarity with the given string is at least the threshold and for which the head value occurs in the tail of the second input BAT. Input is a dense-headed BAT, output is a dense-headed BAT with in the tail the head value of the input BAT for which the relationship holds. The output BAT is sorted on the tail value.", args(1, 6, batarg("",oid),batarg("b",str),batarg("s",oid),arg("r",str),arg("threshold",dbl),arg("anti",bit))),
+	pattern("txtsim", "maxlevenshteinselect", TXTSIMmaxlevenshteinselect, false, "Select all head values of the first input BAT for which the Levenshtein distance with the given string is at most k and for which the head value occurs in the tail of the second input BAT. Input is a dense-headed BAT, output is a dense-headed BAT with in the tail the head value of the input BAT for which the relationship holds. The output BAT is sorted on the tail value.", args(1, 6, batarg("",oid),batarg("b",str),batarg("s",oid),arg("y",str),arg("k",int),arg("anti",bit))),
+	pattern("txtsim", "maxlevenshteinselect", TXTSIMmaxlevenshteinselect, false, "Select all head values of the first input BAT for which the Levenshtein distance with the given string and operation costs is at most k and for which the head value occurs in the tail of the second input BAT. Input is a dense-headed BAT, output is a dense-headed BAT with in the tail the head value of the input BAT for which the relationship holds. The output BAT is sorted on the tail value.", args(1, 8, batarg("",oid),batarg("b",str),batarg("s",oid),arg("y",str),arg("k",int),arg("insdel_cost",int),arg("replace_cost",int),arg("anti",bit))),
 	{ .imp=NULL }
 };
 #ifdef _MSC_VER
