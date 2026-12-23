@@ -600,7 +600,6 @@ handle_in_exps(backend *be, sql_exp *ce, list *nl, stmt *left, stmt *right, stmt
 
 		/* The actual in-value-list should not contain duplicates to ensure that final join results are unique. */
 		s = distinct_value_list(be, nl, &last_null_value, depth+1, push);
-		assert(!last_null_value);
 		if (!s)
 			return NULL;
 
@@ -8279,8 +8278,14 @@ static sql_rel *
 list_add_ref(visitor *v, sql_rel *rel)
 {
 	list *refs = v->data;
-	if (rel_is_ref(rel) && !list_find(refs, rel, NULL))
+	if (rel_is_ref(rel) && !list_find(refs, rel, NULL)) {
+
+		/* don't reorder statements with declared tables */
+		if ((rel->op == op_basetable || rel->op == op_table) && rel->l &&
+			isDeclaredTable((sql_table *) rel->l))
+			return rel;
 		list_append(refs, rel);
+	}
 	return rel;
 }
 

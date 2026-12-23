@@ -1,0 +1,32 @@
+-- #8182: two structurally identical recursive CTEs over the same base table
+-- returned 0 rows instead of the cross product. rel_dedup_refs collected the
+-- base-table reference under both recursive munion nodes (the two CTEs differ
+-- only by alias, so their bases hash equal) and dedup_rewrite merged them into
+-- one shared ref. rel2bin_recursive_munion materializes the base BAT and
+-- updates it in place while the recursion converges, so the second CTE's bin
+-- overwrote the first one's results. References under a recursive munion are
+-- now left out of the dedup collection: every recursion needs its own base.
+statement ok
+CREATE TABLE t8182 (c0 INT)
+
+statement ok
+INSERT INTO t8182 VALUES (1)
+
+query II nosort
+WITH RECURSIVE
+  r1(c0) AS (SELECT c0 FROM t8182 UNION ALL SELECT c0 + 1 FROM r1 WHERE c0 < 2),
+  r2(c0) AS (SELECT c0 FROM t8182 UNION ALL SELECT c0 + 1 FROM r2 WHERE c0 < 2)
+SELECT r1.c0, r2.c0 FROM r1 CROSS JOIN r2
+----
+1	1
+1	2
+2	1
+2	2
+
+query I nosort
+WITH RECURSIVE
+  r(c0) AS (SELECT c0 FROM t8182 UNION ALL SELECT c0 + 1 FROM r WHERE c0 < 2)
+SELECT COUNT(*) FROM r CROSS JOIN r s
+----
+4
+

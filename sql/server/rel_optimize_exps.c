@@ -950,6 +950,151 @@ rel_simplify_predicates(visitor *v, sql_rel *rel, sql_exp *e)
 			}
 		}
 	}
+	if (is_func(e->type) && list_length(e->l) >= 5 && (list_length(e->l) & 1) && is_case_func((sql_subfunc *) e->f)) {
+		/* search CASE: case(c1, r1, c2, r2, ..., else); a constant
+		 * condition decides whether an arm is reachable. The dead arms
+		 * are dropped here; a join input that was unnested for a dropped
+		 * arm is removed by the dead code elimination once nothing
+		 * references it anymore (issues #8158, #8134) */
+		list *args = e->l;
+		sql_exp *elsee = args->t->data;
+		list *keep = sa_list(v->sql->sa);
+		int dropped = 0;
+
+		for (node *n = args->h; n && n->next; n = n->next->next) {
+			sql_exp *cond = n->data, *res = n->next->data;
+
+			if (exp_is_atom(cond) && cond->l) {
+				if (exp_is_true(cond)) { /* the first true condition wins */
+					if (exp_name(e))
+						exp_prop_alias(v->sql->sa, res, e);
+					v->changes++;
+					return res;
+				}
+				if (exp_is_false(cond) || exp_is_null(cond)) {
+					dropped = 1;
+					continue;
+				}
+			}
+			append(keep, cond);
+			append(keep, res);
+		}
+		if (dropped) {
+			sql_exp *win;
+
+			if (list_empty(keep))
+				win = elsee; /* no reachable arm: the ELSE result */
+			else {
+				append(keep, elsee);
+				win = exp_op(v->sql->sa, keep, (sql_subfunc *) e->f);
+				if (!win)
+					return e;
+			}
+			if (exp_name(e))
+				exp_prop_alias(v->sql->sa, win, e);
+			v->changes++;
+			return win;
+		}
+	}
+	if (is_func(e->type) && list_length(e->l) >= 6 && is_casewhen_func((sql_subfunc *) e->f)) {
+		/* simple CASE: casewhen(x, y1, r1, y2, r2, ..., else); a constant
+		 * operand x decides which arms can match */
+		list *args = e->l;
+		sql_exp *x = args->h->data;
+		sql_exp *elsee = args->t->data;
+		list *keep = sa_list(v->sql->sa);
+		int dropped = 0;
+
+		if (exp_is_atom(x) && x->l) {
+			for (node *n = args->h->next; n && n->next && n->next->next; n = n->next->next) {
+				sql_exp *y = n->data, *res = n->next->data;
+
+				if (exp_is_atom(y) && y->l) {
+					if (exp_match_exp(x, y)) { /* x matches this arm */
+						if (exp_name(e))
+							exp_prop_alias(v->sql->sa, res, e);
+						v->changes++;
+						return res;
+					}
+					dropped = 1; /* both constant, no match: dead arm */
+					continue;
+				}
+				append(keep, y);
+				append(keep, res);
+			}
+			if (dropped) {
+				sql_exp *win;
+
+				if (list_empty(keep))
+					win = elsee;
+				else {
+					list *nargs = sa_list(v->sql->sa);
+					node *n;
+
+					/* the rebuilt casewhen keeps its operand */
+					append(nargs, x);
+					append(keep, elsee);
+					for (n = keep->h; n; n = n->next)
+						append(nargs, n->data);
+					win = exp_op(v->sql->sa, nargs, (sql_subfunc *) e->f);
+					if (!win)
+						return e;
+				}
+				if (exp_name(e))
+					exp_prop_alias(v->sql->sa, win, e);
+				v->changes++;
+				return win;
+			}
+		}
+	}
+	if (is_func(e->type) && list_length(e->l) >= 2 && e->f && ((sql_subfunc *) e->f)->func->base.name) {
+		const char *fname = ((sql_subfunc *) e->f)->func->base.name;
+
+		if (strcmp(fname, "coalesce") == 0) {
+			/* COALESCE: leading constant NULL arguments never contribute
+			 * and are dropped; the first constant argument that remains
+			 * then decides the result and the remaining arguments are
+			 * unreachable.  A non-constant argument stops the scan: it
+			 * can be NULL, so later arguments are still reachable */
+			for (node *n = ((list *) e->l)->h; n; n = n->next) {
+				sql_exp *a = n->data;
+
+				if (exp_is_atom(a) && a->l && exp_is_null(a))
+					continue;
+				if (exp_is_atom(a) && a->l) {
+					list *fnargs = sa_list(v->sql->sa);
+					sql_exp *res;
+
+					append(fnargs, a);
+					res = exp_op(v->sql->sa, fnargs, (sql_subfunc *) e->f);
+					if (!res)
+						return e;
+					if (exp_name(e))
+						exp_prop_alias(v->sql->sa, res, e);
+					v->changes++;
+					return res;
+				}
+				break;
+			}
+		} else if (strcmp(fname, "nullif") == 0 && list_length(e->l) == 2) {
+			/* NULLIF(a, b): a constant NULL a is always NULL; two constant
+			 * arguments are compared directly */
+			sql_exp *a = ((list *) e->l)->h->data;
+			sql_exp *b = ((list *) e->l)->h->next->data;
+			sql_exp *win = NULL;
+
+			if (exp_is_atom(a) && a->l && exp_is_null(a))
+				win = exp_null(v->sql->sa, exp_subtype(e));
+			else if (exp_is_atom(a) && a->l && exp_is_atom(b) && b->l)
+				win = exp_match_exp(a, b) ? exp_null(v->sql->sa, exp_subtype(e)) : a;
+			if (win) {
+				if (exp_name(e))
+					exp_prop_alias(v->sql->sa, win, e);
+				v->changes++;
+				return win;
+			}
+		}
+	}
 	if (is_select(rel->op) || is_join(rel->op) || is_semi(rel->op)) {
 		/* simplify like expressions */
 		if (is_compare(e->type) && e->flag == cmp_filter && !((sql_subfunc*)e->f)->func->s && strcmp(((sql_subfunc*)e->f)->func->base.name, "like") == 0 &&
