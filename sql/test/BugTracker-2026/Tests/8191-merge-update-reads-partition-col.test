@@ -34,3 +34,4 @@ query II rowsort
 SELECT a, b FROM mt
 ----
 5	5
+
