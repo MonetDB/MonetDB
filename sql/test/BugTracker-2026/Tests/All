@@ -235,7 +235,8 @@ HAVE_HGE?8168-binary-literal-hugeint
 8186-out-of-mem-to_hex
 8188-maxlevenshtein-with-null
 HAVE_HGE?8193-negative-left-shift
+8201-unbounded-double
+8202-timestampdiff
 8203-url-extract-host
 8207-floating-round
 8211-oidx-double-with-nil
-8202-timestampdiff

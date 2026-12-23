@@ -229,12 +229,15 @@ avg_num_deltas(lng)
 			if (!is_##TPE##_nil(bp[j]))			\
 				AVERAGE_ITER_FLOAT(TPE, bp[j], a, n);	\
 			if (op[j] || j == k) {				\
+				if (n > 0)				\
+					curval = a;			\
+				else					\
+					has_nils = true;		\
 				for (; ; l--) {				\
 					rb[l] = curval;			\
 					if (l == j)			\
 						break;			\
 				}					\
-				has_nils |= is_##TPE##_nil(curval);	\
 				if (j == k)				\
 					break;				\
 				l = j - 1;				\
