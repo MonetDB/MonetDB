@@ -414,6 +414,33 @@ rel_remove_redundant_join_(visitor *v, sql_rel *rel)
 		}
 		return rel;
 	}
+	if (is_simple_project(rel->op) && rel->l && is_join(((sql_rel *) rel->l)->op)) {
+		sql_rel *j = (sql_rel *) rel->l, *jl = j->l, *jr = j->r;
+
+		/* the right input of the join produces a single row and the join
+		 * has neither attribute columns nor conditions: the join only
+		 * multiplies the left side by one row.  Drop the join when every
+		 * expression of the parent binds to the left input, which keeps
+		 * the constant column (issue #8158) */
+		if ((j->op == op_left || j->op == op_join) && jl && jr &&
+		    is_simple_project(jl->op) && !jl->l && !jl->r &&
+		    jr->card == CARD_ATOM && list_empty(j->attr) &&
+		    list_empty(j->exps) && !rel_is_ref(jl)) {
+			bool ok = true;
+
+			for (node *n = rel->exps ? rel->exps->h : NULL; n && ok; n = n->next)
+				ok = rel_rebind_exp(v->sql, jl, n->data);
+			if (ok) {
+				sql_rel *nl = jl;
+
+				j->l = NULL;
+				rel_destroy(v->sql, j);
+				rel->l = nl;
+				v->changes++;
+				return rel;
+			}
+		}
+	}
 	return rel;
 }
 
@@ -724,6 +751,7 @@ exps_cse_dis( visitor *v, list *oexps, sql_exp *de)
 		lpos++;
 	}
 	if (changes) {
+		bool any_empty = false;
 		for (node *n = dis->h; n; ) {
 			node *nxt = n->next;
 			if (!n->data)
@@ -732,12 +760,14 @@ exps_cse_dis( visitor *v, list *oexps, sql_exp *de)
 				sql_exp *e = n->data;
 				assert(e->type == e_cmp && e->flag == cmp_con);
 				list *l = e->l;
-				if (list_empty(l))
-					list_remove_node(dis, NULL, n);
+				if (list_empty(l)) {
+					any_empty = true;
+					break;
+				}
 			}
 			n = nxt;
 		}
-		if (list_empty(dis))
+		if (any_empty || list_empty(dis))
 			de = exp_atom_bool(v->sql->sa, 1);
 	}
 	append(oexps, de);
@@ -2128,7 +2158,12 @@ find_candidate_join2semi(visitor *v, sql_rel *rel, bool *swap)
 			for (node *n=rel->exps->h; n && !ok; n = n->next) {
 				sql_exp *e = n->data;
 
-				ok |= e->type == e_cmp && e->flag == cmp_equal && !exp_has_func(e) && !rel_rebind_exp(v->sql, l, e) && !rel_rebind_exp(v->sql, r, e) &&
+				/* a negated equality ("<>") is a cmp_equal exp with the
+				 * anti flag; the unique side no longer bounds the number
+				 * of matches per row (each left row may match many right
+				 * rows), so the semijoin would collapse the join's
+				 * multiplicity (#8176) */
+				ok |= e->type == e_cmp && e->flag == cmp_equal && !is_anti(e) && !exp_has_func(e) && !rel_rebind_exp(v->sql, l, e) && !rel_rebind_exp(v->sql, r, e) &&
 					(found == ALL_VALUES_DISTINCT || !is_semantics(e) || !has_nil((sql_exp *)e->l) || !has_nil((sql_exp *)e->r));
 			}
 		}
@@ -3149,7 +3184,9 @@ rel_simplify_fk_joins(visitor *v, sql_rel *rel)
 		return rel;
 
 	r = rel->l;
-	while(r && is_simple_project(r->op))
+	/* don't look through a distinct projection: COUNT(*) over
+	 * SELECT DISTINCT ... is not COUNT(*) over the join (#8174) */
+	while (r && is_simple_project(r->op) && !need_distinct(r))
 		r = r->l;
 
 	while (is_groupby(rel->op) && !rel_is_ref(rel) && r && (is_join(r->op)) && list_length(r->exps) == 1 && !(rel_is_ref(r)) &&
@@ -3561,10 +3598,25 @@ rel_push_select_down(visitor *v, sql_rel *rel)
 									break;
 								}
 								if (strcmp(rankf->func->base.name, "row_number") == 0 && list_empty(r->r) && !is_topn(pl->op)) {
-									tn = r->l = rel_topn(v->sql->sa, r->l, append(sa_list(v->sql->sa), e->r));
-									tn->grouped = 1;
-									v->changes++;
-									break;
+									bool ok = true;
+									sql_exp *re = e->r;
+									if (re && exp_is_atom(re)) {
+										atom *a = re->l;
+										if (a->isnull) {
+											ok = false;
+										} else {
+											if (e->flag == cmp_equal || e->flag == cmp_lte)
+												ok = atom_gte_one(a);
+											else /* cmp_lt */
+												ok = atom_gt_one(a);
+										}
+									}
+									if (ok) {
+										tn = r->l = rel_topn(v->sql->sa, r->l, append(sa_list(v->sql->sa), e->r));
+										tn->grouped = 1;
+										v->changes++;
+										break;
+									}
 								}
 							}
 						}

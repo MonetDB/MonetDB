@@ -1,0 +1,25 @@
+statement ok
+CREATE TABLE t (id BIGINT)
+
+statement ok
+INSERT INTO t SELECT * FROM sys.generate_series(1, 2000000)
+
+query I rowsort
+SELECT count(to_hex(id)) FROM t
+----
+1999999
+
+statement ok
+CALL sys.setmemorylimit(1)
+
+statement error
+SELECT to_hex(id) FROM t
+
+statement ok
+CALL sys.setmemorylimit(0)
+
+query T rowsort
+SELECT to_hex(id) FROM t
+----
+1999999 values hashing to 02ca63ed7675da7a62db3860e419d201
+

@@ -556,7 +556,7 @@ inet6containsinet6(const inet6 *ip1, const sht *msk1, const inet6 *ip2, const sh
 	}
 	if (r == 0)
 		return 1;
-	uint8_t m = (UINT8_C(1) << (8 - r)) - 1;
+	uint8_t m = UINT8_C(0xFF) << (8 - r);
 	return (ip1->hex[n] & m) == (ip2->hex[n] & m);
 }
 

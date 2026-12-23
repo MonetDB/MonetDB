@@ -4547,8 +4547,10 @@ stmt_Nop(backend *be, stmt *ops, stmt *sel, sql_subfunc *f, stmt* rows)
 		}
 	}
 
-	/* handle identity */
-	if (be->pipeline && list_length(ops->op4.lval) == 1 && strcmp(f->func->base.name, "identity") == 0) {
+	/* handle identity (schema-less system identity only; a schema-qualified
+	   "identity" function is a user-defined function) */
+	if (be->pipeline && list_length(ops->op4.lval) == 1 &&
+	    strcmp(f->func->base.name, "identity") == 0 && !f->func->s) {
 		InstrPtr q = newStmt(be->mb, "pipeline", "resultset");
 		pushInstruction(be->mb, q);
 		identity = getDestVar(q);

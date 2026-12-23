@@ -834,7 +834,7 @@ PARQUETread_large(BAT **R, pqc_creader *r, int colno, Pipeline *p, int wnr)
 	int localtype = pqc_find_localtype(pse);
 
 	if (localtype < 0)
-		throw (SQL, "parquet.read", SQLSTATE(HY002) "Error reading parquet file, type missing '%d'", pse->type);
+		throw (SQL, "parquet.read", SQLSTATE(HY002) "Error reading parquet file, type '%s' missing", str_logical_type(pse->type));
 	if (!r->c[pse->ccnr]) {
 		pipeline_lock(p);
 		if (!r->c[pse->ccnr]) {

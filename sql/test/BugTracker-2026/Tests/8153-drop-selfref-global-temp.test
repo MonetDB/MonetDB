@@ -1,0 +1,10 @@
+statement ok
+CREATE GLOBAL TEMPORARY TABLE self_temp_8153 (
+    id INTEGER PRIMARY KEY,
+    parent_id INTEGER,
+    CONSTRAINT self_temp_8153_fk
+        FOREIGN KEY (parent_id) REFERENCES self_temp_8153 (id)
+) ON COMMIT PRESERVE ROWS
+
+statement ok
+DROP TABLE self_temp_8153

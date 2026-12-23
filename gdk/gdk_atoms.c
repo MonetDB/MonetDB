@@ -1804,7 +1804,7 @@ INET6fromString(allocator *ma, const char *svalue, size_t *len, void **retval, b
 			return -1;
 		*len = 16;
 	}
-	inet6 *addr = (inet6*)*retval;
+	inet6 *addr = (inet6 *) *retval;
 	uint8_t *bytes = &addr->hex[0];
 
 	/* handle nils */

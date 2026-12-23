@@ -1,0 +1,29 @@
+statement ok
+CREATE TABLE t_sub (id INT, s VARCHAR(64), src VARCHAR(64), dst VARCHAR(64), rep BOOLEAN)
+
+statement ok
+INSERT INTO t_sub VALUES (1, 'hello hello', 'hello', 'bye', true), (2, 'aaa', 'a', 'b', false), (3, 'xyz', 'q', 'r', true)
+
+statement ok
+CREATE FUNCTION mysub(s VARCHAR(64), src VARCHAR(64), dst VARCHAR(64), rep BOOLEAN) RETURNS VARCHAR(64) EXTERNAL NAME str.substitute
+
+query T rowsort
+SELECT mysub('hello hello', 'hello', 'bye', true)
+----
+bye bye
+
+query IT rowsort
+SELECT id, mysub(s, 'a', 'b', true) AS r FROM t_sub ORDER BY id
+----
+1	hello hello
+2	bbb
+3	xyz
+
+query T rowsort
+SELECT mysub(s, src, dst, rep) FROM t_sub WHERE id = 1
+----
+bye bye
+
+statement ok
+drop function mysub
+

@@ -69,7 +69,7 @@ SELECT * FROM '$QTSTSRCDIR/data/decimal_stats.parquet'
 999.9	999999.999	9999999999999.99999	999999999999999999999999999999999.99999
 
 skipif has-hugeint
-statement error HY002!Error reading parquet file, type missing '5'
+statement error HY002!Error reading parquet file, type 'decimal' missing
 SELECT * FROM '$QTSTSRCDIR/data/decimal_stats.parquet'
 
 query ITT nosort

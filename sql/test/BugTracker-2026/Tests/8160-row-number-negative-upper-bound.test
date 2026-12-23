@@ -1,0 +1,19 @@
+query T
+SELECT CASE WHEN COUNT(*) = 0 THEN 'CONTROL_PASS' ELSE 'CONTROL_FAIL' END AS control_oracle
+FROM (
+  SELECT ROW_NUMBER() OVER () AS rn
+  FROM (VALUES (1), (2), (3)) AS control_input(x)
+) AS control_ranked
+WHERE rn = CAST(-1 AS BIGINT)
+----
+CONTROL_PASS
+
+query T
+SELECT CASE WHEN COUNT(*) = 0 THEN 'TRIGGER_PASS' ELSE 'TRIGGER_FAIL' END AS oracle
+FROM (
+  SELECT ROW_NUMBER() OVER () AS rn
+  FROM (VALUES (1), (2), (3)) AS input(x)
+) AS ranked
+WHERE rn <= CAST(-1 AS BIGINT)
+----
+TRIGGER_PASS

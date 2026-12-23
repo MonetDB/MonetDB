@@ -1,0 +1,276 @@
+# A scalar subquery in a CASE/COALESCE/NULLIF branch that a constant
+# condition makes unreachable must not be evaluated: the subquery is
+# unnested as a (dead) left outer join input that is still scanned and
+# aggregated, instead of the constant condition folding the branch away
+# and the unreferenced one-row join input being dropped (issues #8158,
+# #8134).  Branches that stay reachable (non-constant conditions, matching
+# simple CASE, NULL/constant-first COALESCE/NULLIF operands) must keep
+# producing the subquery value.
+
+statement ok
+DROP TABLE IF EXISTS t8158
+
+statement ok
+CREATE TABLE t8158 (v BIGINT)
+
+statement ok
+INSERT INTO t8158 VALUES (1), (2), (3), (4), (5), (6), (7), (8), (9), (10)
+
+# Unreachable ELSE arm: the plan collapses to the WHEN result.
+query T nosort
+EXPLAIN SELECT CASE WHEN TRUE THEN CAST(1 AS HUGEINT) ELSE (SELECT SUM(v) FROM t8158) END
+----
+project (
+|  [ boolean(1) "true" as "%1"."%1" ]
+) [ hugeint(127) "1" ]
+
+query I nosort
+SELECT CASE WHEN TRUE THEN CAST(1 AS HUGEINT) ELSE (SELECT SUM(v) FROM t8158) END
+----
+1
+
+# Unreachable first arm with a constant FALSE condition.
+query T nosort
+EXPLAIN SELECT CASE WHEN FALSE THEN (SELECT SUM(v) FROM t8158) ELSE CAST(2 AS HUGEINT) END
+----
+project (
+|  [ boolean(1) "true" as "%1"."%1" ]
+) [ hugeint(127) "2" ]
+
+query I nosort
+SELECT CASE WHEN FALSE THEN (SELECT SUM(v) FROM t8158) ELSE CAST(2 AS HUGEINT) END
+----
+2
+
+# A constant TRUE WHEN arm wins; later arms are unreachable.
+query T nosort
+EXPLAIN SELECT CASE WHEN TRUE THEN CAST(10 AS HUGEINT) WHEN FALSE THEN (SELECT SUM(v) FROM t8158) END
+----
+project (
+|  [ boolean(1) "true" as "%1"."%1" ]
+) [ hugeint(127) "10" ]
+
+query I nosort
+SELECT CASE WHEN TRUE THEN CAST(10 AS HUGEINT) WHEN FALSE THEN (SELECT SUM(v) FROM t8158) END
+----
+10
+
+# A constant FALSE WHEN arm is skipped; the next one fires.
+query T nosort
+EXPLAIN SELECT CASE WHEN FALSE THEN (SELECT SUM(v) FROM t8158) WHEN TRUE THEN CAST(11 AS HUGEINT) END
+----
+project (
+|  [ boolean(1) "true" as "%1"."%1" ]
+) [ hugeint(127) "11" ]
+
+query I nosort
+SELECT CASE WHEN FALSE THEN (SELECT SUM(v) FROM t8158) WHEN TRUE THEN CAST(11 AS HUGEINT) END
+----
+11
+
+# All arms dead and no ELSE: the CASE is NULL.
+query T nosort
+EXPLAIN SELECT CASE WHEN FALSE THEN (SELECT SUM(v) FROM t8158) WHEN FALSE THEN 12 END
+----
+project (
+|  [ boolean(1) "true" as "%1"."%1" ]
+) [ bigint(8) NULL ]
+
+query I nosort
+SELECT CASE WHEN FALSE THEN (SELECT SUM(v) FROM t8158) WHEN FALSE THEN 12 END
+----
+NULL
+
+# Simple CASE with a matching first WHEN: the second arm is unreachable.
+query T nosort
+EXPLAIN SELECT CASE CAST(1 AS BIGINT) WHEN 1 THEN CAST(20 AS HUGEINT) WHEN 2 THEN (SELECT SUM(v) FROM t8158) END
+----
+project (
+|  [ boolean(1) "true" as "%1"."%1" ]
+) [ hugeint(127) "20" ]
+
+query I nosort
+SELECT CASE CAST(1 AS BIGINT) WHEN 1 THEN CAST(20 AS HUGEINT) WHEN 2 THEN (SELECT SUM(v) FROM t8158) END
+----
+20
+
+# Simple CASE without a match falls through to the ELSE: reachable.
+query T nosort
+EXPLAIN SELECT CASE CAST(9 AS BIGINT) WHEN 1 THEN 21 ELSE (SELECT SUM(v) FROM t8158) END
+----
+project (
+| left outer join (
+| |  [ boolean(1) "true" as "%1"."%1" ],
+| | project (
+| | | group by (
+| | | | table("sys"."t8158") [ "t8158"."v" ]
+| | | ) [  ] [ "sys"."sum" no nil ("t8158"."v") as "%2"."%2" ]
+| | ) [ "%2"."%2" as "%3"."%3" ]
+| ) [  ]
+) [ "%3"."%3" ]
+
+query I nosort
+SELECT CASE CAST(9 AS BIGINT) WHEN 1 THEN 21 ELSE (SELECT SUM(v) FROM t8158) END
+----
+55
+
+# COALESCE with a constant non-NULL first argument: the subquery is dead.
+query T nosort
+EXPLAIN SELECT COALESCE(CAST(1 AS BIGINT), (SELECT SUM(v) FROM t8158))
+----
+project (
+|  [ boolean(1) "true" as "%1"."%1" ]
+) [ "sys"."coalesce"(bigint(63) "1") ]
+
+query I nosort
+SELECT COALESCE(CAST(1 AS BIGINT), (SELECT SUM(v) FROM t8158))
+----
+1
+
+# COALESCE with a NULL first argument: the subquery is reachable.
+query T nosort
+EXPLAIN SELECT COALESCE(CAST(NULL AS BIGINT), (SELECT SUM(v) FROM t8158))
+----
+project (
+| left outer join (
+| |  [ boolean(1) "true" as "%1"."%1" ],
+| | project (
+| | | group by (
+| | | | table("sys"."t8158") [ "t8158"."v" ]
+| | | ) [  ] [ "sys"."sum" no nil ("t8158"."v") as "%2"."%2" ]
+| | ) [ "%2"."%2" as "%3"."%3" ]
+| ) [  ]
+) [ "sys"."coalesce"(bigint(63) NULL, "%3"."%3") ]
+
+query I nosort
+SELECT COALESCE(CAST(NULL AS BIGINT), (SELECT SUM(v) FROM t8158))
+----
+55
+
+# NULLIF with a constant NULL first argument: always NULL, subquery dead.
+query T nosort
+EXPLAIN SELECT NULLIF(CAST(NULL AS BIGINT), (SELECT SUM(v) FROM t8158)) IS NULL
+----
+project (
+|  [ boolean(1) "true" as "%1"."%1" ]
+) [ (bigint(63) NULL) * = (bigint(63) NULL) ]
+
+query I nosort
+SELECT NULLIF(CAST(NULL AS BIGINT), (SELECT SUM(v) FROM t8158)) IS NULL
+----
+1
+
+# NULLIF with a non-matching constant pair: the subquery is still needed
+# for the comparison.
+query T nosort
+EXPLAIN SELECT NULLIF(CAST(5 AS BIGINT), (SELECT SUM(v) FROM t8158))
+----
+project (
+| left outer join (
+| |  [ boolean(1) "true" as "%1"."%1" ],
+| | project (
+| | | group by (
+| | | | table("sys"."t8158") [ "t8158"."v" ]
+| | | ) [  ] [ "sys"."sum" no nil ("t8158"."v") as "%2"."%2" ]
+| | ) [ "%2"."%2" as "%3"."%3" ]
+| ) [  ]
+) [ "sys"."nullif"(bigint(63) "5", "%3"."%3") ]
+
+query I nosort
+SELECT NULLIF(CAST(5 AS BIGINT), (SELECT SUM(v) FROM t8158))
+----
+5
+
+# A NULL WHEN condition never fires, so the ELSE arm is reachable.
+query T nosort
+EXPLAIN SELECT CASE WHEN NULL THEN CAST(3 AS HUGEINT) ELSE (SELECT SUM(v) FROM t8158) END
+----
+project (
+| left outer join (
+| |  [ boolean(1) "true" as "%1"."%1" ],
+| | project (
+| | | group by (
+| | | | table("sys"."t8158") [ "t8158"."v" ]
+| | | ) [  ] [ "sys"."sum" no nil ("t8158"."v") as "%2"."%2" ]
+| | ) [ "%2"."%2" as "%3"."%3" ]
+| ) [  ]
+) [ hugeint(127)["%3"."%3"] as "%3"."%3" ]
+
+query I nosort
+SELECT CASE WHEN NULL THEN CAST(3 AS HUGEINT) ELSE (SELECT SUM(v) FROM t8158) END
+----
+55
+
+# Unreachable arm inside an aggregate over a single-row relation.
+query T nosort
+EXPLAIN SELECT COUNT(CASE WHEN TRUE THEN 1 ELSE (SELECT SUM(v) FROM t8158) END) FROM (SELECT 7) x
+----
+project (
+| group by (
+| | project (
+| | |  [ tinyint(3) "7" as "x"."%2" ]
+| | ) [ bigint(8) "1" as "%6"."%6" ]
+| ) [  ] [ "sys"."count" no nil ("%6"."%6") as "%5"."%5" ]
+) [ "%5"."%5" ]
+
+query I nosort
+SELECT COUNT(CASE WHEN TRUE THEN 1 ELSE (SELECT SUM(v) FROM t8158) END) FROM (SELECT 7) x
+----
+1
+
+# Non-constant condition: every row may need the ELSE arm.
+query T nosort
+EXPLAIN SELECT v, CASE WHEN v > 0 THEN CAST(1 AS HUGEINT) ELSE (SELECT SUM(v) FROM t8158) END FROM t8158 WHERE v IN (2, 3)
+----
+project (
+| left outer join (
+| | select (
+| | | table("sys"."t8158") [ "t8158"."v" ]
+| | ) [ ("t8158"."v") in (bigint(4) "2", bigint(4) "3") ],
+| | project (
+| | | group by (
+| | | | table("sys"."t8158") [ "t8158"."v" ]
+| | | ) [  ] [ "sys"."sum" no nil ("t8158"."v") as "%2"."%2" ]
+| | ) [ "%2"."%2" as "%3"."%3" ]
+| ) [  ]
+) [ "t8158"."v", "sys"."case"(("t8158"."v") > (bigint(4) "0"), hugeint(127) "1", hugeint(127)["%3"."%3"]) ]
+
+query II rowsort
+SELECT v, CASE WHEN v > 0 THEN CAST(1 AS HUGEINT) ELSE (SELECT SUM(v) FROM t8158) END FROM t8158 WHERE v IN (2, 3)
+----
+2	1
+3	1
+
+# A join with a condition of its own is not dropped, even when the parent
+# expressions are atoms: the condition disappears with the drop (the
+# cross product WHERE merges into the join).
+query T nosort
+EXPLAIN SELECT 1 FROM (SELECT 1) x(x), (SELECT 2) y(y) WHERE x.x > y.y
+----
+project (
+| select (
+| |  [ tinyint(1) NULL as "x"."x", tinyint(2) NULL as "y"."y" ]
+| ) [ boolean(1) "false" ]
+) [ tinyint(1) "1" ]
+
+query I nosort
+SELECT 1 FROM (SELECT 1) x(x), (SELECT 2) y(y) WHERE x.x > y.y
+----
+
+# The same for a lateral join: its correlation predicate is a join
+# condition and must survive the one-row right input.
+query T nosort
+EXPLAIN SELECT z.z FROM (SELECT 1) y(y) CROSS JOIN LATERAL (SELECT 'v' WHERE y.y > y.y) AS z(z)
+----
+project (
+| project (
+| | select (
+| | |  [ tinyint(1) NULL as "y"."y" ]
+| | ) [ boolean(1) "false" ]
+| ) [ tinyint(1) "1" as "y"."y", boolean(1) "true" as "%2"."%2" ]
+) [ varchar(1) "v" as "z"."z" ]
+
+query T nosort
+SELECT z.z FROM (SELECT 1) y(y) CROSS JOIN LATERAL (SELECT 'v' WHERE y.y > y.y) AS z(z)
+----
+

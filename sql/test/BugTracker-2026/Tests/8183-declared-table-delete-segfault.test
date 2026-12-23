@@ -1,0 +1,40 @@
+-- #8183: DELETE from a declared table (DECLARE TABLE inside a procedure)
+-- crashed the server. The procedure is compiled at CALL time: the body
+-- references the declared table twice (delete target and predicate), so
+-- rel_find_refs collected the table reference and output_rel_bin
+-- materialized it before the DECLARE's stmt_vars created the BATs
+-- (t->data). stmt_tid/stmt_bat then took the schema path and emitted
+-- sql.tid/sql.bind with a nil schema. At run time sql.tid threw
+-- "Schema missing" or sql.bind dereferenced the nil schema in
+-- find_sql_table (segfault, depending on the scheduler). Declared
+-- tables are now left out of the reference list: they are materialized
+-- with the DECLARE.
+statement ok
+CREATE PROCEDURE p8183() BEGIN DECLARE TABLE t (id INT); DELETE FROM t WHERE id = 2; END
+
+statement ok
+CALL p8183()
+
+statement ok
+CREATE TABLE res8183 (n BIGINT)
+
+statement ok
+CREATE PROCEDURE p8183del() BEGIN DECLARE TABLE t (id INT); INSERT INTO t VALUES (1); INSERT INTO t VALUES (2); INSERT INTO t VALUES (3); DELETE FROM t WHERE id = 2; INSERT INTO res8183 SELECT COUNT(*) FROM t; END
+
+statement ok
+CALL p8183del()
+
+query I nosort
+SELECT n FROM res8183
+----
+2
+
+statement ok
+DROP PROCEDURE p8183del
+
+statement ok
+DROP PROCEDURE p8183
+
+statement ok
+DROP TABLE res8183
+

@@ -78,32 +78,35 @@ with tempfile.TemporaryDirectory() as tmp_dir:
 
         s.communicate()
 
+# TEST B is disabled for now, FLUSHNOW assumptions changed, see 7ba3acde1303
+# Leaving it commented out because might be of interest getting this functionality back
+
 # TEST B) triggered by another transaction that activated _flushnow_
 #         and consequentially WAL flush
-with tempfile.TemporaryDirectory() as tmp_dir:
-    os.mkdir(os.path.join(tmp_dir, 'farm'))
+# with tempfile.TemporaryDirectory() as tmp_dir:
+#     os.mkdir(os.path.join(tmp_dir, 'farm'))
 
-    with process.server(dbfarm=os.path.join(tmp_dir, 'farm'), dbname='db2', mapiport='0',
-                        stdin=process.PIPE, stdout=process.PIPE, stderr=process.PIPE) as s:
+#     with process.server(dbfarm=os.path.join(tmp_dir, 'farm'), dbname='db2', mapiport='0',
+#                         stdin=process.PIPE, stdout=process.PIPE, stderr=process.PIPE) as s:
 
-        disable_testing_debug_flag('db2')
+#         disable_testing_debug_flag('db2')
 
-        with SQLTestCase(server=s) as tc:
-            tc.execute("CREATE UNLOGGED TABLE foo (x INT)").assertSucceeded()
-            tc.execute("ALTER TABLE foo SET INSERT ONLY").assertSucceeded()
-            tc.execute("INSERT INTO foo SELECT * FROM generate_series(0, 500)")
-            tc.execute(COUNT_FOO).assertSucceeded().assertDataResultMatch([(500,)])
-            tc.execute("CREATE TABLE bar (x INT)").assertSucceeded()
-            tc.execute("INSERT INTO bar SELECT * FROM generate_series(0, 1_000_000)").assertSucceeded()
-            tc.execute(PERSIST_FOO).assertSucceeded().assertDataResultMatch([('foo', 500)])
+#         with SQLTestCase(server=s) as tc:
+#             tc.execute("CREATE UNLOGGED TABLE foo (x INT)").assertSucceeded()
+#             tc.execute("ALTER TABLE foo SET INSERT ONLY").assertSucceeded()
+#             tc.execute("INSERT INTO foo SELECT * FROM generate_series(0, 500)")
+#             tc.execute(COUNT_FOO).assertSucceeded().assertDataResultMatch([(500,)])
+#             tc.execute("CREATE TABLE bar (x INT)").assertSucceeded()
+#             tc.execute("INSERT INTO bar SELECT * FROM generate_series(0, 1_000_000)").assertSucceeded()
+#             tc.execute(PERSIST_FOO).assertSucceeded().assertDataResultMatch([('foo', 500)])
 
-        s.communicate()
+#         s.communicate()
 
-    # checking if data is there after server restart
-    with process.server(dbfarm=os.path.join(tmp_dir, 'farm'), dbname='db2', mapiport='0',
-                        stdin=process.PIPE, stdout=process.PIPE, stderr=process.PIPE) as s:
+#     # checking if data is there after server restart
+#     with process.server(dbfarm=os.path.join(tmp_dir, 'farm'), dbname='db2', mapiport='0',
+#                         stdin=process.PIPE, stdout=process.PIPE, stderr=process.PIPE) as s:
 
-        with SQLTestCase(server=s) as tc:
-            tc.execute("SELECT COUNT(*) FROM foo").assertSucceeded().assertDataResultMatch([(500,)])
+#         with SQLTestCase(server=s) as tc:
+#             tc.execute("SELECT COUNT(*) FROM foo").assertSucceeded().assertDataResultMatch([(500,)])
 
-        s.communicate()
+#         s.communicate()

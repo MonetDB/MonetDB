@@ -1,0 +1,23 @@
+statement ok
+CREATE TABLE t8170 (id INT NOT NULL, val INT NOT NULL)
+
+statement ok rowcount 5
+INSERT INTO t8170 VALUES (1, 10), (2, 20), (3, 30), (4, 40), (5, 50)
+
+query I rowsort
+SELECT COUNT(*) FROM t8170 WHERE val IS DISTINCT FROM val
+----
+0
+
+query I rowsort
+SELECT COUNT(*) FROM t8170 WHERE NOT (val IS NOT DISTINCT FROM val)
+----
+0
+
+query I rowsort
+SELECT COUNT(*) FROM t8170 a JOIN t8170 b ON a.val IS DISTINCT FROM a.val
+----
+0
+
+statement ok
+DROP TABLE t8170

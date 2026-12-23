@@ -1,0 +1,52 @@
+-- #8181: a correlated scalar subquery in the ON clause of an outer join
+-- returned 0 rows instead of the preserved row. rewrite_compare unnested the
+-- subquery with rewrite_inner into an inner single join over the join operand
+-- it is correlated with, which dropped the operand's unmatched rows before
+-- the outer join could pad them. The rewritten join now preserves the operand
+-- (op_left) when the comparison sits in an outer join's ON clause.
+statement ok
+CREATE TABLE t8181 (c0 INT)
+
+statement ok
+CREATE TABLE t8181b (c0 INT)
+
+statement ok
+INSERT INTO t8181 VALUES (1)
+
+query II nosort
+SELECT t8181b.c0, t8181.c0
+FROM t8181b RIGHT JOIN t8181
+  ON t8181.c0 = (SELECT x.c0 FROM t8181b AS x WHERE x.c0 = t8181.c0)
+----
+NULL	1
+
+query II nosort
+SELECT t8181.c0, t8181b.c0
+FROM t8181 LEFT JOIN t8181b
+  ON t8181.c0 = (SELECT x.c0 FROM t8181b AS x WHERE x.c0 = t8181.c0)
+----
+1	NULL
+
+statement ok
+INSERT INTO t8181b VALUES (1)
+
+query II nosort
+SELECT t8181b.c0, t8181.c0
+FROM t8181b RIGHT JOIN t8181
+  ON t8181.c0 = (SELECT x.c0 FROM t8181b AS x WHERE x.c0 = t8181.c0)
+----
+1	1
+
+query II nosort
+SELECT t8181b.c0, t8181.c0
+FROM t8181b JOIN t8181
+  ON t8181.c0 = (SELECT x.c0 FROM t8181b AS x WHERE x.c0 = t8181.c0)
+----
+1	1
+
+statement ok
+DROP TABLE t8181b
+
+statement ok
+DROP TABLE t8181
+

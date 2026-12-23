@@ -801,9 +801,7 @@ rel_calc_nuniques(mvc *sql, sql_rel *l, list *exps)
 				/* the range includes min and max, so the atom_inc call is needed */
 				/* if 'euniques' has number of distinct values, compute min between both */
 				if ((sub = atom_sub(sql->sa, max, min)) && (sub = atom_inc(sql->sa, sub)) && (sub = atom_cast(sql->sa, sub, sql_fetch_localtype(TYPE_oid)))) {
-					assert(0);
 					euniques = MIN(euniques, (BUN) sub->data.val.oval);
-					//printf("euniques %lu\n", euniques);
 				}
 			}
 			if (euniques != BUN_NONE && (euniques > 0 && nuniques < BUN_MAX/euniques))
@@ -818,6 +816,116 @@ rel_calc_nuniques(mvc *sql, sql_rel *l, list *exps)
 		}
 	}
 	return lv;
+}
+
+/* replace the child of a statically empty topn/sample relation by a dummy
+   empty relation with the same columns, so the child plan is not evaluated */
+static sql_rel *
+rel_prune_empty(visitor *v, sql_rel *rel)
+{
+	list *exps = rel_projections(v->sql, rel->l, NULL, 1, 1);
+	for (node *n = exps->h ; n ; n = n->next) {
+		sql_exp *e = n->data, *a = exp_atom(v->sql->sa, atom_general(v->sql->sa, exp_subtype(e), NULL, 0));
+		exp_prop_alias(v->sql->sa, a, e);
+		n->data = a;
+	}
+	list_hash_clear(exps);
+	rel_destroy(v->sql, rel->l);
+	rel->l = NULL;
+	sql_rel *l = rel_project(v->sql->sa, NULL, exps);
+	set_count_prop(v->sql->sa, l, 1);
+	l = rel_select(v->sql->sa, l, exp_atom_bool(v->sql->sa, 0));
+	set_count_prop(v->sql->sa, l, 0);
+	rel->op = op_project;
+	rel->l = l;
+	rel->exps = rel_projections(v->sql, l, NULL, 1, 1);
+	set_count_prop(v->sql->sa, rel, 0);
+	set_nodistinct(rel); /* set relations may have distinct flag set */
+	v->changes++;
+	return rel;
+}
+
+/* the row count of rel is exact only if it bottoms out in a persistent table:
+   estimated counts (the 1000-row fallbacks of table functions, views, ...)
+   cannot prove that an offset beyond the count empties the input */
+static int
+rel_count_is_exact(sql_rel *rel)
+{
+	while (rel && (is_physical(rel->op) || is_simple_project(rel->op)))
+		rel = rel->l;
+	if (rel && rel->op == op_munion) {
+		for (node *n = ((list*)rel->l)->h; n; n = n->next)
+			if (!rel_count_is_exact(n->data))
+				return 0;
+		return 1;
+	}
+	if (!rel || rel->op != op_basetable)
+		return 0;
+	sql_table *t = (sql_table *) rel->l;
+	return isTable(t) && t->s && !isDeclaredTable(t) && !isView(t);
+}
+
+/* A sound upper bound on the number of groups produced by a GROUP BY: when
+   every grouping expression is a numeric column with known min/max statistics,
+   no group can repeat a value outside its column's [min .. max] domain, so
+   the product of the domain sizes bounds the group count from above. The
+   group count estimate itself (a sketch) may undercount and cannot prove
+   emptiness; this bound can. BUN_NONE when a grouping expression has no
+   domain bound. */
+static BUN
+rel_groupby_nuniques_ub(mvc *sql, sql_rel *rel)
+{
+	while (rel && (is_physical(rel->op) || is_simple_project(rel->op)))
+		rel = rel->l;
+	if (!rel || rel->op != op_groupby || list_empty(rel->r))
+		return BUN_NONE;
+	BUN ub = 1;
+	for (node *n = ((list *) rel->r)->h ; n ; n = n->next) {
+		sql_exp *e = n->data;
+		sql_rel *bt = NULL;
+		sql_column *c;
+		atom *min, *max, *sub;
+		sql_subtype *tp = exp_subtype(e);
+
+		if (!tp || (tp->type->eclass != EC_NUM && tp->type->eclass != EC_DEC))
+			return BUN_NONE;
+		rel_find_exp_and_corresponding_rel(rel->l, e, false, &bt, NULL);
+		min = max = NULL;
+		if (bt && bt->op == op_basetable && (c = rel_base_find_column(bt, e->nid)) != NULL) {
+			/* read the min/max column statistics from the catalog:
+			 * the propagated min/max properties need not be present
+			 * on the expression chain */
+			bool nonil, unique;
+			double unique_est;
+			ValRecord vmin, vmax;
+			int ok = mvc_col_stats(sql, c, &nonil, &unique, &unique_est, &vmin, &vmax);
+			if ((ok & 3) == 3) {
+				if (!VALisnil(&vmin) && !VALisnil(&vmax)) {
+					min = atom_from_valptr(sql->sa, &c->type, &vmin);
+					max = atom_from_valptr(sql->sa, &c->type, &vmax);
+				}
+				VALclear(&vmin);
+				VALclear(&vmax);
+			}
+		}
+		if (!min || !max)
+			return BUN_NONE;
+		/* the number of distinct values in the [min .. max] domain
+		 * bounds the group count from above; the range includes min
+		 * and max, so the atom_inc call is needed; a range that does
+		 * not fit a non-negative cardinality (overflow, inconsistent
+		 * statistics) yields no bound */
+		if (!(sub = atom_sub(sql->sa, max, min)) ||
+		    !(sub = atom_inc(sql->sa, sub)))
+			return BUN_NONE;
+		if (sub->data.val.oval < 1 || sub->data.val.oval > BUN_MAX)
+			return BUN_NONE;
+		BUN eub = (BUN) sub->data.val.oval;
+		if (ub > BUN_MAX / eub)
+			return BUN_NONE;
+		ub *= eub;
+	}
+	return ub;
 }
 
 sql_rel *
@@ -1241,48 +1349,48 @@ rel_get_statistics_(visitor *v, sql_rel *rel)
 				BUN limit = (BUN) ((atom*)le->l)->data.val.lval;
 				lv = MIN(lv, limit);
 			}
-			set_count_prop(v->sql->sa, rel, lv);
-			if (lv == 0 && can_be_pruned) {
-				list *exps = rel_projections(v->sql, rel->l, NULL, 1, 1);
-				for (node *n = exps->h ; n ; n = n->next) {
-					sql_exp *e = n->data, *a = exp_atom(v->sql->sa, atom_general(v->sql->sa, exp_subtype(e), NULL, 0));
-					exp_prop_alias(v->sql->sa, a, e);
-					n->data = a;
+			if (lv > 0 && list_length(rel->exps) > 1) {
+				sql_exp *oe = rel->exps->h->next->data;
+				/* an offset beyond an exactly known input cardinality, or
+				   beyond a sound upper bound on the group count of a
+				   GROUP BY, empties the result */
+				if (oe->l && exp_is_not_null(oe)) {
+					BUN offset = (BUN) ((atom*)oe->l)->data.val.lval;
+					BUN bound = rel_count_is_exact(rel->l) ? get_rel_count(rel->l)
+								  : rel_groupby_nuniques_ub(v->sql, rel->l);
+					if (bound != BUN_NONE && offset >= bound)
+						lv = 0;
 				}
-				list_hash_clear(exps);
-				rel_destroy(v->sql, rel->l);
-				rel->l = NULL;
-				sql_rel *l = rel_project(v->sql->sa, NULL, exps);
-				set_count_prop(v->sql->sa, l, 1);
-				l = rel_select(v->sql->sa, l, exp_atom_bool(v->sql->sa, 0));
-				set_count_prop(v->sql->sa, l, 0);
-				rel->op = op_project;
-				rel->l = l;
-				rel->exps = rel_projections(v->sql, l, NULL, 1, 1);
-				set_count_prop(v->sql->sa, rel, 0);
-				set_nodistinct(rel); /* set relations may have distinct flag set */
-				v->changes++;
 			}
+			set_count_prop(v->sql->sa, rel, lv);
+			if (lv == 0 && can_be_pruned)
+				rel = rel_prune_empty(v, rel);
 		}
 		break;
 	}
 	case op_sample: {
 		BUN lv = get_rel_count(rel->l);
+		sql_exp *se = rel->exps->h->data;
+		sql_subtype *tp = exp_subtype(se);
 
-		if (lv != BUN_NONE) {
-			sql_exp *se = rel->exps->h->data;
-			sql_subtype *tp = exp_subtype(se);
-
-			if (se->l && tp->type->eclass == EC_NUM) { /* sample is a number of rows */
-				BUN sample = (BUN) ((atom*)se->l)->data.val.lval;
-				lv = MIN(lv, sample);
-			} else if (se->l) { /* sample is a percentage of rows */
-				dbl percent = ((atom*)se->l)->data.val.dval;
-				assert(tp->type->eclass == EC_FLT);
-				lv = (BUN) ceil((dbl)lv * percent);
-			}
-			set_count_prop(v->sql->sa, rel, lv);
+		if (lv == BUN_NONE) {
+			/* SAMPLE 0 empties the input whatever the (unknown) child count is */
+			if (se->l && exp_is_not_null(se) && tp->type->eclass == EC_NUM &&
+			    (BUN) ((atom*)se->l)->data.val.lval == 0 && can_be_pruned)
+				rel = rel_prune_empty(v, rel);
+			break;
 		}
+		if (se->l && tp->type->eclass == EC_NUM) { /* sample is a number of rows */
+			BUN sample = (BUN) ((atom*)se->l)->data.val.lval;
+			lv = MIN(lv, sample);
+		} else if (se->l) { /* sample is a percentage of rows */
+			dbl percent = ((atom*)se->l)->data.val.dval;
+			assert(tp->type->eclass == EC_FLT);
+			lv = (BUN) ceil((dbl)lv * percent);
+		}
+		set_count_prop(v->sql->sa, rel, lv);
+		if (lv == 0 && exp_is_not_null(se) && can_be_pruned)
+			rel = rel_prune_empty(v, rel);
 		break;
 	}
 	case op_table: {

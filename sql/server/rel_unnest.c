@@ -2630,12 +2630,23 @@ rewrite_compare(visitor *v, sql_rel *rel, sql_exp *e, int depth)
 			} else {
 				if (lsq) {
 					sql_rel *rewrite = NULL;
-					(void)rewrite_inner(v->sql, rel, lsq, op_join, &rewrite, NULL);
+					/*
+					 * a subquery in the ON clause of an outer join
+					 * is correlated with (and rewritten into) one
+					 * of the join's operands: rows of that operand
+					 * that do not match must survive with a NULL
+					 * subquery result, so the rewritten join has
+					 * to preserve them (#8181)
+					 */
+					operator_type op = is_outerjoin(rel->op) ? op_left : op_join;
+					(void)rewrite_inner(v->sql, rel, lsq, op, &rewrite, NULL);
 					exp_reset_props(rewrite, le, is_left(rewrite->op));
 				}
 				if (rsq) {
 					sql_rel *rewrite = NULL;
 					operator_type op = !is_tuple?op_join:is_anyequal(sf)?op_semi:op_anti;
+					if (!is_tuple && is_outerjoin(rel->op))
+						op = op_left;
 					(void)rewrite_inner(v->sql, rel, rsq, op, &rewrite, NULL);
 					exp_reset_props(rewrite, re, is_left(rewrite->op));
 				}
