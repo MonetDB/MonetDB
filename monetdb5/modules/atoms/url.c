@@ -894,15 +894,6 @@ extractURLHost(Client ctx, str *retval, const char *const *url, const bit *no_ww
 }
 
 
-static inline str
-str_buf_copy(str *buf, size_t *buflen, const char *s, size_t l)
-{
-	CHECK_STR_BUFFER_LENGTH(buf, buflen, l, "url.str_buf_copy");
-	strcpy_len(*buf, s, l);
-	return MAL_SUCCEED;
-}
-
-
 // bulk version
 static str
 BATextractURLHost(Client ctx, bat *res, const bat *bid, const bit *no_www)
