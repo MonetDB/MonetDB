@@ -288,6 +288,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8174-count-distinct-fk-join
 8175-mod-null-union
 8176-semijoin-neq-multiplicity
+8181-scalar-subquery-outer-join-on
 8185-decref-assertion
 8186-out-of-mem-to_hex
 8188-maxlevenshtein-with-null
