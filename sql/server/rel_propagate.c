@@ -912,7 +912,10 @@ rel_propagate_delete(visitor *v, sql_rel *rel, sql_table *t)
 static bool
 update_move_across_partitions(sql_rel *rel, sql_table *t)
 {
-	for (node *n = ((sql_rel*)rel->r)->exps->h; n; n = n->next) {
+	/* the assignment targets are the update relation's own exps; the source
+	   relation's exps hold the assignment values, which may read the
+	   partitioned column without updating it */
+	for (node *n = rel->exps ? rel->exps->h : NULL; n; n = n->next) {
 		sql_exp* exp = (sql_exp*) n->data;
 		if (exp->type == e_column && exp->l && exp->r && !strcmp((char*)exp->l, t->base.name)) {
 			char* colname = (char*)exp->r;
