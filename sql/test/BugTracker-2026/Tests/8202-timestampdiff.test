@@ -1,0 +1,64 @@
+statement ok
+CREATE TABLE tab (id INT NOT NULL, t1 TIMESTAMP, t2 TIMESTAMP)
+
+statement ok
+INSERT INTO tab VALUES (1, NULL, TIMESTAMP '2020-01-01 00:00:00')
+
+statement ok
+INSERT INTO tab VALUES (2, TIMESTAMP '2020-01-01 00:00:00', NULL)
+
+statement ok
+INSERT INTO tab VALUES (3, TIMESTAMP '2020-01-01 00:00:00', TIMESTAMP '2020-02-01 00:00:00')
+
+query II rowsort
+SELECT id, {fn TIMESTAMPDIFF(SQL_TSI_WEEK, t1, t2)} AS w FROM tab ORDER BY id
+----
+1	NULL
+2	NULL
+3	4
+
+query II rowsort
+SELECT id, {fn TIMESTAMPDIFF(SQL_TSI_WEEK, t1, t2)} IS NULL AS isn FROM tab ORDER BY id
+----
+1	1
+2	1
+3	0
+
+query I rowsort
+SELECT id FROM tab WHERE {fn TIMESTAMPDIFF(SQL_TSI_WEEK, t1, t2)} < 0 ORDER BY id
+----
+
+query I rowsort
+SELECT {fn TIMESTAMPDIFF(SQL_TSI_WEEK, CAST(NULL AS TIMESTAMP), TIMESTAMP '2020-01-01 00:00:00')} AS w
+----
+NULL
+
+query II rowsort
+SELECT id, {fn TIMESTAMPDIFF(SQL_TSI_MONTH, t1, t2)} AS m FROM tab ORDER BY id
+----
+1	NULL
+2	NULL
+3	1
+
+query II rowsort
+SELECT id, {fn TIMESTAMPDIFF(SQL_TSI_QUARTER, t1, t2)} AS q FROM tab ORDER BY id
+----
+1	NULL
+2	NULL
+3	0
+
+query II rowsort
+SELECT id, {fn TIMESTAMPDIFF(SQL_TSI_YEAR, t1, t2)} AS y FROM tab ORDER BY id
+----
+1	NULL
+2	NULL
+3	0
+
+query III rowsort
+SELECT id, {fn TIMESTAMPDIFF(SQL_TSI_DAY, t1, t2)} AS d, {fn TIMESTAMPDIFF(SQL_TSI_HOUR, t1, t2)} AS h
+FROM tab ORDER BY id
+----
+1	NULL	NULL
+2	NULL	NULL
+3	31	744
+

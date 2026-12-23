@@ -1351,7 +1351,10 @@ func3(MTIMEtimestamptz_to_str, "timestamptz_to_str",
 static inline lng
 timestampdiff_sec(timestamp t1, timestamp t2)
 {
-	return TSDIFF(t1, t2) / 1000;
+	lng d = TSDIFF(t1, t2);
+	if (is_lng_nil(d))
+		return lng_nil;
+	return d / 1000;
 }
 
 static inline lng
@@ -1369,7 +1372,10 @@ timestampdiff_sec_timestamp_date(timestamp ts, date d)
 static inline lng
 timestampdiff_min(timestamp t1, timestamp t2)
 {
-	return TSDIFF(t1, t2) / 1000 / 60;
+	lng d = TSDIFF(t1, t2);
+	if (is_lng_nil(d))
+		return lng_nil;
+	return d / 1000 / 60;
 }
 
 static inline lng
@@ -1387,7 +1393,10 @@ timestampdiff_min_timestamp_date(timestamp ts, date d)
 static inline lng
 timestampdiff_hour(timestamp t1, timestamp t2)
 {
-	return TSDIFF(t1, t2) / 1000 / 60 / 60;
+	lng d = TSDIFF(t1, t2);
+	if (is_lng_nil(d))
+		return lng_nil;
+	return d / 1000 / 60 / 60;
 }
 
 static inline lng
@@ -1425,7 +1434,10 @@ timestampdiff_day_timestamp_time(timestamp ts, daytime t)
 static inline int
 timestampdiff_week(timestamp t1, timestamp t2)
 {
-	return date_diff(timestamp_date(t1), timestamp_date(t2)) / 7;
+	int d = date_diff(timestamp_date(t1), timestamp_date(t2));
+	if (is_int_nil(d))
+		return int_nil;
+	return d / 7;
 }
 
 static inline int
@@ -1445,10 +1457,12 @@ timestampdiff_week_timestamp_time(timestamp ts, daytime t)
 static inline int
 timestampdiff_month(timestamp t1, timestamp t2)
 {
+	if (is_timestamp_nil(t1) || is_timestamp_nil(t2))
+		return int_nil;
 	date d1 = timestamp_date(t1);
 	date d2 = timestamp_date(t2);
-	return ((date_year(d1) - date_year(d2)) * 12) + (date_month(d1) -
-													 date_month(d2));
+	return ((date_year(d1) - date_year(d2)) * 12)
+		+ (date_month(d1) - date_month(d2));
 }
 
 static inline int
@@ -1468,6 +1482,8 @@ timestampdiff_month_timestamp_time(timestamp ts, daytime t)
 static inline int
 timestampdiff_quarter(timestamp t1, timestamp t2)
 {
+	if (is_timestamp_nil(t1) || is_timestamp_nil(t2))
+		return int_nil;
 	date d1 = timestamp_date(t1);
 	date d2 = timestamp_date(t2);
 	return ((date_year(d1) - date_year(d2)) * 4) + (date_quarter(d1) -
@@ -1491,6 +1507,8 @@ timestampdiff_quarter_timestamp_time(timestamp ts, daytime t)
 static inline int
 timestampdiff_year(timestamp t1, timestamp t2)
 {
+	if (is_timestamp_nil(t1) || is_timestamp_nil(t2))
+		return int_nil;
 	date d1 = timestamp_date(t1);
 	date d2 = timestamp_date(t2);
 	return date_year(d1) - date_year(d2);
