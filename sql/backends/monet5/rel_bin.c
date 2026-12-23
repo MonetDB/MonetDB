@@ -8279,8 +8279,14 @@ static sql_rel *
 list_add_ref(visitor *v, sql_rel *rel)
 {
 	list *refs = v->data;
-	if (rel_is_ref(rel) && !list_find(refs, rel, NULL))
+	if (rel_is_ref(rel) && !list_find(refs, rel, NULL)) {
+
+		/* don't reorder statements with declared tables */
+		if ((rel->op == op_basetable || rel->op == op_table) && rel->l &&
+			isDeclaredTable((sql_table *) rel->l))
+			return rel;
 		list_append(refs, rel);
+	}
 	return rel;
 }
 
@@ -8339,7 +8345,7 @@ output_rel_bin(backend *be, sql_rel *rel, int top)
 	be->pp = be->nrparts = 0;
 
 	list *refs = sa_list(sql->sa);
-	if (!sql->recursive && !is_ddl(rel->op)) {
+	if (!sql->recursive) {
 		refs = rel_find_refs(sql, refs, rel);
 		if (!list_empty(refs)) {
 			list *pairedrefs = deduplicate_refs(be->mvc, ta, refs, rel); /* ref + its replica */
