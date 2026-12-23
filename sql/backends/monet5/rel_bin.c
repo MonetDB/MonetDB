@@ -600,7 +600,6 @@ handle_in_exps(backend *be, sql_exp *ce, list *nl, stmt *left, stmt *right, stmt
 
 		/* The actual in-value-list should not contain duplicates to ensure that final join results are unique. */
 		s = distinct_value_list(be, nl, &last_null_value, depth+1, push);
-		assert(!last_null_value);
 		if (!s)
 			return NULL;
 
