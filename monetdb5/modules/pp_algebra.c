@@ -2765,6 +2765,10 @@ LALGcount(Client ctx, bat *rid, bat *gid, bat *bid, bit *nonil, bat *pid)
 			if (!is_##InType##_nil(in[i])) {		\
 				if (is_##OutType##_nil(o[grp[i]]))	\
 					o[grp[i]] = in[i];		\
+				else if (in[i] > 0 && o[grp[i]] > GDK_##OutType##_max - in[i]) \
+					ovf = true;			\
+				else if (in[i] < 0 && o[grp[i]] < GDK_##OutType##_min - in[i]) \
+					ovf = true;			\
 				else					\
 					o[grp[i]] += in[i];		\
 			}						\
@@ -2840,6 +2844,7 @@ LALGsum(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	QryCtx *qry_ctx = MT_thread_get_qry_ctx();
 	qry_ctx = qry_ctx ? qry_ctx : &(QryCtx) {.endtime = 0};
 	oid *grp = Tloc(g, 0);
+	bool ovf = false;
 
 	gsum(bte,bte);
 	gsum(sht,bte);
@@ -2861,6 +2866,11 @@ LALGsum(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	gsum(flt,flt);
 	gsum(dbl,flt);
 	gsum(dbl,dbl);
+	/* the grouped sum must fail like the regular sum aggregate on overflow */
+	if (ovf) {
+		err = createException(MAL, "ilockedaggr.sum", SQLSTATE(22003) "overflow in sum aggregate.");
+		goto error;
+	}
 	TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "ilockedaggr.sum", RUNTIME_QRY_TIMEOUT));
 	if (err) {
 		goto error;
