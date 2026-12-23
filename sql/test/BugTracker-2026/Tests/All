@@ -1,6 +1,7 @@
 7363-double-alias-natural-join
 7700-alter-user-optimizer
 7728-select-with-subqueries-crash
+KNOWNFAIL?7758-truncate-sys-tables-corrupts-db
 7766-assertion-failure
 7767-assertion-failure
 7769-assertion-failure
@@ -14,6 +15,7 @@ KNOWNFAIL?7774-insert-into-renamed-table-assertion-failure
 7785-recursive-cte-loops-infinitly
 7786-rename-drop-table
 7787-assertion-failure
+KNOWNFAIL?7781-truncate-sys-tables-corrupts-db
 7788-assertion-failure
 7789-assertion-failure
 7790-assertion-failure
@@ -251,7 +253,9 @@ KNOWNFAIL?8010-first_value-last_value-partition-range-bug
 8093-best-effort-offset-row-numbers
 8095-double-negated-in
 8100-error-overflow
+8101-pipeline-AVG-overflow-large-double
 8102-broad-range-orderidx
+8103-set-sys.pipeline-not-reflected-by-sys.var
 8105-semijoin-compare-exp-optimization
 8106-SQLSpecialColumns-overflow-bug
 8107-select-generate-date
