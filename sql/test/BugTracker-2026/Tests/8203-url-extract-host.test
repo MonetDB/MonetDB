@@ -1,0 +1,38 @@
+statement ok
+CREATE TABLE urls (u VARCHAR(200))
+
+statement ok
+INSERT INTO urls VALUES ('http://www.de/')
+
+query TT nosort
+SELECT sys.url_extract_host('http://www.de/', true) AS const_arg,
+       sys.url_extract_host(u, true) AS col_arg FROM urls
+----
+de	de
+
+query TT nosort
+SELECT sys.url_extract_host('http://www.de/', false) AS const_arg,
+       sys.url_extract_host(u, false) AS col_arg FROM urls
+----
+www.de	www.de
+
+statement ok
+DELETE FROM urls
+
+statement ok
+INSERT INTO urls VALUES ('http://www.abcd/'), ('http://www.monetdb.org/'), ('http://a.de/'), ('http://x.y/')
+
+query TT rowsort
+SELECT u, sys.url_extract_host(u, true) AS col_arg FROM urls
+----
+http://a.de/	a.de
+http://www.abcd/	abcd
+http://www.monetdb.org/	monetdb.org
+http://x.y/	x.y
+
+query TTTT rowsort
+SELECT sys.url_extract_host('http://www.abcd/', true), sys.url_extract_host('http://www.monetdb.org/', true),
+       sys.url_extract_host('http://a.de/', true), sys.url_extract_host('http://x.y/', true)
+----
+abcd	monetdb.org	a.de	x.y
+

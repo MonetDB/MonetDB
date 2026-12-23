@@ -1,0 +1,65 @@
+statement ok
+CREATE TABLE t (a DOUBLE)
+
+statement ok
+INSERT INTO t SELECT CASE WHEN i < 1000 AND i % 2 = 0 THEN CAST(NULL AS DOUBLE) WHEN i < 1250 THEN CAST(i % 100 AS DOUBLE) ELSE CAST(500 + ((i * 37) % 500) AS DOUBLE) END FROM generate_series(0, 2499) AS s(i)
+
+query II nosort
+SELECT count(*), count(a) FROM t
+----
+2499	1999
+
+query I nosort
+SELECT count(*) FROM t WHERE a = 5
+----
+13
+
+query I nosort
+SELECT count(*) FROM t WHERE a IS NULL
+----
+500
+
+query I nosort
+SELECT count(*) FROM t WHERE a < 3
+----
+19
+
+query I nosort
+SELECT count(*) FROM t WHERE a IS NOT NULL
+----
+1999
+
+statement ok
+CREATE ORDERED INDEX t_a_idx ON t (a);
+----
+
+query I nosort
+SELECT count(*) FROM t WHERE a = 5
+----
+13
+
+query I nosort
+SELECT count(*) FROM t WHERE a IS NULL
+----
+500
+
+query I nosort
+SELECT count(*) FROM t WHERE a < 3
+----
+19
+
+query I nosort
+SELECT count(*) FROM t WHERE a IS NOT NULL
+----
+1999
+
+query I nosort
+SELECT count(*) FROM t WHERE a + 0 = 5
+----
+13
+
+query I nosort
+SELECT count(*) FROM t WHERE a + 0 < 3
+----
+19
+
