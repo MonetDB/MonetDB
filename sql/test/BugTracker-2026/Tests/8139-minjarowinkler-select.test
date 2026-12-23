@@ -1,0 +1,39 @@
+-- a filter function applied to a column and a constant is binned as a
+-- call to <mod>.<fn>select; the txtsim filter functions lacked such a
+-- select variant, so the MAL compiler could not resolve the call
+-- (TypeException: txtsim.minjarowinklerselect undefined).
+
+statement ok
+CREATE TABLE t8139(value VARCHAR(20))
+
+statement ok
+INSERT INTO t8139 VALUES ('exact'), ('other'), ('exacx'), (NULL)
+
+query T rowsort
+SELECT value FROM t8139 WHERE [value] minjarowinkler ['exact', 1.0]
+----
+exact
+
+query T rowsort
+SELECT value FROM t8139 WHERE [value] maxlevenshtein ['exac', 1]
+----
+exact
+exacx
+
+query T rowsort
+SELECT value FROM t8139 WHERE [value] maxlevenshtein ['exac', 1, 2, 2]
+----
+
+query I nosort
+SELECT COUNT(*) FROM t8139 WHERE [value] minjarowinkler ['exacx', 0.5]
+----
+2
+
+query I nosort
+SELECT COUNT(*) FROM t8139 WHERE [value] minjarowinkler ['exact', 1.0]
+----
+1
+
+statement ok
+DROP TABLE t8139
+

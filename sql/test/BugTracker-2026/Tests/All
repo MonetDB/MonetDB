@@ -271,6 +271,7 @@ KNOWNFAIL?8010-first_value-last_value-partition-range-bug
 8151-inet6-contains
 8153-drop-selfref-global-temp
 8163-minjarowinkler
+8139-minjarowinkler-select
 HAVE_HGE?8168-binary-literal-hugeint
 8145-interval-overflow
 8149-overflow
