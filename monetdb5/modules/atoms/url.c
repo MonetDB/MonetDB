@@ -861,52 +861,34 @@ URLnoop(Client ctx, url *u, const url *val)
  * where no exceptions is thrown when the input URL is not valid,
  * and empty string is returned instead.
  * */
+static inline char *
+do_extractURLHost(allocator *ma, const char *url, bool no_www)
+{
+	if (url == NULL)
+		return NULL;
+	if (strNil(url))
+		return (char *) str_nil;
+	const char *s = skip_scheme(url);
+	if (s == NULL)
+		return (char *) str_nil;
+	const char *h, *p;
+	s = skip_authority(s, NULL, NULL, &h, &p);
+	if (s == NULL || h == NULL)
+		return (char *) str_nil;
+	if (p != NULL)
+		s = p - 1;
+	if (no_www && strncmp(h, "www.", 4) == 0 && s > h + 4)
+		h += 4;
+	return ma_strndup(ma, h, s - h);
+}
+
 static str
 extractURLHost(Client ctx, str *retval, const char *const *url, const bit *no_www)
 {
-	allocator *ma = ctx->curprg->def->ma;
-	const char *s;
-	const char *h = NULL;
-	const char *p = NULL;
-
-	if (url != NULL && *url != NULL && !strNil(*url)) {
-		if ((s = skip_scheme(*url)) != NULL
-			&& (s = skip_authority(s, NULL, NULL, &h, &p)) != NULL
-			&& h != NULL) {
-			ssize_t l;
-			const char *pos = s;
-			const char *domain = NULL;
-			while (pos > h) {
-				if (*pos == '.') {
-					domain = pos;
-					break;
-				}
-				pos--;
-			}
-
-			if (p != NULL) {
-				l = p - h - 1;
-			} else {
-				l = s - h;
-			}
-			if (*no_www && !strncmp(h, "www.", 4)) {
-				h += 4;
-				l -= 4;
-			}
-			if (domain && l > 3) {
-				if ((*retval = ma_alloc(ma, l + 1)) != NULL)
-					strcpy_len(*retval, h, l + 1);
-			} else {
-				*retval = (char *) str_nil;
-			}
-		} else {
-			*retval = (char *) str_nil;
-		}
-	} else {
-		*retval = (char *) str_nil;
-	}
-	if (!*retval)
+	char *h = do_extractURLHost(ctx->curprg->def->ma, *url, *no_www);
+	if (url != NULL && h == NULL)
 		throw(MAL, "url.getURLHost", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+	*retval = h;
 
 	return MAL_SUCCEED;
 }
@@ -925,21 +907,15 @@ str_buf_copy(str *buf, size_t *buflen, const char *s, size_t l)
 static str
 BATextractURLHost(Client ctx, bat *res, const bat *bid, const bit *no_www)
 {
-	allocator *ma = ctx->curprg->def->ma;
-	const char *s;
-	const char *host = NULL;
-	const char *port = NULL;
+	allocator *ta = MT_thread_getallocator();
+	allocator_state ta_state = ma_open(ta);
 	BAT *bn = NULL, *b = NULL;
 	BUN p, q;
-	size_t buflen = INITIAL_STR_BUFFER_LENGTH;
-	str buf = ma_alloc(ma, buflen);
 	str msg = MAL_SUCCEED;
 	bool nils = false;
 
-	if (buf == NULL)
-		throw(MAL, "baturl.extractURLHost", SQLSTATE(HY013) MAL_MALLOC_FAIL);
-
-	if (!(b = BATdescriptor(*bid))) {
+	(void) ctx;
+	if ((b = BATdescriptor(*bid)) == NULL) {
 		throw(MAL, "baturl.extractURLHost",
 			  SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
@@ -951,63 +927,23 @@ BATextractURLHost(Client ctx, bat *res, const bat *bid, const bit *no_www)
 	BATiter bi = bat_iterator(b);
 	BATloop(b, p, q) {
 		const char *url = (const char *) BUNtvar(bi, p);
-		if (strNil(url)) {
-			if (bunfastapp_nocheckVAR(bn, str_nil) != GDK_SUCCEED) {
-				msg = createException(MAL, "baturl.extractURLHost",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
-				break;
-			}
-			nils = true;
-		} else {
-			if ((s = skip_scheme(url)) != NULL
-				&& (s = skip_authority(s, NULL, NULL, &host, &port)) != NULL
-				&& host != NULL) {
-				ssize_t l;
-				const char *pos = s;
-				const char *domain = NULL;
-				while (pos > host) {
-					if (*pos == '.') {
-						domain = pos;
-						break;
-					}
-					pos--;
-				}
-
-				if (port != NULL) {
-					l = port - host - 1;
-				} else {
-					l = s - host;
-				}
-				if (domain && l > 3) {
-					if (*no_www && !strncmp(host, "www.", 4)) {
-						host += 4;
-						l -= 4;
-					}
-					if (l > 0) {
-						// if ((msg = str_Sub_String(&buf, &buflen, host, 0, l)) != MAL_SUCCEED)
-						//  break;
-						if ((msg = str_buf_copy(&buf, &buflen, host,
-												(size_t) (l + 1))) != MAL_SUCCEED)
-							break;
-						if (bunfastapp_nocheckVAR(bn, buf) != GDK_SUCCEED) {
-							msg = createException(MAL, "baturl.extractURLHost",
-												  SQLSTATE(HY013)
-												  MAL_MALLOC_FAIL);
-							break;
-						}
-						continue;
-					}
-				}
-			}
-			// fall back insert nil str if no valid host
-			if (bunfastapp_nocheckVAR(bn, str_nil) != GDK_SUCCEED) {
-				msg = createException(MAL, "baturl.extractURLHost",
-									  SQLSTATE(HY013) MAL_MALLOC_FAIL);
-				break;
-			}
-			nils = true;
+		char *h = do_extractURLHost(ta, url, *no_www);
+		if (h == NULL) {
+			msg = createException(MAL, "baturl.extractURLHost",
+								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+			break;
 		}
+		if (bunfastapp_nocheckVAR(bn, h) != GDK_SUCCEED) {
+			msg = createException(MAL, "baturl.extractURLHost",
+								  SQLSTATE(HY013) MAL_MALLOC_FAIL);
+			break;
+		}
+		if (!nils && strNil(h))
+			nils = true;
+		ma_close(&ta_state);
+		ta_state = ma_open(ta);
 	}
+	ma_close(&ta_state);
 	bat_iterator_end(&bi);
 
 	if (msg == MAL_SUCCEED) {
