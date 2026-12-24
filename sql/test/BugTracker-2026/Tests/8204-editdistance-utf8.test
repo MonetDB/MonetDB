@@ -79,3 +79,4 @@ query I
 SELECT sys.editdistance2('a', NULL)
 ----
 NULL
+
