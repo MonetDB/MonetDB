@@ -562,15 +562,23 @@ sql_mod_propagate_statistics(mvc *sql, sql_exp *e)
 	sql_exp *d = l->t->data;
 
 	if (exp_is_atom(d) && d->type != e_func) {
-		atom *zero = atom_zero_value(sql->sa, &(d->tpe));
 		while (d && d->type == e_convert)
 			d = d->l;
 		atom *a = d ? (atom*)d->l : NULL;
-		if (a && !a->isnull && a->tpe.type && a->tpe.type->eclass == EC_NUM && atom_cmp(a, zero) > 0) {
-			prop *p = e->p = prop_create(sql->sa, PROP_NUNIQUES, e->p);
-			p->value.dval = (dbl)atom_get_int(a);
-			set_minmax_property(sql, e, PROP_MAX, a);
-			set_minmax_property(sql, e, PROP_MIN, zero);
+		if (a && !a->isnull && a->tpe.type && a->tpe.type->eclass == EC_NUM) {
+			/* mod takes the sign of the dividend, so a non-zero constant
+			 * divisor a produces the values -(|a|-1) .. |a|-1, not 0 .. a
+			 * (#8210) */
+			atom *absd = atom_absolute(sql->sa, atom_copy(sql->sa, a));
+			atom *dm1 = absd ? atom_sub(sql->sa, absd, atom_int(sql->sa, &(absd->tpe), 1)) : NULL;
+			atom *min = dm1 ? atom_neg(sql->sa, dm1) : NULL;
+
+			if (dm1 && min && !atom_is_zero(absd)) {
+				prop *p = e->p = prop_create(sql->sa, PROP_NUNIQUES, e->p);
+				p->value.dval = 2 * (dbl)atom_get_int(absd) - 1;
+				set_minmax_property(sql, e, PROP_MIN, min);
+				set_minmax_property(sql, e, PROP_MAX, dm1);
+			}
 		}
 	}
 }

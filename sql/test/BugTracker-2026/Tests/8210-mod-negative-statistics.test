@@ -1,0 +1,112 @@
+-- #8210: SELECT a FROM t WHERE MOD(a, 10) = -1 returned no rows for
+-- negative values of a, even though MonetDB computes MOD(-11, 10) = -1.
+-- sql_mod_propagate_statistics propagated the range 0 .. divisor for mod
+-- with a positive constant divisor, so range-based pruning could reject
+-- every negative comparison result (MOD(a, 10) = -1, MOD(a, 10) < 0,
+-- a % 10 = -1) and MOD(a, 10) >= 0 counted all rows. Mod takes the sign
+-- of the dividend: the result range of a non-zero constant divisor is
+-- -(|d|-1) .. |d|-1, which is now propagated (together with the matching
+-- number of distinct values).
+statement ok
+CREATE TABLE t8210 (a INT)
+
+statement ok
+INSERT INTO t8210 VALUES (-11), (-1), (5), (13)
+
+query T
+SELECT a FROM t8210 WHERE MOD(a, 10) = -1 ORDER BY a
+----
+-11
+-1
+
+query T
+SELECT a FROM t8210 WHERE MOD(a, 10) < 0 ORDER BY a
+----
+-11
+-1
+
+query T
+SELECT a FROM t8210 WHERE a % 10 = -1 ORDER BY a
+----
+-11
+-1
+
+query I
+SELECT count(*) FROM t8210 WHERE MOD(a, 10) >= 0
+----
+2
+
+query T
+SELECT a FROM t8210 WHERE MOD(a, 10) IN (-1, -100) ORDER BY a
+----
+-11
+-1
+
+-- control: a non-constant divisor takes the same path at run time already
+query T
+SELECT a FROM t8210 WHERE MOD(a, 10 + (a - a)) = -1 ORDER BY a
+----
+-11
+-1
+
+query I
+SELECT count(*) FROM t8210 WHERE MOD(a, 10) > -1
+----
+2
+
+query I
+SELECT count(*) FROM t8210 WHERE MOD(a, 10) BETWEEN -9 AND 9
+----
+4
+
+query T
+SELECT a FROM t8210 WHERE MOD(a, 10) <> 5 ORDER BY a
+----
+-11
+-1
+13
+
+-- modulus one: the range collapses to the single value 0
+query I
+SELECT count(*) FROM t8210 WHERE MOD(a, 1) = 0
+----
+4
+
+query I
+SELECT count(*) FROM t8210 WHERE MOD(a, 1) > 0
+----
+0
+
+-- negative constant divisor: the sign of the result follows the dividend,
+-- so the range is the same as for the positive divisor
+query T
+SELECT a FROM t8210 WHERE MOD(a, -10) = -1 ORDER BY a
+----
+-11
+-1
+
+query T
+SELECT a FROM t8210 WHERE MOD(a, -10) < 0 ORDER BY a
+----
+-11
+-1
+
+-- other divisor types
+query I
+SELECT count(*) FROM t8210 WHERE MOD(a, CAST(10 AS HUGEINT)) = -1
+----
+2
+
+query I
+SELECT count(*) FROM t8210 WHERE MOD(a, CAST(-10 AS DECIMAL(10,2))) = -1
+----
+2
+
+query I
+SELECT count(*) FROM t8210 WHERE MOD(a, CAST(10 AS FLOAT)) = -1
+----
+2
+
+statement ok
+DROP TABLE t8210
+
