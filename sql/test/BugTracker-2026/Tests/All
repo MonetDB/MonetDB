@@ -238,5 +238,6 @@ HAVE_HGE?8193-negative-left-shift
 8201-unbounded-double
 8202-timestampdiff
 8203-url-extract-host
+8204-editdistance-utf8
 8207-floating-round
 8211-oidx-double-with-nil

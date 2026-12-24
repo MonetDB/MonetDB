@@ -35,24 +35,24 @@ reclaim_bats(int nargs, ...)
 	va_end(valist);
 }
 
-static inline int *
-damerau_get_cellpointer(int *pOrigin, int col, int row, int nCols)
+static inline lng *
+damerau_get_cellpointer(lng *pOrigin, int col, int row, int nCols)
 {
 	return pOrigin + col + (row * (nCols + 1));
 }
 
-static inline int
-damerau_getat(int *pOrigin, int col, int row, int nCols)
+static inline lng
+damerau_getat(lng *pOrigin, int col, int row, int nCols)
 {
-	int *pCell;
+	lng *pCell;
 	pCell = damerau_get_cellpointer(pOrigin, col, row, nCols);
 	return *pCell;
 }
 
 static inline void
-damerau_putat(int *pOrigin, int col, int row, int nCols, int x)
+damerau_putat(lng *pOrigin, int col, int row, int nCols, lng x)
 {
-	int *pCell;
+	lng *pCell;
 	pCell = damerau_get_cellpointer(pOrigin, col, row, nCols);
 	*pCell = x;
 }
@@ -61,20 +61,24 @@ static str
 dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 				   int replace_cost, int transpose_cost)
 {
-	int *d;						/* pointer to matrix */
-	int n;						/* length of s */
-	int m;						/* length of t */
-	int i;						/* iterates through s */
-	int j;						/* iterates through t */
-	char s_i;					/* ith character of s */
-	char t_j;					/* jth character of t */
-	int cost;					/* cost */
-	int cell;					/* contents of target cell */
-	int above;					/* contents of cell immediately above */
-	int left;					/* contents of cell immediately to left */
-	int diag;					/* contents of cell immediately above and to left */
-	lng sz;					/* number of cells in matrix */
-	int diag2 = 0, cost2 = 0;
+	lng *d;					/* pointer to matrix */
+	uint32_t *sc;				/* code points of s */
+	uint32_t *tc;				/* code points of t */
+	int n;					/* number of characters in s */
+	int m;					/* number of characters in t */
+	int i;					/* iterates through s */
+	int j;					/* iterates through t */
+	uint32_t s_i;				/* ith character of s */
+	uint32_t t_j;				/* jth character of t */
+	int cost;				/* cost */
+	lng cell;				/* contents of target cell */
+	lng above;				/* contents of cell immediately above */
+	lng left;					/* contents of cell immediately to left */
+	lng diag;				/* contents of cell immediately above and to left */
+	lng sz;					/* number of bytes allocated */
+	lng diag2 = 0, cost2 = 0;
+	const char *p;
+	uint32_t c;
 
 	if (strNil(s) || strNil(t)) {
 		*res = int_nil;
@@ -82,8 +86,8 @@ dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 	}
 
 	/* Step 1 */
-	n = (int) strlen(s);		/* 64bit: assume strings are less than 2 GB */
-	m = (int) strlen(t);
+	n = (int) UTF8_strlen(s);	/* 64bit: assume strings are less than 2 GB */
+	m = (int) UTF8_strlen(t);
 	if (n == 0) {
 		*res = m;
 		return MAL_SUCCEED;
@@ -93,17 +97,47 @@ dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 		return MAL_SUCCEED;
 	}
 
-	sz = (((lng)n) + 1) * (((lng)m) + 1) * sizeof(int);
+	/* Use lng cells so candidate costs cannot wrap before the minimum is
+	 * known; an intermediate cell may exceed INT_MAX while the final
+	 * distance is still representable via a cheaper path.  The two
+	 * code-point arrays are allocated together with the matrix. */
+	sz = ((lng)n + (lng)m) * sizeof(uint32_t) +
+	     (((lng)n) + 1) * (((lng)m) + 1) * sizeof(lng);
 	if (sz > (LL_CONSTANT(1)<<28))
 		throw(MAL, "dameraulevenshtein", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 
 	allocator *ma = MT_thread_getallocator();
 	allocator_state ma_state = ma_open(ma);
 
-	d = (int *) ma_alloc(ma, (size_t)sz);
-	if (d == NULL) {
+	uint32_t *buf = ma_alloc(ma, (size_t)sz);
+	if (buf == NULL) {
 		ma_close(&ma_state);
 		throw(MAL, "dameraulevenshtein", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+	}
+	sc = buf;
+	tc = buf + n;
+	d = (lng *)(tc + m);
+
+	/* decode the UTF-8 strings into code points, like levenshtein2 does */
+	p = s;
+	for (i = 0; i < n; i++) {
+		p = nextchar(p, &c);
+		if (p == NULL) {
+			ma_close(&ma_state);
+			throw(MAL, "dameraulevenshtein",
+			      "Illegal unicode code point");
+		}
+		sc[i] = c;
+	}
+	p = t;
+	for (j = 0; j < m; j++) {
+		p = nextchar(p, &c);
+		if (p == NULL) {
+			ma_close(&ma_state);
+			throw(MAL, "dameraulevenshtein",
+			      "Illegal unicode code point");
+		}
+		tc[j] = c;
 	}
 
 	/* Step 2 */
@@ -115,10 +149,10 @@ dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 	}
 	/* Step 3 */
 	for (i = 1; i <= n; i++) {
-		s_i = s[i - 1];
+		s_i = sc[i - 1];
 		/* Step 4 */
 		for (j = 1; j <= m; j++) {
-			t_j = t[j - 1];
+			t_j = tc[j - 1];
 			/* Step 5 */
 			if (s_i == t_j) {
 				cost = 0;
@@ -132,7 +166,7 @@ dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 			if (j >= 2 && i >= 2) {
 				/* NEW: detect transpositions */
 				diag2 = damerau_getat(d, i - 2, j - 2, n);
-				if (s[i - 2] == t[j - 1] && s[i - 1] == t[j - 2]) {
+				if (sc[i - 2] == tc[j - 1] && sc[i - 1] == tc[j - 2]) {
 					cost2 = transpose_cost;
 				} else {
 					cost2 = 2;

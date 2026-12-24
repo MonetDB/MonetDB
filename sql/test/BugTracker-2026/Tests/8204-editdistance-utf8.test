@@ -1,0 +1,81 @@
+# editdistance/editdistance2 count characters, not UTF-8 bytes (#8204)
+
+query I
+SELECT sys.editdistance('é', 'e')
+----
+1
+
+query I
+SELECT sys.editdistance('日', '月')
+----
+1
+
+query I
+SELECT sys.editdistance('café', 'cafe')
+----
+1
+
+query I
+SELECT sys.editdistance2('café', 'cafe')
+----
+1
+
+query I
+SELECT sys.editdistance2('日', '月')
+----
+1
+
+# the decoded code points must agree with levenshtein on single characters
+query II
+SELECT sys.editdistance('é', 'e'), sys.levenshtein('é', 'e')
+----
+1	1
+
+query II
+SELECT sys.editdistance('日', '月'), sys.levenshtein('日', '月')
+----
+1	1
+
+# ASCII behaviour is unchanged (substitution, identity, transposition)
+query I
+SELECT sys.editdistance('cafx', 'cafe')
+----
+1
+
+query I
+SELECT sys.editdistance('cafe', 'cafe')
+----
+0
+
+query I
+SELECT sys.editdistance('ab', 'ba')
+----
+2
+
+query I
+SELECT sys.editdistance('TACT', 'CAT')
+----
+2
+
+# mixed ASCII/UTF-8: one substituted character plus an insertion
+query I
+SELECT sys.editdistance('caféx', 'cafe')
+----
+2
+
+# transposition of two multi-byte characters
+query I
+SELECT sys.editdistance('äö', 'öä')
+----
+2
+
+# NULL propagation
+query I
+SELECT sys.editdistance(NULL, 'a')
+----
+NULL
+
+query I
+SELECT sys.editdistance2('a', NULL)
+----
+NULL
