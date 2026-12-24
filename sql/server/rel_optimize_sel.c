@@ -1857,11 +1857,21 @@ rel_outer2inner(visitor *v, list *exps, sql_rel *rel)
 		}
 		rel->l = rel_outer2inner(v, nexps, rel->l);
 	} else if (is_left(rel->op)) { /* first just left outers */
-		list *rexps = rel_projections(v->sql, rel->r, NULL, 0, 1);
-		/* exps from right hand */
-		if (exps_uses_any(exps, rexps)) {
-			rel->op = op_join;
-			v->changes++;
+		/* A left join can be turned into an inner join when one of the
+		 * predicates is false for every row where the right side is
+		 * all-NULL, i.e. no non-matching row can survive the filter:
+		 * replace the right-side column references with NULLs and let
+		 * exp_is_false decide, exactly as out2inner() does below (#8200) */
+		list *preds = exps_copy(v->sql, exps);
+		for (node *n = preds ? preds->h : NULL; n; n = n->next) {
+			sql_exp *e = n->data;
+
+			replace_column_references_with_nulls_2(v->sql, rel->r, e);
+			if (exp_is_false(e)) {
+				rel->op = op_join;
+				v->changes++;
+				break;
+			}
 		}
 	}
 	return rel;

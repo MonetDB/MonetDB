@@ -1,0 +1,69 @@
+-- #8200: a LEFT JOIN whose WHERE clause is an OR mentioning a right-side
+-- column lost the unmatched rows: rel_outer2inner converted the LEFT JOIN
+-- to an INNER JOIN whenever any predicate touched any right-side expression
+-- (exps_uses_any).  For `a.y = 20 OR b.y = 100` that is wrong: the row
+-- (2, NULL) has a.y = 20 TRUE, so the whole OR is TRUE there and the row
+-- must survive.  Conversion now requires every predicate to null-reject the
+-- right side, i.e. no all-NULL right row can pass the filter.
+statement ok
+CREATE TABLE a (x INT, y INT)
+
+statement ok
+CREATE TABLE b (x INT, y INT)
+
+statement ok
+INSERT INTO a VALUES (1, 10), (2, 20)
+
+statement ok
+INSERT INTO b VALUES (1, 100)
+
+-- the bug: (2, NULL) was dropped
+query II nosort
+SELECT a.x, b.y FROM a LEFT JOIN b ON a.x = b.x WHERE a.y = 20 OR b.y = 100 ORDER BY a.x
+----
+1	100
+2	NULL
+
+-- same through a subquery
+query II nosort
+SELECT ax, bby FROM (SELECT a.x AS ax, a.y AS ay, b.y AS bby FROM a LEFT JOIN b ON a.x = b.x) q
+WHERE ay = 20 OR bby = 100 ORDER BY ax
+----
+1	100
+2	NULL
+
+-- control: left-side-only predicate already worked
+query II nosort
+SELECT a.x, b.y FROM a LEFT JOIN b ON a.x = b.x WHERE a.y = 20 ORDER BY a.x
+----
+2	NULL
+
+-- control: IS NOT DISTINCT FROM variant already worked
+query II nosort
+SELECT a.x, b.y FROM a LEFT JOIN b ON a.x = b.x
+WHERE a.y IS NOT DISTINCT FROM 20 OR b.y IS NOT DISTINCT FROM 100 ORDER BY a.x
+----
+1	100
+2	NULL
+
+-- control: a single right-side (null-rejecting) predicate must still turn
+-- the LEFT JOIN into an INNER JOIN
+query II nosort
+SELECT a.x, b.y FROM a LEFT JOIN b ON a.x = b.x WHERE b.y = 100 ORDER BY a.x
+----
+1	100
+
+-- control: conjunction of two right-side predicates
+query II nosort
+SELECT a.x, b.y FROM a LEFT JOIN b ON a.x = b.x WHERE b.y = 100 AND b.x > 0 ORDER BY a.x
+----
+1	100
+
+-- OR of an AND-block: still wrong before the fix because both disjuncts
+-- touch the right side but neither null-rejects on its own
+query II nosort
+SELECT a.x, b.y FROM a LEFT JOIN b ON a.x = b.x
+WHERE (a.y = 20 AND b.y = 100) OR (b.x = 1 AND b.y = 100) ORDER BY a.x
+----
+1	100
+

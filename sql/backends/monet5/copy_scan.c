@@ -272,8 +272,6 @@ scan_quoted(struct scan_state *state)
 static const char *
 scan_unquoted_no_escapes(struct scan_state *state, unsigned char *sep_found)
 {
-	// is there a col_sep anywhere?
-	//unsigned char *sep = memchr(state->pos, state->col_sep, state->end - state->pos);
 	unsigned char *sep = state->pos;
 	for (; *sep; sep++)
 		if (*sep == state->col_sep)
@@ -293,19 +291,17 @@ scan_unquoted_no_escapes(struct scan_state *state, unsigned char *sep_found)
 static const char *
 scan_unquoted_no_escapesN(struct scan_state *state, unsigned char *sep_found)
 {
-	// is there a col_sep anywhere?
-	//unsigned char *sep = memchr(state->pos, state->col_sep, state->end - state->pos);
 	unsigned char *sep = state->pos;
 	for (; *sep; sep++)
 		if (*sep == state->col_sep_str[0] && strncmp((char*)sep, (char*)state->col_sep_str, state->col_sep_len) == 0)
 			break;
 	if (sep) {
 		*sep_found = *sep;
-		*sep = 0;
 		if (*sep)
 			state->pos = sep + state->col_sep_len;
 		else
 			state->pos = sep + state->line_sep_len;
+		*sep = 0;
 		return NULL;
 	} else {
 		return "no column- or line separator found";
@@ -587,9 +583,8 @@ scan_fields1(
 		bool field_is_null = (
 			null_repr
 			&& state->pos + null_repr_len < state->end
-			&& state->pos[0] == null_repr[0]
 			&& (state->pos[null_repr_len] == state->col_sep || !state->pos[null_repr_len])
-			&& strncmp((char*)state->pos, (char*)null_repr, null_repr_len) == 0
+			&& strncasecmp((char*)state->pos, (char*)null_repr, null_repr_len) == 0
 		);
 
 		if (field_is_null) {

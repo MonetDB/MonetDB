@@ -166,6 +166,7 @@ project (
 query TI rowsort
 select * from splitted where stamp NOT BETWEEN TIMESTAMP '2000-02-01 00:00:00' AND TIMESTAMP '2020-03-01 00:00:00'
 ----
+2000-01-01 00:00:00	1
 
 skipif knownfail
 query T nosort
@@ -750,9 +751,16 @@ project (
 query T nosort
 explain show details select 1 from table1 where a not between 10 and 10
 ----
-project (
-| table("sys"."another2") [ "another2"."a" NOT NULL as "table1"."a" ]
-) [ tinyint(1) "1" ]
+munion (
+| project (
+| | select (
+| | | table("sys"."another1") [ "another1"."a" NOT NULL as "table1"."a" ]
+| | ) [ (int(31) "10") ! <= ("table1"."a" NOT NULL) ! <= (int(31) "10") ]
+| ) [ tinyint(1) "1" ],
+| project (
+| | table("sys"."another2") [ "another2"."a" NOT NULL as "table1"."a" ]
+| ) [ tinyint(1) "1" ]
+) [ "%1"."%1" NOT NULL ]
 
 statement ok
 ROLLBACK

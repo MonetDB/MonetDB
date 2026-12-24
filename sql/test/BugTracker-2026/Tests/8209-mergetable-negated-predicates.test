@@ -1,0 +1,195 @@
+# A merge-table part may be pruned for a negated predicate only when the
+# negation holds for every row of the part; it must not be pruned just
+# because the part's range overlaps the compared value range (#8209).
+
+statement ok
+CREATE MERGE TABLE mt (c INT);
+
+statement ok
+CREATE TABLE p1 (c INT);
+
+statement ok rowcount 10
+INSERT INTO p1 VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10);
+
+statement ok
+ALTER TABLE p1 SET READ ONLY;
+
+statement ok
+ANALYZE sys.p1 (c);
+
+statement ok
+ALTER TABLE mt ADD TABLE p1;
+
+query I
+SELECT count(*) FROM mt WHERE c <> 5;
+----
+9
+
+query I
+SELECT count(*) FROM mt WHERE NOT (c = 5);
+----
+9
+
+query I
+SELECT count(*) FROM mt WHERE c <> 1;
+----
+9
+
+# a value outside the part's range: the part is kept either way
+query I
+SELECT count(*) FROM mt WHERE c <> 50;
+----
+10
+
+# boundary values of the part's range
+query I
+SELECT count(*) FROM mt WHERE c <> 10;
+----
+9
+
+# positive predicates must still prune
+query I
+SELECT count(*) FROM mt WHERE c = 5;
+----
+1
+
+query I
+SELECT count(*) FROM mt;
+----
+10
+
+statement ok
+ALTER TABLE mt DROP TABLE p1;
+
+statement ok
+DROP TABLE p1;
+
+statement ok
+DROP TABLE mt;
+
+# pruning by the declared range-partition bounds, including parts that are
+# unbounded below (MINVALUE) or above (MAXVALUE)
+
+statement ok
+CREATE MERGE TABLE mt2 (c INT) PARTITION BY RANGE ON (c);
+
+statement ok
+CREATE TABLE q1 (c INT);
+
+statement ok
+CREATE TABLE q2 (c INT);
+
+statement ok
+CREATE TABLE q3 (c INT);
+
+statement ok
+CREATE TABLE q4 (c INT);
+
+statement ok rowcount 10
+INSERT INTO q1 VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10);
+
+statement ok rowcount 10
+INSERT INTO q2 VALUES (101),(102),(103),(104),(105),(106),(107),(108),(109),(110);
+
+statement ok rowcount 3
+INSERT INTO q3 VALUES (500),(501),(502);
+
+statement ok rowcount 3
+INSERT INTO q4 VALUES (-5),(-4),(-3);
+
+statement ok
+ALTER TABLE mt2 ADD TABLE q1 AS PARTITION FROM 0 TO 100;
+
+statement ok
+ALTER TABLE mt2 ADD TABLE q2 AS PARTITION FROM 100 TO 200;
+
+statement ok
+ALTER TABLE mt2 ADD TABLE q3 AS PARTITION FROM 400 TO RANGE MAXVALUE;
+
+statement ok
+ALTER TABLE mt2 ADD TABLE q4 AS PARTITION FROM RANGE MINVALUE TO 0;
+
+query I
+SELECT count(*) FROM mt2;
+----
+26
+
+query I
+SELECT count(*) FROM mt2 WHERE c <> 105;
+----
+25
+
+query I
+SELECT count(*) FROM mt2 WHERE NOT (c = 105);
+----
+25
+
+# q2 is fully contained in the negated range, the other parts are not
+query I
+SELECT count(*) FROM mt2 WHERE NOT (c BETWEEN 1 AND 9);
+----
+17
+
+# positive range predicate: q1 and q3/q4 are pruned, only q2 remains
+query I
+SELECT count(*) FROM mt2 WHERE c BETWEEN 101 AND 110;
+----
+10
+
+query I
+SELECT count(*) FROM mt2 WHERE NOT (c > 50);
+----
+13
+
+query I
+SELECT count(*) FROM mt2 WHERE NOT (c >= 50);
+----
+13
+
+query I
+SELECT count(*) FROM mt2 WHERE NOT (c < 50);
+----
+13
+
+query I
+SELECT count(*) FROM mt2 WHERE NOT (c <= 50);
+----
+13
+
+query I
+SELECT count(*) FROM mt2 WHERE c >= 105;
+----
+9
+
+query I
+SELECT count(*) FROM mt2 WHERE c <= -4;
+----
+2
+
+statement ok
+ALTER TABLE mt2 DROP TABLE q1;
+
+statement ok
+ALTER TABLE mt2 DROP TABLE q2;
+
+statement ok
+ALTER TABLE mt2 DROP TABLE q3;
+
+statement ok
+ALTER TABLE mt2 DROP TABLE q4;
+
+statement ok
+DROP TABLE q1;
+
+statement ok
+DROP TABLE q2;
+
+statement ok
+DROP TABLE q3;
+
+statement ok
+DROP TABLE q4;
+
+statement ok
+DROP TABLE mt2;
+
