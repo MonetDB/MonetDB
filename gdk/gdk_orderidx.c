@@ -231,24 +231,14 @@ BATorderidx(BAT *b, bool stable)
 #define BINARY_MERGE(TYPE)						\
 	do {								\
 		TYPE *v = (TYPE *) bi.base;				\
-		if (p0 < q0 && p1 < q1) {				\
-			if (v[*p0 - b->hseqbase] <= v[*p1 - b->hseqbase]) { \
-				*mv++ = *p0++;				\
-			} else {					\
-				*mv++ = *p1++;				\
-			}						\
-		} else if (p0 < q0) {					\
-			assert(p1 == q1);				\
-			*mv++ = *p0++;					\
-		} else if (p1 < q1) {					\
-			assert(p0 == q0);				\
-			*mv++ = *p1++;					\
-		} else {						\
-			assert(p0 == q0 && p1 == q1);			\
-			break;						\
-		}							\
 		while (p0 < q0 && p1 < q1) {				\
-			if (v[*p0 - b->hseqbase] <= v[*p1 - b->hseqbase]) { \
+			TYPE v0 = v[*p0 - b->hseqbase];			\
+			TYPE v1 = v[*p1 - b->hseqbase];			\
+			if (is_##TYPE##_nil(v0)) {			\
+				*mv++ = *p0++;				\
+			} else if (is_##TYPE##_nil(v1)) {		\
+				*mv++ = *p1++;				\
+			} else if (v0 <= v1) {				\
 				*mv++ = *p0++;				\
 			} else {					\
 				*mv++ = *p1++;				\
@@ -267,19 +257,25 @@ BATorderidx(BAT *b, bool stable)
 #define left_child(X)  (2*(X)+1)
 #define right_child(X) (2*(X)+2)
 
-#define HEAPIFY(X)							\
+#define HEAPIFY(X, TYPE)						\
 	do {								\
 		int cur, min = X, chld;					\
 		do {							\
 			cur = min;					\
 			if ((chld = left_child(cur)) < n_ar &&		\
-			    (minhp[chld] < minhp[min] ||		\
+			    ((is_##TYPE##_nil(minhp[chld]) &&		\
+			      (!is_##TYPE##_nil(minhp[min]) ||		\
+			       *p[cur] < *p[min])) ||			\
+			     minhp[chld] < minhp[min] ||		\
 			     (minhp[chld] == minhp[min] &&		\
 			      *p[cur] < *p[min]))) {			\
 				min = chld;				\
 			}						\
 			if ((chld = right_child(cur)) < n_ar &&		\
-			    (minhp[chld] < minhp[min] ||		\
+			    ((is_##TYPE##_nil(minhp[chld]) &&		\
+			      (!is_##TYPE##_nil(minhp[min]) ||		\
+			       *p[cur] < *p[min])) ||			\
+			     minhp[chld] < minhp[min] ||		\
 			     (minhp[chld] == minhp[min] &&		\
 			      *p[cur] < *p[min]))) {			\
 				min = chld;				\
@@ -307,31 +303,31 @@ BATorderidx(BAT *b, bool stable)
 			minhp[i] = v[*p[i] - b->hseqbase];		\
 		}							\
 		for (i = n_ar/2; i >=0 ; i--) {				\
-			HEAPIFY(i);					\
+			HEAPIFY(i, TYPE);				\
 		}							\
 		/* merge */						\
 		*mv++ = *(p[0])++;					\
 		if (p[0] < q[0]) {					\
 			minhp[0] = v[*p[0] - b->hseqbase];		\
-			HEAPIFY(0);					\
+			HEAPIFY(0, TYPE);				\
 		} else {						\
 			swap(minhp[0], minhp[n_ar-1], t);		\
 			swap(p[0], p[n_ar-1], t_oid);			\
 			swap(q[0], q[n_ar-1], t_oid);			\
 			n_ar--;						\
-			HEAPIFY(0);					\
+			HEAPIFY(0, TYPE);				\
 		}							\
 		while (n_ar > 1) {					\
 			*mv++ = *(p[0])++;				\
 			if (p[0] < q[0]) {				\
 				minhp[0] = v[*p[0] - b->hseqbase];	\
-				HEAPIFY(0);				\
+				HEAPIFY(0, TYPE);			\
 			} else {					\
 				swap(minhp[0], minhp[n_ar-1], t);	\
 				swap(p[0], p[n_ar-1], t_oid);		\
 				swap(q[0], q[n_ar-1], t_oid);		\
 				n_ar--;					\
-				HEAPIFY(0);				\
+				HEAPIFY(0, TYPE);			\
 			}						\
 		}							\
 		while (p[0] < q[0]) {					\

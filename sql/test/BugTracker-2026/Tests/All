@@ -306,4 +306,9 @@ HAVE_HGE?8168-binary-literal-hugeint
 8191-merge-update-reads-partition-col
 HAVE_HGE?8193-negative-left-shift
 8194-pipeline-grouped-sum-overflow
+8201-unbounded-double
+8202-timestampdiff
+8203-url-extract-host
+8207-floating-round
 8209-mergetable-negated-predicates
+8211-oidx-double-with-nil
