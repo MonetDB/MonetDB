@@ -306,3 +306,4 @@ HAVE_HGE?8168-binary-literal-hugeint
 8191-merge-update-reads-partition-col
 HAVE_HGE?8193-negative-left-shift
 8194-pipeline-grouped-sum-overflow
+8209-mergetable-negated-predicates

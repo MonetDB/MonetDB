@@ -188,25 +188,41 @@ merge_table_prune_and_unionize(visitor *v, sql_rel *mt_rel, merge_table_prune_in
 										skip = 1; /* NULL values don't match, skip them */
 									} else if (!next->semantics) {
 										if (next->flag == cmp_equal) {
-											skip |= next->anti ? exp_range_overlap(cmin, cmax, lval, hval, false, false) != 0 :
-																	exp_range_overlap(cmin, cmax, lval, hval, false, false) == 0;
+											/* <> v: the part can only be pruned when all
+											 * of its values equal v */
+											skip |= next->anti ?
+												VALcmp(&(cmin->data), &(lval->data)) == 0 &&
+												VALcmp(&(cmax->data), &(hval->data)) == 0 :
+												exp_range_overlap(cmin, cmax, lval, hval, false, false) == 0;
 										} else if (hval != lval) { /* range case */
 											comp_type lower = range2lcompare(next->flag), higher = range2rcompare(next->flag);
-											skip |= next->anti ? exp_range_overlap(cmin, cmax, lval, hval, higher == cmp_lt, lower == cmp_gt) != 0 :
-																	exp_range_overlap(cmin, cmax, lval, hval, higher == cmp_lt, lower == cmp_gt) == 0;
+											/* NOT(lval <= c <= hval): the part can only be
+											 * pruned when its range is contained in [lval, hval] */
+											skip |= next->anti ?
+												VALcmp(&(cmin->data), &(lval->data)) >= 0 &&
+												VALcmp(&(cmax->data), &(hval->data)) <= 0 :
+												exp_range_overlap(cmin, cmax, lval, hval, higher == cmp_lt, lower == cmp_gt) == 0;
 										} else {
 											switch (next->flag) {
 												case cmp_gt:
-													skip |= next->anti ? VALcmp(&(lval->data), &(cmax->data)) < 0 : VALcmp(&(lval->data), &(cmax->data)) >= 0;
+													/* NOT(c > v) holds for no value iff every value is > v */
+													skip |= next->anti ? VALcmp(&(cmin->data), &(lval->data)) > 0 :
+																		  VALcmp(&(lval->data), &(cmax->data)) >= 0;
 													break;
 												case cmp_gte:
-													skip |= next->anti ? VALcmp(&(lval->data), &(cmax->data)) <= 0 : VALcmp(&(lval->data), &(cmax->data)) > 0;
+													/* NOT(c >= v) holds for no value iff every value is >= v */
+													skip |= next->anti ? VALcmp(&(cmin->data), &(lval->data)) >= 0 :
+																		  VALcmp(&(lval->data), &(cmax->data)) > 0;
 													break;
 												case cmp_lt:
-													skip |= next->anti ? VALcmp(&(lval->data), &(cmax->data)) < 0 : VALcmp(&(cmin->data), &(lval->data)) >= 0;
+													/* NOT(c < v) holds for no value iff every value is < v */
+													skip |= next->anti ? VALcmp(&(cmax->data), &(lval->data)) < 0 :
+																		  VALcmp(&(cmin->data), &(lval->data)) >= 0;
 													break;
 												case cmp_lte:
-													skip |= next->anti ? VALcmp(&(lval->data), &(cmax->data)) <= 0 : VALcmp(&(cmin->data), &(lval->data)) > 0;
+													/* NOT(c <= v) holds for no value iff every value is <= v */
+													skip |= next->anti ? VALcmp(&(cmax->data), &(lval->data)) <= 0 :
+																		  VALcmp(&(cmin->data), &(lval->data)) > 0;
 													break;
 												default:
 													break;
@@ -247,14 +263,19 @@ merge_table_prune_and_unionize(visitor *v, sql_rel *mt_rel, merge_table_prune_in
 									} else if (rmin->isnull) { /* MINVALUE to limit */
 										if (lval) {
 											if (hval != lval) { /* range case */
-												/* There's need to call range2lcompare, because the partition's upper limit is always exclusive */
-												skip |= next->anti ? VALcmp(&(lval->data), &(rmax->data)) < 0 : VALcmp(&(lval->data), &(rmax->data)) >= 0;
+												/* There's need to call range2lcompare, because the partition's upper limit is always exclusive.
+												 * The part is unbounded below, so a negated range always matches some row. */
+												skip |= !next->anti && VALcmp(&(lval->data), &(rmax->data)) >= 0;
 											} else {
 												switch (next->flag) { /* upper limit always exclusive */
 													case cmp_equal:
+														/* unbounded below: <> v / NOT(c = v) always matches some row */
+														break;
 													case cmp_gt:
 													case cmp_gte:
-														skip |= next->anti ? VALcmp(&(lval->data), &(rmax->data)) < 0 : VALcmp(&(lval->data), &(rmax->data)) >= 0;
+														/* the part is unbounded below, so a negated
+														 * comparison always matches some row */
+														skip |= !next->anti && VALcmp(&(lval->data), &(rmax->data)) >= 0;
 														break;
 													default:
 														break;
@@ -275,21 +296,28 @@ merge_table_prune_and_unionize(visitor *v, sql_rel *mt_rel, merge_table_prune_in
 										if (lval) {
 											if (hval != lval) { /* range case */
 												comp_type higher = range2rcompare(next->flag);
+												/* The part is unbounded above, so a negated range always matches some row. */
 												if (higher == cmp_lt) {
-													skip |= next->anti ? VALcmp(&(rmin->data), &(hval->data)) < 0 : VALcmp(&(rmin->data), &(hval->data)) >= 0;
+													skip |= !next->anti && VALcmp(&(rmin->data), &(hval->data)) >= 0;
 												} else if (higher == cmp_lte) {
-													skip |= next->anti ? VALcmp(&(rmin->data), &(hval->data)) <= 0 : VALcmp(&(rmin->data), &(hval->data)) > 0;
+													skip |= !next->anti && VALcmp(&(rmin->data), &(hval->data)) > 0;
 												} else {
 													assert(0);
 												}
 											} else {
 												switch (next->flag) {
 													case cmp_lt:
-														skip |= next->anti ? VALcmp(&(rmin->data), &(hval->data)) < 0 : VALcmp(&(rmin->data), &(hval->data)) >= 0;
+														/* the part is unbounded above, so NOT(c < v)
+														 * always matches some row */
+														skip |= !next->anti && VALcmp(&(rmin->data), &(hval->data)) >= 0;
+														break;
+													case cmp_lte:
+														/* the part is unbounded above, so NOT(c <= v)
+														 * always matches some row */
+														skip |= !next->anti && VALcmp(&(rmin->data), &(hval->data)) > 0;
 														break;
 													case cmp_equal:
-													case cmp_lte:
-														skip |= next->anti ? VALcmp(&(rmin->data), &(hval->data)) <= 0 : VALcmp(&(rmin->data), &(hval->data)) > 0;
+														/* unbounded above: <> v / NOT(c = v) always matches some row */
 														break;
 													default:
 														break;
@@ -311,28 +339,46 @@ merge_table_prune_and_unionize(visitor *v, sql_rel *mt_rel, merge_table_prune_in
 
 										if (lval) {
 											if (next->flag == cmp_equal) {
-												skip |= next->anti ? exp_range_overlap(rmin, rmax, lval, hval, false, max_differ_min) != 0 :
-																		exp_range_overlap(rmin, rmax, lval, hval, false, max_differ_min) == 0;
+												/* <> v: the part can only be pruned when it holds
+												 * the single value v */
+												skip |= next->anti ?
+													VALcmp(&(rmin->data), &(lval->data)) == 0 &&
+													VALcmp(&(rmax->data), &(hval->data)) == 0 :
+													exp_range_overlap(rmin, rmax, lval, hval, false, max_differ_min) == 0;
 											} else if (hval != lval) { /* For the between case */
 												comp_type higher = range2rcompare(next->flag);
-												skip |= next->anti ? exp_range_overlap(rmin, rmax, lval, hval, higher == cmp_lt, max_differ_min) != 0 :
-																		exp_range_overlap(rmin, rmax, lval, hval, higher == cmp_lt, max_differ_min) == 0;
+												/* NOT(lval <= c <= hval): the part can only be pruned
+												 * when its range is contained in [lval, hval] */
+												skip |= next->anti ?
+													VALcmp(&(rmin->data), &(lval->data)) >= 0 &&
+													VALcmp(&(rmax->data), &(hval->data)) <= 0 :
+													exp_range_overlap(rmin, rmax, lval, hval, higher == cmp_lt, max_differ_min) == 0;
 											} else {
 												switch (next->flag) {
 													case cmp_gt:
-														skip |= next->anti ? VALcmp(&(lval->data), &(rmax->data)) < 0 : VALcmp(&(lval->data), &(rmax->data)) >= 0;
+														/* NOT(c > v) holds for no value iff every value is > v */
+														skip |= next->anti ? VALcmp(&(rmin->data), &(lval->data)) > 0 :
+																			  VALcmp(&(lval->data), &(rmax->data)) >= 0;
 														break;
 													case cmp_gte:
 														if (max_differ_min)
-															skip |= next->anti ? VALcmp(&(lval->data), &(rmax->data)) < 0 : VALcmp(&(lval->data), &(rmax->data)) >= 0;
+															/* NOT(c >= v) holds for no value iff every value is >= v */
+															skip |= next->anti ? VALcmp(&(rmin->data), &(lval->data)) >= 0 :
+																				  VALcmp(&(lval->data), &(rmax->data)) >= 0;
 														else
-															skip |= next->anti ? VALcmp(&(lval->data), &(rmax->data)) <= 0 : VALcmp(&(lval->data), &(rmax->data)) > 0;
+															/* single-valued part: NOT(c >= v) matches iff the value < v */
+															skip |= next->anti ? VALcmp(&(rmin->data), &(lval->data)) >= 0 :
+																				  VALcmp(&(lval->data), &(rmax->data)) > 0;
 														break;
 													case cmp_lt:
-														skip |= next->anti ? VALcmp(&(rmin->data), &(lval->data)) < 0 : VALcmp(&(rmin->data), &(lval->data)) >= 0;
+														/* NOT(c < v) holds for no value iff every value is < v */
+														skip |= next->anti ? VALcmp(&(rmax->data), &(lval->data)) < 0 :
+																			  VALcmp(&(rmin->data), &(lval->data)) >= 0;
 														break;
 													case cmp_lte:
-														skip |= next->anti ? VALcmp(&(rmin->data), &(lval->data)) <= 0 : VALcmp(&(rmin->data), &(lval->data)) > 0;
+														/* NOT(c <= v) holds for no value iff every value is <= v */
+														skip |= next->anti ? VALcmp(&(rmax->data), &(lval->data)) <= 0 :
+																			  VALcmp(&(rmin->data), &(lval->data)) > 0;
 														break;
 													default:
 														break;
