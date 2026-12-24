@@ -1,0 +1,69 @@
+-- #8205: COPY INTO applied case-sensitive NULL-marker matching in the
+-- unquoted / NO ESCAPE single-separator scanner: scan_fields1 tested the
+-- first byte of the field case-sensitively (state->pos[0] == null_repr[0])
+-- before the case-insensitive comparison, so the field 'null' did not
+-- match NULL AS 'NULL' in that mode while every other scan mode did.
+
+statement ok
+CREATE TABLE t1 (a VARCHAR(10), b INT)
+
+statement ok
+COPY INTO t1 FROM '8205-null-marker-case.csv' ON CLIENT USING DELIMITERS ',', '\n' NULL AS 'NULL' NO ESCAPE
+
+query I nosort
+SELECT a IS NULL FROM t1
+----
+1
+
+-- control: with a quote character the same file already matched
+
+statement ok
+CREATE TABLE t2 (a VARCHAR(10), b INT)
+
+statement ok
+COPY INTO t2 FROM '8205-null-marker-case.csv' ON CLIENT USING DELIMITERS ',', '\n', '"' NULL AS 'NULL'
+
+query I nosort
+SELECT a IS NULL FROM t2
+----
+1
+
+-- control: default escape handling already matched
+
+statement ok
+CREATE TABLE t3 (a VARCHAR(10), b INT)
+
+statement ok
+COPY INTO t3 FROM '8205-null-marker-case.csv' ON CLIENT USING DELIMITERS ',', '\n' NULL AS 'NULL'
+
+query I nosort
+SELECT a IS NULL FROM t3
+----
+1
+
+-- control: exact-case NULL AS in the NO ESCAPE mode already matched
+
+statement ok
+CREATE TABLE t4 (a VARCHAR(10), b INT)
+
+statement ok
+COPY INTO t4 FROM '8205-null-marker-case.csv' ON CLIENT USING DELIMITERS ',', '\n' NULL AS 'null' NO ESCAPE
+
+query I nosort
+SELECT a IS NULL FROM t4
+----
+1
+
+-- a field that only differs in case from the NULL marker but is followed
+-- by something else must NOT become NULL
+
+statement ok
+CREATE TABLE t5 (a VARCHAR(10), b INT)
+
+statement ok
+COPY INTO t5 FROM '8205-null-marker-case2.csv' ON CLIENT USING DELIMITERS ',', '\n' NULL AS 'NULL' NO ESCAPE
+
+query TT nosort
+SELECT a, a IS NULL FROM t5 ORDER BY a, b
+----
+NULLX	False

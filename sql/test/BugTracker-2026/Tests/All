@@ -301,6 +301,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8184-row-value-in-subquery
 8185-decref-assertion
 8186-out-of-mem-to_hex
+8205-null-marker-case
 8188-maxlevenshtein-with-null
 8213-multichar-sep-no-escape
 8189-in-list-16-null

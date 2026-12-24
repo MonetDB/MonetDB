@@ -583,9 +583,8 @@ scan_fields1(
 		bool field_is_null = (
 			null_repr
 			&& state->pos + null_repr_len < state->end
-			&& state->pos[0] == null_repr[0]
 			&& (state->pos[null_repr_len] == state->col_sep || !state->pos[null_repr_len])
-			&& strncmp((char*)state->pos, (char*)null_repr, null_repr_len) == 0
+			&& strncasecmp((char*)state->pos, (char*)null_repr, null_repr_len) == 0
 		);
 
 		if (field_is_null) {
