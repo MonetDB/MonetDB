@@ -4225,6 +4225,23 @@ rel2bin_recursive_munion(backend *be, sql_rel *rel, list *refs, sql_rel *topn)
 		return sql_error(sql, 10, SQLSTATE(27000) "UNION: recursive unions need a base and recursive part");
 	stmt *l = stmt_limit_value(be, topn);
 
+	/* the loop stops once more than limit + offset rows have been produced,
+	 * so that the LIMIT/OFFSET applied to the result by rel2bin_topn can
+	 * still be satisfied (#8206) */
+	if (l && topn_offset(topn)) {
+		sql_exp *oe = topn_offset(topn);
+		sql_subtype *lng = sql_fetch_localtype(TYPE_lng);
+		sql_subfunc *add = sql_bind_func_result(sql, "sys", "sql_add", F_FUNC, true, lng, 2, lng, lng);
+		stmt *o = exp_bin(be, oe, NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0);
+		if (o)
+			o = stmt_convert(be, o, NULL, exp_subtype(oe), lng);
+		if (o) {
+			stmt *t = stmt_binop(be, l, o, NULL, add);
+			if (t)
+				l = t;
+		}
+	}
+
 	bool distinct = need_distinct(rel);
 	sql_rel *base = ((list*)rel->l)->h->data;
 	sql_rel *recursive = ((list*)rel->l)->h->next->data;
@@ -4261,7 +4278,7 @@ rel2bin_recursive_munion(backend *be, sql_rel *rel, list *refs, sql_rel *topn)
 			pushInstruction(be->mb, r);
 		}
 
-		/* while cnt > 0 (and total < limit): */
+		/* while cnt > 0: */
 		InstrPtr r = newAssignment(be->mb);
 		if (r == NULL)
 			return NULL;
@@ -4271,24 +4288,13 @@ rel2bin_recursive_munion(backend *be, sql_rel *rel, list *refs, sql_rel *topn)
 		r = pushBit(be->mb, r, TRUE);
 		pushInstruction(be->mb, r);
 
-		if (l)
-			r = newStmtArgs(be->mb, calcRef, "between", 9);
-		else
-			r = newStmtArgs(be->mb, calcRef, "<=", 3);
+		r = newStmtArgs(be->mb, calcRef, "<=", 3);
 		if (r == NULL)
 			return NULL;
 		getArg(r, 0) = barrier_var;
 		r->barrier = LEAVEsymbol;
 		r = pushArgument(be->mb, r, cnts->nr);
 		r = pushLng(be->mb, r, 0);
-		if (l) {
-			r = pushArgument(be->mb, r, l->nr);
-			r = pushBit(be->mb, r, FALSE); /* not symmetrical */
-			r = pushBit(be->mb, r, TRUE);  /* including lower bound */
-			r = pushBit(be->mb, r, FALSE); /* excluding upper bound */
-			r = pushBit(be->mb, r, FALSE); /* nils_false */
-			r = pushBit(be->mb, r, TRUE);  /* anti */
-		}
 		pushInstruction(be->mb, r);
 
 		/* insert temptable into result_table and make link between result_table and table name */
@@ -5174,6 +5180,9 @@ rel2bin_topn(backend *be, sql_rel *rel, list *refs)
 		sql_rel *rl = rel->l;
 
 		if (rl->op == op_munion && is_recursive(rl)) {
+			/* the topn also stops the recursion loop early once enough
+			 * rows have been produced; the loop guard itself must only
+			 * test the per-iteration count, not the limit (#8206) */
 			if (rel_is_ref(rl)) {
 				sub = refs_find_rel(refs, rl);
 				if (!sub)

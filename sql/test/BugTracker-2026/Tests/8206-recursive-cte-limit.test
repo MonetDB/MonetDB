@@ -1,0 +1,148 @@
+-- #8206: a LIMIT on a SELECT from a recursive CTE returned too few rows or
+-- duplicated values (LIMIT 1 on a one-row CTE returned 0 rows, LIMIT 3 on a
+-- 1..10 CTE returned 1, 2, 2). rel2bin_topn passes the topn node into
+-- rel2bin_recursive_munion so the loop can stop early once enough rows have
+-- been produced, but the loop guard was compiled as a calc.between comparing
+-- the per-iteration row count against the limit (exiting as soon as one
+-- iteration produced that many rows), the accumulated-total stop ignored the
+-- OFFSET, and push_topn_and_sample_down also duplicated the LIMIT into the
+-- recursive part, where it corrupts both the rows produced and the
+-- termination of the loop.
+statement ok
+CREATE TABLE src (n INT)
+
+statement ok
+INSERT INTO src VALUES (1)
+
+-- one-row CTE: LIMIT 1 must return the row
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT n FROM src UNION ALL SELECT n+100 FROM r WHERE n < 0
+) SELECT * FROM r LIMIT 1
+----
+1
+
+-- one-row CTE: no LIMIT and LIMIT above the row count
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT n FROM src UNION ALL SELECT n+100 FROM r WHERE n < 0
+) SELECT * FROM r
+----
+1
+
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT n FROM src UNION ALL SELECT n+100 FROM r WHERE n < 0
+) SELECT * FROM r LIMIT 2
+----
+1
+
+-- the count through a subquery with LIMIT 1
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT 1 UNION ALL SELECT n+1 FROM r WHERE n < 10
+) SELECT count(*) FROM (SELECT * FROM r LIMIT 1) x
+----
+1
+
+-- 1..10 CTE
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT 1 UNION ALL SELECT n+1 FROM r WHERE n < 10
+) SELECT * FROM r LIMIT 1
+----
+1
+
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT 1 UNION ALL SELECT n+1 FROM r WHERE n < 10
+) SELECT * FROM r LIMIT 3
+----
+1
+2
+3
+
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT 1 UNION ALL SELECT n+1 FROM r WHERE n < 10
+) SELECT * FROM r
+----
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+
+-- LIMIT above the number of rows returns all of them
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT 1 UNION ALL SELECT n+1 FROM r WHERE n < 10
+) SELECT * FROM r LIMIT 20
+----
+1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+
+-- LIMIT with OFFSET
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT 1 UNION ALL SELECT n+1 FROM r WHERE n < 10
+) SELECT * FROM r LIMIT 3 OFFSET 2
+----
+3
+4
+5
+
+-- OFFSET beyond the end
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT 1 UNION ALL SELECT n+1 FROM r WHERE n < 10
+) SELECT * FROM r OFFSET 9
+----
+10
+
+-- OFFSET without LIMIT
+query T
+WITH RECURSIVE r(n) AS (
+	SELECT 1 UNION ALL SELECT n+1 FROM r WHERE n < 10
+) SELECT * FROM r OFFSET 7
+----
+8
+9
+10
+
+-- early termination: a recursion that never terminates on its own is
+-- stopped by the LIMIT (the same shape as the hash-join tests in the cte
+-- suite); LIMIT with OFFSET must still produce enough rows
+query T
+WITH RECURSIVE t(x) AS (
+	SELECT 1 AS x
+	UNION ALL
+	SELECT * FROM (SELECT x FROM t WHERE x < 5) tbl(i) JOIN (SELECT 1) tbl2(i) USING (i)
+) SELECT * FROM t LIMIT 3
+----
+1
+1
+1
+
+query T
+WITH RECURSIVE t(x) AS (
+	SELECT 1 AS x
+	UNION ALL
+	SELECT * FROM (SELECT x FROM t WHERE x < 5) tbl(i) JOIN (SELECT 1) tbl2(i) USING (i)
+) SELECT * FROM t LIMIT 2 OFFSET 1
+----
+1
+1

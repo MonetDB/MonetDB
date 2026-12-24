@@ -1354,8 +1354,11 @@ rel_push_topn_and_sample_down_(visitor *v, sql_rel *rel)
 			return rel;
 		}
 
-		/* duplicate topn/sample direct under union */
-		if (r && !rel_is_ref(r) && r->l && is_munion(r->op) && r->exps) {
+		/* duplicate topn/sample direct under union; not under a recursive
+		 * munion: the recursive part is re-evaluated per iteration against
+		 * the growing result table, so a limit pushed into it changes both
+		 * the rows produced and the termination of the loop (#8206) */
+		if (r && !rel_is_ref(r) && r->l && is_munion(r->op) && !is_recursive(r) && r->exps) {
 			list *rels = r->l;
 			bool changed = false;
 			for(node *n = rels->h; n; n = n->next) {
@@ -1379,7 +1382,7 @@ rel_push_topn_and_sample_down_(visitor *v, sql_rel *rel)
 		/* duplicate topn/sample + [ project-order ] under union */
 		if (r && !rp)
 			rp = r->l;
-		if (r && r->exps && is_simple_project(r->op) && !rel_is_ref(r) && !list_empty(r->r) && r->l && is_munion(rp->op)) {
+		if (r && r->exps && is_simple_project(r->op) && !rel_is_ref(r) && !list_empty(r->r) && r->l && is_munion(rp->op) && !is_recursive(rp)) {
 			list *rels = rp->l;
 
 			/* only push topn/sample once */
