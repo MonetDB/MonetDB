@@ -2065,7 +2065,11 @@ BATselect(BAT *b, BAT *s, const void *tl, const void *th,
 			}
 			BBPreclaim(bn);
 			bn = bn2;
-			if (!bi.nonil) {
+			if (!nil_matches && !bi.nonil) {
+				/* the anti-equiselect is only "x != v &&
+				 * x != nil" when nils never match; with
+				 * nil_matches, nils are ordinary values
+				 * and must be kept (#8196) */
 				bn2 = BATselect(b, s, nil, NULL, true, true, false, false);
 				if (bn2 == NULL) {
 					BBPreclaim(bn);
