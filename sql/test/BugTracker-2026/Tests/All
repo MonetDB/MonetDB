@@ -281,7 +281,7 @@ KNOWNFAIL?8010-first_value-last_value-partition-range-bug
 8154-limit-offset-groupby
 8156-constant-empty-offset-sample
 8157-pipeline-schema-identity
-8158-unreachable-case-subquery
+HAVE_HGE?8158-unreachable-case-subquery
 8159-json-filter-default
 8160-row-number-negative-upper-bound
 8161-drop-user-orphaned-grantor
@@ -309,7 +309,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8200-leftjoin-or-predicate
 8191-merge-update-reads-partition-col
 HAVE_HGE?8193-negative-left-shift
-8194-pipeline-grouped-sum-overflow
+HAVE_HGE?8194-pipeline-grouped-sum-overflow
 8201-unbounded-double
 8202-timestampdiff
 8203-url-extract-host
