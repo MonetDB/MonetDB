@@ -235,6 +235,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8186-out-of-mem-to_hex
 8188-maxlevenshtein-with-null
 HAVE_HGE?8193-negative-left-shift
+8198-simplify-sub-nil
 8199-groupby-mul-zero
 8201-unbounded-double
 8202-timestampdiff

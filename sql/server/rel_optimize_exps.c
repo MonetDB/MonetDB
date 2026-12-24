@@ -282,8 +282,9 @@ exp_simplify_math( mvc *sql, sql_exp *e, int *changes)
 				if (!f->func->s && !strcmp(f->func->base.name, "sql_add") && list_length(ll) == 2) {
 					sql_exp *lle = ll->h->data;
 					sql_exp *lre = ll->h->next->data;
-					if (exp_equal(re, lre) == 0) {
-						/* (x+a)-a = x*/
+					if (exp_equal(re, lre) == 0 && !has_nil(lre)) {
+						/* (x+a)-a = x: only valid when the cancelled
+						 * term cannot be NULL (#8198) */
 						if (subtype_cmp(exp_subtype(e), exp_subtype(lle)) != 0)
 							lle = exp_convert(sql, lle, exp_subtype(lle), exp_subtype(e));
 						if (exp_name(e))
