@@ -1,0 +1,98 @@
+-- #8208: a parenthesized query followed by ORDER BY / LIMIT / OFFSET had
+-- those outer clauses written directly into the inner SelectNode by the
+-- parser, clobbering the inner query's own ORDER BY / LIMIT / OFFSET:
+--   (SELECT * FROM t ORDER BY i LIMIT 10 OFFSET 5) ORDER BY i LIMIT 8 OFFSET 7
+-- returned rows 8..15 of t instead of 13,14,15. The three select_no_parens
+-- productions now wrap a parenthesized query that already carries its own
+-- clauses in a new "select * from (...)" node, like the UNION branch and
+-- the derived-table form do.
+statement ok
+CREATE TABLE t (i INT)
+
+statement ok
+INSERT INTO t VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),(16),(17),(18),(19),(20)
+
+-- the reported case: outer LIMIT/OFFSET after the parenthesized query
+query T
+SELECT group_concat(i ORDER BY i) FROM (
+	(SELECT * FROM t ORDER BY i LIMIT 10 OFFSET 5) ORDER BY i LIMIT 8 OFFSET 7
+) y
+----
+13,14,15
+
+-- outer ORDER BY only (no LIMIT) after the parenthesized query
+query T
+SELECT group_concat(i) FROM (
+	(SELECT * FROM t ORDER BY i LIMIT 3) ORDER BY i DESC
+) y
+----
+3,2,1
+
+-- LIMIT followed by LIMIT: the inner LIMIT wins when smaller
+query T
+SELECT group_concat(i ORDER BY i) FROM (
+	(SELECT * FROM t LIMIT 3) LIMIT 8
+) y
+----
+1,2,3
+
+-- LIMIT followed by OFFSET: offset applies to the inner result
+query T
+SELECT group_concat(i ORDER BY i) FROM (
+	(SELECT * FROM t LIMIT 3) OFFSET 1
+) y
+----
+2,3
+
+-- nested parenthesized queries, three levels of windows
+query T
+SELECT group_concat(i ORDER BY i) FROM (
+	((SELECT * FROM t ORDER BY i LIMIT 10 OFFSET 5)
+		ORDER BY i LIMIT 8 OFFSET 4) ORDER BY i LIMIT 3
+) z
+----
+10,11,12
+
+-- plain parenthesized query, nothing but the parentheses themselves
+query T
+SELECT group_concat(i ORDER BY i) FROM (
+	(SELECT * FROM t ORDER BY i LIMIT 3)
+) y
+----
+1,2,3
+
+-- parenthesized query without own clauses still takes the outer clauses
+query T
+SELECT group_concat(i) FROM (
+	(SELECT * FROM t) ORDER BY i DESC LIMIT 3
+) y
+----
+20,19,18
+
+-- controls: the derived-table form of the same windows
+query T
+SELECT i FROM (
+	SELECT * FROM t ORDER BY i LIMIT 10 OFFSET 5
+) sub ORDER BY i LIMIT 8 OFFSET 7
+----
+13
+14
+15
+
+query T
+SELECT i FROM (
+	SELECT * FROM t ORDER BY i LIMIT 3
+) sub ORDER BY i DESC
+----
+3
+2
+1
+
+-- and a UNION branch (which already wrapped correctly) is unaffected
+query T
+SELECT group_concat(i) FROM (
+	(SELECT i FROM t UNION ALL SELECT i+100 FROM t LIMIT 3) ORDER BY i DESC
+) y
+----
+3,2,1
+

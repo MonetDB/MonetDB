@@ -138,6 +138,30 @@ looks_like_url(const char *text)
 	return false;
 }
 
+/*
+ * Build a "select * from <q>" select node carrying the given ORDER BY,
+ * LIMIT, OFFSET, SAMPLE and seed.  It wraps a query that already carries
+ * its own ORDER BY / LIMIT / OFFSET / SAMPLE clauses, so that clauses
+ * appended outside the parentheses are applied to its result instead of
+ * overwriting the inner ones (#8208); the UNION / EXCEPT / INTERSECT
+ * select_clause forms use the same wrap because they have no select node
+ * to attach the outer clauses to.
+ */
+static symbol *
+newSelectNodeFrom(mvc *m, symbol *q, symbol *orderby, symbol *limit,
+				  symbol *offset, symbol *sample, symbol *seed)
+{
+	return newSelectNode(m->sa, 0,
+						 append_symbol(L(), _symbol_create_list(SQL_TABLE,
+							 append_string(append_string(L(), NULL), NULL))),
+						 NULL, _symbol_create_list(SQL_FROM, append_symbol(L(), q)),
+						 NULL, NULL, NULL, orderby,
+						 _symbol_create_list(SQL_NAME,
+											 append_list(append_string(L(), "inner"), NULL)),
+						 limit, offset, sample, seed, NULL, NULL);
+}
+
+
 %}
 /* KNOWN NOT DONE OF sql'99
  *
@@ -3969,15 +3993,17 @@ select_no_parens:
 								   $1->token == SQL_EXCEPT || $1->token == SQL_INTERSECT)) {
 					if ($1->token == SQL_SELECT) {
 						SelectNode *s = (SelectNode*)$1;
-						s -> orderby = $2;
+						if (s -> orderby || s -> limit || s -> offset || s -> sample) {
+							/* $1 is a parenthesized query that carries its own
+								* ORDER BY / LIMIT / OFFSET / SAMPLE: keep those and
+								* apply the outer ORDER BY to its result instead of
+								* overwriting them, as the derived-table form does (#8208) */
+							$$ = newSelectNodeFrom(m, $1, $2, NULL, NULL, NULL, NULL);
+						} else {
+							s -> orderby = $2;
+						}
 					} else { /* Add extra select * from .. in case of UNION, EXCEPT, INTERSECT */
-						$$ = newSelectNode(
-							SA, 0,
-							append_symbol(L(), _symbol_create_list(SQL_TABLE, append_string(append_string(L(),NULL),NULL))),
-							NULL, _symbol_create_list(SQL_FROM, append_symbol(L(), $1)),
-							NULL, NULL, NULL, $2,
-							_symbol_create_list(SQL_NAME, append_list(append_string(L(),"inner"),NULL)),
-							NULL, NULL, NULL, NULL, NULL, NULL);
+						$$ = newSelectNodeFrom(m, $1, $2, NULL, NULL, NULL, NULL);
 					}
 				} else {
 					yyerror(m, "missing SELECT operator");
@@ -3993,19 +4019,21 @@ select_no_parens:
 								   $1->token == SQL_EXCEPT || $1->token == SQL_INTERSECT)) {
 					if ($1->token == SQL_SELECT) {
 						SelectNode *s = (SelectNode*)$1;
-						s -> orderby = $2;
-						s -> offset = $3?$3->h->next->data.sym:NULL;
-						s -> limit = $3?$3->h->data.sym:NULL;
-						s -> sample = $4;
-						s -> seed = $5;
+						if (s -> orderby || s -> limit || s -> offset || s -> sample) {
+							/* $1 is a parenthesized query that carries its own
+								* ORDER BY / LIMIT / OFFSET / SAMPLE: keep those and
+								* apply the outer clauses to its result instead of
+								* overwriting them, as the derived-table form does (#8208) */
+							$$ = newSelectNodeFrom(m, $1, $2, $3?$3->h->data.sym:NULL, $3?$3->h->next->data.sym:NULL, $4, $5);
+						} else {
+							s -> orderby = $2;
+							s -> offset = $3?$3->h->next->data.sym:NULL;
+							s -> limit = $3?$3->h->data.sym:NULL;
+							s -> sample = $4;
+							s -> seed = $5;
+						}
 					} else { /* Add extra select * from .. in case of UNION, EXCEPT, INTERSECT */
-						$$ = newSelectNode(
-							SA, 0,
-							append_symbol(L(), _symbol_create_list(SQL_TABLE, append_string(append_string(L(),NULL),NULL))),
-							NULL, _symbol_create_list(SQL_FROM, append_symbol(L(), $1)),
-							NULL, NULL, NULL, $2,
-							_symbol_create_list(SQL_NAME, append_list(append_string(L(),"inner"),NULL)),
-							$3?$3->h->data.sym:NULL, $3?$3->h->next->data.sym:NULL, $4, $5, NULL, NULL);
+						$$ = newSelectNodeFrom(m, $1, $2, $3?$3->h->data.sym:NULL, $3?$3->h->next->data.sym:NULL, $4, $5);
 					}
 				} else {
 					yyerror(m, "missing SELECT operator");
@@ -4021,17 +4049,18 @@ select_no_parens:
 								   $1->token == SQL_EXCEPT || $1->token == SQL_INTERSECT)) {
 					if ($1->token == SQL_SELECT) {
 						SelectNode *s = (SelectNode*)$1;
-						s -> orderby = $2;
-						s -> sample = $3;
-						s -> seed = $4;
+						if (s -> orderby || s -> limit || s -> offset || s -> sample) {
+							/* parenthesized query with its own ORDER BY / LIMIT /
+								* OFFSET / SAMPLE clauses: wrap instead of overwriting
+								* them, as the derived-table form does (#8208) */
+							$$ = newSelectNodeFrom(m, $1, $2, NULL, NULL, $3, $4);
+						} else {
+							s -> orderby = $2;
+							s -> sample = $3;
+							s -> seed = $4;
+						}
 					} else { /* Add extra select * from .. in case of UNION, EXCEPT, INTERSECT */
-						$$ = newSelectNode(
-							SA, 0,
-							append_symbol(L(), _symbol_create_list(SQL_TABLE, append_string(append_string(L(),NULL),NULL))),
-							NULL, _symbol_create_list( SQL_FROM, append_symbol(L(), $1)),
-							NULL, NULL, NULL, $2,
-							_symbol_create_list(SQL_NAME, append_list(append_string(L(),"inner"),NULL)),
-							NULL, NULL, $3, $4, NULL, NULL);
+						$$ = newSelectNodeFrom(m, $1, $2, NULL, NULL, $3, $4);
 					}
 				} else {
 					yyerror(m, "missing SELECT operator");
@@ -4054,13 +4083,7 @@ select_no_parens:
 						SelectNode *s = (SelectNode*)$2;
 						s -> orderby = $3;
 					} else { /* Add extra select * from .. in case of UNION, EXCEPT, INTERSECT */
-						$2 = newSelectNode(
-							SA, 0,
-							append_symbol(L(), _symbol_create_list(SQL_TABLE, append_string(append_string(L(),NULL),NULL))),
-							NULL, _symbol_create_list( SQL_FROM, append_symbol(L(), $2)),
-							NULL, NULL, NULL, $3,
-							_symbol_create_list(SQL_NAME, append_list(append_string(L(),"inner"),NULL)),
-							NULL, NULL, NULL, NULL, NULL, NULL);
+						$2 = newSelectNodeFrom(m, $2, $3, NULL, NULL, NULL, NULL);
 					}
 				} else {
 					yyerror(m, "missing SELECT operator");
@@ -4083,13 +4106,7 @@ select_no_parens:
 						s -> sample = $5;
 						s -> seed = $6;
 					} else { /* Add extra select * from .. in case of UNION, EXCEPT, INTERSECT */
-						$2 = newSelectNode(
-							SA, 0,
-							append_symbol(L(), _symbol_create_list(SQL_TABLE, append_string(append_string(L(),NULL),NULL))),
-							NULL, _symbol_create_list( SQL_FROM, append_symbol(L(), $2)),
-							NULL, NULL, NULL, $3,
-							_symbol_create_list(SQL_NAME, append_list(append_string(L(),"inner"),NULL)),
-							$4?$4->h->data.sym:NULL, $4?$4->h->next->data.sym:NULL, $5, $6, NULL, NULL);
+						$2 = newSelectNodeFrom(m, $2, $3, $4?$4->h->data.sym:NULL, $4?$4->h->next->data.sym:NULL, $5, $6);
 					}
 				} else {
 					yyerror(m, "missing SELECT operator");
@@ -4110,13 +4127,7 @@ select_no_parens:
 						s -> sample = $4;
 						s -> seed = $5;
 					} else { /* Add extra select * from .. in case of UNION, EXCEPT, INTERSECT */
-						$2 = newSelectNode(
-							SA, 0,
-							append_symbol(L(), _symbol_create_list(SQL_TABLE, append_string(append_string(L(),NULL),NULL))),
-							NULL, _symbol_create_list( SQL_FROM, append_symbol(L(), $2)),
-							NULL, NULL, NULL, $3,
-							_symbol_create_list(SQL_NAME, append_list(append_string(L(),"inner"),NULL)),
-							NULL, NULL, $4, $5, NULL, NULL);
+						$2 = newSelectNodeFrom(m, $2, $3, NULL, NULL, $4, $5);
 					}
 				} else {
 					yyerror(m, "missing SELECT operator");
