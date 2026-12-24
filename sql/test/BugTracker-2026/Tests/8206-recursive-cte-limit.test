@@ -146,3 +146,4 @@ WITH RECURSIVE t(x) AS (
 ----
 1
 1
+
