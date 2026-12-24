@@ -19,7 +19,6 @@ CREATE VIEW x5 AS SELECT x4.a1 AS a1, x4.a2 as a2, x4.a3 as a3, x4.p as p from x
 statement ok
 CREATE VIEW result AS SELECT x1.a1 AS a1, x1.a2 AS a2, x5.a1 AS a3, x5.a2 AS a4, x5.a3 AS a5, x1.p * x5.p as p from x1, x5 where [x1.a1,x1.a2] maxlevhelper [x5.a1,x5.a2,x5.a3]
 
-skipif knownfail
 query T nosort
 explain show details select * from result
 ----
@@ -32,13 +31,30 @@ project (
 | | | ) [ ("x1"."a1" NOT NULL UNIQUE, "x1"."a2" NOT NULL UNIQUE) FILTER "sys"."maxlevhelper"("x4"."a1" NOT NULL UNIQUE, "x4"."a2" NOT NULL UNIQUE, "x4"."a3" NOT NULL UNIQUE) ],
 | | | select (
 | | | | project (
-| | | | | crossproduct (
-| | | | | |  [ "sys"."cnt"(varchar "sys", varchar "x3") NOT NULL as "%1"."%1" ],
-| | | | | |  [ "sys"."cnt"(varchar "sys", varchar "x4") NOT NULL as "%3"."%3" ]
-| | | | | ) [  ]
+| | | | | project (
+| | | | | |  [ "sys"."cnt"(varchar "sys", varchar "x3") NOT NULL as "%1"."%1" ]
+| | | | | ) [ "%1"."%1" NOT NULL, "sys"."cnt"(varchar "sys", varchar "x4") NOT NULL as "%3"."%3" ]
 | | | | ) [ "sys"."case"(("%1"."%1" NOT NULL) = ("%3"."%3" NOT NULL), tinyint(1) "1", tinyint(1) "0") as "foox3"."a1" ]
 | | | ) [ ("foox3"."a1") = (tinyint(1) "1") ]
 | | ) [  ]
 | ) [ "x1"."a1" NOT NULL as "a1", "x1"."a2" NOT NULL as "a2", "x4"."a1" NOT NULL as "a3", "x4"."a2" NOT NULL as "a4", "x4"."a3" NOT NULL as "a5", "sys"."sql_mul"("x1"."p" NOT NULL, "x4"."p" NOT NULL) NOT NULL as "p" ]
 ) [ "a1" NOT NULL as "result"."a1", "a2" NOT NULL as "result"."a2", "a3" NOT NULL as "result"."a3", "a4" NOT NULL as "result"."a4", "a5" NOT NULL as "result"."a5", "p" NOT NULL as "result"."p" ]
+
+statement ok
+DROP VIEW result
+
+statement ok
+DROP VIEW x5
+
+statement ok
+DROP TABLE x4
+
+statement ok
+DROP TABLE x3
+
+statement ok
+DROP TABLE x2
+
+statement ok
+DROP TABLE x1
 
