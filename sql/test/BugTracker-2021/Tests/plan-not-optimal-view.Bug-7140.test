@@ -38,7 +38,6 @@ select * from plantest0 union all
 select * from plantest1
 ) as v
 
-skipif knownfail
 query T nosort
 EXPLAIN SHOW DETAILS select
 id_r * 10000000 as id_range_base,
@@ -75,9 +74,9 @@ project (
 | | | | | ) [ "sys"."sql_div"("plantest1"."id" NOT NULL, int(24) "10000000") NOT NULL as "t"."id_r" ]
 | | | | ) [ "t"."id_r" NOT NULL ] [ "t"."id_r" NOT NULL, "sys"."count"() NOT NULL as "%1"."%1" ]
 | | | ) [ "t"."id_r" NOT NULL, "%1"."%1" NOT NULL ]
-| | ) [ "t"."id_r" NOT NULL ] [ "t"."id_r" NOT NULL, "sys"."sum" no nil ("%1"."%1" NOT NULL) NOT NULL as "%1"."%1" ]
-| ) [ "sys"."sql_mul"("t"."id_r" NOT NULL UNIQUE, int(24) "10000000") NOT NULL as "id_range_base", "%1"."%1" NOT NULL as "nrows", "t"."id_r" NOT NULL UNIQUE ]
-) [ "id_range_base" NOT NULL, "nrows" NOT NULL ] [ "t"."id_r" ASC NOT NULL UNIQUE ]
+| | ) [ "t"."id_r" NOT NULL ] [ "t"."id_r" NOT NULL, "sys"."sum" no nil ("%1"."%1" NOT NULL) as "%1"."%1" ]
+| ) [ "sys"."sql_mul"("t"."id_r" NOT NULL UNIQUE, int(24) "10000000") as "id_range_base", "%1"."%1" NOT NULL as "nrows", "t"."id_r" NOT NULL UNIQUE ]
+) [ "id_range_base", "nrows" NOT NULL ] [ "t"."id_r" ASC NOT NULL UNIQUE ]
 
 query II nosort
 select
@@ -99,7 +98,6 @@ id_r asc
 150000000
 2
 
-skipif knownfail
 query T nosort
 EXPLAIN SHOW DETAILS select
 id_r * 10000000 as id_range_base,
@@ -140,9 +138,9 @@ project (
 | | | | | ) [ "id_div" NOT NULL as "t"."id_r" ]
 | | | | ) [ "t"."id_r" NOT NULL ] [ "t"."id_r" NOT NULL, "sys"."count"() NOT NULL as "%1"."%1" ]
 | | | ) [ "t"."id_r" NOT NULL, "%1"."%1" NOT NULL ]
-| | ) [ "t"."id_r" NOT NULL ] [ "t"."id_r" NOT NULL, "sys"."sum" no nil ("%1"."%1" NOT NULL) NOT NULL as "%1"."%1" ]
-| ) [ "sys"."sql_mul"("t"."id_r" NOT NULL UNIQUE, int(24) "10000000") NOT NULL as "id_range_base", "%1"."%1" NOT NULL as "nrows", "t"."id_r" NOT NULL UNIQUE ]
-) [ "id_range_base" NOT NULL, "nrows" NOT NULL ] [ "t"."id_r" ASC NOT NULL UNIQUE ]
+| | ) [ "t"."id_r" NOT NULL ] [ "t"."id_r" NOT NULL, "sys"."sum" no nil ("%1"."%1" NOT NULL) as "%1"."%1" ]
+| ) [ "sys"."sql_mul"("t"."id_r" NOT NULL UNIQUE, int(24) "10000000") as "id_range_base", "%1"."%1" NOT NULL as "nrows", "t"."id_r" NOT NULL UNIQUE ]
+) [ "id_range_base", "nrows" NOT NULL ] [ "t"."id_r" ASC NOT NULL UNIQUE ]
 
 query II nosort
 select
