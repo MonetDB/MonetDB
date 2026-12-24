@@ -192,3 +192,4 @@ DROP TABLE q4;
 
 statement ok
 DROP TABLE mt2;
+
