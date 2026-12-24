@@ -237,6 +237,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8188-maxlevenshtein-with-null
 HAVE_HGE?8193-negative-left-shift
 8196-is-distinct-from-hash
+8197-range-join-generate-series
 8198-simplify-sub-nil
 8199-groupby-mul-zero
 8201-unbounded-double
