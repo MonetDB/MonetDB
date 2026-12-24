@@ -245,3 +245,4 @@ HAVE_HGE?8193-negative-left-shift
 8206-recursive-cte-limit
 8207-floating-round
 8211-oidx-double-with-nil
+8212-bulk-sequence-exhaustion

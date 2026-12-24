@@ -1,0 +1,186 @@
+# Bulk next_value_for on an exhausted NO CYCLE sequence must fail with
+# "Cannot generate next sequence value" instead of returning NULL and
+# out-of-range values and corrupting the sequence state (#8212).
+
+statement ok
+CREATE TABLE r10 (i INT);
+
+statement ok
+CREATE TABLE r11 (i INT);
+
+statement ok
+CREATE TABLE r13 (i INT);
+
+statement ok
+CREATE TABLE r16 (i INT);
+
+statement ok rowcount 10
+INSERT INTO r10 VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10);
+
+statement ok rowcount 11
+INSERT INTO r11 VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11);
+
+statement ok rowcount 13
+INSERT INTO r13 VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13);
+
+statement ok rowcount 16
+INSERT INTO r16 VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10),(11),(12),(13),(14),(15),(16);
+
+# negative start, positive increment: 11 valid values (-5 .. 95)
+statement ok
+CREATE SEQUENCE sys.s1 AS BIGINT START WITH -5 INCREMENT BY 10 MINVALUE -100 MAXVALUE 100 NO CYCLE;
+
+statement error HY050!Cannot generate next sequence value sys.s1
+SELECT next_value_for('sys', 's1') FROM r13;
+
+# the failed bulk request must leave the sequence state untouched
+query I
+SELECT NEXT VALUE FOR sys.s1;
+----
+-5
+
+statement ok
+DROP SEQUENCE sys.s1;
+
+# exactly 11 values fit in one bulk request ...
+statement ok
+CREATE SEQUENCE sys.s2 AS BIGINT START WITH -5 INCREMENT BY 10 MINVALUE -100 MAXVALUE 100 NO CYCLE;
+
+query I
+SELECT next_value_for('sys', 's2') FROM r11;
+----
+-5
+5
+15
+25
+35
+45
+55
+65
+75
+85
+95
+
+# ... but the 12th request cannot be served, single or bulk
+statement error HY050!Cannot generate next sequence value sys.s2
+SELECT next_value_for('sys', 's2') FROM r13;
+
+statement error HY050!Cannot generate next sequence value sys.s2
+SELECT NEXT VALUE FOR sys.s2;
+
+statement ok
+DROP SEQUENCE sys.s2;
+
+# positive start: the same bulk request failed before the fix as well
+statement ok
+CREATE SEQUENCE sys.s3 AS BIGINT START WITH 5 INCREMENT BY 10 MINVALUE -100 MAXVALUE 100 NO CYCLE;
+
+statement error HY050!Cannot generate next sequence value sys.s3
+SELECT next_value_for('sys', 's3') FROM r13;
+
+statement ok
+DROP SEQUENCE sys.s3;
+
+# CYCLE sequences keep wrapping within one bulk request
+statement ok
+CREATE SEQUENCE sys.s4 AS BIGINT START WITH 90 INCREMENT BY 10 MINVALUE -100 MAXVALUE 100 CYCLE;
+
+query I
+SELECT next_value_for('sys', 's4') FROM (VALUES (1),(2),(3),(4),(5)) AS x(i);
+----
+90
+100
+-100
+-90
+-80
+
+statement ok
+DROP SEQUENCE sys.s4;
+
+# negative increment, positive start: 16 valid values (50 .. -100)
+statement ok
+CREATE SEQUENCE sys.s5 AS BIGINT START WITH 50 INCREMENT BY -10 MINVALUE -100 MAXVALUE 100 NO CYCLE;
+
+query I
+SELECT next_value_for('sys', 's5') FROM r16;
+----
+50
+40
+30
+20
+10
+0
+-10
+-20
+-30
+-40
+-50
+-60
+-70
+-80
+-90
+-100
+
+statement error HY050!Cannot generate next sequence value sys.s5
+SELECT next_value_for('sys', 's5') FROM r13;
+
+statement ok
+DROP SEQUENCE sys.s5;
+
+# negative start, negative increment: 10 valid values (-5 .. -95)
+statement ok
+CREATE SEQUENCE sys.s6 AS BIGINT START WITH -5 INCREMENT BY -10 MINVALUE -100 MAXVALUE 100 NO CYCLE;
+
+query I
+SELECT next_value_for('sys', 's6') FROM r10;
+----
+-5
+-15
+-25
+-35
+-45
+-55
+-65
+-75
+-85
+-95
+
+statement error HY050!Cannot generate next sequence value sys.s6
+SELECT next_value_for('sys', 's6') FROM r13;
+
+statement ok
+DROP SEQUENCE sys.s6;
+
+# the same must hold for the column-default (bulk claim) path
+statement ok
+CREATE SEQUENCE sys.s7 AS BIGINT START WITH -5 INCREMENT BY 10 MINVALUE -100 MAXVALUE 100 NO CYCLE;
+
+statement ok
+CREATE TABLE t7 (id BIGINT DEFAULT NEXT VALUE FOR sys.s7, i INT);
+
+statement error HY050!Cannot generate next sequence value sys.s7
+INSERT INTO t7(i) SELECT i FROM r13;
+
+query I
+SELECT COUNT(*) FROM t7;
+----
+0
+
+statement ok
+DROP TABLE t7;
+
+statement ok
+DROP SEQUENCE sys.s7;
+
+statement ok
+DROP TABLE r10;
+
+statement ok
+DROP TABLE r11;
+
+statement ok
+DROP TABLE r13;
+
+statement ok
+DROP TABLE r16;
+
