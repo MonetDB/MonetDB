@@ -306,6 +306,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8188-maxlevenshtein-with-null
 8213-multichar-sep-no-escape
 8189-in-list-16-null
+8200-leftjoin-or-predicate
 8191-merge-update-reads-partition-col
 HAVE_HGE?8193-negative-left-shift
 8194-pipeline-grouped-sum-overflow
