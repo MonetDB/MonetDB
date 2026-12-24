@@ -67,3 +67,4 @@ query TT nosort
 SELECT a, a IS NULL FROM t5 ORDER BY a, b
 ----
 NULLX	False
+
