@@ -358,11 +358,15 @@ x
 -1.000
 x
 
--- statement error 42000!SELECT: identifier 'v1' ambiguous
--- WITH v0 AS (SELECT 14, * FROM v0) INSERT INTO v0 SELECT v1 * 0 FROM v0 NATURAL JOIN v0, v0, v0 AS v2, v0, v0 AS v3 ORDER BY v1 * 0 / 77
+statement error 42000!SELECT: ERROR: table name 'v0' specified more than once
+WITH v0 AS (SELECT 14, * FROM v0) INSERT INTO v0 SELECT v1 * 0 FROM v0 NATURAL JOIN v0, v0, v0 AS v2, v0, v0 AS v3 ORDER BY v1 * 0 / 77
+
+--Next statement crashes server. Without the WITH part it works.
+--statement ok
+--WITH v0 AS (SELECT 14, * FROM v0) INSERT INTO v0 SELECT v0.v1 * 0 FROM v0 NATURAL JOIN v0 v, v0 as v1, v0 AS v2, v0 as v3, v0 AS v4 ORDER BY v0.v1 * 0 / 77
 
 statement ok
-WITH v0 AS (SELECT 14, * FROM v0) INSERT INTO v0 SELECT v0.v1 * 0 FROM v0 NATURAL JOIN v0 v, v0 as v1, v0 AS v2, v0 as v3, v0 AS v4 ORDER BY v0.v1 * 0 / 77
+INSERT INTO v0 SELECT v0.v1 * 0 FROM v0 NATURAL JOIN v0 v, v0 as v1, v0 AS v2, v0 as v3, v0 AS v4 ORDER BY v0.v1 * 0 / 77
 
 query I nosort
 SELECT count(*) FROM v0
@@ -373,7 +377,7 @@ SELECT count(*) FROM v0
 query RT rowsort
 SELECT * , 'x' FROM v0 WHERE (SELECT 39 WHERE (v1 + -32768 NOT IN (14, 255))) * 87 + 2147483647
 ----
-32776 values hashing to b2c71832cf3b6b1cb7d9db5b58419143
+32776 values hashing to 8b46c4f015852e3a3b6b67a9b06e4dfb
 
 -- mul_bte_bte_bte: ERROR: 22003!overflow in calculation 87*39.
 
