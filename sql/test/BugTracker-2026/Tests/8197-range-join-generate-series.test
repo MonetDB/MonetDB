@@ -1,0 +1,62 @@
+query I nosort
+SELECT x FROM generate_series(10,1,-1) AS g(x), (VALUES (3,7)) AS t(lo,hi)
+WHERE x BETWEEN t.lo AND t.hi ORDER BY x
+----
+3
+4
+5
+6
+7
+
+query I nosort
+SELECT x FROM generate_series(10,1,-1) AS g(x), (VALUES (3,7)) AS t(lo,hi)
+WHERE x >= t.lo AND x <= t.hi ORDER BY x
+----
+3
+4
+5
+6
+7
+
+query II nosort
+SELECT x, lo FROM generate_series(10,1,-1) AS g(x), (VALUES (3,7),(2,4)) AS t(lo,hi)
+WHERE x BETWEEN t.lo AND t.hi ORDER BY lo, x
+----
+2	2
+3	2
+4	2
+3	3
+4	3
+5	3
+6	3
+7	3
+
+query I nosort
+SELECT x FROM generate_series(10,1,-1) AS g(x), (VALUES (3,7)) AS t(lo,hi)
+WHERE CAST(x AS INTEGER) BETWEEN t.lo AND t.hi ORDER BY x
+----
+3
+4
+5
+6
+7
+
+query I nosort
+SELECT x FROM generate_series(1,11,1) AS g(x), (VALUES (3,7)) AS t(lo,hi)
+WHERE x BETWEEN t.lo AND t.hi ORDER BY x
+----
+3
+4
+5
+6
+7
+
+query I nosort
+SELECT x FROM generate_series(10,1,-1) AS g(x) WHERE x BETWEEN 3 AND 7 ORDER BY x
+----
+3
+4
+5
+6
+7
+

@@ -181,7 +181,7 @@ dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 		}
 	}
 	/* Step 7 */
-	*res = damerau_getat(d, n, m, n);
+	*res = (int) damerau_getat(d, n, m, n);
 	ma_close(&ma_state);
 	return MAL_SUCCEED;
 }
