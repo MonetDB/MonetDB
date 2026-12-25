@@ -2818,6 +2818,8 @@ rel2bin_hash_lookup(backend *be, sql_rel *rel, stmt *left, stmt *right, sql_idx 
 	stmt *bits = stmt_atom_int(be, 1 + ((sizeof(lng)*8)-1)/(list_length(i->columns)+1));
 	sql_exp *e = en->data;
 	sql_exp *l = e->l;
+	if (e->type != e_cmp)
+		return NULL;
 	stmt *idx = bin_find_column(be, left, l->l, ma_strconcat(sql->sa, "%", i->base.name));
 	int swap_exp = 0, swap_rel = 0, semantics = 0;
 
