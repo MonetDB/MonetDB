@@ -1456,8 +1456,9 @@ backend_create_mal_func(mvc *m, sql_subfunc *sf)
 }
 
 static int
-backend_create_sql_func_body(backend *be, sql_func *f, list *restypes, list *ops, Module mod, char *fimp, bool prepare)
+backend_create_sql_func_body(backend *be, sql_subfunc *sf, list *restypes, list *ops, Module mod, char *fimp, bool prepare)
 {
+	sql_func *f = sf->func;
 	mvc *m = be->mvc;
 	Client c = be->client;
 	MalBlkPtr curBlk = c->curprg->def;
@@ -1467,18 +1468,22 @@ backend_create_sql_func_body(backend *be, sql_func *f, list *restypes, list *ops
 	sql_func *pf = NULL;
 	sql_rel *r;
 
-	allocator *sa = m->sa;
+	allocator *sa = m->sa, *nsa = NULL;
 	assert(!prepare || f->sa);
-	if (f->sa)
-		m->sa = f->sa;
+	if (prepare)
+	    nsa = create_allocator("func", false);
+	if (nsa)
+		m->sa = nsa;
 	r = rel_parse(m, f->s, f->query, prepare?m_prepare:m_instantiate);
 	if (r) {
 		r = sql_processrelation(m, r, 0, 1, 1, 0);
 		r = rel_physical(m, r);
 	}
 	if (!r) {
-		if (f->sa)
+		if (nsa) {
 			m->sa = sa;
+			ma_destroy(nsa);
+		}
 		goto cleanup;
 	}
 
@@ -1490,8 +1495,10 @@ backend_create_sql_func_body(backend *be, sql_func *f, list *restypes, list *ops
 			curInstr = table_func_create_result(curBlk, curInstr, f, restypes);
 			if( curInstr == NULL) {
 				sql_error(m, 10, SQLSTATE(HY013) MAL_MALLOC_FAIL);
-				if (f->sa)
+				if (nsa) {
 					m->sa = sa;
+					ma_destroy(nsa);
+				}
 				goto cleanup;
 			}
 		} else {
@@ -1513,8 +1520,10 @@ backend_create_sql_func_body(backend *be, sql_func *f, list *restypes, list *ops
 			(void) snprintf(buf, sizeof(buf), "A%d", argc);
 			if ((varid = newVariable(curBlk, buf, strlen(buf), type)) < 0) {
 				sql_error(m, 10, SQLSTATE(42000) "Internal error while compiling statement: variable id too long");
-				if (f->sa)
+				if (nsa) {
 					m->sa = sa;
+					ma_destroy(nsa);
+				}
 				goto cleanup;
 			}
 			curInstr = pushArgument(curBlk, curInstr, varid);
@@ -1540,14 +1549,18 @@ backend_create_sql_func_body(backend *be, sql_func *f, list *restypes, list *ops
 			}
 			if (!buf) {
 				sql_error(m, 10, SQLSTATE(HY013) MAL_MALLOC_FAIL);
-				if (f->sa)
+				if (nsa) {
 					m->sa = sa;
+					ma_destroy(nsa);
+				}
 				goto cleanup;
 			}
 			if ((varid = newVariable(curBlk, buf, strlen(buf), type)) < 0) {
 				sql_error(m, 10, SQLSTATE(42000) "Internal error while compiling statement: variable id too long");
-				if (f->sa)
+				if (nsa) {
 					m->sa = sa;
+					ma_destroy(nsa);
+				}
 				goto cleanup;
 			}
 			curInstr = pushArgument(curBlk, curInstr, varid);
@@ -1561,10 +1574,13 @@ backend_create_sql_func_body(backend *be, sql_func *f, list *restypes, list *ops
 	be->fimp = fimp; /* for recursive functions keep the generated name */
 	res = backend_dumpstmt(be, curBlk, r, prepare, 1, NULL);
 	m->forward = pf;
-	if (f->sa)
+	if (nsa)
 		m->sa = sa;
-	if (res < 0)
+	if (res < 0) {
+		if (nsa)
+			ma_destroy(nsa);
 		goto cleanup;
+	}
 	/* selectively make functions available for inlineing */
 	/* for the time being we only inline scalar functions */
 	/* and only if we see a single return value */
@@ -1605,11 +1621,52 @@ backend_create_sql_func_body(backend *be, sql_func *f, list *restypes, list *ops
 			MT_lock_unset(&sql_gencodeLock);
 			sql_error(m, 10, SQLSTATE(42000) "Internal error while compiling statement: %s", c->curprg->def->errors);
 			res = -1;
+			if (nsa)
+				ma_destroy(nsa);
 			goto cleanup;
 		}
 		if (fimp)
 			f->imp = fimp;
 		f->instantiated = TRUE; /* make sure 'instantiated' gets set after 'imp' */
+		if (nsa) {
+			/* recreate f */
+			sql_func *nf = (sql_func*)ma_zalloc(nsa, sizeof(sql_func));
+
+			*nf = *f;
+			nf->mod = f->mod;
+			if (f->imp)
+				nf->imp = ma_strdup(nsa, f->imp);
+			nf->instantiated = true;
+			if (f->ops) {
+				nf->ops = sa_list(nsa);
+				for(node *n = f->ops->h; n; n = n->next) {
+					sql_arg *a = n->data, *na = (sql_arg*)ma_alloc(nsa, sizeof(sql_arg));
+					*na = *a;
+					append(nf->ops, na);
+				}
+			}
+			if (f->res) {
+				nf->res = sa_list(nsa);
+				for(node *n = f->res->h; n; n = n->next) {
+					sql_subtype *a = n->data, *na = (sql_subtype*)ma_alloc(nsa, sizeof(sql_subtype));
+					*na = *a;
+					append(nf->res, na);
+				}
+			}
+			if (f->query)
+				nf->query = ma_strdup(nsa, f->query);
+			assert(f->s == NULL);
+			nf->sa = nsa;
+			cq *nq = qc_replace(m->qc, nsa, f->base.id, nf);
+			if (!nq) {
+				ma_destroy(nsa);
+				sql_error(m, 10, SQLSTATE(42000) "Internal error while compiling statement: prepaired query missing");
+				goto cleanup;
+			}
+			sf->func = nf;
+			if (f->sa)
+				ma_destroy(f->sa);
+		}
 	}
 	MT_lock_unset(&sql_gencodeLock);
 
@@ -1666,7 +1723,7 @@ backend_create_sql_func(backend *be, sql_subfunc *sf, list *restypes, list *ops)
 		sql_error(m, 10, "%s", ma_get_eb(m->sa)->msg);
 		freeSymbol(c->curprg);
 		goto bailout;
-	} else if (backend_create_sql_func_body(be, f, restypes, ops, prepare ? c->usermodule : getModule(modname), fimp, prepare) < 0) {
+	} else if (backend_create_sql_func_body(be, sf, restypes, ops, prepare ? c->usermodule : getModule(modname), fimp, prepare) < 0) {
 		goto bailout;
 	}
 	*be = bebackup;

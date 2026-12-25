@@ -1603,6 +1603,7 @@ InstrPtr pushPtr(MalBlkPtr mb, InstrPtr q, ptr val);
 void qc_delete(qc *cache, cq *q);
 cq *qc_find(qc *cache, int id);
 cq *qc_insert(qc *cache, allocator *sa, sql_rel *r, symbol *s, list *params, mapi_query_t type, char *codedstr, int no_mitosis);
+cq *qc_replace(qc *cache, allocator *sa, int id, sql_func *nf);
 void rel_base_use_all(mvc *sql, sql_rel *rel);
 sql_rel *rel_basetable(mvc *sql, sql_table *t, const char *tname);
 list *rel_boundvar(mvc *sql, sql_rel *rel);
