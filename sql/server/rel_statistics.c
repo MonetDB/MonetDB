@@ -699,27 +699,27 @@ rel_prune_predicates(visitor *v, sql_rel *rel)
 					break;
 				case cmp_gt:
 					if (lval_max && rval_min)
-						always_false |= (is_anti(e) ? atom_cmp(lval_max, rval_min) > 0 : atom_cmp(lval_max, rval_min) <= 0);
+						always_false |= (is_anti(e) ? atom_cmp(lval_min, rval_min) > 0 : atom_cmp(lval_max, rval_min) <= 0);
 					if (lval_min && rval_max)
-						always_true |= !has_nil(le) && !has_nil(re) && (is_anti(e) ? atom_cmp(lval_min, rval_max) <= 0 : atom_cmp(lval_min, rval_max) > 0);
+						always_true |= !has_nil(le) && !has_nil(re) && (is_anti(e) ? atom_cmp(lval_max, rval_max) <= 0 : atom_cmp(lval_min, rval_max) > 0);
 					break;
 				case cmp_gte:
 					if (lval_max && rval_min)
-						always_false |= (is_anti(e) ? atom_cmp(lval_max, rval_min) >= 0 : atom_cmp(lval_max, rval_min) < 0);
+						always_false |= (is_anti(e) ? atom_cmp(lval_min, rval_min) >= 0 : atom_cmp(lval_max, rval_min) < 0);
 					if (lval_min && rval_max)
-						always_true |= !has_nil(le) && !has_nil(re) && (is_anti(e) ? atom_cmp(lval_min, rval_max) < 0 : atom_cmp(lval_min, rval_max) >= 0);
+						always_true |= !has_nil(le) && !has_nil(re) && (is_anti(e) ? atom_cmp(lval_max, rval_max) < 0 : atom_cmp(lval_min, rval_max) >= 0);
 					break;
 				case cmp_lt:
 					if (lval_min && rval_max)
-						always_false |= (is_anti(e) ? atom_cmp(lval_min, rval_max) < 0 : atom_cmp(lval_min, rval_max) >= 0);
+						always_false |= (is_anti(e) ? atom_cmp(lval_max, rval_max) < 0 : atom_cmp(lval_min, rval_max) >= 0);
 					if (lval_max && rval_min)
-						always_true |= !has_nil(le) && !has_nil(re) && (is_anti(e) ? atom_cmp(lval_max, rval_min) >= 0 : atom_cmp(lval_max, rval_min) < 0);
+						always_true |= !has_nil(le) && !has_nil(re) && (is_anti(e) ? atom_cmp(lval_min, rval_min) >= 0 : atom_cmp(lval_max, rval_min) < 0);
 					break;
 				case cmp_lte:
 					if (lval_min && rval_max)
-						always_false |= (is_anti(e) ? atom_cmp(lval_min, rval_max) <= 0 : atom_cmp(lval_min, rval_max) > 0);
+						always_false |= (is_anti(e) ? atom_cmp(lval_max, rval_max) <= 0 : atom_cmp(lval_min, rval_max) > 0);
 					if (lval_max && rval_min)
-						always_true |= !has_nil(le) && !has_nil(re) && (is_anti(e) ? atom_cmp(lval_max, rval_min) > 0 : atom_cmp(lval_max, rval_min) <= 0);
+						always_true |= !has_nil(le) && !has_nil(re) && (is_anti(e) ? atom_cmp(lval_min, rval_min) > 0 : atom_cmp(lval_max, rval_min) <= 0);
 					break;
 				default: /* Maybe later I can do cmp_in with anti but don't forget to remove is_theta_exp check up there */
 					break;

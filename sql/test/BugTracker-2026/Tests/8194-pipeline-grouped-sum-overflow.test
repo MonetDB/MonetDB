@@ -2,23 +2,33 @@
 -- error like the regular sum aggregate, instead of silently wrapping.
 -- The pipeline group-by sum (ilockedaggr.sum) accumulated without an
 -- overflow check; both the HUGEINT and the BIGINT group overflow.
-statement ok
-CREATE TABLE t(g BIGINT, v HUGEINT)
 
 statement ok
-INSERT INTO t VALUES (1, CAST('170141183460469231731687303715884105727' AS HUGEINT)), (1, CAST('1' AS HUGEINT)), (1, CAST('7' AS HUGEINT))
+CREATE TABLE t8194(g BIGINT, v HUGEINT)
+
+statement ok
+INSERT INTO t8194 VALUES (1, CAST('170141183460469231731687303715884105727' AS HUGEINT)), (1, CAST('1' AS HUGEINT)), (1, CAST('7' AS HUGEINT))
 
 statement error 22003!overflow in sum aggregate.
-SELECT g, SUM(v) FROM t GROUP BY g
+SELECT g, SUM(v) FROM t8194 GROUP BY g
+
+statement error 22003!overflow in sum aggregate.
+SELECT SUM(v) FROM t8194
 
 statement ok
 SET pipeline = true
 
 statement error 22003!overflow in sum aggregate.
-SELECT g, SUM(v) FROM t GROUP BY g
+SELECT g, SUM(v) FROM t8194 GROUP BY g
 
 statement error 22003!overflow in sum aggregate.
-SELECT SUM(v) FROM t
+SELECT SUM(v) FROM t8194
 
 statement error 22003!overflow in sum aggregate.
 SELECT g, SUM(v) FROM (VALUES (1, CAST(9223372036854775807 AS BIGINT)), (1, 1), (1, 7)) x(g, v) GROUP BY g
+
+statement error 22003!overflow in sum aggregate.
+SELECT SUM(v) FROM (VALUES (1, CAST(9223372036854775807 AS BIGINT)), (1, 1), (1, 7)) x(g, v)
+
+statement ok
+DROP TABLE t8194

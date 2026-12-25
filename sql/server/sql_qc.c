@@ -126,6 +126,31 @@ qc_find(qc *cache, int id)
 }
 
 cq *
+qc_replace(qc *cache, allocator *sa, int id, sql_func *nf)
+{
+	cq *q, *p = NULL;
+
+	if (cache) {
+		for (q = cache->q; q; p = q, q = q->next) {
+			if (q->id == id) {
+				cq *nq = SA_ZNEW(sa, cq);
+				*nq = *q;
+				if (q->name)
+					nq->name = ma_strdup(sa, q->name);
+				nq->f = nf;
+				nq->sa = sa;
+				if (!p)
+					cache->q = nq;
+				else
+					p->next = nq;
+				return nq;
+			}
+		}
+	}
+	return NULL;
+}
+
+cq *
 qc_insert(qc *cache, allocator *sa, sql_rel *r, symbol *s, list *params, mapi_query_t type, char *cmd, int no_mitosis)
 {
 	int namelen;
