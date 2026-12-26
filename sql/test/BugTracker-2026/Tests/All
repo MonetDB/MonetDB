@@ -235,6 +235,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8208-paren-select-clauses
 8186-out-of-mem-to_hex
 8188-maxlevenshtein-with-null
+8226-remote-queries-pipeline
 HAVE_HGE?8193-negative-left-shift
 8196-is-distinct-from-hash
 8197-range-join-generate-series

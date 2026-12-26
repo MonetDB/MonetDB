@@ -229,7 +229,12 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			} else
 				pushInstruction(mb, p);
 		} else if ((getModuleId(p) == sqlRef && getFunctionId(p) == evalRef)) {
-			if (p->argc == 3) {
+			/* Bug 8226: only the legacy remote form
+			 * sql.eval(ret, db, query) carries a string query in
+			 * argument 2; the current patterns are sql.eval(ret,
+			 * cmd) and sql.eval(ret, cmd, columnar:bit), so the
+			 * branch used to fire on those as well. */
+			if (p->argc == 3 && getArgType(mb, p, 2) == TYPE_str) {
 				/* a remote sql eval is needed */
 				lookupServer(1);
 				/* turn the instruction into a local one */
@@ -247,7 +252,14 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 			}
 		} else if ((getModuleId(p) == sqlRef && getFunctionId(p) == bindRef)) {
 
-			if (p->argc == 6 && getArgType(mb, p, 4) == TYPE_str) {
+			/* Bug 8226: the legacy remote form
+			 * sql.bind(ret, db, schema, table, column, access)
+			 * has a string server name in argument 1; the
+			 * current pattern is sql.bind(ret, mvc:int, schema,
+			 * table, column, access), so the branch used to
+			 * fire on every local bind (column:str). */
+			if (p->argc == 6 && getArgType(mb, p, 4) == TYPE_str
+			    && getVarType(mb, getArg(p, 1)) == TYPE_str) {
 				int tpe;
 				j = getArg(p, 1);	/* lookupServer with key */
 				tpe = getArgType(mb, p, 0);
@@ -315,7 +327,7 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				/* perform locally */
 				for (j = p->retc; j < p->argc; j++)
 					if (location[getArg(p, j)]) {
-						q = newInstruction(0, mapiRef, rpcRef);
+						q = newInstruction(mb, mapiRef, rpcRef);
 						if (q == NULL) {
 							msg = createException(MAL, "optimizer.remote",
 												  SQLSTATE(HY013)
@@ -350,7 +362,7 @@ OPTremoteQueriesImplementation(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 				for (j = p->retc; j < p->argc; j++)
 					if (location[getArg(p, j)] == 0
 						&& !isVarConstant(mb, getArg(p, j))) {
-						q = newInstruction(0, mapiRef, putRef);
+						q = newInstruction(mb, mapiRef, putRef);
 						if (q == NULL) {
 							freeInstruction(mb, r);
 							msg = createException(MAL, "optimizer.remote",
