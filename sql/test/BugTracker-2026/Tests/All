@@ -235,6 +235,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8208-paren-select-clauses
 8186-out-of-mem-to_hex
 8188-maxlevenshtein-with-null
+8218-lateral-topn-offset
 8220-str2xml-control-chars
 8221-to-hex-oom
 8225-caseconvert-timeout-abort
