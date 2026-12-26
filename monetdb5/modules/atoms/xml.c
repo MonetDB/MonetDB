@@ -70,7 +70,7 @@ XMLquotestring(const char *s, char *buf, size_t len)
 			buf[i++] = 's';
 			buf[i++] = ';';
 		} else if ((*s & 0xFF) < 0x20) {
-			int n = snprintf(buf, len - i, "&#%d;", *s & 0xFF);
+			int n = snprintf(buf + i, len - i, "&#%d;", *s & 0xFF);
 
 			if (n < 0)
 				break;
