@@ -301,6 +301,7 @@ HAVE_HGE?8168-binary-literal-hugeint
 8183-declared-table-delete-segfault
 8184-row-value-in-subquery
 8185-decref-assertion
+8208-paren-select-clauses
 8186-out-of-mem-to_hex
 8205-null-marker-case
 8188-maxlevenshtein-with-null
@@ -310,9 +311,16 @@ HAVE_HGE?8168-binary-literal-hugeint
 8191-merge-update-reads-partition-col
 HAVE_HGE?8193-negative-left-shift
 HAVE_HGE?8194-pipeline-grouped-sum-overflow
+8196-is-distinct-from-hash
+8197-range-join-generate-series
+8198-simplify-sub-nil
+8199-groupby-mul-zero
 8201-unbounded-double
 8202-timestampdiff
 8203-url-extract-host
+8204-editdistance-utf8
+8206-recursive-cte-limit
 8207-floating-round
 8209-mergetable-negated-predicates
 8211-oidx-double-with-nil
+8212-bulk-sequence-exhaustion

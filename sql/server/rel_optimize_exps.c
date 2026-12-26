@@ -559,6 +559,91 @@ exp_simplify_math( mvc *sql, sql_exp *e, int *changes)
 		if (!f->func->s && !strcmp(f->func->base.name, "sql_div") && list_length(l) == 2) {
 			return simplify_div(sql, e, f, l, changes);
 		}
+		if (!f->func->s && !strcmp(f->func->base.name, "sql_sub") && list_length(l) == 2) {
+			sql_exp *le = l->h->data;
+			sql_exp *re = l->h->next->data;
+
+			if (exp_is_atom(le) && exp_is_atom(re)) {
+				atom *la = exp_flatten(sql, true, le);
+				atom *ra = exp_flatten(sql, true, re);
+
+				if (la && ra) {
+					atom *a = atom_sub(sql->sa, la, ra);
+
+					if (a) {
+						sql_exp *ne = exp_atom(sql->sa, a);
+						if (subtype_cmp(exp_subtype(e), exp_subtype(ne)) != 0)
+							ne = exp_convert(sql, ne, exp_subtype(ne), exp_subtype(e));
+						(*changes)++;
+						if (exp_name(e))
+							exp_prop_alias(sql->sa, ne, e);
+						return ne;
+					}
+				}
+			}
+			if (!has_nil(le) && !has_nil(re) && exp_equal(le,re) == 0) { /* a - a = 0 */
+				atom *a;
+				sql_exp *ne;
+
+				if (exp_subtype(le)->type->eclass == EC_NUM) {
+					a = atom_int(sql->sa, exp_subtype(le), 0);
+				} else if (exp_subtype(le)->type->eclass == EC_FLT) {
+					a = atom_float(sql->sa, exp_subtype(le), 0);
+				} else {
+					return e;
+				}
+				ne = exp_atom(sql->sa, a);
+				if (subtype_cmp(exp_subtype(e), exp_subtype(ne)) != 0)
+					ne = exp_convert(sql, ne, exp_subtype(ne), exp_subtype(e));
+				(*changes)++;
+				if (exp_name(e))
+					exp_prop_alias(sql->sa, ne, e);
+				return ne;
+			}
+			if (is_func(le->type)) {
+				list *ll = le->l;
+				sql_subfunc *f = le->f;
+				if (!f->func->s && !strcmp(f->func->base.name, "sql_add") && list_length(ll) == 2) {
+					sql_exp *lle = ll->h->data;
+					sql_exp *lre = ll->h->next->data;
+					if (exp_equal(re, lre) == 0 && !has_nil(lre)) {
+						/* (x+a)-a = x: only valid when the cancelled
+						 * term cannot be NULL (#8198) */
+						if (subtype_cmp(exp_subtype(e), exp_subtype(lle)) != 0)
+							lle = exp_convert(sql, lle, exp_subtype(lle), exp_subtype(e));
+						if (exp_name(e))
+							exp_prop_alias(sql->sa, lle, e);
+						(*changes)++;
+						return lle;
+					}
+					if (exp_is_atom(lle) && exp_is_atom(lre))
+						return e;
+					if (!exp_is_atom(re) && exp_is_atom(lre)) {
+						/* (x+c1)-y -> (x-y) + c1 */
+						ll->h->next->data = re;
+						l->h->next->data = lre;
+						le->f = e->f;
+						e->f = f;
+						if (!(l->h->data = exp_simplify_math(sql, le, changes)))
+							return NULL;
+						(*changes)++;
+						return e;
+					}
+					if (exp_is_atom(re) && exp_is_atom(lre)) {
+						/* (x+c1)-c2 -> (c1-c2) + x */
+						ll->h->data = lre;
+						ll->h->next->data = re;
+						l->h->next->data = lle;
+						le->f = e->f;
+						e->f = f;
+						if (!(l->h->data = exp_simplify_math(sql, le, changes)))
+							return NULL;
+						(*changes)++;
+						return e;
+					}
+				}
+			}
+		}
 		if (!f->func->s && !strcmp(f->func->base.name, "power") && list_length(l) == 2) {
 			return simplify_power(sql, e, f, l, changes);
 		}

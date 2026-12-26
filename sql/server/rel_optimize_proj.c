@@ -1581,12 +1581,21 @@ rel_simplify_groupby_columns(visitor *v, sql_rel *rel)
 
 							if ((!e1ok && e2ok) || (e1ok && !e2ok)) {
 								sql_exp *c = e1ok ? e2 : e1;
+								/* sql_mul is only injective when its constant
+								 * factor is non-NULL and non-zero: a * 0 maps
+								 * every row to the same key (#8199) */
+								if (!strcmp(sf->func->base.name, "sql_mul")) {
+									sql_exp *z = e1ok ? e1 : e2; /* the atom */
+									atom *az = z && z->type == e_atom ? (atom *)z->l : NULL;
+									if (!az || az->isnull || atom_is_zero(az))
+										searching = false;
+								}
 								bool done = false;
 								exp_col = exps_find_exp(efrel->exps, c);
 								if (exp_col)
 									c = exp_col;
 
-								while (!done) {
+								while (!done && searching) {
 									if (is_numeric_upcast(c))
 										c = c->l;
 									if (c->type == e_column) {

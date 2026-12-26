@@ -157,6 +157,32 @@ seq_restart(sql_store Store, sql_sequence *seq, lng start)
 	return 1;
 }
 
+/*
+ * Overflow-safe room check for bulk sequence generation: with steps = cnt-1
+ * (>= 0) and inc > 0,
+ *   upward:   cur + steps*inc <= max
+ *   downward: cur - steps*inc >= min
+ * must hold for all cnt values of the batch to be within the bounds.  The
+ * product is computed in unsigned 64-bit arithmetic with a wrap check, and
+ * the bound difference is exact modulo 2^64 (hence exact whenever cur is on
+ * the valid side of bound), so no lng subtraction can overflow.
+ */
+static bool
+seq_room(lng cur, lng steps, lng inc, lng bound, bool upward)
+{
+	unsigned long long p, r;
+
+	if (steps <= 0)
+		return upward ? cur <= bound : cur >= bound;
+	if (inc != 0 && (unsigned long long) steps >
+			       ~(unsigned long long) 0 / (unsigned long long) inc)
+		return false;
+	p = (unsigned long long) steps * (unsigned long long) inc;
+	r = upward ? (unsigned long long) bound - (unsigned long long) cur :
+		     (unsigned long long) cur - (unsigned long long) bound;
+	return p <= r;
+}
+
 int
 seqbulk_next_value(sql_store Store, sql_sequence *seq, lng cnt, lng* dest)
 {
@@ -182,8 +208,8 @@ seqbulk_next_value(sql_store Store, sql_sequence *seq, lng cnt, lng* dest)
 	lng cur = s->cur;
 
 	if (!seq->cycle) {
-		if ((seq->increment > 0 && s->cur > max) ||
-		    (seq->increment < 0 && s->cur < min)) {
+		if ((seq->increment > 0 && (s->cur > max || s->cur == lng_nil)) ||
+		    (seq->increment < 0 && (s->cur < min || s->cur == lng_nil))) {
 			sequence_unlock(seq);
 			return 0;
 		}
@@ -192,11 +218,19 @@ seqbulk_next_value(sql_store Store, sql_sequence *seq, lng cnt, lng* dest)
 	if (seq->increment > 0) {
 		lng inc = seq->increment; // new value = old value + inc;
 
-		if (0 < cnt && !seq->cycle && !(max > 0 && s->cur < 0)) {
-			if ((max - s->cur) >= ((cnt-1) * inc)) {
+		if (0 < cnt && !seq->cycle) {
+			if (seq_room(cur, cnt - 1, inc, max, true)) {
+				lng last = cur + (cnt - 1) * inc; /* <= max: no overflow */
 				lng ocur = s->cur;
-				s->cur += inc * cnt;
-
+				/* last+inc can leave the lng range when the
+				 * sequence is exhausted right after this batch;
+				 * mark it with lng_nil, which the entry guard
+				 * above recognises. */
+				s->cur = ((unsigned long long) last +
+					   (unsigned long long) inc >
+					   (unsigned long long) GDK_lng_max)
+						 ? lng_nil
+						 : last + inc;
 				if (!update_sequence(store, s)) {
 					s->cur = ocur;
 					sequence_unlock(seq);
@@ -219,11 +253,14 @@ seqbulk_next_value(sql_store Store, sql_sequence *seq, lng cnt, lng* dest)
 	} else { // seq->increment < 0
 		lng inc = -seq->increment; // new value = old value - inc;
 
-		if (0 < cnt && !seq->cycle && !(min < 0 && s->cur > 0)) {
-			if ((s->cur - min) >= ((cnt-1) * inc)) {
+		if (0 < cnt && !seq->cycle) {
+			if (seq_room(cur, cnt - 1, inc, min, false)) {
+				lng last = cur - (cnt - 1) * inc; /* >= min: no overflow */
 				lng ocur = s->cur;
-				s->cur -= inc * cnt;
-
+				s->cur = ((unsigned long long) last -
+					   (unsigned long long) inc <
+					   (unsigned long long) GDK_lng_min) ?
+						 lng_nil : last - inc;
 				if (!update_sequence(store, s)) {
 					s->cur = ocur;
 					sequence_unlock(seq);
