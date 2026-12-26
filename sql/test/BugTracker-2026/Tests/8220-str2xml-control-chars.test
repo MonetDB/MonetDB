@@ -1,0 +1,52 @@
+# Bug 8220: converting a string with control characters to xml lost the
+# text around the control character (E'abcdefgh\tij' became just &#9;):
+# XMLquotestring wrote the numeric entity at the start of the buffer
+# instead of at the current position, clobbering the text copied so far
+# and truncating the string at the entity.
+
+statement ok
+CREATE TYPE "xml" EXTERNAL NAME "xml";
+
+statement ok
+CREATE FUNCTION str2xml(s VARCHAR(100)) RETURNS "xml" EXTERNAL NAME "xml"."xml";
+
+query T
+SELECT str2xml(E'abcdefgh\tij');
+----
+abcdefgh&#9;ij
+
+query T
+SELECT str2xml(E'ab\ncd<e');
+----
+ab&#10;cd&lt;e
+
+# controls
+query T
+SELECT str2xml('abcdefghij');
+----
+abcdefghij
+
+query T
+SELECT str2xml('ab<cd&e');
+----
+ab&lt;cd&amp;e
+
+query T
+SELECT str2xml(E'\tij');
+----
+&#9;ij
+
+query T
+SELECT XMLCONCAT(str2xml('abcdefgh'), str2xml(E'\tij'));
+----
+abcdefgh&#9;ij
+
+query T
+SELECT str2xml(E'a\rb');
+----
+a&#13;b
+
+query T
+SELECT str2xml(E'x\ty\tz');
+----
+x&#9;y&#9;z

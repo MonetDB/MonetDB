@@ -324,6 +324,7 @@ HAVE_HGE?8194-pipeline-grouped-sum-overflow
 8211-oidx-double-with-nil
 8212-bulk-sequence-exhaustion
 8213-multichar-sep-no-escape
+8220-str2xml-control-chars
 8221-to-hex-oom
 8225-caseconvert-timeout-abort
 8226-remote-queries-pipeline
