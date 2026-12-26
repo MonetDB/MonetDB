@@ -7343,9 +7343,8 @@ BATcaseconvert(BAT *b, BAT *s, int direction, const char *restrict func)
 	}
 	ma_close(&ta_state);
 	BATsetcount(bn, ci.ncand);
+	TIMEOUT_CHECK(qry_ctx, GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx));
 	bat_iterator_end(&bi);
-	TIMEOUT_CHECK(qry_ctx,
-		      GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx));
 	bn->tnil = false;
 	bn->tnonil = false;
 	bn->tkey = BATcount(bn) <= 1;
