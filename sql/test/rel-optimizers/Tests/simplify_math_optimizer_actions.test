@@ -79,11 +79,11 @@ EXPLAIN SHOW ALL DETAILS SELECT a / 1 FROM nums
 ----
 simplify_math 1
 
-# 0 / a = 0
+# 0 / a = 0 (only for a constant a: nums.a holds 0, so 0/0 is NULL,
+# not 0 -- the rule requires an atom divisor)
 query T python .explain.optimizer_actions
 EXPLAIN SHOW ALL DETAILS SELECT 0 / a FROM nums
 ----
-simplify_math 1
 
 # =======================================
 # NEGATION
@@ -117,11 +117,10 @@ EXPLAIN SHOW ALL DETAILS SELECT (a - a) + b FROM nums
 ----
 simplify_math 2
 
-# (0 / a) + b = b
+# (0 / a) + b = b (0/a no longer fires for the column a, see above)
 query T python .explain.optimizer_actions
 EXPLAIN SHOW ALL DETAILS SELECT (0 / a) + b FROM nums
 ----
-simplify_math 2
 
 # (a * 0) + b = b
 query T python .explain.optimizer_actions
