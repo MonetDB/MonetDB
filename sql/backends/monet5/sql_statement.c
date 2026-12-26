@@ -1388,7 +1388,7 @@ stmt_limit(backend *be, stmt *col, stmt *piv, stmt *gid, stmt *offset, stmt *lim
 					goto bailout;
 				q = pushArgument(mb, q, limit->nr);
 				q = pushArgument(mb, q, offset->nr);
-				q = pushBit(mb, q, nr_obe > 1); /* reduce to offset and limit on last call */
+				q = pushBit(mb, q, false);
 				q = pushNilBat(mb, q);	/* candidates */
 				if (g)					/* grouped case */
 					q = pushArgument(mb, q, g);
