@@ -1478,18 +1478,17 @@ VLTgenerator_join(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	} while (0)
 
 /* The operands of a join operation can either be defined on a generator */
-#define VLTrangejoin(TPE, ABS, FLOOR)					\
+#define VLTrangejoin(TPE)						\
 	do {								\
-		TPE f, f1, l, s;					\
-		TPE *vlow, *vhgh;					\
-		BUN w;							\
-		f = *getArgReference_##TPE(stk, p, 1);			\
-		l = *getArgReference_##TPE(stk, p, 2);			\
-		if (p->argc == 3)					\
-			s = f < l ? (TPE) 1 : (TPE) - 1;		\
-		else							\
-			s = *getArgReference_##TPE(stk, p, 3);		\
-		incr = s > 0;						\
+		const TPE f = *getArgReference_##TPE(stk, p, 1);	\
+		const TPE l = *getArgReference_##TPE(stk, p, 2);	\
+		const TPE s = p->argc == 3				\
+			? f < l ? (TPE) 1 : (TPE) -1			\
+			: *getArgReference_##TPE(stk, p, 3);		\
+		TPE f1;							\
+		const TPE *vlow, *vhgh;					\
+		TPE vl, vh;						\
+									\
 		if (s == 0 || (f > l && s > 0) || (f < l && s < 0)) {	\
 			BBPreclaim(bln);				\
 			BBPreclaim(brn);				\
@@ -1500,19 +1499,56 @@ VLTgenerator_join(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		}							\
 		vlow = (TPE *) Tloc(blow, 0);				\
 		vhgh = (TPE *) Tloc(bhgh, 0);				\
-		for (; cnt > 0; cnt--, done++, o++, vlow++, vhgh++) {	\
-			f1 = f + FLOOR(ABS(*vlow - f) / ABS(s)) * s;	\
-			if (f1 < *vlow)					\
-				f1 += s;				\
-			w = (BUN) FLOOR(ABS(f1 - f) / ABS(s));		\
-			for (; (f1 > *vlow || (li && f1 == *vlow)) &&	\
-			       (f1 < *vhgh || (ri && f1 == *vhgh));	\
-			     f1 += s, w++) {				\
-				if (c == limit)				\
-					VLTrangeExpand();		\
-				*ol++ = (oid) w;			\
-				*or++ = o;				\
-				c++;					\
+		for (done = 0; done < cnt; done++, o++, vlow++, vhgh++) { \
+			vl = *vlow;					\
+			vh = *vhgh;					\
+			if (symmetric && vh < vl) {			\
+				f1 = vl;				\
+				vl = vh;				\
+				vh = f1;				\
+				tli = ri;				\
+				tri = li;				\
+			} else {					\
+				tli = li;				\
+				tri = ri;				\
+			}						\
+			if (s > 0) {					\
+				if (vl < f)				\
+					vl = f;				\
+				w = (BUN) ((vl - f) / s);		\
+				f1 = (TPE) (f + w * s);			\
+				if (f1 < vl || (!tli && f1 == vl)) {	\
+					w++;				\
+					f1 += s;			\
+				}					\
+				while ((f1 < vh || (tri && f1 == vh)) && f1 < l) { \
+					if (c == limit)			\
+						VLTrangeExpand();	\
+					*ol++ = (oid) w;		\
+					*or++ = o;			\
+					c++;				\
+					f1 += s;			\
+					w++;				\
+				}					\
+			} else {					\
+				if (vh > f)				\
+					vh = f;				\
+				w = (BUN) ((f - vh) / -s);		\
+				f1 = (TPE) (f + (lng) w * s);		\
+				if (f1 < vh || (!tri && f1 == vh)) {	\
+					w++;				\
+					f1 += s;			\
+				}					\
+				while ((f1 > vl || (tli && f1 == vl)) && f1 > l) { \
+					if (c == limit)			\
+						VLTrangeExpand();	\
+					*ol++ = (oid) w;		\
+					*or++ = o;			\
+					c++;				\
+					f1 += s;			\
+					w++;				\
+				}					\
+									\
 			}						\
 		}							\
 	} while (0)
@@ -1521,10 +1557,9 @@ static str
 VLTgenerator_rangejoin(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	BAT *blow = NULL, *bhgh = NULL, *bln = NULL, *brn = NULL;
-	bit li, ri;
-	BUN limit, cnt, done = 0, c = 0;
-	oid o = 0, *ol, *or;
-	int tpe, incr = 0;
+	bool tli, tri;		/* to implement symmetric */
+	BUN limit, done, c = 0, w;
+	oid o, *ol, *or;
 	InstrPtr p = NULL;
 	str msg = MAL_SUCCEED;
 
@@ -1547,19 +1582,25 @@ VLTgenerator_rangejoin(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		      SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
 	}
 	/* ToDo handle cands ie arguments 5,6 */
-	li = *getArgReference_bit(stk, pci, 7);
-	ri = *getArgReference_bit(stk, pci, 8);
-	bit anti = *getArgReference_bit(stk, pci, 9);
-	bit nil = *getArgReference_bit(stk, pci, 10);
-	lng estimate = *getArgReference_lng(stk, pci, 11);
-	/* ToDo handle anti, symmetric and estimate */
-	(void) anti;
-	(void) nil;
-	(void) estimate;
+	const bool li = *getArgReference_bit(stk, pci, 7);
+	const bool ri = *getArgReference_bit(stk, pci, 8);
+	const bit anti = *getArgReference_bit(stk, pci, 9);
+	const bit symmetric = *getArgReference_bit(stk, pci, 10);
+	const lng estimate = *getArgReference_lng(stk, pci, 11);
+	/* ToDo handle anti */
+	if (anti) {
+		BBPreclaim(blow);
+		BBPreclaim(bhgh);
+		throw(MAL, "generator.rangejoin",
+		      SQLSTATE(0A000) PROGRAM_NYI);
+	}
 
-	cnt = BATcount(blow);
-	limit = 2 * cnt; // top off result before expansion
-	tpe = blow->ttype;
+	const BUN cnt = BATcount(blow);
+	if (is_lng_nil(estimate) || estimate < 0 || estimate > (lng) BUN_MAX)
+		limit = 2 * cnt;
+	else
+		limit = (BUN) estimate;
+	const int tpe = blow->ttype;
 	o = blow->hseqbase;
 
 	bln = COLnew(0, TYPE_oid, limit, TRANSIENT);
@@ -1578,32 +1619,32 @@ VLTgenerator_rangejoin(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	/* The actual join code for generators be injected here */
 	switch (tpe) {
 	case TYPE_bte:
-		VLTrangejoin(bte, abs, IDENTITY);
+		VLTrangejoin(bte);
 		break;
 	case TYPE_sht:
-		VLTrangejoin(sht, abs, IDENTITY);
+		VLTrangejoin(sht);
 		break;
 	case TYPE_int:
-		VLTrangejoin(int, abs, IDENTITY);
+		VLTrangejoin(int);
 		break;
 	case TYPE_lng:
-		VLTrangejoin(lng, llabs, IDENTITY);
+		VLTrangejoin(lng);
 		break;
 #ifdef HAVE_HGE
 	case TYPE_hge:
-		VLTrangejoin(hge, HGE_ABS, IDENTITY);
+		VLTrangejoin(hge);
 		break;
 #endif
 	case TYPE_flt:
-		VLTrangejoin(flt, fabsf, floorf);
+		VLTrangejoin(flt);
 		break;
 	case TYPE_dbl:
-		VLTrangejoin(dbl, fabs, floor);
+		VLTrangejoin(dbl);
 		break;
 	default:
 		// if( tpe == TYPE_date || tpe == TYPE_timestamp){
 		// it is easier to produce the date or timestamp series
-		// then to estimate the possible index
+		// than to estimate the possible index
 		//}
 		BBPreclaim(bln);
 		BBPreclaim(brn);
@@ -1613,20 +1654,18 @@ VLTgenerator_rangejoin(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 	}
 
 	BATsetcount(bln, c);
-	bln->tsorted = bln->trevsorted = false;
 	bln->tkey = false;
 	bln->tnil = false;
-	bln->tnonil = false;
-	bln->tsorted = incr || c <= 1;
-	bln->trevsorted = !incr || c <= 1;
+	bln->tnonil = true;
+	bln->tsorted = cnt <= 1;
+	bln->trevsorted = c <= 1;
 
 	BATsetcount(brn, c);
-	brn->tsorted = brn->trevsorted = false;
 	brn->tkey = false;
 	brn->tnil = false;
-	brn->tnonil = false;
-	brn->tsorted = incr || c <= 1;
-	brn->trevsorted = !incr || c <= 1;
+	brn->tnonil = true;
+	brn->tsorted = cnt <= 1;
+	brn->trevsorted = cnt <= 1;
 	*getArgReference_bat(stk, pci, 0) = bln->batCacheid;
 	BBPkeepref(bln);
 	*getArgReference_bat(stk, pci, 1) = brn->batCacheid;

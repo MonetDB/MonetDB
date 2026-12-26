@@ -1,0 +1,57 @@
+# Bug 8218: a correlated LATERAL subquery with a multi-key ORDER BY and
+# LIMIT n OFFSET m ignored the OFFSET (it returned n+m rows per outer row),
+# because the groupedfirstn "return skipped" bit folded the offset into the
+# limit.
+
+statement ok
+CREATE TABLE g (grp INTEGER);
+
+statement ok
+INSERT INTO g VALUES (1), (2);
+
+statement ok
+CREATE TABLE t (grp INTEGER, v INTEGER);
+
+statement ok
+INSERT INTO t VALUES (1,10),(1,20),(1,30),(1,40),(1,50),(2,60),(2,70),(2,80),(2,90),(2,100);
+
+query II
+SELECT g.grp, x.v FROM g, LATERAL (SELECT t.v FROM t WHERE t.grp = g.grp ORDER BY t.v, t.grp LIMIT 2 OFFSET 1) AS x ORDER BY g.grp, x.v;
+----
+1	20
+1	30
+2	70
+2	80
+
+query II
+SELECT g.grp, x.v FROM g, LATERAL (SELECT t.v FROM t WHERE t.grp = g.grp ORDER BY t.v DESC, t.grp LIMIT 2 OFFSET 2) AS x ORDER BY g.grp, x.v;
+----
+1	20
+1	30
+2	70
+2	80
+
+# control: one ORDER BY key
+query II
+SELECT g.grp, x.v FROM g, LATERAL (SELECT t.v FROM t WHERE t.grp = g.grp ORDER BY t.v LIMIT 2 OFFSET 1) AS x ORDER BY g.grp, x.v;
+----
+1	20
+1	30
+2	70
+2	80
+
+# control: two keys, no OFFSET
+query II
+SELECT g.grp, x.v FROM g, LATERAL (SELECT t.v FROM t WHERE t.grp = g.grp ORDER BY t.v, t.grp LIMIT 2) AS x ORDER BY g.grp, x.v;
+----
+1	10
+1	20
+2	60
+2	70
+
+# control: two keys with OFFSET, not correlated
+query I
+SELECT t.v FROM t WHERE t.grp = 1 ORDER BY t.v, t.grp LIMIT 2 OFFSET 1;
+----
+20
+30

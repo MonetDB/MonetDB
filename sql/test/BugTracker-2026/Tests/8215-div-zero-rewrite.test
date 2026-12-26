@@ -1,0 +1,39 @@
+# Bug 8215: simplify_div rewrote 0/a to the constant 0 and a/a to 1 even
+# when a was a column that could hold 0, hiding the division by zero.
+# The rewrites now require a constant denominator.
+
+statement ok
+CREATE TABLE z (a INT NOT NULL)
+
+statement ok
+INSERT INTO z VALUES (0)
+
+statement error 22012!division by zero.
+SELECT 0 / a FROM z
+
+statement error 22012!division by zero.
+SELECT a / a FROM z
+
+statement error 22012!division by zero.
+SELECT 1 / a FROM z
+
+statement error 22012!division by zero.
+SELECT 0 / 0
+
+# controls: with a = 5 the rewrites give the same results as evaluation
+
+statement ok
+CREATE TABLE z5 (a INT NOT NULL)
+
+statement ok
+INSERT INTO z5 VALUES (5)
+
+query I
+SELECT 0 / a FROM z5
+----
+0
+
+query I
+SELECT a / a FROM z5
+----
+1

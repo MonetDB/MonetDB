@@ -60,21 +60,24 @@ static str
 dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 		   int replace_cost, int transpose_cost)
 {
-	lng *d;						/* pointer to matrix */
-	int n;						/* length of s */
-	int m;						/* length of t */
-	int i;						/* iterates through s */
-	int j;						/* iterates through t */
-	char s_i;					/* ith character of s */
-	char t_j;					/* jth character of t */
-	int cost;					/* cost */
-	lng cell;					/* contents of target cell */
-	lng above;					/* contents of cell immediately above */
+	lng *d;					/* pointer to matrix */
+	uint32_t *sc;				/* code points of s */
+	uint32_t *tc;				/* code points of t */
+	int n;					/* number of characters in s */
+	int m;					/* number of characters in t */
+	int i;					/* iterates through s */
+	int j;					/* iterates through t */
+	uint32_t s_i;				/* ith character of s */
+	uint32_t t_j;				/* jth character of t */
+	int cost;				/* cost */
+	lng cell;				/* contents of target cell */
+	lng above;				/* contents of cell immediately above */
 	lng left;					/* contents of cell immediately to left */
-	lng diag;					/* contents of cell immediately above and to left */
-	lng sz;						/* number of bytes in matrix */
+	lng diag;				/* contents of cell immediately above and to left */
+	lng sz;					/* number of bytes allocated */
 	lng diag2 = 0, cost2 = 0;
-	lng distance;
+	const char *p;
+	uint32_t c;
 
 	if (strNil(s) || strNil(t)) {
 		*res = int_nil;
@@ -82,8 +85,8 @@ dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 	}
 
 	/* Step 1 */
-	n = (int) strlen(s);		/* 64bit: assume strings are less than 2 GB */
-	m = (int) strlen(t);
+	n = (int) UTF8_strlen(s);	/* 64bit: assume strings are less than 2 GB */
+	m = (int) UTF8_strlen(t);
 	if (n == 0) {
 		*res = m;
 		return MAL_SUCCEED;
@@ -95,18 +98,45 @@ dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 
 	/* Use lng cells so candidate costs cannot wrap before the minimum is
 	 * known; an intermediate cell may exceed INT_MAX while the final
-	 * distance is still representable via a cheaper path. */
-	sz = (((lng)n) + 1) * (((lng)m) + 1) * sizeof(lng);
+	 * distance is still representable via a cheaper path.  The two
+	 * code-point arrays are allocated together with the matrix. */
+	sz = ((lng)n + (lng)m) * sizeof(uint32_t) +
+	     (((lng)n) + 1) * (((lng)m) + 1) * sizeof(lng);
 	if (sz > (LL_CONSTANT(1)<<28))
 		throw(MAL, "dameraulevenshtein", SQLSTATE(HY013) MAL_MALLOC_FAIL);
 
 	allocator *ma = MT_thread_getallocator();
 	allocator_state ma_state = ma_open(ma);
 
-	d = (lng *) ma_alloc(ma, (size_t)sz);
-	if (d == NULL) {
+	uint32_t *buf = ma_alloc(ma, (size_t)sz);
+	if (buf == NULL) {
 		ma_close(&ma_state);
 		throw(MAL, "dameraulevenshtein", SQLSTATE(HY013) MAL_MALLOC_FAIL);
+	}
+	sc = buf;
+	tc = buf + n;
+	d = (lng *)(tc + m);
+
+	/* decode the UTF-8 strings into code points, like levenshtein2 does */
+	p = s;
+	for (i = 0; i < n; i++) {
+		p = nextchar(p, &c);
+		if (p == NULL) {
+			ma_close(&ma_state);
+			throw(MAL, "dameraulevenshtein",
+			      "Illegal unicode code point");
+		}
+		sc[i] = c;
+	}
+	p = t;
+	for (j = 0; j < m; j++) {
+		p = nextchar(p, &c);
+		if (p == NULL) {
+			ma_close(&ma_state);
+			throw(MAL, "dameraulevenshtein",
+			      "Illegal unicode code point");
+		}
+		tc[j] = c;
 	}
 
 	/* Step 2 */
@@ -118,10 +148,10 @@ dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 	}
 	/* Step 3 */
 	for (i = 1; i <= n; i++) {
-		s_i = s[i - 1];
+		s_i = sc[i - 1];
 		/* Step 4 */
 		for (j = 1; j <= m; j++) {
-			t_j = t[j - 1];
+			t_j = tc[j - 1];
 			/* Step 5 */
 			if (s_i == t_j) {
 				cost = 0;
@@ -135,22 +165,22 @@ dameraulevenshtein(int *res, const char *s, const char *t, int insdel_cost,
 			if (j >= 2 && i >= 2) {
 				/* NEW: detect transpositions */
 				diag2 = damerau_getat(d, i - 2, j - 2, n);
-				if (s[i - 2] == t[j - 1] && s[i - 1] == t[j - 2]) {
+				if (sc[i - 2] == tc[j - 1] && sc[i - 1] == tc[j - 2]) {
 					cost2 = transpose_cost;
 				} else {
 					cost2 = 2;
 				}
 				cell = MIN4(above + insdel_cost, left + insdel_cost,
-					    diag + cost, diag2 + cost2);
+							diag + cost, diag2 + cost2);
 			} else {
 				cell = MIN3(above + insdel_cost, left + insdel_cost,
-					    diag + cost);
+							diag + cost);
 			}
 			damerau_putat(d, i, j, n, cell);
 		}
 	}
 	/* Step 7 */
-	distance = damerau_getat(d, n, m, n);
+	lng distance = damerau_getat(d, n, m, n);
 	ma_close(&ma_state);
 	if (distance > INT_MAX || distance < INT_MIN)
 		throw(MAL, "dameraulevenshtein", SQLSTATE(22003) "overflow in calculation");
@@ -174,7 +204,7 @@ TXTSIMdameraulevenshtein2(Client ctx, int *result, const char *const *s, const c
 
 static str
 TXTSIMdameraulevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk,
-			 InstrPtr pci)
+						 InstrPtr pci)
 {
 	(void) ctx;
 	(void) mb;
@@ -196,7 +226,7 @@ TXTSIMdameraulevenshtein(Client ctx, MalBlkPtr mb, MalStkPtr stk,
 	}
 
 	return dameraulevenshtein(res, x, y, insdel_cost, replace_cost,
-				  transpose_cost);
+							  transpose_cost);
 }
 
 /* Levenshtein OP but with column externally allocated.  The result is
