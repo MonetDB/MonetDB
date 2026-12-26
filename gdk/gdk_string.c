@@ -7341,9 +7341,9 @@ BATcaseconvert(BAT *b, BAT *s, int direction, const char *restrict func)
 			goto bailout;
 		}
 	}
-	ma_close(&ta_state);
 	BATsetcount(bn, ci.ncand);
 	TIMEOUT_CHECK(qry_ctx, GOTO_LABEL_TIMEOUT_HANDLER(bailout, qry_ctx));
+	ma_close(&ta_state);
 	bat_iterator_end(&bi);
 	bn->tnil = false;
 	bn->tnonil = false;
