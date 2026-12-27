@@ -819,6 +819,62 @@ mark_join_sides(allocator *ta, list *rels, list *exps,
 	*R3 = r3;
 }
 
+/* all columns of e must be found in a (and/or b) -- rel_has_exp only
+ * checks that some column is found (and a freshly created crossproduct
+ * has no attr yet) */
+static bool
+exp_cols_covered(sql_rel *a, sql_rel *b, sql_exp *e)
+{
+	if (!e)
+		return true;
+	switch (e->type) {
+	case e_column:
+		return rel_find_nid(a, e->nid) || (b && rel_find_nid(b, e->nid));
+	case e_convert:
+		return exp_cols_covered(a, b, e->l);
+	case e_func:
+	case e_aggr:
+		if (e->l) {
+			for (node *n = ((list *) e->l)->h; n; n = n->next)
+				if (!exp_cols_covered(a, b, n->data))
+					return false;
+		}
+		return true;
+	case e_cmp:
+		if (e->flag == cmp_filter) {
+			list *l = (list *) e->l, *r = (list *) e->r;
+			for (node *n = l ? l->h : NULL; n; n = n->next)
+				if (!exp_cols_covered(a, b, n->data))
+					return false;
+			for (node *n = r ? r->h : NULL; n; n = n->next)
+				if (!exp_cols_covered(a, b, n->data))
+					return false;
+			return true;
+		} else if (e->flag == cmp_in) {
+			/* e->l is a single exp, e->r the list of values */
+			if (!exp_cols_covered(a, b, e->l))
+				return false;
+			list *r = (list *) e->r;
+			for (node *n = r ? r->h : NULL; n; n = n->next)
+				if (!exp_cols_covered(a, b, n->data))
+					return false;
+			return true;
+		} else if (e->flag == cmp_con || e->flag == cmp_dis) {
+			list *l = (list *) e->l;
+			for (node *n = l ? l->h : NULL; n; n = n->next)
+				if (!exp_cols_covered(a, b, n->data))
+					return false;
+			return true;
+		}
+		return exp_cols_covered(a, b, e->l) && exp_cols_covered(a, b, e->r) &&
+			(!e->f || exp_cols_covered(a, b, e->f));
+	case e_atom:
+	case e_psm:
+		return true;
+	}
+	return true;
+}
+
 static sql_rel *
 order_joins_bushy( visitor *v, list *rels, list *exps)
 {
@@ -859,8 +915,6 @@ order_joins_bushy( visitor *v, list *rels, list *exps)
 		append(pairs[i].exps, e);
 	}
 
-	/* open problem, some expressions use more than 2 relations */
-	/* For example a.x = b.y * c.z; */
 	void *data = v->data;
 	while(list_length(rels) >= 2) {
 		sql_rel *l = NULL, *r = NULL;
@@ -870,28 +924,32 @@ order_joins_bushy( visitor *v, list *rels, list *exps)
 			if (!pairs[min_pos].cost || (pairs[i].cost && pairs[min_pos].cost > pairs[i].cost))
 				min_pos = i;
 		}
-		if (pairs[min_pos].cost == 0) {
+		cje = pairs[min_pos].exps && pairs[min_pos].exps->h
+			? pairs[min_pos].exps->h->data : NULL;
+		if (!cje) {
 			if (VERBOSE)
 				printf("max cost 0\n");
 			break;
 		}
-		cje = pairs[min_pos].exps->h->data;
 		if (VERBOSE)
 			printf("%d %F\n", min_pos, pairs[min_pos].cost);
-		pairs[min_pos].cost = 0;
-		//assert(list_length(pairs[min_pos].exps->h->data) == 1);
-		if (VERBOSE)
-			_exps_print(v->sql, pairs[min_pos].exps);
-
-		list_remove_data(exps, NULL, cje);
 		if (cje->type == e_cmp) {
 			l = rels_a[r1[cje->tmp]];
 			r = rels_a[r2[cje->tmp]];
 		}
+		if (pairs[min_pos].cost == 0 &&
+		    !(cje->flag == cmp_filter && cje->f && l && r && l != r)) {
+			if (VERBOSE)
+				printf("max cost 0\n");
+			break;
+		}
+		pairs[min_pos].cost = 0;
+		if (VERBOSE)
+			_exps_print(v->sql, pairs[min_pos].exps);
+
+		list_remove_data(exps, NULL, cje);
 
 		if (l && r && l != r) {
-			list_remove_data(rels, NULL, l);
-			list_remove_data(rels, NULL, r);
 			/* Create a relation between l and r. Since the calling
 			   functions rewrote the join tree, into a list of expressions
 			   and a list of (simple) relations, there are no outer joins
@@ -899,8 +957,16 @@ order_joins_bushy( visitor *v, list *rels, list *exps)
 			   */
 			rsingle = is_single(r);
 			reset_single(r);
-			exp_set_uniques(cje, l, r);
+			if (!exp_cols_covered(l, r, cje)) { /* complex join expresion, possibly spanning three relations */
+				set_single(r);
+				list_append(exps, cje);
+				list_remove_data(pairs[min_pos].exps, NULL, cje);
+				continue;
+			}
+			list_remove_data(rels, NULL, l);
+			list_remove_data(rels, NULL, r);
 			sql_rel *top = rel_crossproduct(v->sql->sa, l, r, op_join);
+			exp_set_uniques(cje, l, r);
 			if (rsingle)
 				set_single(r);
 			rel_join_add_exp(v->sql->sa, top, cje);
@@ -927,14 +993,29 @@ order_joins_bushy( visitor *v, list *rels, list *exps)
 			for (node *en = exps->h; en; ) {
 				node *next = en->next;
 				sql_exp *e = en->data;
-				if (rel_rebind_exp(v->sql, top, e)) {
+				if (exp_cols_covered(l, r, e) && rel_rebind_exp(v->sql, top, e)) {
 					rel_join_add_exp(v->sql->sa, top, e);
 					list_remove_data(exps, NULL, e);
 				}
 				en = next;
 			}
 			top = rel_estimate(v, top); /* we need stats */
+			/* replace the left operand's slot with the new join (and drop
+			 * the right one) so the operand order of the remaining
+			 * crossproduct chain is preserved (#7615) */
 			append(rels, top);
+			if (0)
+			{
+				node *rn = NULL;
+				for (node *q = rels->h; q; q = q->next) {
+					if (q->data == l)
+						q->data = top;
+					else if (q->data == r)
+						rn = q;
+				}
+				if (rn)
+					list_remove_node(rels, NULL, rn);
+			}
 
 			uint64_t lr = r1[cje->tmp], rr = r2[cje->tmp];
 			for (int i = 0; i<nr_pairs; i++) {

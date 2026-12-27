@@ -4114,6 +4114,12 @@ gdk_export size_t GDK_mem_maxsize;	/* max allowed size of committed
 					 * memory */
 gdk_export size_t GDK_vm_maxsize;	/* max allowed size of reserved vm */
 
+/* A heap based topn (the heapn sink) pre-allocates one row slot per
+ * requested LIMIT row. Limits beyond this many rows are not compiled into
+ * a heap based topn (a sort based limit operator is used instead), and the
+ * heap itself rejects larger sizes. */
+#define GDK_topn_maxrows ((BUN)(GDK_mem_maxsize / 64))
+
 gdk_export void *GDKmmap(const char *path, int mode, size_t len)
 	ATTR_WARN_UNUSED_RESULT;
 gdk_export gdk_return GDKmunmap(void *addr, size_t len);

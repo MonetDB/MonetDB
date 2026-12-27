@@ -564,11 +564,8 @@ sql_mod_propagate_statistics(mvc *sql, sql_exp *e)
 	if (exp_is_atom(d) && d->type != e_func) {
 		while (d && d->type == e_convert)
 			d = d->l;
-		atom *a = d ? (atom*)d->l : NULL;
+		atom *a = (d && d->type == e_atom) ? (atom *) d->l : NULL;
 		if (a && !a->isnull && a->tpe.type && a->tpe.type->eclass == EC_NUM) {
-			/* mod takes the sign of the dividend, so a non-zero constant
-			 * divisor a produces the values -(|a|-1) .. |a|-1, not 0 .. a
-			 * (#8210) */
 			atom *absd = atom_absolute(sql->sa, atom_copy(sql->sa, a));
 			atom *dm1 = absd ? atom_sub(sql->sa, absd, atom_int(sql->sa, &(absd->tpe), 1)) : NULL;
 			atom *min = dm1 ? atom_neg(sql->sa, dm1) : NULL;

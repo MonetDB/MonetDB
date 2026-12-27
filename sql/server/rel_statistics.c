@@ -1185,7 +1185,9 @@ rel_get_statistics_(visitor *v, sql_rel *rel)
 								el = e->l;
 								el = rel_find_exp(r, el);
 							}
-							if ((up = find_prop(el->p, PROP_NUNIQUES)))
+							/* the column may not be found on either side (e.g. a filter
+								 * exp merged onto the join by rel_push_select_down) */
+							if (el && (up = find_prop(el->p, PROP_NUNIQUES)))
 								lu = MIN((BUN) up->value.dval, lv);
 							if (er->type == e_column && (is_select(r->op) || is_basetable(r->op)))
 								er = rel_find_exp(r, er);
@@ -1193,11 +1195,11 @@ rel_get_statistics_(visitor *v, sql_rel *rel)
 								er = e->r;
 								er = rel_find_exp(l, er);
 							}
-							if ((up = find_prop(er->p, PROP_NUNIQUES)))
+							if (er && (up = find_prop(er->p, PROP_NUNIQUES)))
 								ru = MIN((BUN) up->value.dval, rv);
-							if (is_unique(el) || is_unique(er))
+							if ((el && is_unique(el)) || (er && is_unique(er)))
 								uniques_estimate = MIN(uniques_estimate, MAX(lv, rv));
-							if (is_unique(el) && is_unique(er))
+							if (el && er && is_unique(el) && is_unique(er))
 								uniques_estimate = MIN(lu, ru);
 							if (uniques_estimate < BUN_MAX) {
 								if (uniques_estimate < r_uniques_estimate)

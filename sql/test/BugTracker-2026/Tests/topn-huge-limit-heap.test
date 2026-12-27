@@ -1,0 +1,57 @@
+-- #pipeline-topn: heap-based topn allocation blowup. ORDER BY ... LIMIT
+-- <huge> (and window functions with a huge LIMIT) compiled to a heap
+-- based topn (heapn) that pre-allocated one slot per requested LIMIT
+-- row, aborting with "Insufficient space for HEAP of ..." when the
+-- machine had no room for the pre-allocation.
+--
+-- Fixed by three coordinated guards around GDK_topn_maxrows:
+--  1. code generation (rel_physical) does not compile a constant LIMIT
+--     beyond the threshold into a heap based topn (the sort based limit
+--     operator is used instead),
+--  2. the optimizer nullifies a LIMIT that cannot cut into the input
+--     (limit >= input cardinality and no order keys), turning the topn
+--     into a pass-through,
+--  3. the heapn module rejects heaps larger than the threshold.
+
+statement ok
+CREATE TABLE t(a INT)
+
+statement ok
+INSERT INTO t SELECT * FROM sys.generate_series(1, 1000)
+
+-- huge LIMIT with ORDER BY: no heap pre-allocation, correct rows, order kept
+query IIII
+SELECT count(*), count(DISTINCT a), min(a), max(a)
+FROM (SELECT a FROM t ORDER BY a LIMIT 2147483645) x
+----
+999	999	1	999
+
+-- the sorted output really is sorted
+query I
+SELECT count(*) FROM (
+	SELECT a, LAG(a,1,0) OVER () p
+	FROM (SELECT a FROM t ORDER BY a LIMIT 2147483645) s
+) y WHERE a < p
+----
+0
+
+-- huge LIMIT without ORDER BY: the topn is a pass-through
+query IIII
+SELECT count(*), count(DISTINCT a), min(a), max(a)
+FROM (SELECT a FROM t LIMIT 2147483645) x
+----
+999	999	1	999
+
+-- small LIMIT still takes the heap path
+query I
+SELECT count(*) FROM (SELECT a FROM t ORDER BY a LIMIT 10) x
+----
+10
+
+-- window function with huge LIMIT
+query II
+SELECT count(*), min(b) FROM (
+	SELECT FIRST_VALUE(a) OVER (ORDER BY a) AS b FROM t LIMIT 2147483645
+) x
+----
+999	1

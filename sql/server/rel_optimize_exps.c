@@ -89,8 +89,9 @@ simplify_sub(mvc *sql, sql_exp *e, sql_subfunc *f, list *l, int *changes)
 		if (!f->func->s && !strcmp(f->func->base.name, "sql_add") && list_length(ll) == 2) {
 			sql_exp *lle = ll->h->data;
 			sql_exp *lre = ll->h->next->data;
-			if (exp_equal(re, lre) == 0) {
-				/* (x+a)-a = x*/
+			/* (x+a)-a = x is only valid when the cancelled term cannot
+			 * be NULL: with a NULL, (x+a)-a is NULL, not x (#8198) */
+			if (exp_equal(re, lre) == 0 && !has_nil(lre)) {
 				if (subtype_cmp(exp_subtype(e), exp_subtype(lle)) != 0)
 					lle = exp_convert(sql, lle, exp_subtype(lle), exp_subtype(e));
 				if (exp_name(e))
@@ -341,8 +342,8 @@ simplify_div(mvc *sql, sql_exp *e, sql_subfunc *f, list *l, int *changes)
 			exp_prop_alias(sql->sa, ne, e);
 		return ne;
 	}
-	/* 0/a = 0 (if a != 0) */
-	if (exp_is_atom(le) && exp_is_zero(le) && !has_nil(re) && !exp_is_zero(re) && !exp_is_fallible(re)) {
+	/* 0/a = 0 (if a != 0); only for a constant a, a column may hold 0 */
+	if (exp_is_atom(le) && exp_is_zero(le) && exp_is_atom(re) && !has_nil(re) && !exp_is_zero(re) && !exp_is_fallible(re)) {
 		sql_exp *ne = exp_zero(sql->sa, exp_subtype(e));
 		if (subtype_cmp(exp_subtype(e), exp_subtype(ne)) != 0)
 			ne = exp_convert(sql, ne, exp_subtype(ne), exp_subtype(e));
@@ -351,8 +352,8 @@ simplify_div(mvc *sql, sql_exp *e, sql_subfunc *f, list *l, int *changes)
 			exp_prop_alias(sql->sa, ne, e);
 		return ne;
 	}
-	/* a/a = 1 (if a != 0) */
-	if (!has_nil(le) && !has_nil(re) && exp_equal(le, re) == 0 && !exp_is_zero(le)) {
+	/* a/a = 1 (if a != 0); only for a constant a, a column may hold 0 */
+	if (exp_is_atom(re) && !has_nil(le) && !has_nil(re) && exp_equal(le, re) == 0 && !exp_is_zero(le)) {
 		/* Create 1 with proper type */
 		sql_subtype *tpe = exp_subtype(e);
 		atom *one = NULL;

@@ -1,0 +1,42 @@
+-- #8240: Null pointer access in sql_mod_propagate_statistics for
+-- `col % NULLIF(5,0)`. The statistics propagation computed
+-- atom_zero_value() from the divisor atom's sql_type before any type
+-- check; with the divisor coming out of a folded NULLIF the type was
+-- unusable and the UBSan-detectable null deref fired. The mod range
+-- propagation now checks the divisor type first (fixed together with
+-- the #8210 mod range fix). NULLIF(5,0) is 5 (NULL only when equal),
+-- NULLIF(5,5) is NULL -- both must propagate cleanly.
+statement ok
+CREATE TABLE t8240(c0 INT, c1 BOOLEAN, c2 VARCHAR(500), c3 VARCHAR(500))
+
+statement ok
+INSERT INTO t8240 VALUES (1, true, 'a', 'b')
+
+query T
+SELECT c0 % NULLIF(5, 0) FROM t8240
+----
+1
+
+query T
+SELECT c0 % NULLIF(5, 5) FROM t8240
+----
+NULL
+
+query I
+SELECT count(*) FROM t8240 WHERE c0 % NULLIF(5, 5) IS NULL
+----
+1
+
+query I
+SELECT count(*) FROM t8240 WHERE c0 % NULLIF(5, 5) > 1
+----
+0
+
+-- control: plain constant divisor still propagates (mod range -(|d|-1)..|d|-1)
+query I
+SELECT count(*) FROM t8240 WHERE c0 % 5 = 1
+----
+1
+
+statement ok
+DROP TABLE t8240
