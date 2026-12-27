@@ -1248,6 +1248,10 @@ HEAPnew(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr p)
 
 	if (n < 0 || n > INT_MAX)
 		throw(MAL, "heap.topn", ILLEGAL_ARGUMENT);
+	if (n > (lng) GDK_topn_maxrows)
+		return createException(SQL, "heapn.new", SQLSTATE(HY001) MAL_MALLOC_FAIL
+				": heap based topn of %d rows exceeds the maximum heap size of " BUNFMT " rows",
+				(int) n, GDK_topn_maxrows);
 	heapn *hp = heapn_create((int)n, 1, grouped);
 
 	if (!hp) {
@@ -1518,6 +1522,13 @@ HEAPtopn(Client cntxt, MalBlkPtr m, MalStkPtr s, InstrPtr pci)
 			BBPunfix(b->batCacheid);
 			if (gps) BBPreclaim(gps);
 			throw(MAL, "heap.topn", ILLEGAL_ARGUMENT);
+		}
+		if (n > (lng) GDK_topn_maxrows) {
+			BBPunfix(b->batCacheid);
+			if (gps) BBPreclaim(gps);
+			return createException(SQL, "heapn.topn", SQLSTATE(HY001) MAL_MALLOC_FAIL
+					": heap based topn of %d rows exceeds the maximum heap size of " BUNFMT " rows",
+					(int) n, GDK_topn_maxrows);
 		}
 		heapn *hp = heapn_create((int)n, 0, gps?true:false);
 		hps = HEAPnew_topn(s, pci, args, hp, n, b, min, nulls_last);

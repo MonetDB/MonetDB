@@ -472,11 +472,11 @@ SELECT ALL ( SELECT - - - - - - - - - - - 1 - - - - - - 16 FROM ( SELECT NULL - 
 statement ok
 CREATE TABLE v0(v1 REAL)
 
-query I nosort
+query I rowsort
 SELECT CAST(max((SELECT NULL AS v2 GROUP BY v1)) AS INTEGER) FROM v0 UNION SELECT 3
 ----
-NULL
 3
+NULL
 
 statement ok
 DROP TABLE v0
