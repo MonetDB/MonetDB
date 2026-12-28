@@ -104,3 +104,4 @@ UNION
   SELECT b2 FROM t2
    WHERE (d2=416)
 ----
+
