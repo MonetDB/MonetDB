@@ -683,6 +683,24 @@ right_is_unique(sql_rel *r, list *exps)
 	return false;
 }
 
+/* the constant LIMIT value of a topn relation as the number of rows a
+ * heap based topn would pre-allocate, or -1 when the limit is not a
+ * constant readable here (non-constant limits are gated at runtime by
+ * the heapn module, cf. GDK_topn_maxrows) */
+static lng
+topn_heap_size(sql_rel *rel)
+{
+	sql_exp *le = topn_limit(rel);
+
+	if (le && le->l && exp_is_not_null(le)) {
+		if (le->type == e_convert)
+			le = le->l;
+		if (le->type == e_atom)
+			return (lng) ((atom*) le->l)->data.val.lval;
+	}
+	return -1;
+}
+
 static int
 rel_pipeline(visitor *v, sql_rel *rel, bool materialize, int pb)
 {
@@ -736,8 +754,14 @@ rel_pipeline(visitor *v, sql_rel *rel, bool materialize, int pb)
 	} else if (is_topn(rel->op)) {
 		/* e.g. pp is not useful for "SELECT 42 LIMIT 2" */
 		/* a topn directly on a basetable should be pushed into the scan operator */
+		/* a constant LIMIT beyond GDK_topn_maxrows would have the heap
+		 * pre-allocate that many rows; it is not efficient anyway, so
+		 * leave such topn's to the sort based limit operator (a
+		 * non-constant limit is gated at runtime by the heapn module) */
+		lng lv = topn_heap_size(rel);
 		bool pp_useful = (get_rel_count(rel->l) > 1) && topn_limit(rel) &&
-			!is_basetable(((sql_rel*) rel->l)->op);
+			!is_basetable(((sql_rel*) rel->l)->op) &&
+			(lv < 0 || (BUN) lv <= GDK_topn_maxrows);
 		/* op_topn always has rel->l */
 		res = rel_pipeline(v, rel->l, pp_useful, pp_useful?SPB:0);
 		if (pp_useful && res) { /* topn is blocking */

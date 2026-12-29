@@ -1,0 +1,61 @@
+-- #8184: a row-value IN (subquery) aborted the server (ALGmarkselect's
+-- alignment assert) when the left row matched more than one right row.
+-- selectjoin created the mark bat with one row per left row, while the
+-- join outputs hold one row per match; ALGmarkselect requires all three
+-- bats to have the same count.
+statement ok
+CREATE TABLE l (a INT, b INT)
+
+statement ok
+CREATE TABLE r (a INT, b INT)
+
+statement ok
+INSERT INTO l VALUES (1,1)
+
+statement ok
+INSERT INTO r VALUES (1,1)
+
+query I nosort
+SELECT (l.a, l.b) IN (SELECT r.a, r.b FROM r) AS m FROM l
+----
+1
+
+statement ok
+INSERT INTO r VALUES (1,1)
+
+query I nosort
+SELECT (l.a, l.b) IN (SELECT r.a, r.b FROM r) AS m FROM l
+----
+1
+
+query I nosort
+SELECT (l.a, l.b) NOT IN (SELECT r.a, r.b FROM r) AS m FROM l
+----
+0
+
+statement ok
+INSERT INTO r VALUES (1,2)
+
+query I nosort
+SELECT (l.a, l.b) IN (SELECT r.a, r.b FROM r) AS m FROM l
+----
+1
+
+statement ok
+CREATE TABLE l2 (a INT, b INT)
+
+statement ok
+CREATE TABLE r2 (a INT, b INT)
+
+statement ok
+INSERT INTO l2 VALUES (1,1),(2,2)
+
+statement ok
+INSERT INTO r2 VALUES (1,1),(1,1),(3,3)
+
+query I rowsort
+SELECT (l2.a, l2.b) IN (SELECT r2.a, r2.b FROM r2) AS m FROM l2
+----
+0
+1
+

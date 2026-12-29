@@ -115,15 +115,6 @@ rel_estimate(visitor *v, sql_rel *rel)
 	/* Don't prune updates as pruning will possibly result in removing the joins which therefore cannot be used for constraint checking */
 	sql_rel *l = rel->l, *r = rel->r;
 
-	/*
-	if (is_join(rel->op) || is_semi(rel->op)) {
-		rel->l = rel_estimate(v, rel->l);
-		rel->r = rel_estimate(v, rel->r);
-	}
-	if (is_join(rel->op))
-		rel->exps = exps_exp_visitor_bottomup(v, rel, rel->exps, 0, &rel_propagate_statistics, false);
-	*/
-
 	switch (rel->op) {
 	case op_join:
 	case op_left:
@@ -819,6 +810,62 @@ mark_join_sides(allocator *ta, list *rels, list *exps,
 	*R3 = r3;
 }
 
+/* all columns of e must be found in a (and/or b) -- rel_has_exp only
+ * checks that some column is found (and a freshly created crossproduct
+ * has no attr yet) */
+static bool
+exp_cols_covered(sql_rel *a, sql_rel *b, sql_exp *e)
+{
+	if (!e)
+		return true;
+	switch (e->type) {
+	case e_column:
+		return rel_find_nid(a, e->nid) || (b && rel_find_nid(b, e->nid));
+	case e_convert:
+		return exp_cols_covered(a, b, e->l);
+	case e_func:
+	case e_aggr:
+		if (e->l) {
+			for (node *n = ((list *) e->l)->h; n; n = n->next)
+				if (!exp_cols_covered(a, b, n->data))
+					return false;
+		}
+		return true;
+	case e_cmp:
+		if (e->flag == cmp_filter) {
+			list *l = (list *) e->l, *r = (list *) e->r;
+			for (node *n = l ? l->h : NULL; n; n = n->next)
+				if (!exp_cols_covered(a, b, n->data))
+					return false;
+			for (node *n = r ? r->h : NULL; n; n = n->next)
+				if (!exp_cols_covered(a, b, n->data))
+					return false;
+			return true;
+		} else if (e->flag == cmp_in) {
+			/* e->l is a single exp, e->r the list of values */
+			if (!exp_cols_covered(a, b, e->l))
+				return false;
+			list *r = (list *) e->r;
+			for (node *n = r ? r->h : NULL; n; n = n->next)
+				if (!exp_cols_covered(a, b, n->data))
+					return false;
+			return true;
+		} else if (e->flag == cmp_con || e->flag == cmp_dis) {
+			list *l = (list *) e->l;
+			for (node *n = l ? l->h : NULL; n; n = n->next)
+				if (!exp_cols_covered(a, b, n->data))
+					return false;
+			return true;
+		}
+		return exp_cols_covered(a, b, e->l) && exp_cols_covered(a, b, e->r) &&
+			(!e->f || exp_cols_covered(a, b, e->f));
+	case e_atom:
+	case e_psm:
+		return true;
+	}
+	return true;
+}
+
 static sql_rel *
 order_joins_bushy( visitor *v, list *rels, list *exps)
 {
@@ -859,8 +906,6 @@ order_joins_bushy( visitor *v, list *rels, list *exps)
 		append(pairs[i].exps, e);
 	}
 
-	/* open problem, some expressions use more than 2 relations */
-	/* For example a.x = b.y * c.z; */
 	void *data = v->data;
 	while(list_length(rels) >= 2) {
 		sql_rel *l = NULL, *r = NULL;
@@ -870,28 +915,32 @@ order_joins_bushy( visitor *v, list *rels, list *exps)
 			if (!pairs[min_pos].cost || (pairs[i].cost && pairs[min_pos].cost > pairs[i].cost))
 				min_pos = i;
 		}
-		if (pairs[min_pos].cost == 0) {
+		cje = pairs[min_pos].exps && pairs[min_pos].exps->h
+			? pairs[min_pos].exps->h->data : NULL;
+		if (!cje) {
 			if (VERBOSE)
 				printf("max cost 0\n");
 			break;
 		}
-		cje = pairs[min_pos].exps->h->data;
 		if (VERBOSE)
 			printf("%d %F\n", min_pos, pairs[min_pos].cost);
-		pairs[min_pos].cost = 0;
-		//assert(list_length(pairs[min_pos].exps->h->data) == 1);
-		if (VERBOSE)
-			_exps_print(v->sql, pairs[min_pos].exps);
-
-		list_remove_data(exps, NULL, cje);
 		if (cje->type == e_cmp) {
 			l = rels_a[r1[cje->tmp]];
 			r = rels_a[r2[cje->tmp]];
 		}
+		if (pairs[min_pos].cost == 0 &&
+		    !(cje->flag == cmp_filter && cje->f && l && r && l != r)) {
+			if (VERBOSE)
+				printf("max cost 0\n");
+			break;
+		}
+		pairs[min_pos].cost = 0;
+		if (VERBOSE)
+			_exps_print(v->sql, pairs[min_pos].exps);
+
+		list_remove_data(exps, NULL, cje);
 
 		if (l && r && l != r) {
-			list_remove_data(rels, NULL, l);
-			list_remove_data(rels, NULL, r);
 			/* Create a relation between l and r. Since the calling
 			   functions rewrote the join tree, into a list of expressions
 			   and a list of (simple) relations, there are no outer joins
@@ -899,8 +948,16 @@ order_joins_bushy( visitor *v, list *rels, list *exps)
 			   */
 			rsingle = is_single(r);
 			reset_single(r);
-			exp_set_uniques(cje, l, r);
+			if (!exp_cols_covered(l, r, cje)) { /* complex join expresion, possibly spanning three relations */
+				set_single(r);
+				list_append(exps, cje);
+				list_remove_data(pairs[min_pos].exps, NULL, cje);
+				continue;
+			}
+			list_remove_data(rels, NULL, l);
+			list_remove_data(rels, NULL, r);
 			sql_rel *top = rel_crossproduct(v->sql->sa, l, r, op_join);
+			exp_set_uniques(cje, l, r);
 			if (rsingle)
 				set_single(r);
 			rel_join_add_exp(v->sql->sa, top, cje);
@@ -927,7 +984,7 @@ order_joins_bushy( visitor *v, list *rels, list *exps)
 			for (node *en = exps->h; en; ) {
 				node *next = en->next;
 				sql_exp *e = en->data;
-				if (rel_rebind_exp(v->sql, top, e)) {
+				if (exp_cols_covered(l, r, e) && rel_rebind_exp(v->sql, top, e)) {
 					rel_join_add_exp(v->sql->sa, top, e);
 					list_remove_data(exps, NULL, e);
 				}
@@ -1406,6 +1463,84 @@ static sql_rel * reorder_join(visitor *v, sql_rel *rel);
  * are available for cost-based join ordering decisions.
  * For hash-based joins, cost ~ sum of input/output cardinalities. */
 
+/* Bottom-up cardinality re-derivation for a subtree */
+static sql_rel *
+rel_estimate_tree(visitor *v, sql_rel *rel)
+{
+	node *n;
+	list *l;
+
+	if (!rel)
+		return rel;
+	if (rel->used & estimate_gathered)
+		return rel;
+	rel->used |= estimate_gathered;
+	if (rel_is_ref(rel) && rel->op == op_buildhash) {
+		rel->l = rel_estimate_tree(v, rel->l);
+		if (rel->l)
+			set_count_prop(v->sql->sa, rel, get_rel_count(rel->l));
+		return rel;
+	}
+	switch (rel->op) {
+	case op_basetable:
+		break;
+	case op_table:
+		if (IS_TABLE_PROD_FUNC(rel->flag) || rel->flag == TABLE_FROM_RELATION)
+			rel->l = rel_estimate_tree(v, rel->l);
+		break;
+	case op_join:
+	case op_left:
+	case op_right:
+	case op_full:
+	case op_semi:
+	case op_anti:
+		rel->l = rel_estimate_tree(v, rel->l);
+		rel->r = rel_estimate_tree(v, rel->r);
+		break;
+	case op_munion:
+		l = (list *) rel->l;
+		if (l)
+			for (n = l->h; n; n = n->next)
+				n->data = rel_estimate_tree(v, n->data);
+		break;
+	case op_inter:
+	case op_except:
+		rel->l = rel_estimate_tree(v, rel->l);
+		rel->r = rel_estimate_tree(v, rel->r);
+		break;
+	case op_insert:
+	case op_update:
+	case op_delete:
+		rel->r = rel_estimate_tree(v, rel->r);
+		break;
+	case op_truncate:
+	case op_buildhash:
+	case op_probehash:
+	case op_partition:
+		break;
+	default:
+		rel->l = rel_estimate_tree(v, rel->l);
+		break;
+	}
+	if (is_join(rel->op) || is_semi(rel->op) || rel->op == op_anti || is_groupby(rel->op)) {
+		rel = rel_estimate(v, rel);
+	} else if (rel->op == op_munion && rel->l) {
+		BUN sum = 0;
+		for (n = ((list *) rel->l)->h; n; n = n->next) {
+			BUN c = get_rel_count(n->data);
+			sum += c == BUN_NONE ? 0 : c;
+		}
+		set_count_prop(v->sql->sa, rel, sum);
+	} else if (rel->op == op_table) {
+		if ((IS_TABLE_PROD_FUNC(rel->flag) || rel->flag == TABLE_FROM_RELATION) && rel->l
+				&& get_rel_count(rel->l) != BUN_NONE)
+			set_count_prop(v->sql->sa, rel, get_rel_count(rel->l));
+	} else if (rel->op != op_basetable && rel->l && get_rel_count(rel->l) != BUN_NONE) {
+		set_count_prop(v->sql->sa, rel, get_rel_count(rel->l));
+	}
+	return rel;
+}
+
 static sql_rel *
 rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 {
@@ -1422,6 +1557,7 @@ rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 		if (IS_TABLE_PROD_FUNC(rel->flag) || rel->flag == TABLE_FROM_RELATION)
 			rel->l = rel_join_order2_(v, rel->l, false);
 		break;
+
 	case op_join:
 		rel->l = rel_join_order2_(v, rel->l, true);
 		rel->r = rel_join_order2_(v, rel->r, true);
@@ -1430,9 +1566,6 @@ rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 	case op_left:
 	case op_right:
 	case op_full:
-		rel->l = rel_join_order2_(v, rel->l, false);
-		rel->r = rel_join_order2_(v, rel->r, false);
-		break;
 
 	case op_semi:
 	case op_anti:
@@ -1442,6 +1575,7 @@ rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 		rel->l = rel_join_order2_(v, rel->l, false);
 		rel->r = rel_join_order2_(v, rel->r, false);
 		break;
+
 	case op_munion:
 		assert(rel->l);
 		for (node *n = ((list*)rel->l)->h; n; n = n->next)
@@ -1452,6 +1586,7 @@ rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 	case op_groupby:
 	case op_topn:
 	case op_sample:
+	case op_buildhash:
 		rel->l = rel_join_order2_(v, rel->l, false);
 		break;
 	case op_ddl:
@@ -1468,14 +1603,15 @@ rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 		rel->r = rel_join_order2_(v, rel->r, false);
 		break;
 	case op_truncate:
-	case op_buildhash:
 	case op_probehash:
 	case op_partition:
 		break;
 	}
 	if (is_innerjoin(rel->op) && !is_single(rel) && !rel_is_ref(rel) && list_empty(rel->attr)) {
-		if (!skip)
+		if (!skip) {
 			rel = reorder_join(v, rel);
+			rel = rel_estimate_tree(v, rel);
+		}
 	} else {
 		rel = rel_estimate(v, rel);
 	}
@@ -1647,6 +1783,7 @@ rel_join_order_(visitor *v, sql_rel *rel)
 	case op_groupby:
 	case op_topn:
 	case op_sample:
+	case op_buildhash:
 		rel->l = rel_join_order_(v, rel->l);
 		break;
 	case op_ddl:
@@ -1663,7 +1800,6 @@ rel_join_order_(visitor *v, sql_rel *rel)
 		rel->r = rel_join_order_(v, rel->r);
 		break;
 	case op_truncate:
-	case op_buildhash:
 	case op_probehash:
 	case op_partition:
 		break;

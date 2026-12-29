@@ -1,0 +1,90 @@
+-- #8199: SELECT DISTINCT a*0 FROM t returned the value 0 three times and
+-- GROUP BY a*0 returned one group per distinct value of a (all showing key
+-- 0), instead of collapsing to the keys 0 and NULL. rel_simplify_groupby_columns
+-- rewrites "group by f(x, const)" to "group by x" for injective math
+-- functions, and whitelisted sql_mul unconditionally: multiplication by a
+-- zero (or NULL) constant is not injective, every row collapses to the same
+-- key, so the grouping column can no longer be replaced by the operand.
+-- sql_mul is now only simplified when the constant factor is non-NULL and
+-- non-zero (addition and subtraction with a constant remain injective).
+statement ok
+CREATE TABLE t8199 (a INT, b INT)
+
+statement ok
+INSERT INTO t8199 VALUES (1, 10), (2, 20), (3, 30), (NULL, 40)
+
+query T
+SELECT DISTINCT a*0 FROM t8199 ORDER BY 1
+----
+NULL
+0
+
+query TT
+SELECT a*0, sum(b) FROM t8199 GROUP BY a*0 ORDER BY 1, 2
+----
+NULL	40
+0	60
+
+query TT
+SELECT a*0, count(*) FROM t8199 GROUP BY a*0 ORDER BY 1, 2
+----
+NULL	1
+0	3
+
+query TT
+SELECT k, sum(b) FROM (SELECT a*0 AS k, b FROM t8199) q GROUP BY k ORDER BY 1, 2
+----
+NULL	40
+0	60
+
+query T
+SELECT count(DISTINCT a*0) FROM t8199
+----
+1
+
+-- control: the same shape with a non-zero factor stays injective and is
+-- still simplified to the underlying column
+query TT
+SELECT a*2, sum(b) FROM t8199 GROUP BY a*2 ORDER BY 1, 2
+----
+NULL	40
+2	10
+4	20
+6	30
+
+-- control: a*(a-a) folds at the expression level and never reaches the
+-- optimizer rewrite
+query TT
+SELECT a*(a-a), sum(b) FROM t8199 GROUP BY a*(a-a) ORDER BY 1, 2
+----
+NULL	40
+0	60
+
+-- a constant on the left of the zero factor
+query TT
+SELECT 0*a, sum(b) FROM t8199 GROUP BY 0*a ORDER BY 1, 2
+----
+NULL	40
+0	60
+
+-- NULL factor: every row collapses to NULL
+query TT
+SELECT a*NULL, sum(b) FROM t8199 GROUP BY a*NULL ORDER BY 1, 2
+----
+NULL	100
+
+query T
+SELECT DISTINCT a*NULL FROM t8199 ORDER BY 1
+----
+NULL
+
+-- addition with a constant is injective even on top of a zero product
+query TT
+SELECT a*0+1, sum(b) FROM t8199 GROUP BY a*0+1 ORDER BY 1, 2
+----
+NULL	40
+1	60
+
+statement ok
+DROP TABLE t8199
+

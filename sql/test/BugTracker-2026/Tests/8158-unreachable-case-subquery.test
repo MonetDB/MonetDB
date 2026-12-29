@@ -8,9 +8,6 @@
 # producing the subquery value.
 
 statement ok
-DROP TABLE IF EXISTS t8158
-
-statement ok
 CREATE TABLE t8158 (v BIGINT)
 
 statement ok
@@ -273,4 +270,7 @@ project (
 query T nosort
 SELECT z.z FROM (SELECT 1) y(y) CROSS JOIN LATERAL (SELECT 'v' WHERE y.y > y.y) AS z(z)
 ----
+
+statement ok
+DROP TABLE IF EXISTS t8158
 

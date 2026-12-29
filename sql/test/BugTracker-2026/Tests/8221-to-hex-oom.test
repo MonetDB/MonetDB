@@ -1,0 +1,33 @@
+# Bug 8221: to_hex() on an INT column crashed the server (null pointer
+# dereference in CALCbat_to_hex_int) when the result allocation failed
+# under a small memory limit: the BAT result of the failed allocation
+# was used without a NULL check.  Incomplete fix for bug 8186.
+
+statement ok
+CREATE TABLE t (col INT)
+
+statement ok
+INSERT INTO t SELECT CAST(value AS INT) FROM sys.generate_series(0, 2000000)
+
+# control: no memory limit
+
+query I
+SELECT count(sys.to_hex(col)) FROM t
+----
+2000000
+
+statement ok
+CALL sys.setmemorylimit(1)
+
+# the failed allocation must produce an SQL error, not crash the server
+
+statement error HY013!Could not allocate memory
+SELECT sys.to_hex(col) FROM t
+
+statement ok
+CALL sys.setmemorylimit(1048576)
+
+query I
+SELECT count(sys.to_hex(col)) FROM t
+----
+2000000

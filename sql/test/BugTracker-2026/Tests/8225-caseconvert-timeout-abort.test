@@ -1,0 +1,36 @@
+# Bug 8225: a query timeout expiring inside upper()/lower() aborted the
+# server on the bip->locked assertion in bat_iterator_end: when the
+# timeout fired during the conversion loop, the loop terminated on its
+# own and the post-loop TIMEOUT_CHECK jumped to the shared bailout
+# label -- but the success path had already called bat_iterator_end, so
+# the iterator was ended twice.
+
+statement ok
+CREATE TABLE t (a INT, s VARCHAR(100), u VARCHAR(100))
+
+statement ok
+INSERT INTO t SELECT value, 'row_' || CAST(value AS VARCHAR(10)) || '_abcdefghijklmnopqrstuvwxyz', 'val_' || CAST(value % 1000 AS VARCHAR(10)) FROM sys.generate_series(0, 4000000)
+
+statement ok
+SET sys.optimizer = 'sequential_pipe'
+
+statement ok
+CALL sys.setquerytimeout(1)
+
+# the timeout fires inside the case conversion: the query must fail with
+# a timeout error (not take the server down)
+
+statement error HYT00!Query aborted due to timeout
+SELECT count(*) FROM (SELECT upper(s) AS x, lower(s) AS y, upper(u) AS z FROM t) q WHERE x LIKE '%XYZ' AND y LIKE '%xyz' AND z LIKE 'VAL%'
+
+# the server is still alive and the same query completes with the
+# timeout lifted
+
+statement ok
+CALL sys.setquerytimeout(0)
+
+query I
+SELECT count(*) FROM (SELECT upper(s) AS x, lower(s) AS y, upper(u) AS z FROM t) q WHERE x LIKE '%XYZ' AND y LIKE '%xyz' AND z LIKE 'VAL%'
+----
+4000000
+

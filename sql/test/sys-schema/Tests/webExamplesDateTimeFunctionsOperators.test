@@ -430,7 +430,7 @@ select timestampdiff_sec(timestamp '2021-12-31 18:40:40', timestamp '2021-12-31 
 query I nosort
 select timestampdiff_week(timestamp '2021-12-31 18:40:40', timestamp '2021-02-20 16:30:20')
 ----
-44
+45
 
 query I nosort
 select timestampdiff_year(timestamp '2021-12-31 18:40:40', timestamp '2024-02-20 16:30:20')

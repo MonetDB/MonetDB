@@ -1,0 +1,59 @@
+# 8198: (x + a) - a returns x instead of NULL when a is NULL
+#
+# The optimizer rule (x+a)-a = x cancelled the added term without a
+# NULL guard.  With HUGEINT columns the subtracted operand is wrapped
+# in a convert, so exp_equal fails to match and the unsound rewrite
+# applied; INT/BIGINT escaped only by accident.
+
+statement ok
+CREATE TABLE t (x HUGEINT NOT NULL, a HUGEINT)
+
+statement ok
+INSERT INTO t VALUES (5, NULL)
+
+query T
+SELECT (x + a) - a FROM t
+----
+NULL
+
+query T
+SELECT ((x + a) - a) IS NULL AS isn FROM t
+----
+True
+
+query T
+SELECT (a + x) - a FROM t
+----
+NULL
+
+query T
+SELECT x + a FROM t
+----
+NULL
+
+# INT control (correct even before the fix)
+statement ok
+CREATE TABLE ti (x INT NOT NULL, a INT)
+
+statement ok
+INSERT INTO ti VALUES (5, NULL)
+
+query T
+SELECT (x + a) - a FROM ti
+----
+NULL
+
+# mixed rows: NULL x, NULL a, and a genuine cancellation
+statement ok
+CREATE TABLE tm (x INT, a INT)
+
+statement ok
+INSERT INTO tm VALUES (1, NULL), (2, 3), (NULL, 4)
+
+query TT
+SELECT (x + a) - a, ((x + a) - a) IS NULL FROM tm ORDER BY x NULLS FIRST
+----
+NULL	True
+NULL	True
+2	False
+

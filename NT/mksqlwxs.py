@@ -245,7 +245,6 @@ def main():
                         r'include\monetdb\mapi_querytype.h',
                         r'include\monetdb\msettings.h',
                         r'include\monetdb\matomic.h',
-                        r'include\monetdb\mel.h',
                         r'include\monetdb\mstring.h',
                         r'include\monetdb\stream.h',
                         r'include\monetdb\stream_socket.h']),

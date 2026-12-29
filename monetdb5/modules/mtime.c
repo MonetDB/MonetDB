@@ -1506,7 +1506,8 @@ ATTR_CONST
 static inline int
 timestampdiff_week(timestamp t1, timestamp t2)
 {
-	return date_diff(timestamp_date(t1), timestamp_date(t2)) / 7;
+	int d = date_diff(timestamp_date(t1), timestamp_date(t2));
+	return DIVIDE(d, 7, int);
 }
 
 ATTR_CONST
@@ -1529,6 +1530,8 @@ ATTR_CONST
 static inline int
 timestampdiff_month(timestamp t1, timestamp t2)
 {
+	if (is_timestamp_nil(t1) || is_timestamp_nil(t2))
+		return int_nil;
 	date d1 = timestamp_date(t1);
 	date d2 = timestamp_date(t2);
 	return ((date_year(d1) - date_year(d2)) * 12)
@@ -1555,6 +1558,8 @@ ATTR_CONST
 static inline int
 timestampdiff_quarter(timestamp t1, timestamp t2)
 {
+	if (is_timestamp_nil(t1) || is_timestamp_nil(t2))
+		return int_nil;
 	date d1 = timestamp_date(t1);
 	date d2 = timestamp_date(t2);
 	return ((date_year(d1) - date_year(d2)) * 4)
@@ -1581,6 +1586,8 @@ ATTR_CONST
 static inline int
 timestampdiff_year(timestamp t1, timestamp t2)
 {
+	if (is_timestamp_nil(t1) || is_timestamp_nil(t2))
+		return int_nil;
 	date d1 = timestamp_date(t1);
 	date d2 = timestamp_date(t2);
 	return date_year(d1) - date_year(d2);
