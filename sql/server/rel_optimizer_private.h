@@ -48,6 +48,7 @@ typedef struct sql_optimizer {
 #define unnest_used				  (1 << 6)
 #define rewrite_physical_used     (1 << 7)
 #define fkeys_found			      (1 << 8)
+#define estimate_gathered         (1 << 9)
 
 #define is_rewrite_fix_count_used(X)    ((X & rewrite_fix_count_used) == rewrite_fix_count_used)
 #define is_rewrite_values_used(X)       ((X & rewrite_values_used) == rewrite_values_used)

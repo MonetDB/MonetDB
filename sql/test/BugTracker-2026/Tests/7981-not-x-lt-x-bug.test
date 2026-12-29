@@ -28,3 +28,18 @@ FROM t7981
 statement ok
 DROP TABLE IF EXISTS t7981
 
+statement ok
+CREATE TABLE t0(x INT)
+
+statement ok
+INSERT INTO t0 VALUES (1), (2), (3)
+
+query I rowsort
+SELECT x FROM t0 WHERE (NOT (x > 2)) OR (NOT TRUE)
+----
+1
+2
+
+statement ok
+DROP TABLE IF EXISTS t0
+

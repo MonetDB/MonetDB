@@ -1,0 +1,52 @@
+# Bug 8226: with a user-defined optimizer pipeline containing
+# optimizer.remoteQueries(), any query that read a table aborted the
+# server on the newInstructionArgs assertion `mb`: the remote-queries
+# optimizer built instructions with newInstruction(0, ...) instead of
+# newInstruction(mb, ...), and the legacy remote-form branches fired on
+# the current local sql.eval/sql.bind patterns.
+
+statement ok
+CREATE TABLE t (a INT)
+
+statement ok
+INSERT INTO t VALUES (1), (2), (3)
+
+statement ok
+SET optimizer = 'optimizer.inline();optimizer.remap();optimizer.deadcode();optimizer.multiplex();optimizer.generator();optimizer.remoteQueries();optimizer.garbageCollector();'
+
+query I
+SELECT 1
+----
+1
+
+query I
+SELECT a FROM t ORDER BY a
+----
+1
+2
+3
+
+# control: the same pipeline without optimizer.remoteQueries()
+
+statement ok
+SET optimizer = 'optimizer.inline();optimizer.remap();optimizer.deadcode();optimizer.multiplex();optimizer.generator();optimizer.garbageCollector();'
+
+query I
+SELECT a FROM t ORDER BY a
+----
+1
+2
+3
+
+# the pipeline can be reset
+
+statement ok
+SET optimizer = 'default_pipe'
+
+query I
+SELECT a FROM t ORDER BY a
+----
+1
+2
+3
+

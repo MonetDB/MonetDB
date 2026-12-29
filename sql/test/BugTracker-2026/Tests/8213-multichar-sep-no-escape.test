@@ -1,0 +1,49 @@
+-- #8213: COPY INTO with a multi-character column separator and NO ESCAPE
+-- left one byte of the separator at the start of the next field.  The
+-- unquoted / NO ESCAPE scanner (scan_unquoted_no_escapesN) wrote the NUL
+-- that terminates the field before it tested *sep to decide how far to
+-- advance state->pos, so pos always advanced by line_sep_len instead of
+-- col_sep_len and the second byte of the separator stayed in the field.
+
+statement ok
+CREATE TABLE t1 (a VARCHAR(30), b VARCHAR(30))
+
+statement ok
+COPY INTO t1 FROM '8213-multichar-sep-no-escape.csv' ON CLIENT USING DELIMITERS '||', E'\n' NO ESCAPE
+
+query TT nosort
+SELECT a, b FROM t1 ORDER BY a, b
+----
+"a	b"
+"c	d"
+
+-- control: with ESCAPE (and with the default escape handling) the same
+-- file already loaded correctly
+
+statement ok
+CREATE TABLE t2 (a VARCHAR(30), b VARCHAR(30))
+
+statement ok
+COPY INTO t2 FROM '8213-multichar-sep-no-escape.csv' ON CLIENT USING DELIMITERS '||', E'\n' ESCAPE
+
+query TT nosort
+SELECT a, b FROM t2 ORDER BY a, b
+----
+"a	b"
+"c	d"
+
+-- NO ESCAPE together with a quote character that does not occur in the
+-- file showed the same wrong result
+
+statement ok
+CREATE TABLE t3 (a VARCHAR(30), b VARCHAR(30))
+
+statement ok
+COPY INTO t3 FROM '8213-multichar-sep-no-escape.csv' ON CLIENT USING DELIMITERS '||', E'\n', '$' NO ESCAPE
+
+query TT nosort
+SELECT a, b FROM t3 ORDER BY a, b
+----
+"a	b"
+"c	d"
+

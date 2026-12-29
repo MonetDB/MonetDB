@@ -1,0 +1,109 @@
+statement ok
+CREATE TABLE t (v DOUBLE)
+
+statement ok
+INSERT INTO t VALUES (-35.0), (-25.0), (-15.0), (-5.0), (5.0), (15.0), (25.0), (35.0)
+
+query RR rowsort
+SELECT v, ROUND(v, -1) FROM t ORDER BY v;
+-- returns 8 rows:
+--   -35 | -30
+--   -25 | -20
+--   -15 | -10
+--   -5 | 0
+--   5 | 10
+--   15 | 20
+--   25 | 30
+--   35 | 40
+-- (expected -40, -30, -20, -10 for the four negative rows)
+----
+-15.000	-20.000
+-25.000	-30.000
+-35.000	-40.000
+-5.000	-10.000
+15.000	20.000
+25.000	30.000
+35.000	40.000
+5.000	10.000
+
+query RR rowsort
+SELECT v, ROUND(v / 10, 0) * 10 FROM t ORDER BY v;
+-- returns 8 rows: -35 | -40, -25 | -30, -15 | -20, -5 | -10, 5 | 10, 15 | 20, 25 | 30, 35 | 40
+----
+-15.000	-20.000
+-25.000	-30.000
+-35.000	-40.000
+-5.000	-10.000
+15.000	20.000
+25.000	30.000
+35.000	40.000
+5.000	10.000
+
+query RRRRR nosort
+SELECT ROUND(CAST(-2.5 AS DOUBLE),0), ROUND(CAST(-0.25 AS DOUBLE),1), ROUND(CAST(0.25 AS DOUBLE),1), ROUND(CAST(-0.125 AS DOUBLE),2), ROUND(CAST(0.125 AS DOUBLE),2);
+-- returns -3 | -0.2 | 0.3 | -0.12 | 0.13
+----
+-3.000	-0.300	0.300	-0.130	0.130
+
+query DDDR nosort
+SELECT ROUND(CAST(-0.25 AS DECIMAL(5,2)),1), ROUND(CAST(-15 AS DECIMAL(5,0)),-1), ROUND(CAST(-15 AS INT),-1), ROUND(CAST(-15 AS REAL),-1);
+-- returns -0.30 | -20 | -20 | -10     (DECIMAL and INT round away from zero; REAL has the same defect)
+----
+-0.30	-20	-20	-20.000
+
+statement ok
+DROP TABLE t
+
+statement ok
+CREATE TABLE t (v REAL)
+
+statement ok
+INSERT INTO t VALUES (-35.0), (-25.0), (-15.0), (-5.0), (5.0), (15.0), (25.0), (35.0)
+
+query RR rowsort
+SELECT v, ROUND(v, -1) FROM t ORDER BY v;
+-- returns 8 rows:
+--   -35 | -30
+--   -25 | -20
+--   -15 | -10
+--   -5 | 0
+--   5 | 10
+--   15 | 20
+--   25 | 30
+--   35 | 40
+-- (expected -40, -30, -20, -10 for the four negative rows)
+----
+-15.000	-20.000
+-25.000	-30.000
+-35.000	-40.000
+-5.000	-10.000
+15.000	20.000
+25.000	30.000
+35.000	40.000
+5.000	10.000
+
+query RR rowsort
+SELECT v, ROUND(v / 10, 0) * 10 FROM t ORDER BY v;
+-- returns 8 rows: -35 | -40, -25 | -30, -15 | -20, -5 | -10, 5 | 10, 15 | 20, 25 | 30, 35 | 40
+----
+-15.000	-20.000
+-25.000	-30.000
+-35.000	-40.000
+-5.000	-10.000
+15.000	20.000
+25.000	30.000
+35.000	40.000
+5.000	10.000
+
+query RRRRR nosort
+SELECT ROUND(CAST(-2.5 AS REAL),0), ROUND(CAST(-0.25 AS REAL),1), ROUND(CAST(0.25 AS REAL),1), ROUND(CAST(-0.125 AS REAL),2), ROUND(CAST(0.125 AS REAL),2);
+-- returns -3 | -0.2 | 0.3 | -0.12 | 0.13
+----
+-3.000	-0.300	0.300	-0.130	0.130
+
+query DDDR nosort
+SELECT ROUND(CAST(-0.25 AS DECIMAL(5,2)),1), ROUND(CAST(-15 AS DECIMAL(5,0)),-1), ROUND(CAST(-15 AS INT),-1), ROUND(CAST(-15 AS DOUBLE),-1);
+-- returns -0.30 | -20 | -20 | -10     (DECIMAL and INT round away from zero; DOUBLE has the same defect)
+----
+-0.30	-20	-20	-20.000
+

@@ -1,0 +1,51 @@
+# 8196: c IS DISTINCT FROM <const> drops the NULL rows once the
+# column has a hash (e.g. after a self-join)
+#
+# IS DISTINCT FROM is lowered to an anti-equiselect with nil_matches,
+# but the hash-antiequi path in BATselect always filtered the nils
+# out (as if nil_matches were false), so the NULL rows disappeared
+# once a hash had been built on the column.
+
+statement ok
+CREATE TABLE t (c INT)
+
+statement ok
+INSERT INTO t SELECT CAST(mod(value * 7919, 20000) + 1 AS INT) FROM sys.generate_series(1, 20000)
+
+statement ok
+INSERT INTO t SELECT CAST(NULL AS INT) FROM sys.generate_series(1, 100)
+
+statement ok
+INSERT INTO t SELECT 1
+
+statement ok
+CREATE TABLE sink (k BIGINT)
+
+statement ok
+CREATE TABLE joinsink (k BIGINT)
+
+# before the self-join: correct
+statement ok
+INSERT INTO sink SELECT COUNT(*) FROM t WHERE c IS DISTINCT FROM 5
+
+# build a hash on t.c
+statement ok
+INSERT INTO joinsink SELECT COUNT(*) FROM t u JOIN t v ON u.c = v.c
+
+# after the self-join: must be the same as before
+statement ok
+INSERT INTO sink SELECT COUNT(*) FROM t WHERE c IS DISTINCT FROM 5
+
+# the explicit equivalent keeps working throughout
+statement ok
+INSERT INTO sink SELECT COUNT(*) FROM t WHERE c <> 5 OR c IS NULL
+
+query I
+SELECT MIN(k) = MAX(k) FROM sink
+----
+1
+
+query I
+SELECT COUNT(*) FROM sink
+----
+3
