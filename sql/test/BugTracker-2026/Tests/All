@@ -329,6 +329,7 @@ HAVE_HGE?8194-pipeline-grouped-sum-overflow
 8218-lateral-topn-offset
 8220-str2xml-control-chars
 8221-to-hex-oom
+8222-copy-best-effort-mask
 8225-caseconvert-timeout-abort
 8226-remote-queries-pipeline
 8240-mod-nullif-stats
