@@ -279,14 +279,23 @@ bs_read(stream *restrict ss, void *restrict buf, size_t elmsize, size_t cnt)
 		s->itotal = blksize >> 1;
 		ssize_t m;
 		n = 0;
-		do {
+		while (n < s->itotal) {
 			m = ss->inner->read(ss->inner, s->buf + n, 1, s->itotal - n);
 			if (m < 0) {
 				mnstr_copy_error(ss, ss->inner);
 				return -1;
 			}
 			n += (size_t) m;
-		} while (n < s->itotal);
+			if (mnstr_eof(ss->inner) && n < s->itotal) {
+				/* the inner stream reached end-of-file before the
+				 * announced payload arrived: the block is truncated
+				 * (e.g. a client that sent the block header and
+				 * then went away).  Without this check the loop
+				 * would spin forever, since n never advances. */
+				mnstr_set_error(ss, MNSTR_READ_ERROR, "truncated block");
+				return -1;
+			}
+		}
 		if (n > todo)
 			n = todo;
 		memcpy(buf, s->buf, n);
