@@ -10,27 +10,27 @@ statement ok
 INSERT INTO t8139 VALUES ('exact'), ('other'), ('exacx'), (NULL)
 
 query T rowsort
-SELECT value FROM t8139 WHERE [value] minjarowinkler ['exact', 1.0]
+SELECT value FROM t8139 WHERE minjarowinkler( value,  'exact', 1.0)
 ----
 exact
 
 query T rowsort
-SELECT value FROM t8139 WHERE [value] maxlevenshtein ['exac', 1]
+SELECT value FROM t8139 WHERE maxlevenshtein( value, 'exac', 1)
 ----
 exact
 exacx
 
 query T rowsort
-SELECT value FROM t8139 WHERE [value] maxlevenshtein ['exac', 1, 2, 2]
+SELECT value FROM t8139 WHERE maxlevenshtein( value, 'exac', 1, 2, 2)
 ----
 
 query I nosort
-SELECT COUNT(*) FROM t8139 WHERE [value] minjarowinkler ['exacx', 0.5]
+SELECT COUNT(*) FROM t8139 WHERE minjarowinkler( value, 'exacx', 0.5)
 ----
 2
 
 query I nosort
-SELECT COUNT(*) FROM t8139 WHERE [value] minjarowinkler ['exact', 1.0]
+SELECT COUNT(*) FROM t8139 WHERE minjarowinkler( value, 'exact', 1.0)
 ----
 1
 
