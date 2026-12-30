@@ -38,3 +38,4 @@ True
 
 statement ok
 DROP FUNCTION sys.mygetver8275
+
