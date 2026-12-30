@@ -1,0 +1,245 @@
+# SET h = COALESCE((SELECT ...), const) (and searched/simple CASE with a
+# subquery) inside a SQL function or procedure body crashed the server:
+# the coalesce/case binder called bin_find_smallest_column on a NULL
+# left-side relation (#8270). Also pins the scalar semantics of the
+# subquery in that position: nil when empty, the value when it has one
+# row, and the controls that used to work.
+
+statement ok
+CREATE TABLE t8270 (a INT, v VARCHAR(8))
+
+statement ok
+INSERT INTO t8270 VALUES (1, 'a')
+
+statement ok
+CREATE TABLE kv8270 (n VARCHAR(4), v VARCHAR(8))
+
+statement ok
+INSERT INTO kv8270 VALUES ('a', 'A'), ('b', 'B')
+
+# controls: the same expressions at the top level
+query I
+SELECT COALESCE((SELECT a FROM t8270), 0)
+----
+1
+
+query I
+SELECT COALESCE((SELECT 1), 0)
+----
+1
+
+query I
+SELECT CASE WHEN (SELECT a FROM t8270) IS NULL THEN 0 ELSE 1 END
+----
+1
+
+query I
+SELECT CASE (SELECT a FROM t8270) WHEN 1 THEN 7 ELSE 0 END
+----
+7
+
+query T rowsort
+SELECT COALESCE((SELECT v FROM kv8270 WHERE n = 'a'), 'z')
+----
+A
+
+query T rowsort
+SELECT COALESCE((SELECT v FROM kv8270 WHERE n = 'zz'), 'z')
+----
+z
+
+# the failing forms
+statement ok
+CREATE FUNCTION f2_8270() RETURNS INT
+BEGIN
+	DECLARE h INT;
+	SET h = COALESCE((SELECT a FROM t8270), 0);
+	RETURN h;
+END
+
+query I
+SELECT f2_8270()
+----
+1
+
+statement ok
+CREATE FUNCTION f_plain_8270() RETURNS INT
+BEGIN
+	DECLARE h INT;
+	SET h = (SELECT a FROM t8270);
+	RETURN h;
+END
+
+query I
+SELECT f_plain_8270()
+----
+1
+
+statement ok
+CREATE FUNCTION f_const_8270() RETURNS INT
+BEGIN
+	DECLARE h INT;
+	SET h = COALESCE((SELECT 1), 0);
+	RETURN h;
+END
+
+query I
+SELECT f_const_8270()
+----
+1
+
+statement ok
+CREATE FUNCTION f_var_8270() RETURNS INT
+BEGIN
+	DECLARE h INT;
+	SET h = (SELECT a FROM t8270);
+	SET h = COALESCE(h, 0);
+	RETURN h;
+END
+
+query I
+SELECT f_var_8270()
+----
+1
+
+statement ok
+CREATE FUNCTION f_case_8270() RETURNS INT
+BEGIN
+	DECLARE h INT;
+	SET h = CASE WHEN (SELECT a FROM t8270) IS NULL THEN 0 ELSE 1 END;
+	RETURN h;
+END
+
+query I
+SELECT f_case_8270()
+----
+1
+
+statement ok
+CREATE FUNCTION f_cw_8270() RETURNS INT
+BEGIN
+	DECLARE h INT;
+	SET h = CASE (SELECT a FROM t8270) WHEN 1 THEN 7 ELSE 0 END;
+	RETURN h;
+END
+
+query I
+SELECT f_cw_8270()
+----
+7
+
+statement ok
+CREATE FUNCTION f_cw2_8270() RETURNS INT
+BEGIN
+	DECLARE h INT;
+	SET h = CASE (SELECT a FROM t8270) WHEN 1 THEN 7 WHEN 2 THEN 8 ELSE 0 END;
+	RETURN h;
+END
+
+query I
+SELECT f_cw2_8270()
+----
+7
+
+statement ok
+CREATE FUNCTION fk_8270() RETURNS VARCHAR(8)
+BEGIN
+	DECLARE h VARCHAR(8);
+	SET h = COALESCE((SELECT v FROM kv8270 WHERE n = 'a'), 'z');
+	RETURN h;
+END
+
+query T rowsort
+SELECT fk_8270()
+----
+A
+
+statement ok
+CREATE FUNCTION fc_8270() RETURNS VARCHAR(8)
+BEGIN
+	DECLARE h VARCHAR(8);
+	SET h = COALESCE((SELECT v FROM kv8270 WHERE n = 'zz'), 'z');
+	RETURN h;
+END
+
+query T rowsort
+SELECT fc_8270()
+----
+z
+
+statement ok
+CREATE TABLE r8270 (h INT)
+
+statement ok
+CREATE PROCEDURE p_8270()
+BEGIN
+	DECLARE h INT;
+	SET h = COALESCE((SELECT a FROM t8270), 0);
+	INSERT INTO r8270 VALUES (h);
+END
+
+statement ok
+CALL p_8270()
+
+query I
+SELECT h FROM r8270
+----
+1
+
+# NULL bound: the subquery yields nil, COALESCE falls through
+statement ok
+UPDATE t8270 SET a = NULL
+
+query I
+SELECT f2_8270()
+----
+0
+
+query I
+SELECT f_case_8270()
+----
+0
+
+query I
+SELECT f_cw_8270()
+----
+0
+
+statement ok
+DROP FUNCTION f2_8270
+
+statement ok
+DROP FUNCTION f_plain_8270
+
+statement ok
+DROP FUNCTION f_const_8270
+
+statement ok
+DROP FUNCTION f_var_8270
+
+statement ok
+DROP FUNCTION f_case_8270
+
+statement ok
+DROP FUNCTION f_cw_8270
+
+statement ok
+DROP FUNCTION f_cw2_8270
+
+statement ok
+DROP FUNCTION fk_8270
+
+statement ok
+DROP FUNCTION fc_8270
+
+statement ok
+DROP PROCEDURE p_8270
+
+statement ok
+DROP TABLE r8270
+
+statement ok
+DROP TABLE kv8270
+
+statement ok
+DROP TABLE t8270

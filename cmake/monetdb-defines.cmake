@@ -283,6 +283,7 @@ macro(monetdb_configure_sizes)
     check_type_size(SQLWCHAR SIZEOF_SQLWCHAR LANGUAGE C)
     cmake_pop_check_state()
   endif()
+  check_type_size("uint" HAVE_UINT LANGUAGE C)
 endmacro()
 
 macro(monetdb_configure_misc)

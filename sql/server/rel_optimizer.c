@@ -44,7 +44,7 @@ rel_properties(visitor *v, sql_rel *rel)
 		else
 			t = rel_ddl_table_get(pbt);
 		gp->complex_modify |= ol_length(t->triggers) ||
-			(ol_length(t->keys) /* any key is complex */) ||
+			(rel->op != op_insert && ol_length(t->keys)) ||
 			(rel->op == op_delete && !rel->r);
 	}
 	if (is_groupby(rel->op) && rel->exps) {
