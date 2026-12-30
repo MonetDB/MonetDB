@@ -2784,26 +2784,18 @@ rel_push_semijoin_down_or_up(visitor *v, sql_rel *rel, bool costbased)
 			return rel;
 		BUN sj_cnt = get_rel_count(rel), l_cnt = get_rel_count(l);
 		if (sj_cnt != BUN_NONE && l_cnt != BUN_NONE) {
-			if (costbased) {
-				/* A select tree below blocks the push: it is undone by the
-				 * push-up rule.  Otherwise join_order2 has already reordered
-				 * the inner joins: compare the physical cost of keeping the
-				 * semijoin above that tree with the cost of pushing it into
-				 * the bound side.  The cost comparison must run before the
-				 * sj_cnt >= l_cnt gate: a semijoin's count IS its left
-				 * child's count, so once the counts are known that gate is
-				 * vacuous and blocks every push. */
-				if (left ? (rel_has_select_tree(ll) || rel_has_select_tree(lr))
-				    : rel_has_select_tree(lr))
-					return rel;
+			/* count-based: only push down when semijoin reduces the join input. */
+			if (sj_cnt >= l_cnt)
+				return rel;
+			if (costbased && MT_thread_get_qry_ctx()->pipeline_mode) {
+				/* join_order2 has already reordered the inner joins.  Compare
+				 * the physical cost of keeping the semijoin above that tree
+				 * with the cost of pushing it into the bound side. */
 				sql_rel *target = left ? ll : lr;
 				sql_rel *other = left ? lr : ll;
 
 				if (!semijoin_push_cost_cheaper(v, rel, l, target, other, left))
 					return rel;
-			} else if (sj_cnt >= l_cnt) {
-				/* count-based: only push down when semijoin reduces the join input. */
-				return rel;
 			} else if (left && rel_has_select_tree(lr)) {
 				/* A left push with a reducing right side is undone by the push-up rule. */
 				return rel;
