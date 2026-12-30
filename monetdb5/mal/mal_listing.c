@@ -161,7 +161,7 @@ cfcnDefinition(Symbol s, str base, size_t len)
 	mel_func *f = s->func;
 	str t = base;
 
-	if (f->unsafe && !copystring(&t, "unsafe ", &len))
+	if (mf_is_unsafe(f) && !copystring(&t, "unsafe ", &len))
 		return base;
 	if (!copystring(&t, operatorName(s->kind), &len) ||
 	    !copystring(&t, " ", &len) ||

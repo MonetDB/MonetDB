@@ -334,3 +334,4 @@ HAVE_HGE?8194-pipeline-grouped-sum-overflow
 8226-remote-queries-pipeline
 8240-mod-nullif-stats
 8270-set-coalesce-subquery
+8275-bind-external-name

@@ -1279,7 +1279,7 @@ monet5_resolve_function(ptr M, sql_func *f, const char *fimp, bool *side_effect)
 				retc = s->func->retc;
 				argc = s->func->argc - s->func->retc;
 				varargs = s->func->vargs;
-				unsafe = s->func->unsafe;
+				unsafe = mf_is_unsafe(s->func);
 			}
 			int nfargs = list_length(f->ops), nfres = list_length(f->res);
 
