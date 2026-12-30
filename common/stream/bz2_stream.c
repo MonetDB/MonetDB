@@ -24,6 +24,7 @@ struct inner_state {
 	int (*end)(bz_stream *strm);
 	void (*reset)(inner_state_t *inner_state);
 	bool eof_reached;
+	int error_code;
 	char buf[64*1024];
 };
 
@@ -119,6 +120,7 @@ work(inner_state_t *inner_state, pump_action action)
 			inner_state->eof_reached = true;
 			return PUMP_END;
 		default:
+			inner_state->error_code = ret;
 			return PUMP_ERROR;
 	}
 }
@@ -133,8 +135,26 @@ finalizer(inner_state_t *inner_state)
 static const char*
 bz2_get_error(inner_state_t *inner_state)
 {
-	int dummy;
-	return BZ2_bzerror(&inner_state->strm, &dummy);
+	switch (inner_state->error_code) {
+	case BZ_DATA_ERROR_MAGIC:
+		return "bzip2: bad magic header";
+	case BZ_DATA_ERROR:
+		return "bzip2: data integrity error";
+	case BZ_UNEXPECTED_EOF:
+		return "bzip2: unexpected end of file";
+	case BZ_IO_ERROR:
+		return "bzip2: I/O error";
+	case BZ_MEM_ERROR:
+		return "bzip2: out of memory";
+	case BZ_OUTBUFF_FULL:
+		return "bzip2: output buffer full";
+	case BZ_PARAM_ERROR:
+		return "bzip2: invalid parameter";
+	case BZ_CONFIG_ERROR:
+		return "bzip2: library configuration error";
+	default:
+		return "bzip2: compression error";
+	}
 }
 
 static int

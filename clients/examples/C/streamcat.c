@@ -419,6 +419,8 @@ static stream *
 opener_rstream(char *filename)
 {
 	stream *s = open_rstream(filename);
+	if (!s || mnstr_errnr(s) != MNSTR_NO__ERROR)
+		return s;
 	if (!mnstr_isbinary(s))
 		croak(2, "open_rstream returned text stream");
 	return s;
@@ -429,6 +431,8 @@ static stream *
 opener_rastream(char *filename)
 {
 	stream *s = open_rastream(filename);
+	if (!s || mnstr_errnr(s) != MNSTR_NO__ERROR)
+		return s;
 	if (mnstr_isbinary(s))
 		croak(2, "open_rastream returned binary stream");
 	return s;
