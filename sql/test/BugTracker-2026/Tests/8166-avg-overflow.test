@@ -55,3 +55,4 @@ SELECT AVG(value_float)
 FROM avg_flt
 ----
 2.0
+
