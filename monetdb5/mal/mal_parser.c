@@ -2288,7 +2288,9 @@ parseMAL(Client ctx, Symbol curPrg, int skipcomments, int lines,
 			if (MALkeyword(ctx, "command", 7)) {
 				Symbol p = parseCommandPattern(ctx, COMMANDsymbol, address);
 				if (p) {
-					p->func->unsafe = unsafeProp;
+					p->func->flags =
+						(p->func->flags & ~MF_UNSAFE) |
+						(unsafeProp ? MF_UNSAFE : 0);
 				}
 				if (inlineProp)
 					parseError(ctx, "<identifier> expected\n");
@@ -2354,7 +2356,9 @@ parseMAL(Client ctx, Symbol curPrg, int skipcomments, int lines,
 					parseError(ctx, "parseError:INLINE ignored\n");
 				Symbol p = parseCommandPattern(ctx, PATTERNsymbol, address);
 				if (p) {
-					p->func->unsafe = unsafeProp;
+					p->func->flags =
+						(p->func->flags & ~MF_UNSAFE) |
+						(unsafeProp ? MF_UNSAFE : 0);
 				}
 				inlineProp = 0;
 				unsafeProp = 0;

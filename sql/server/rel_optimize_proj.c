@@ -3529,7 +3529,9 @@ static sql_rel *
 rel_optimize_projections(visitor *v, global_props *gp, sql_rel *rel)
 {
 	v->data = gp;
-	return rel_visitor_topdown(v, rel, &rel_optimize_projections_);
+	rel = rel_visitor_topdown(v, rel, &rel_optimize_projections_);
+	v->data = gp;
+	return rel;
 }
 
 run_optimizer
@@ -3850,7 +3852,9 @@ static sql_rel *
 rel_optimize_unions_topdown(visitor *v, global_props *gp, sql_rel *rel)
 {
 	v->data = &gp->opt_cycle;
-	return rel_visitor_topdown(v, rel, &rel_optimize_unions_topdown_);
+	rel = rel_visitor_topdown(v, rel, &rel_optimize_unions_topdown_);
+	v->data = gp;
+	return rel;
 }
 
 run_optimizer

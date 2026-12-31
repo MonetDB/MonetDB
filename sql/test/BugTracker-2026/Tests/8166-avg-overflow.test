@@ -1,0 +1,58 @@
+# Pipeline AVG reported "Overflow in avg()" for a representable DOUBLE
+# result: the float avg accumulators kept a Kahan/Neumaier sum, so two
+# finite values near DBL_MAX (e.g. 2x 1e308) overflowed the running sum
+# even though the average is representable (issues #8166/#8101).  The
+# accumulators now keep a running mean with a compensation term, which
+# is bounded by max(|input|) and is finalized without dividing by the
+# count.
+
+statement ok
+CREATE TABLE avg_input(group_key tinyint, value_double double);
+
+statement ok
+INSERT INTO avg_input VALUES
+	(1, CAST(1.0e308 AS DOUBLE)),
+	(1, CAST(1.0e308 AS DOUBLE)),
+	(2, CAST(-1.0e308 AS DOUBLE)),
+	(2, CAST(1.0e308 AS DOUBLE)),
+	(3, CAST(1.0e308 AS DOUBLE)),
+	(3, CAST(-1.0e308 AS DOUBLE)),
+	(3, CAST(1.0e308 AS DOUBLE)),
+	(4, NULL),
+	(4, CAST(10 AS DOUBLE)),
+	(4, NULL),
+	(4, CAST(30 AS DOUBLE));
+
+statement ok
+CREATE TABLE avg_flt(value_float float);
+
+statement ok
+INSERT INTO avg_flt VALUES (CAST(1.5 AS FLOAT)), (CAST(2.5 AS FLOAT));
+
+query ID nosort
+SELECT group_key, AVG(value_double)
+FROM avg_input
+GROUP BY group_key
+ORDER BY group_key
+----
+1
+1e+308
+2
+0.0
+3
+3.333333333333333e+307
+4
+20.0
+
+query D nosort
+SELECT AVG(value_double)
+FROM avg_input
+----
+3.3333333333333337e+307
+
+query D nosort
+SELECT AVG(value_float)
+FROM avg_flt
+----
+2.0
+

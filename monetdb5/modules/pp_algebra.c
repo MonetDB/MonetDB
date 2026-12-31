@@ -540,6 +540,70 @@ mulmod(lng a, lng b, lng c)
 		}							\
 	} while(0)
 
+/* Running-average variants of avg_aggr_float and avg_aggr_float_comb.
+ *
+ * The float avg accumulators used to keep a Kahan/Neumaier SUM plus a
+ * count and finalize with (sum + compensation) / count.  A sum of two
+ * finite doubles near DBL_MAX (e.g. 2x 1e308) overflows to infinity even
+ * though the average is representable, which made avg() raise
+ * "Overflow in avg()" under pipeline execution (issues #8166/#8101).
+ *
+ * These macros instead accumulate the running MEAN with a compensation
+ * term, updated via a long double delta:
+ *
+ *	mean += (value - mean) / (count + 1)
+ *
+ * The update is a convex combination of the old mean and the new value,
+ * so it is bounded by max(|mean|, |value|) and can never overflow for
+ * finite inputs; the long double delta stays exact for dbl inputs (and
+ * covers straddling pairs like -1e308/+1e308).  The write-back rounding
+ * error is folded into the compensation term.  Finalization becomes
+ * mean + compensation (no division by the count).  compute_avg() and the
+ * combine steps below must use the same representation.
+ */
+#define avg_aggr_mean(T1, T2, a1, a2, e2, n2)				\
+	do {								\
+		if (is_##T2##_nil(a2)) {				\
+			a2 = a1;					\
+			e2 = 0;						\
+			overflow += (int)n2;				\
+			n2 = !(is_##T1##_nil(a1));			\
+		} else if (!is_##T1##_nil(a1)) {			\
+			lng d = n2 + 1;					\
+			long double q = ((long double)a1 - (long double)a2) / (long double)d; \
+			long double t = (long double)a2 + q;		\
+			T2 ts = (T2)t;					\
+			e2 += (T2)(t - (long double)ts);		\
+			a2 = ts;						\
+			overflow += (isinf(t) || isnan(t));		\
+			n2 = d;						\
+		}							\
+	} while(0)
+
+#define avg_aggr_mean_comb(T, a1, e1, n1, a2, e2, n2)			\
+	do {								\
+		if (is_##T##_nil(a2)) {					\
+			a2 = a1;					\
+			e2 = e1;						\
+			overflow += (int)n2;				\
+			overflow += (is_##T##_nil(a1) ? (int)n1 : 0);	\
+			n2 = n1;						\
+		} else if (!is_##T##_nil(a1)) {				\
+			lng d = n1 + n2;					\
+			long double w = (long double)n1 / (long double)d; \
+			long double u = ((long double)a1 - (long double)a2) * w; \
+			long double t = (long double)a2 + u;		\
+			long double v = (long double)e2 +			\
+				((long double)e1 - (long double)e2) * w; \
+			T ts = (T)t;					\
+			e2 = (T)(v + (t - (long double)ts));		\
+			a2 = ts;						\
+			overflow += (isinf(t) || isnan(t) ||		\
+				     isinf(e2) || isnan(e2));		\
+			n2 = d;						\
+		}							\
+	} while(0)
+
 static str
 LOCKEDAGGRsum_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, bool sum)
 {
@@ -604,7 +668,10 @@ LOCKEDAGGRsum_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, bool 
 			flt a2 = *(flt*)Tloc(b, 0);
 			flt r2 = *(flt*)Tloc(r, 0);
 			lng n2 = *(lng*)Tloc(c, 0);
-			avg_aggr_float_comb(flt, a1, r1, n1, a2, r2, n2);
+			if (sum)
+				avg_aggr_float_comb(flt, a1, r1, n1, a2, r2, n2);
+			else
+				avg_aggr_mean_comb(flt, a1, r1, n1, a2, r2, n2);
 			if (overflow || isinf(a1) || (!n1 && isnan(a1))) {
 				err = createException(SQL, "lockedaggr.avg", "Overflow in avg()");
 				goto error;
@@ -622,7 +689,10 @@ LOCKEDAGGRsum_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci, bool 
 			dbl a2 = *(dbl*)Tloc(b, 0);
 			dbl r2 = *(dbl*)Tloc(r, 0);
 			lng n2 = *(lng*)Tloc(c, 0);
-			avg_aggr_float_comb(dbl, a1, r1, n1, a2, r2, n2);
+			if (sum)
+				avg_aggr_float_comb(dbl, a1, r1, n1, a2, r2, n2);
+			else
+				avg_aggr_mean_comb(dbl, a1, r1, n1, a2, r2, n2);
 			if (overflow || isinf(a1) || (!n1 && isnan(a1))) {
 				err = createException(SQL, "lockedaggr.avg", "Overflow in avg()");
 				goto error;
@@ -3027,9 +3097,9 @@ static str
 // for ints
 //avg_core(bat *rid, bat *rrem, bat *rcnt, bat *gid, bat *bid, bat *pid)
 //avg_combine(bat *rid, bat *rrem, bat *rcnt, bat *gid, bat *bid, bat *rem, bat *cnt, bat *pid)
-// for floats
-//fsum_core(bat *rsum, bat *rcom, bat *rcnt, bat *gid, bat *val, bat *pid);
-//fsum_combine(bat *rsum, bat *rcom, bat *rcnt, bat *gid, bat *sum, bat *com, bat *cnt, bat *pid);
+// for floats (running mean + compensation, see avg_aggr_mean)
+//favg_core(bat *rmean, bat *rerr, bat *rcnt, bat *gid, bat *val, bat *pid);
+//favg_combine(bat *rmean, bat *rerr, bat *rcnt, bat *gid, bat *mean, bat *err, bat *cnt, bat *pid);
 LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 {
 	bat *rid = getArgReference_bat(stk, pci, 0);
@@ -3113,7 +3183,7 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				rerrs[i] = 0;
 			}
 			TIMEOUT_LOOP_IDX_DECL(i, b->batCount, qry_ctx) {
-				avg_aggr_float(flt, dbl, vals[i], rvals[grps[i]], rerrs[grps[i]], rcnts[grps[i]]);
+				avg_aggr_mean(flt, dbl, vals[i], rvals[grps[i]], rerrs[grps[i]], rcnts[grps[i]]);
 			}
 			break;
 		}
@@ -3125,7 +3195,7 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 				rerrs[i] = 0;
 			}
 			TIMEOUT_LOOP_IDX_DECL(i, b->batCount, qry_ctx) {
-				avg_aggr_float(dbl, dbl, vals[i], rvals[grps[i]], rerrs[grps[i]], rcnts[grps[i]]);
+				avg_aggr_mean(dbl, dbl, vals[i], rvals[grps[i]], rerrs[grps[i]], rcnts[grps[i]]);
 			}
 			break;
 		}
@@ -3176,7 +3246,7 @@ LALGavg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 			rerrs[i] = 0;
 		}
 		TIMEOUT_LOOP_IDX_DECL(i, b->batCount, qry_ctx) {
-			avg_aggr_float_comb(dbl, vals[i], errs[i], cnts[i], rvals[grps[i]], rerrs[grps[i]], rcnts[grps[i]]);
+			avg_aggr_mean_comb(dbl, vals[i], errs[i], cnts[i], rvals[grps[i]], rerrs[grps[i]], rcnts[grps[i]]);
 		}
 		if (overflow)
 			err = createException(SQL, "ilockedaggr.avg", "Overflow in avg()");
@@ -3417,10 +3487,12 @@ compute_avg(Client cntxt, MalBlkPtr mb, MalStkPtr stk, InstrPtr pci)
 		}
 #endif
 		else if (a->ttype == TYPE_dbl) {
+			/* floating point avg: the accumulators hold a running mean
+			 * plus a compensation term (see avg_aggr_mean) */
 			dbl *ca = Tloc(a, 0);
 			dbl *ce = (dbl*)cr;
 			for(BUN i = 0; i<n; i++)
-				cres[i] = cc[i] ? (ca[i] + ce[i])/cc[i] : dbl_nil;
+				cres[i] = cc[i] ? ca[i] + ce[i] : dbl_nil;
 		}
 		else {
 			err = createException(MAL, "ilockedaggr.compute_avg", "Only supports numerical input types");
@@ -4849,6 +4921,101 @@ IALGfsum(Client ctx, dbl *result, dbl *com, lng *cnt, const bat *bid)
 	return IALGfsum_skipnil(ctx, result, com, cnt, bid, &skipnil);
 }
 
+/* Per-slice average accumulators for iaggr.avg: running MEAN plus a
+ * compensation term (see avg_aggr_mean), not the Kahan SUM that iaggr.sum
+ * uses.  A sum of two finite doubles near DBL_MAX would overflow the
+ * running sum even though the average is representable (issues #8166/
+ * #8101); the running mean is bounded by max(|input|).  These feed the
+ * avg accumulators of lockedaggr.avg/ilockedaggr.avg, which are
+ * finalized by compute_avg() as mean + compensation. */
+static str
+IALGfavg_skipnil(Client ctx, dbl *result, dbl *rcom, lng *rcnt, const bat *bid, const bit *skipnil)
+{
+	(void)ctx;
+	BAT *b;
+	str err = MAL_SUCCEED;
+
+	(void)skipnil;
+	if (result == NULL || rcom == NULL || (b = BATdescriptor(*bid)) == NULL)
+		throw(MAL, "iaggr.avg", SQLSTATE(HY002) RUNTIME_OBJECT_MISSING);
+
+	assert(*skipnil == TRUE);
+	QryCtx *qry_ctx = MT_thread_get_qry_ctx();
+	qry_ctx = qry_ctx ? qry_ctx : &(QryCtx) {.endtime = 0};
+	if (b->ttype != TYPE_flt && b->ttype != TYPE_dbl) {
+		err = createException(MAL, "iaggr.avg", "Running average can only be done with floating point numbers");
+	} else if (BATcount(b) == 0) {
+		/* nothing needed */
+	} else if (b->ttype == TYPE_flt) {
+		flt *v = Tloc(b, 0);
+		dbl r = *result, c = *rcom;
+		lng cc = *rcnt;
+		if (is_dbl_nil(r)) {
+			r = 0;
+			c = 0;
+			cc = 0;
+		}
+		TIMEOUT_LOOP_IDX_DECL(i, b->batCount, qry_ctx) {
+			flt val = v[i];
+			if (!is_flt_nil(val)) {
+				if (cc == 0) {
+					r = val;
+					c = 0;
+				} else {
+					lng d = cc + 1;
+					long double q = ((long double)val - (long double)r) / (long double)d;
+					long double t = (long double)r + q;
+					dbl ts = (dbl)t;
+					c += (dbl)(t - (long double)ts);
+					r = ts;
+				}
+				cc++;
+			}
+		}
+		*result = r;
+		*rcom = c;
+		*rcnt = cc;
+	} else {
+		dbl *v = Tloc(b, 0), r = *result, c = *rcom;
+		lng cc = *rcnt;
+		if (is_dbl_nil(r)) {
+			r = 0;
+			c = 0;
+			cc = 0;
+		}
+		TIMEOUT_LOOP_IDX_DECL(i, b->batCount, qry_ctx) {
+			dbl val = v[i];
+			if (!is_dbl_nil(val)) {
+				if (cc == 0) {
+					r = val;
+					c = 0;
+				} else {
+					lng d = cc + 1;
+					long double q = ((long double)val - (long double)r) / (long double)d;
+					long double t = (long double)r + q;
+					dbl ts = (dbl)t;
+					c += (dbl)(t - (long double)ts);
+					r = ts;
+				}
+				cc++;
+			}
+		}
+		*result = r;
+		*rcom = c;
+		*rcnt = cc;
+	}
+	TIMEOUT_CHECK(qry_ctx, err = createException(SQL, "iaggr.avg", RUNTIME_QRY_TIMEOUT));
+	BBPunfix(b->batCacheid);
+	return err;
+}
+
+static str
+IALGfavg(Client ctx, dbl *result, dbl *com, lng *cnt, const bat *bid)
+{
+	bit skipnil = TRUE;
+	return IALGfavg_skipnil(ctx, result, com, cnt, bid, &skipnil);
+}
+
 static mel_func pp_algebra_init_funcs[] = {
 	command("igroup", "group", LALGgroup, false, "Group input.", args(2,3, batarg("gid", oid), batargany("sink",1), batargany("b",1))),
 	command("igroup", "group", LALGderive, false, "Sub Group input.", args(2,5, batarg("gid", oid), batargany("sink",1), batarg("pgid", oid), batargany("phash", 2), batargany("b",1))),
@@ -5134,10 +5301,10 @@ static mel_func pp_algebra_init_funcs[] = {
 #ifdef HAVE_HGE
 	pattern("iaggr", "avg", CMDBATavg3, false, "Calculate aggregate average of B.", args(3,6, arg("",hge),arg("",lng),arg("",lng),batarg("b",hge),batarg("s",oid),arg("skip_nils",bit))),
 #endif
-	command("iaggr", "avg", IALGfsum, false, "Return the Kahan/Neumaier summation.", args(3,4, arg("rsum", dbl), arg("rcom", dbl), arg("rcnt", lng), batarg("b", flt))),
-	command("iaggr", "avg", IALGfsum_skipnil, false, "Return the Kahan/Neumaier summation or nil.", args(3,5, arg("rsum", dbl), arg("rcom", dbl), arg("rcnt", lng), batarg("b", flt), arg("skipnil",bit))),
-	command("iaggr", "avg", IALGfsum, false, "Return the Kahan/Neumaier summation.", args(3,4, arg("rsum", dbl), arg("rcom", dbl), arg("rcnt", lng), batarg("b", dbl))),
-	command("iaggr", "avg", IALGfsum_skipnil, false, "Return the Kahan/Neumaier summation or nil.", args(3,5, arg("rsum", dbl), arg("rcom", dbl), arg("rcnt", lng), batarg("b", dbl), arg("skipnil",bit))),
+	command("iaggr", "avg", IALGfavg, false, "Return the running average (mean + compensation).", args(3,4, arg("rsum", dbl), arg("rcom", dbl), arg("rcnt", lng), batarg("b", flt))),
+	command("iaggr", "avg", IALGfavg_skipnil, false, "Return the running average (mean + compensation).", args(3,5, arg("rsum", dbl), arg("rcom", dbl), arg("rcnt", lng), batarg("b", flt), arg("skipnil",bit))),
+	command("iaggr", "avg", IALGfavg, false, "Return the running average (mean + compensation).", args(3,4, arg("rsum", dbl), arg("rcom", dbl), arg("rcnt", lng), batarg("b", dbl))),
+	command("iaggr", "avg", IALGfavg_skipnil, false, "Return the running average (mean + compensation).", args(3,5, arg("rsum", dbl), arg("rcom", dbl), arg("rcnt", lng), batarg("b", dbl), arg("skipnil",bit))),
 
 	command("iaggr", "ord_quantile", IALGquantile, false, "Return the p-th's quantile per group, where p is between 0 and 100", args(1,4, batargany("quantile", 1), batarg("gid", oid), batargany("i", 1), arg("p", bte))),
 

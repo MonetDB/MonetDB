@@ -112,17 +112,7 @@ get_relations(visitor *v, sql_rel *rel, list *rels)
 static sql_rel *
 rel_estimate(visitor *v, sql_rel *rel)
 {
-	/* Don't prune updates as pruning will possibly result in removing the joins which therefore cannot be used for constraint checking */
 	sql_rel *l = rel->l, *r = rel->r;
-
-	/*
-	if (is_join(rel->op) || is_semi(rel->op)) {
-		rel->l = rel_estimate(v, rel->l);
-		rel->r = rel_estimate(v, rel->r);
-	}
-	if (is_join(rel->op))
-		rel->exps = exps_exp_visitor_bottomup(v, rel, rel->exps, 0, &rel_propagate_statistics, false);
-	*/
 
 	switch (rel->op) {
 	case op_join:
@@ -288,6 +278,10 @@ rel_estimate(visitor *v, sql_rel *rel)
 				set_count_prop(v->sql->sa, rel, lower);
 		}
 		break;
+	case op_select:
+	case op_project:
+		if (l)
+			set_count_prop(v->sql->sa, rel, get_rel_count(l));
 	default:
 		break;
 	}
@@ -1000,22 +994,7 @@ order_joins_bushy( visitor *v, list *rels, list *exps)
 				en = next;
 			}
 			top = rel_estimate(v, top); /* we need stats */
-			/* replace the left operand's slot with the new join (and drop
-			 * the right one) so the operand order of the remaining
-			 * crossproduct chain is preserved (#7615) */
 			append(rels, top);
-			if (0)
-			{
-				node *rn = NULL;
-				for (node *q = rels->h; q; q = q->next) {
-					if (q->data == l)
-						q->data = top;
-					else if (q->data == r)
-						rn = q;
-				}
-				if (rn)
-					list_remove_node(rels, NULL, rn);
-			}
 
 			uint64_t lr = r1[cje->tmp], rr = r2[cje->tmp];
 			for (int i = 0; i<nr_pairs; i++) {
