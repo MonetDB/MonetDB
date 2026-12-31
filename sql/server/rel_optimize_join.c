@@ -112,17 +112,7 @@ get_relations(visitor *v, sql_rel *rel, list *rels)
 static sql_rel *
 rel_estimate(visitor *v, sql_rel *rel)
 {
-	/* Don't prune updates as pruning will possibly result in removing the joins which therefore cannot be used for constraint checking */
 	sql_rel *l = rel->l, *r = rel->r;
-
-	/*
-	if (is_join(rel->op) || is_semi(rel->op)) {
-		rel->l = rel_estimate(v, rel->l);
-		rel->r = rel_estimate(v, rel->r);
-	}
-	if (is_join(rel->op))
-		rel->exps = exps_exp_visitor_bottomup(v, rel, rel->exps, 0, &rel_propagate_statistics, false);
-	*/
 
 	switch (rel->op) {
 	case op_join:
@@ -288,6 +278,10 @@ rel_estimate(visitor *v, sql_rel *rel)
 				set_count_prop(v->sql->sa, rel, lower);
 		}
 		break;
+	case op_select:
+	case op_project:
+		if (l)
+			set_count_prop(v->sql->sa, rel, get_rel_count(l));
 	default:
 		break;
 	}
