@@ -157,7 +157,7 @@ simple_prompt(const char *prompt, int maxlen, int echo, const char *def)
 #endif
 	if (termin != stdin)
 		fclose(termin);
-	if (termout != stdout)
+	if (termout != stderr)
 		fclose(termout);
 	if (destination[0] == 0 && def)
 		strcpy(destination, def);

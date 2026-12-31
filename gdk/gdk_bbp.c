@@ -1024,6 +1024,7 @@ BBPheader(FILE *fp, int *lineno, bat *bbpsize, lng *logno, bool allow_hge_upgrad
 	int sz, ptrsize, oidsize, intsize;
 	unsigned bbpversion;
 
+	buf[0] = 0;
 	if (fgets(buf, sizeof(buf), fp) == NULL) {
 		TRC_CRITICAL(GDK, "BBP.dir is empty");
 		return 0;

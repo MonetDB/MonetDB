@@ -43,8 +43,13 @@ rel_properties(visitor *v, sql_rel *rel)
 			t = pbt->l;
 		else
 			t = rel_ddl_table_get(pbt);
+<<<<<<< working copy
 		gp->complex_modify |= ol_length(t->triggers) || t->composite || t->multiset || t->vector ||
 			(ol_length(t->keys) /* any key is complex */) ||
+=======
+		gp->complex_modify |= ol_length(t->triggers) ||
+			(ol_length(t->keys)) ||
+>>>>>>> merge rev
 			(rel->op == op_delete && !rel->r);
 	}
 	if (is_groupby(rel->op) && rel->exps) {

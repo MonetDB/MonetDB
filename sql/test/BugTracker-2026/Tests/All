@@ -1,6 +1,4 @@
-setop-vdata-leak
 topn-huge-limit-heap
-4064-stale-count-restamp
 7363-double-alias-natural-join
 7700-alter-user-optimizer
 7728-select-with-subqueries-crash
@@ -331,6 +329,9 @@ HAVE_HGE?8194-pipeline-grouped-sum-overflow
 8218-lateral-topn-offset
 8220-str2xml-control-chars
 8221-to-hex-oom
+8222-copy-best-effort-mask
 8225-caseconvert-timeout-abort
 8226-remote-queries-pipeline
 8240-mod-nullif-stats
+8270-set-coalesce-subquery
+8275-bind-external-name

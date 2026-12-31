@@ -245,8 +245,9 @@ copy_report_error(struct error_handling *restrict admin, lng rel_row, int column
 			};
 			mask->free = sizeof(ccand_t) + nmask * sizeof(uint32_t);
 			uint32_t *r = (uint32_t*)(mask->base + sizeof(ccand_t));
-			memset(r, ~0, (nmask-1) * sizeof(uint32_t));
-			r[cnt/32] = (1U << (cnt % 32)) - 1;
+			memset(r, ~0, nmask * sizeof(uint32_t));
+			if (cnt % 32)
+				r[cnt/32] = (1U << (cnt % 32)) - 1;
 			b->tvheap = mask;
 		}
 		if (cnt) {
