@@ -290,6 +290,7 @@ HAVE_HGE?8158-unreachable-case-subquery
 8163-minjarowinkler
 8167-notin-null-oid
 HAVE_HGE?8168-binary-literal-hugeint
+<<<<<<< working copy
 8170-is-distinct-from-self
 8171-or-cse-empty-branch
 8173-mod-negative-divisor-where
@@ -301,6 +302,13 @@ HAVE_HGE?8168-binary-literal-hugeint
 8210-mod-negative-statistics
 8183-declared-table-delete-segfault
 8184-row-value-in-subquery
+=======
+HAVE_LIBZ?8177-gz-compression-error-messages
+HAVE_LIBLZ4?8177-lz4-compression-error-messages
+HAVE_LIBBZ2?8177-bz2-compression-error-messages
+HAVE_LIBLZMA?8177-xz-compression-error-messages
+8178-bs-truncated-block
+>>>>>>> merge rev
 8185-decref-assertion
 8208-paren-select-clauses
 8186-out-of-mem-to_hex

@@ -82,7 +82,7 @@ pump_read(stream *restrict s, void *restrict buf, size_t elmsize, size_t cnt)
 	pump_result ret = pump_in(s);
 	if (ret == PUMP_ERROR) {
 		const char *msg = state->get_error(inner_state);
-		if (msg != NULL)
+		if (msg == NULL)
 			msg = "processing failed without further error indication";
 		mnstr_set_error(s, MNSTR_READ_ERROR, "%s", msg);
 		return -1;
@@ -109,7 +109,7 @@ pump_write(stream *restrict s, const void *restrict buf, size_t elmsize, size_t 
 	pump_result ret = pump_out(s, PUMP_NO_FLUSH);
 	if (ret == PUMP_ERROR) {
 		const char *msg = state->get_error(inner_state);
-		if (msg != NULL)
+		if (msg == NULL)
 			msg = "processing failed without further error indication";
 		mnstr_set_error(s, MNSTR_READ_ERROR, "%s", msg);
 		return -1;
