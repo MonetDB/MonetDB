@@ -63,6 +63,7 @@ ANALYZE sys.ps8066b
 
 # a semijoin must not be pushed through a reducing join whose child selects
 # are nested below another join (TPCH q21)
+skipif pipeline
 query T nosort
 EXPLAIN SELECT COUNT(*) FROM s8066b s JOIN (SELECT * FROM b8066b WHERE low_key < 10) b ON s.id = b.skey JOIN a8066b a ON b.low_key = a.low_key JOIN c8066b c ON b.id = c.id
 ----
@@ -83,6 +84,28 @@ project (
 | ) [  ] [ "sys"."count"() as "%1"."%1" ]
 ) [ "%1"."%1" ]
 
+onlyif pipeline
+query T nosort
+EXPLAIN SELECT COUNT(*) FROM s8066b s JOIN (SELECT * FROM b8066b WHERE low_key < 10) b ON s.id = b.skey JOIN a8066b a ON b.low_key = a.low_key JOIN c8066b c ON b.id = c.id
+----
+project (
+| group by (
+| | semijoin (
+| | | join (
+| | | | table("sys"."s8066b") [ "s8066b"."id" as "s"."id" ],
+| | | | join (
+| | | | | select (
+| | | | | | table("sys"."b8066b") [ "b8066b"."id", "b8066b"."low_key", "b8066b"."skey" ]
+| | | | | ) [ ("b8066b"."low_key") < (int(7) "10") ],
+| | | | | table("sys"."c8066b") [ "c8066b"."id" as "c"."id" ]
+| | | | ) [ ("b8066b"."id") = ("c"."id") ]
+| | | ) [ ("s"."id") = ("b8066b"."skey") ],
+| | | table("sys"."a8066b") [ "a8066b"."low_key" as "a"."low_key" ]
+| | ) [ ("b8066b"."low_key") = ("a"."low_key") ]
+| ) [  ] [ "sys"."count"() as "%1"."%1" ]
+) [ "%1"."%1" ]
+
+skipif pipeline
 query T nosort
 EXPLAIN SELECT COUNT(*) FROM s8066b s JOIN (SELECT * FROM b8066b WHERE low_key < 10) b ON s.id = b.skey JOIN a8066b a ON b.low_key = a.low_key JOIN c8066b c ON b.id = c.id
 ----
@@ -100,6 +123,27 @@ project (
 | | | ) [ ("b8066b"."low_key") = ("a"."low_key") ],
 | | | table("sys"."c8066b") [ "c8066b"."id" as "c"."id" ]
 | | ) [ ("b8066b"."id") = ("c"."id") ]
+| ) [  ] [ "sys"."count"() as "%1"."%1" ]
+) [ "%1"."%1" ]
+
+onlyif pipeline
+query T nosort
+EXPLAIN SELECT COUNT(*) FROM s8066b s JOIN (SELECT * FROM b8066b WHERE low_key < 10) b ON s.id = b.skey JOIN a8066b a ON b.low_key = a.low_key JOIN c8066b c ON b.id = c.id
+----
+project (
+| group by (
+| | semijoin (
+| | | join (
+| | | | table("sys"."s8066b") [ "s8066b"."id" as "s"."id" ],
+| | | | join (
+| | | | | select (
+| | | | | | table("sys"."b8066b") [ "b8066b"."id", "b8066b"."low_key", "b8066b"."skey" ]
+| | | | | ) [ ("b8066b"."low_key") < (int(7) "10") ],
+| | | | | table("sys"."c8066b") [ "c8066b"."id" as "c"."id" ]
+| | | | ) [ ("b8066b"."id") = ("c"."id") ]
+| | | ) [ ("s"."id") = ("b8066b"."skey") ],
+| | | table("sys"."a8066b") [ "a8066b"."low_key" as "a"."low_key" ]
+| | ) [ ("b8066b"."low_key") = ("a"."low_key") ]
 | ) [  ] [ "sys"."count"() as "%1"."%1" ]
 ) [ "%1"."%1" ]
 

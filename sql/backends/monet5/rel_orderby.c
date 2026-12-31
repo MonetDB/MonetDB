@@ -27,7 +27,7 @@ rel2bin_project_prepare(backend *be, sql_rel *rel)
 		BUN est = get_rel_count(rel);
 		lng estimate;
 
-		if (est == BUN_NONE || (ulng) est > (ulng) GDK_int_max) {
+		if (est == BUN_NONE || (ulng) est > (ulng) GDK_int_max || est <= 1024) {
 			estimate = 1024;
 		} else {
 			estimate = (lng) est;
