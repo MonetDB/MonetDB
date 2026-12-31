@@ -110,25 +110,34 @@ xz_finalizer(inner_state_t *xz)
 static const char *
 xz_get_error(inner_state_t *xz)
 {
-	static const char *msgs[] = {
-		"LZMA_OK",
-		"LZMA_STREAM_END",
-		"LZMA_NO_CHECK",
-		"LZMA_UNSUPPORTED_CHECK",
-		"LZMA_GET_CHECK",
-		"LZMA_MEM_ERROR",
-		"LZMA_MEMLIMIT_ERROR",
-		"LZMA_FORMAT_ERROR",
-		"LZMA_OPTIONS_ERROR",
-		"LZMA_DATA_ERROR",
-		"LZMA_BUF_ERROR",
-		"LZMA_PROG_ERROR"
-	};
-
-	if (xz->error_code <= LZMA_PROG_ERROR)
-		return msgs[xz->error_code];
-	else
-		return "unknown LZMA error code";
+	switch (xz->error_code) {
+	case LZMA_OK:
+		return "LZMA_OK";
+	case LZMA_STREAM_END:
+		return "LZMA_STREAM_END";
+	case LZMA_NO_CHECK:
+		return "LZMA_NO_CHECK";
+	case LZMA_UNSUPPORTED_CHECK:
+		return "LZMA_UNSUPPORTED_CHECK";
+	case LZMA_GET_CHECK:
+		return "LZMA_GET_CHECK";
+	case LZMA_MEM_ERROR:
+		return "LZMA_MEM_ERROR: Cannot allocate memory";
+	case LZMA_MEMLIMIT_ERROR:
+		return "LZMA_MEMLIMIT_ERROR: Memory usage limit was reached";
+	case LZMA_FORMAT_ERROR:
+		return "LZMA_FORMAT_ERROR: File format not recognized";
+	case LZMA_OPTIONS_ERROR:
+		return "LZMA_OPTIONS_ERROR";
+	case LZMA_DATA_ERROR:
+		return "LZMA_DATA_ERROR: Data is corrupt";
+	case LZMA_BUF_ERROR:
+		return "LZMA_BUF_ERROR: Data is probably corrupt";
+	case LZMA_PROG_ERROR:
+		return "LZMA_PROG_ERROR";
+	default:
+		return "Unknown lzma error code";
+	}
 }
 
 

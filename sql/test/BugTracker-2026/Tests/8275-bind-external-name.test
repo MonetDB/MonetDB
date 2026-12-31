@@ -1,0 +1,41 @@
+# CREATE FUNCTION ... EXTERNAL NAME on the internal sql bind family
+# (the merge-table bind/emptybind/bind_idxbat/emptybindidx patterns used
+# internally for (partitioned) table access) was accepted, and calling
+# sql.bind on a merge table with nr_parts = 2 (not a multiple of the 3
+# member tables) divided by zero in mvc_bind_wrap and killed the server
+# (#8275). The patterns are now flagged noadd on the MAL layer and
+# rejected at CREATE time; a control pattern without the flag
+# (sql.getVersion) remains addable.
+
+statement error /internal backend function/
+CREATE FUNCTION sys.mybind8275(m int, s string, t string, c string, a int, p int, n int)
+RETURNS TABLE(x int)
+EXTERNAL NAME "sql"."bind"
+
+statement error /internal backend function/
+CREATE FUNCTION sys.myemptybind8275(m int, s string, t string, c string, a int, p int, n int)
+RETURNS TABLE(x int)
+EXTERNAL NAME "sql"."emptybind"
+
+statement error /internal backend function/
+CREATE FUNCTION sys.mybindidxbat8275(m int, s string, t string, c string, a int, p int, n int)
+RETURNS TABLE(x int)
+EXTERNAL NAME "sql"."bind_idxbat"
+
+statement error /internal backend function/
+CREATE FUNCTION sys.myemptybindidx8275(m int, s string, t string, c string, a int, p int, n int)
+RETURNS TABLE(x int)
+EXTERNAL NAME "sql"."emptybindidx"
+
+statement ok
+CREATE FUNCTION sys.mygetver8275(cid int) RETURNS bigint
+EXTERNAL NAME "sql"."getVersion"
+
+query T
+SELECT sys.mygetver8275(0) > 0
+----
+True
+
+statement ok
+DROP FUNCTION sys.mygetver8275
+

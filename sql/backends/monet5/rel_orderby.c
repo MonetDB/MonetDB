@@ -18,11 +18,6 @@
 #include "sql_pp_statement.h"
 #include "bin_partition.h"
 
-/* Upper bound (in rows) for the pre-size of pipeline resultset
- * accumulator bats; see rel2bin_project_prepare.
- */
-#define PP_RESULT_BAT_CAP ((BUN) 1 << 20)
-
 list*
 rel2bin_project_prepare(backend *be, sql_rel *rel)
 {
@@ -32,10 +27,8 @@ rel2bin_project_prepare(backend *be, sql_rel *rel)
 		BUN est = get_rel_count(rel);
 		lng estimate;
 
-		if (est == BUN_NONE || est < 1) {
+		if (est == BUN_NONE || (ulng) est > (ulng) GDK_int_max || est <= 1024) {
 			estimate = 1024;
-		} else if (est > PP_RESULT_BAT_CAP) {
-			estimate = (lng) PP_RESULT_BAT_CAP;
 		} else {
 			estimate = (lng) est;
 		}

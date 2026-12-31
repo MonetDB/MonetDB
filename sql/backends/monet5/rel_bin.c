@@ -413,6 +413,44 @@ row2cols(backend *be, stmt *sub)
 	return sub;
 }
 
+/* Fetch the first value of a relational stmt as a scalar, yielding nil
+ * when the stmt is empty: the value is appended to a nil atom of the
+ * same type so the fetch always has a row to take. */
+static stmt *
+stmt_fetch_first(backend *be, stmt *val)
+{
+	stmt *nil = const_column(be, stmt_atom(be,
+			atom_general(be->mvc->sa, tail_type(val), NULL, 0)));
+	list *l = sa_list(be->mvc->sa);
+
+	if (!nil)
+		return NULL;
+	list_append(l, val);
+	list_append(l, nil);
+	stmt *tmp = stmt_append_bulk(be, stmt_temp(be, tail_type(val)), l);
+	if (!tmp)
+		return NULL;
+	return stmt_fetch(be, tmp);
+}
+
+/* In a scalar (single value) context -- e.g. SET h = COALESCE((SELECT
+ * a FROM t), 0) in a SQL function body -- a relational value (subquery)
+ * binds as a bat. Reduce such exps to a scalar with the zero_or_one
+ * aggregate (nil when empty, the value when it has one row, the
+ * standard subquery error when it has more), the same way the SET
+ * statement itself does (psm_zero_or_one). */
+static sql_exp *
+bin_scalar_exp(backend *be, sql_exp *e)
+{
+	if (e && exp_is_rel(e) && e->card > CARD_ATOM) {
+		sql_subfunc *zoo = sql_bind_func(be->mvc, "sys", "zero_or_one",
+				exp_subtype(e), NULL, F_AGGR, true, true);
+		if (zoo)
+			e = exp_aggr1(be->mvc->sa, e, zoo, 0, 0, CARD_ATOM, has_nil(e));
+	}
+	return e;
+}
+
 static stmt*
 distinct_value_list(backend *be, list *vals, stmt **last_null_value, int depth, int push)
 {
@@ -856,7 +894,8 @@ static stmt *
 exp2bin_case(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *isel, int depth)
 {
 	stmt *res = NULL, *ires = NULL, *rsel = NULL, *osel = NULL, *ncond = NULL, *ocond = NULL, *cond = NULL;
-	int next_cond = 1, single_value = (fe->card <= CARD_ATOM && (!left || !left->nrcols));
+	int next_cond = 1, single_value =
+	(!left || (fe->card <= CARD_ATOM && !left->nrcols));
 	char name[16], *nme = NULL;
 	sql_subtype *bt = sql_fetch_localtype(TYPE_bit);
 	sql_subfunc *not = sql_bind_func(be->mvc, "sys", "not", bt, NULL, F_FUNC, true, true);
@@ -888,10 +927,14 @@ exp2bin_case(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *isel, int 
 			} else if (isel && !rsel)
 				nsel = isel;
 		}
-		stmt *es = exp_bin(be, e, left, right, NULL, NULL, NULL, nsel, depth+1, 0, 1);
+		sql_exp *ee = single_value?bin_scalar_exp(be, e):e;
+		stmt *es = exp_bin(be, ee, left, right, NULL, NULL, NULL, nsel, depth+1, 0, 1);
 
 		if (!es)
 			return NULL;
+		if (single_value && es->nrcols > 0) /* per-row value from a nested
+		 * subquery: take the first row, nil when empty */
+		es = stmt_fetch_first(be, es);
 		if (!single_value) {
 			/* create result */
 			if (!res) {
@@ -1026,7 +1069,8 @@ static stmt *
 exp2bin_casewhen(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *isel, int depth)
 {
 	stmt *res = NULL, *ires = NULL, *rsel = NULL, *osel = NULL, *ncond = NULL, *ocond = NULL, *cond = NULL;
-	int next_cond = 1, single_value = (fe->card <= CARD_ATOM && (!left || !left->nrcols));
+	int next_cond = 1, single_value =
+	(!left || (fe->card <= CARD_ATOM && !left->nrcols));
 	char name[16], *nme = NULL;
 	sql_subtype *bt = sql_fetch_localtype(TYPE_bit);
 	sql_subfunc *not = sql_bind_func(be->mvc, "sys", "not", bt, NULL, F_FUNC, true, true);
@@ -1045,9 +1089,12 @@ exp2bin_casewhen(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *isel, 
 	sql_exp *e = en->data;
 
 	stmt *nsel = !single_value?isel:NULL;
-	stmt *case_when = exp_bin(be, e, left, right, NULL, NULL, NULL, nsel, depth+1, 0, 1);
+	sql_exp *ce = single_value?bin_scalar_exp(be, e):e;
+	stmt *case_when = exp_bin(be, ce, left, right, NULL, NULL, NULL, nsel, depth+1, 0, 1);
 	if (!case_when)
 		return NULL;
+	if (single_value && case_when->nrcols > 0)
+		case_when = stmt_fetch_first(be, case_when);
 	cmp = sql_bind_func(be->mvc, "sys", "=", exp_subtype(e), exp_subtype(e), F_FUNC, true, true);
 	if (!cmp)
 		return NULL;
@@ -1083,10 +1130,14 @@ exp2bin_casewhen(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *isel, 
 			} else if (isel && !rsel)
 				nsel = isel;
 		}
-		stmt *es = exp_bin(be, e, left, right, NULL, NULL, NULL, nsel, depth+1, 0, 1);
+		sql_exp *ee = single_value?bin_scalar_exp(be, e):e;
+		stmt *es = exp_bin(be, ee, left, right, NULL, NULL, NULL, nsel, depth+1, 0, 1);
 
 		if (!es)
 			return NULL;
+		if (single_value && es->nrcols > 0) /* per-row value from a nested
+		 * subquery: take the first row, nil when empty */
+		es = stmt_fetch_first(be, es);
 		if (next_cond) {
 			stmt *l = case_when;
 			if (!single_value) {
@@ -1209,7 +1260,7 @@ static stmt*
 exp2bin_coalesce(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *isel, int depth)
 {
 	stmt *res = NULL, *rsel = NULL, *osel = NULL, *ncond = NULL, *ocond = NULL;
-	int single_value = (fe->card <= CARD_ATOM && (!left || !left->nrcols));
+	int single_value = (!left || (fe->card <= CARD_ATOM && !left->nrcols));
 	char name[16], *nme = NULL;
 	sql_subtype *bt = sql_fetch_localtype(TYPE_bit);
 	sql_subfunc *and = sql_bind_func(be->mvc, "sys", "and", bt, bt, F_FUNC, true, true);
@@ -1237,10 +1288,14 @@ exp2bin_coalesce(backend *be, sql_exp *fe, stmt *left, stmt *right, stmt *isel, 
 			} else if (isel && !rsel)
 				nsel = isel;
 		}
-		stmt *es = exp_bin(be, e, left, right, NULL, NULL, NULL, nsel, depth+1, 0, 1);
+		sql_exp *ee = single_value?bin_scalar_exp(be, e):e;
+		stmt *es = exp_bin(be, ee, left, right, NULL, NULL, NULL, nsel, depth+1, 0, 1);
 
 		if (!es)
 			return NULL;
+		if (single_value && es->nrcols > 0) /* per-row value from a nested
+		 * subquery: take the first row, nil when empty */
+		es = stmt_fetch_first(be, es);
 		/* create result */
 		if (!single_value) {
 			if (!res) {

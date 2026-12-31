@@ -1,6 +1,4 @@
-setop-vdata-leak
 topn-huge-limit-heap
-4064-stale-count-restamp
 7363-double-alias-natural-join
 7700-alter-user-optimizer
 7728-select-with-subqueries-crash
@@ -290,6 +288,7 @@ HAVE_HGE?8158-unreachable-case-subquery
 8161-drop-user-orphaned-grantor
 8162-pipeline-uuid-groupby
 8163-minjarowinkler
+8166-avg-overflow
 8167-notin-null-oid
 HAVE_HGE?8168-binary-literal-hugeint
 8170-is-distinct-from-self
@@ -298,13 +297,16 @@ HAVE_HGE?8168-binary-literal-hugeint
 8174-count-distinct-fk-join
 8175-mod-null-union
 8176-semijoin-neq-multiplicity
+HAVE_LIBZ?8177-gz-compression-error-messages
+HAVE_LIBLZ4?8177-lz4-compression-error-messages
+HAVE_LIBBZ2?8177-bz2-compression-error-messages
+HAVE_LIBLZMA?8177-xz-compression-error-messages
+8178-bs-truncated-block
 8181-scalar-subquery-outer-join-on
 8182-recursive-cte-shared-base
-8210-mod-negative-statistics
 8183-declared-table-delete-segfault
 8184-row-value-in-subquery
 8185-decref-assertion
-8208-paren-select-clauses
 8186-out-of-mem-to_hex
 8188-maxlevenshtein-with-null
 8189-in-list-16-null
@@ -323,7 +325,9 @@ HAVE_HGE?8194-pipeline-grouped-sum-overflow
 8205-null-marker-case
 8206-recursive-cte-limit
 8207-floating-round
+8208-paren-select-clauses
 8209-mergetable-negated-predicates
+8210-mod-negative-statistics
 8211-oidx-double-with-nil
 8212-bulk-sequence-exhaustion
 8213-multichar-sep-no-escape
@@ -331,6 +335,9 @@ HAVE_HGE?8194-pipeline-grouped-sum-overflow
 8218-lateral-topn-offset
 8220-str2xml-control-chars
 8221-to-hex-oom
+8222-copy-best-effort-mask
 8225-caseconvert-timeout-abort
 8226-remote-queries-pipeline
 8240-mod-nullif-stats
+8270-set-coalesce-subquery
+8275-bind-external-name

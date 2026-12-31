@@ -215,7 +215,7 @@ findFunctionType(Module scope, MalBlkPtr mb, InstrPtr p, int idx, int silent)
 			argc = s->func->argc;
 			varargs = /*retc == 0 ||*/ s->func->vargs || s->func->vrets;
 			varrets = retc == 0 || s->func->vrets;
-			unsafe = s->func->unsafe;
+			unsafe = mf_is_unsafe(s->func);
 			inlineprop = 0;
 			polymorphic = s->func->poly;
 			if (!retc && !polymorphic)

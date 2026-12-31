@@ -248,7 +248,8 @@ struct ATTR_DESIGNATED_INIT mel_func {
 	uint32_t retc:5;
 	uint32_t argc:5;
 	bool command:1;
-	bool unsafe:1;
+	unsigned flags : 8;	/* MF_* flags (below), ORed into the FLAGS slot of
+				   the command()/pattern() macros */
 	bool vargs:1;
 	bool vrets:1;
 	bool allocated:1;
@@ -259,8 +260,20 @@ struct ATTR_DESIGNATED_INIT mel_func {
 	mel_arg *args;
 };
 
-#define command(MOD,FCN,IMP,UNSAFE,COMMENT,ARGS) { .command=true, .mod=MOD, .fcn=FCN, .imp=(MALfcn)IMP, .cname=#IMP, .unsafe=UNSAFE, .args=ARGS, .comment=COMMENT }
-#define pattern(MOD,FCN,IMP,UNSAFE,COMMENT,ARGS) { .command=false, .mod=MOD, .fcn=FCN, .pimp=IMP, .cname=#IMP, .unsafe=UNSAFE, .args=ARGS, .comment=COMMENT }
+/* mel_func flags: OR these into the FLAGS slot of the command() and
+ * pattern() macros; the plain 0/1 values used by existing definitions
+ * keep working because MF_UNSAFE is 1 */
+#define MF_UNSAFE	(1 << 0)	/* the function is not thread-safe */
+#define MF_NOADD	(1 << 1)	/* internal backend function: may not be added
+				   as a SQL function via CREATE FUNCTION ...
+				   EXTERNAL NAME (e.g. the merge-table bind
+				   family) */
+
+#define mf_is_unsafe(F) (((F)->flags & MF_UNSAFE) != 0)
+#define mf_is_noadd(F) (((F)->flags & MF_NOADD) != 0)
+
+#define command(MOD,FCN,IMP,FLAGS,COMMENT,ARGS) { .command=true, .mod=MOD, .fcn=FCN, .imp=(MALfcn)IMP, .cname=#IMP, .flags=(FLAGS), .args=ARGS, .comment=COMMENT }
+#define pattern(MOD,FCN,IMP,FLAGS,COMMENT,ARGS) { .command=false, .mod=MOD, .fcn=FCN, .pimp=IMP, .cname=#IMP, .flags=(FLAGS), .args=ARGS, .comment=COMMENT }
 
 #define args(RETC,ARGC,...) (mel_arg[ARGC]){__VA_ARGS__}, .retc=RETC, .argc=ARGC
 #define noargs		    NULL, .retc=0, .argc=0

@@ -14,7 +14,7 @@ query I rowsort
 SELECT COUNT(*)
 FROM jw8150_left AS l,
      jw8150_right AS r
-WHERE [l.s] minjarowinkler [r.s, CAST(2.0 AS DOUBLE)]
+WHERE minjarowinkler( l.s, r.s, CAST(2.0 AS DOUBLE))
 ----
 0
 

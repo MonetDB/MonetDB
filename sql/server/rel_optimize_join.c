@@ -112,7 +112,6 @@ get_relations(visitor *v, sql_rel *rel, list *rels)
 static sql_rel *
 rel_estimate(visitor *v, sql_rel *rel)
 {
-	/* Don't prune updates as pruning will possibly result in removing the joins which therefore cannot be used for constraint checking */
 	sql_rel *l = rel->l, *r = rel->r;
 
 	switch (rel->op) {
@@ -279,6 +278,10 @@ rel_estimate(visitor *v, sql_rel *rel)
 				set_count_prop(v->sql->sa, rel, lower);
 		}
 		break;
+	case op_select:
+	case op_project:
+		if (l)
+			set_count_prop(v->sql->sa, rel, get_rel_count(l));
 	default:
 		break;
 	}
@@ -1463,84 +1466,6 @@ static sql_rel * reorder_join(visitor *v, sql_rel *rel);
  * are available for cost-based join ordering decisions.
  * For hash-based joins, cost ~ sum of input/output cardinalities. */
 
-/* Bottom-up cardinality re-derivation for a subtree */
-static sql_rel *
-rel_estimate_tree(visitor *v, sql_rel *rel)
-{
-	node *n;
-	list *l;
-
-	if (!rel)
-		return rel;
-	if (rel->used & estimate_gathered)
-		return rel;
-	rel->used |= estimate_gathered;
-	if (rel_is_ref(rel) && rel->op == op_buildhash) {
-		rel->l = rel_estimate_tree(v, rel->l);
-		if (rel->l)
-			set_count_prop(v->sql->sa, rel, get_rel_count(rel->l));
-		return rel;
-	}
-	switch (rel->op) {
-	case op_basetable:
-		break;
-	case op_table:
-		if (IS_TABLE_PROD_FUNC(rel->flag) || rel->flag == TABLE_FROM_RELATION)
-			rel->l = rel_estimate_tree(v, rel->l);
-		break;
-	case op_join:
-	case op_left:
-	case op_right:
-	case op_full:
-	case op_semi:
-	case op_anti:
-		rel->l = rel_estimate_tree(v, rel->l);
-		rel->r = rel_estimate_tree(v, rel->r);
-		break;
-	case op_munion:
-		l = (list *) rel->l;
-		if (l)
-			for (n = l->h; n; n = n->next)
-				n->data = rel_estimate_tree(v, n->data);
-		break;
-	case op_inter:
-	case op_except:
-		rel->l = rel_estimate_tree(v, rel->l);
-		rel->r = rel_estimate_tree(v, rel->r);
-		break;
-	case op_insert:
-	case op_update:
-	case op_delete:
-		rel->r = rel_estimate_tree(v, rel->r);
-		break;
-	case op_truncate:
-	case op_buildhash:
-	case op_probehash:
-	case op_partition:
-		break;
-	default:
-		rel->l = rel_estimate_tree(v, rel->l);
-		break;
-	}
-	if (is_join(rel->op) || is_semi(rel->op) || rel->op == op_anti || is_groupby(rel->op)) {
-		rel = rel_estimate(v, rel);
-	} else if (rel->op == op_munion && rel->l) {
-		BUN sum = 0;
-		for (n = ((list *) rel->l)->h; n; n = n->next) {
-			BUN c = get_rel_count(n->data);
-			sum += c == BUN_NONE ? 0 : c;
-		}
-		set_count_prop(v->sql->sa, rel, sum);
-	} else if (rel->op == op_table) {
-		if ((IS_TABLE_PROD_FUNC(rel->flag) || rel->flag == TABLE_FROM_RELATION) && rel->l
-				&& get_rel_count(rel->l) != BUN_NONE)
-			set_count_prop(v->sql->sa, rel, get_rel_count(rel->l));
-	} else if (rel->op != op_basetable && rel->l && get_rel_count(rel->l) != BUN_NONE) {
-		set_count_prop(v->sql->sa, rel, get_rel_count(rel->l));
-	}
-	return rel;
-}
-
 static sql_rel *
 rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 {
@@ -1557,7 +1482,6 @@ rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 		if (IS_TABLE_PROD_FUNC(rel->flag) || rel->flag == TABLE_FROM_RELATION)
 			rel->l = rel_join_order2_(v, rel->l, false);
 		break;
-
 	case op_join:
 		rel->l = rel_join_order2_(v, rel->l, true);
 		rel->r = rel_join_order2_(v, rel->r, true);
@@ -1566,6 +1490,9 @@ rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 	case op_left:
 	case op_right:
 	case op_full:
+		rel->l = rel_join_order2_(v, rel->l, false);
+		rel->r = rel_join_order2_(v, rel->r, false);
+		break;
 
 	case op_semi:
 	case op_anti:
@@ -1575,7 +1502,6 @@ rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 		rel->l = rel_join_order2_(v, rel->l, false);
 		rel->r = rel_join_order2_(v, rel->r, false);
 		break;
-
 	case op_munion:
 		assert(rel->l);
 		for (node *n = ((list*)rel->l)->h; n; n = n->next)
@@ -1586,7 +1512,6 @@ rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 	case op_groupby:
 	case op_topn:
 	case op_sample:
-	case op_buildhash:
 		rel->l = rel_join_order2_(v, rel->l, false);
 		break;
 	case op_ddl:
@@ -1603,15 +1528,14 @@ rel_join_order2_(visitor *v, sql_rel *rel, int skip)
 		rel->r = rel_join_order2_(v, rel->r, false);
 		break;
 	case op_truncate:
+	case op_buildhash:
 	case op_probehash:
 	case op_partition:
 		break;
 	}
 	if (is_innerjoin(rel->op) && !is_single(rel) && !rel_is_ref(rel) && list_empty(rel->attr)) {
-		if (!skip) {
+		if (!skip)
 			rel = reorder_join(v, rel);
-			rel = rel_estimate_tree(v, rel);
-		}
 	} else {
 		rel = rel_estimate(v, rel);
 	}
@@ -1783,7 +1707,6 @@ rel_join_order_(visitor *v, sql_rel *rel)
 	case op_groupby:
 	case op_topn:
 	case op_sample:
-	case op_buildhash:
 		rel->l = rel_join_order_(v, rel->l);
 		break;
 	case op_ddl:
@@ -1800,6 +1723,7 @@ rel_join_order_(visitor *v, sql_rel *rel)
 		rel->r = rel_join_order_(v, rel->r);
 		break;
 	case op_truncate:
+	case op_buildhash:
 	case op_probehash:
 	case op_partition:
 		break;

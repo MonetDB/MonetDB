@@ -19,6 +19,7 @@
 #include "rel_updates.h"
 #include "sql_privileges.h"
 #include "sql_storage.h"
+#include "mal.h"
 
 #define psm_zero_or_one(exp) \
 	do { \
@@ -1078,6 +1079,19 @@ rel_create_func(sql_query *query, dlist *qname, dlist *params, symbol *res, dlis
 			return sql_error(sql, 01, SQLSTATE(42000) "CREATE %s: MAL module name '%s' too large for the backend", F, fmod);
 		if (strlen(fnme) >= IDLENGTH)
 			return sql_error(sql, 01, SQLSTATE(42000) "CREATE %s: MAL function name '%s' too large for the backend", F, fnme);
+		{
+			/* internal backend patterns (e.g. the merge-table bind family) take
+			 * an mvc/clientid argument and must not be addable as SQL functions
+			 * via EXTERNAL NAME (#8275) */
+			Module mm = getModule(putName(fmod));
+			Symbol sm = mm ? findSymbolInModule(mm, fnme) : NULL;
+
+			if (sm && sm->kind == PATTERNsymbol && sm->func &&
+			    mf_is_noadd(sm->func))
+				return sql_error(sql, 01, SQLSTATE(42000)
+					      "CREATE %s: MAL function '%s'.'%s' is an internal backend function and cannot be added as a SQL function",
+					      F, fmod, fnme);
+		}
 		sql->params = NULL;
 		if (create) {
 			allocator *ta = MT_thread_getallocator();
