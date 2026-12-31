@@ -994,22 +994,7 @@ order_joins_bushy( visitor *v, list *rels, list *exps)
 				en = next;
 			}
 			top = rel_estimate(v, top); /* we need stats */
-			/* replace the left operand's slot with the new join (and drop
-			 * the right one) so the operand order of the remaining
-			 * crossproduct chain is preserved (#7615) */
 			append(rels, top);
-			if (0)
-			{
-				node *rn = NULL;
-				for (node *q = rels->h; q; q = q->next) {
-					if (q->data == l)
-						q->data = top;
-					else if (q->data == r)
-						rn = q;
-				}
-				if (rn)
-					list_remove_node(rels, NULL, rn);
-			}
 
 			uint64_t lr = r1[cje->tmp], rr = r2[cje->tmp];
 			for (int i = 0; i<nr_pairs; i++) {

@@ -7151,10 +7151,10 @@ iaggr	avg	pattern iaggr.avg(X_0:bat[:bte], X_1:bat[:oid], X_2:bit) (X_3:bte, X_4
 iaggr	avg	pattern iaggr.avg(X_0:bat[:int], X_1:bat[:oid], X_2:bit) (X_3:int, X_4:lng, X_5:lng)	CMDBATavg3	Calculate aggregate average of B.
 iaggr	avg	pattern iaggr.avg(X_0:bat[:lng], X_1:bat[:oid], X_2:bit) (X_3:lng, X_4:lng, X_5:lng)	CMDBATavg3	Calculate aggregate average of B.
 iaggr	avg	pattern iaggr.avg(X_0:bat[:sht], X_1:bat[:oid], X_2:bit) (X_3:sht, X_4:lng, X_5:lng)	CMDBATavg3	Calculate aggregate average of B.
-iaggr	avg	command iaggr.avg(X_0:bat[:dbl]) (X_1:dbl, X_2:dbl, X_3:lng)	IALGfsum	Return the Kahan/Neumaier summation.
-iaggr	avg	command iaggr.avg(X_0:bat[:flt]) (X_1:dbl, X_2:dbl, X_3:lng)	IALGfsum	Return the Kahan/Neumaier summation.
-iaggr	avg	command iaggr.avg(X_0:bat[:dbl], X_1:bit) (X_2:dbl, X_3:dbl, X_4:lng)	IALGfsum_skipnil	Return the Kahan/Neumaier summation or nil.
-iaggr	avg	command iaggr.avg(X_0:bat[:flt], X_1:bit) (X_2:dbl, X_3:dbl, X_4:lng)	IALGfsum_skipnil	Return the Kahan/Neumaier summation or nil.
+iaggr	avg	command iaggr.avg(X_0:bat[:dbl]) (X_1:dbl, X_2:dbl, X_3:lng)	IALGfavg	Return the running average (mean + compensation).
+iaggr	avg	command iaggr.avg(X_0:bat[:flt]) (X_1:dbl, X_2:dbl, X_3:lng)	IALGfavg	Return the running average (mean + compensation).
+iaggr	avg	command iaggr.avg(X_0:bat[:dbl], X_1:bit) (X_2:dbl, X_3:dbl, X_4:lng)	IALGfavg_skipnil	Return the running average (mean + compensation).
+iaggr	avg	command iaggr.avg(X_0:bat[:flt], X_1:bit) (X_2:dbl, X_3:dbl, X_4:lng)	IALGfavg_skipnil	Return the running average (mean + compensation).
 iaggr	count	command iaggr.count(X_0:bat[:any], X_1:bat[:oid]):lng	IALGcountCND_bat	Return the number of elements currently in a BAT.
 iaggr	count	command iaggr.count(X_0:bat[:any], X_1:bat[:oid], X_2:bit):lng	IALGcountCND_nil	Return the number of elements currently in a BAT, ignore BUNs with nil-tail iff ignore_nils==TRUE.
 iaggr	count	command iaggr.count(X_0:bat[:any]):lng	IALGcount_bat	Return the number of elements currently in a BAT.

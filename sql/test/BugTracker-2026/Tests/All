@@ -288,6 +288,7 @@ HAVE_HGE?8158-unreachable-case-subquery
 8161-drop-user-orphaned-grantor
 8162-pipeline-uuid-groupby
 8163-minjarowinkler
+8166-avg-overflow
 8167-notin-null-oid
 HAVE_HGE?8168-binary-literal-hugeint
 8170-is-distinct-from-self
