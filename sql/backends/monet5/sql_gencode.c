@@ -1635,7 +1635,7 @@ backend_create_sql_func_body(backend *be, sql_subfunc *sf, list *restypes, list 
 			*nf = *f;
 			nf->mod = f->mod;
 			if (f->imp)
-				nf->imp = ma_strdup(nsa, f->imp);
+				nf->base.name = nf->imp = ma_strdup(nsa, f->imp);
 			nf->instantiated = true;
 			if (f->ops) {
 				nf->ops = sa_list(nsa);
@@ -1643,6 +1643,8 @@ backend_create_sql_func_body(backend *be, sql_subfunc *sf, list *restypes, list 
 					sql_arg *a = n->data, *na = (sql_arg*)ma_alloc(nsa, sizeof(sql_arg));
 					*na = *a;
 					append(nf->ops, na);
+					if (a->name)
+						na->name = ma_strdup(nsa, a->name);
 				}
 			}
 			if (f->res) {
@@ -1663,6 +1665,8 @@ backend_create_sql_func_body(backend *be, sql_subfunc *sf, list *restypes, list 
 				sql_error(m, 10, SQLSTATE(42000) "Internal error while compiling statement: prepaired query missing");
 				goto cleanup;
 			}
+			nq->rel = r;
+			nq->s = NULL;
 			sf->func = nf;
 			if (f->sa)
 				ma_destroy(f->sa);
