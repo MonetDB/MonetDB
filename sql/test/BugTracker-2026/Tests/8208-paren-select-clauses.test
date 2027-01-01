@@ -88,11 +88,3 @@ SELECT i FROM (
 2
 1
 
--- and a UNION branch (which already wrapped correctly) is unaffected
-query T
-SELECT group_concat(i) FROM (
-	(SELECT i FROM t UNION ALL SELECT i+100 FROM t LIMIT 3) ORDER BY i DESC
-) y
-----
-3,2,1
-

@@ -278,7 +278,18 @@ rel_estimate(visitor *v, sql_rel *rel)
 				set_count_prop(v->sql->sa, rel, lower);
 		}
 		break;
-	case op_select:
+	case op_select: {
+			dbl sel = 1.0;
+			prop *sp = find_prop(rel->p, PROP_SELECTIVITY);
+			sel = sp ? sp->value.dval : sel;
+			BUN cnt = get_rel_count(l);
+			BUN est = cnt == 0 ? 0 : (BUN)((dbl)cnt * sel);
+			if (est > cnt)
+				est = cnt;
+			if (est <= 1 && cnt > 0)
+				est = 2;
+			set_count_prop(v->sql->sa, rel, est);
+	}	break;
 	case op_project:
 		if (l)
 			set_count_prop(v->sql->sa, rel, get_rel_count(l));
